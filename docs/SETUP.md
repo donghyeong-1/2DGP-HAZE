@@ -12,6 +12,7 @@ python src/main.py                              # 실행 확인
 ```
 - `git config user.name`과 `user.email`이 없으면 커밋 전에 설정한다.
 - 이 PC에서 쓴 버전: pico2d 1.5.1, transitions 0.9.3, Pillow 13, numpy 2.5, scipy 1.18.
+- 배경음악 v3를 다시 굽거나 `tests/test_music_v3.py`를 돌릴 때만: `pip install soundfile` (0.14, libsndfile 1.2.2가 함께 온다. Ogg Vorbis 쓰기·읽기). 게임 실행에는 필요 없다.
 
 ## 2. AI에게 이어서 시키기
 AI 도구는 **프로젝트 폴더를 연 채로** 시작한다 (폴더가 다르면 `AGENTS.md`를 못 찾는다). 대화 기록은 컴퓨터 사이에 이어지지 않으므로, 상태는 아래 문서에서 읽는다.

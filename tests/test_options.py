@@ -92,7 +92,8 @@ def test_credits_list_v4_art_and_match_the_sound_files():
     import config
     sfx = len({f for d in config.SFX_CHAIN[config.SFX_SET] for f in os.listdir(os.path.join(root, d))
                if f.endswith('.wav') and not re.search(r'_v\d\.wav$', f)})    # 변주(_v2...)는 같은 소리로 센다. S4: 지금 게임이 내는 묶음(v4)
-    music = len([f for f in os.listdir(os.path.join(root, 'music')) if f.endswith(('.wav', '.ogg', '.mp3'))])
+    music = len([f for f in os.listdir(os.path.join(root, config.MUSIC_DIRS[config.MUSIC_SET]))
+                 if f.endswith(('.wav', '.ogg', '.mp3'))])                                 # S5: 고른 배경음악 묶음
     m = re.search(r'효과음 (\d+)종 · 배경음악 (\d+)곡', text)
     assert m, '크레딧에 소리 수가 없다'
     assert (int(m.group(1)), int(m.group(2))) == (sfx, music), (m.groups(), sfx, music)

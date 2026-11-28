@@ -9,6 +9,23 @@ import assets
 import config
 import game_framework
 
+# 배경음악 줄은 고른 묶음(config.MUSIC_SET)을 따른다. S5: 기본 'v3'은 코드로 만든 곡이라 받은 곡 표기가 없다.
+# 'v2'(예전 OpenGameArt 곡)를 고르면 CC-BY 3.0 곡의 곡명·작곡가·라이선스를 적어야 한다.
+MUSIC_CREDITS = {
+    'v3': [('line', '배경음악 - 코드로 작곡·합성 (외부 음원·샘플 없음)')],
+    'v2': [
+        ('line', '배경음악 - OpenGameArt.org'),
+        ('small', 'Rise of Spirit · Alexandr Zhelanov (CC-BY 3.0) - 타이틀'),
+        ('small', 'Galactic Temple · yd (CC0) - 은신처'),
+        ('small', 'EmptyCity · yd (CC0) - 슬럼'),
+        ('small', 'Gi-i Dark Ambient Techno · SouljahdeShiva (CC-BY 3.0) - 공장'),
+        ('small', 'Ancient Apparitions · marcelofg55 (CC-BY 3.0) - 탑'),
+        ('small', 'Dark Horse · Centurion_of_war (CC0) - 전투'),
+        ('small', 'Battle Theme A · cynicmusic (CC0) - 문지기·크래셔'),
+        ('small', 'The 9th Circle · Joth (CC0) - 아크·헤이즈 심장'),
+    ],
+}
+
 # (종류, 글자): title 큰 제목 / head 절 제목 / line 본문 / small 작은 설명 / gap 빈 줄
 CREDITS = [
     ('title', '헤이즈 (HAZE)'),
@@ -41,15 +58,7 @@ CREDITS = [
     ('line', '효과음 - 외부 음원 없이 코드로 직접 합성 (numpy · scipy)'),
     ('small', '비교용 예전 효과음(효과음 듣기의 V)의 녹음 원본 - Kenney (kenney.nl) CC0'),
     ('small', '· Footsteps by gboxmikefozzy (OpenGameArt.org) CC0'),
-    ('line', '배경음악 - OpenGameArt.org'),
-    ('small', 'Rise of Spirit · Alexandr Zhelanov (CC-BY 3.0) - 타이틀'),
-    ('small', 'Galactic Temple · yd (CC0) - 은신처'),
-    ('small', 'EmptyCity · yd (CC0) - 슬럼'),
-    ('small', 'Gi-i Dark Ambient Techno · SouljahdeShiva (CC-BY 3.0) - 공장'),
-    ('small', 'Ancient Apparitions · marcelofg55 (CC-BY 3.0) - 탑'),
-    ('small', 'Dark Horse · Centurion_of_war (CC0) - 전투'),
-    ('small', 'Battle Theme A · cynicmusic (CC0) - 문지기·크래셔'),
-    ('small', 'The 9th Circle · Joth (CC0) - 아크·헤이즈 심장'),
+    *MUSIC_CREDITS[config.MUSIC_SET],
     ('gap', ''),
     ('head', '글꼴'),
     ('line', 'Galmuri - Lee Minseo (SIL Open Font License 1.1)'),

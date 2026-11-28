@@ -335,10 +335,13 @@ MUSIC_FADE_MS = 700                        # 곡이 바뀔 때 새 곡이 서서
 _music_pos = {}                            # 곡 이름 -> 마지막으로 멈춘 위치(초). 전투곡 <-> 탐험곡을 오가도 처음부터 다시 틀지 않는다
 
 
-def music_path(name):
-    """assets/music/<name>.(ogg|mp3|wav) 중 있는 파일. 없으면 None."""
+def music_path(name, music_set=None):
+    """고른 묶음 폴더(config.MUSIC_SET: 'v3' = assets/music_v3, 'v2' = assets/music)의 <name>.(ogg|mp3|wav). 없으면 None.
+    S5: 다른 묶음으로 넘어가지 않는다."""
+    import config
+    folder = config.MUSIC_DIRS[music_set or config.MUSIC_SET]
     for ext in MUSIC_EXTS:
-        p = os.path.join(ASSET_DIR, 'music', name + ext)
+        p = os.path.join(ASSET_DIR, folder, name + ext)
         if os.path.exists(p):
             return p
     return None
@@ -371,7 +374,7 @@ def play_music(name):
             from pico2d import load_music
             _music[name] = load_music(music_path(name))
         import options
-        _music[name].set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck))
+        _music[name].set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck * config.MUSIC_SET_GAIN.get(config.MUSIC_SET, 1.0)))
         try:
             mix.Mix_FadeInMusicPos(_music[name].music, -1, MUSIC_FADE_MS, _music_pos.get(name, 0.0))
         except Exception:
@@ -399,7 +402,7 @@ def apply_music_volume():
     music = _music.get(current_music)
     if music is not None and config.SOUND_ENABLED:
         try:
-            music.set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck))
+            music.set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck * config.MUSIC_SET_GAIN.get(config.MUSIC_SET, 1.0)))
         except Exception:
             pass
 

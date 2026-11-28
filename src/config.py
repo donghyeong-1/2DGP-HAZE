@@ -716,6 +716,11 @@ FOOTSTEP_FRAMES = (1, 5)                 # 달리기 8장 가운데 발이 땅�
 SFX_GAIN_V3 = {}                         # v3는 종류별 목표 크기를 파일에 구웠다: 소리별 보정 없음 (예전 SFX_GAIN은 v2 파일에만)
 SFX_V3_LEVEL = 1.4                       # v3 파일 전체 배율(+2.9dB): 파일은 최대값 여유(-1.2dBFS)를 두고 구워 예전보다 작다. 타격 중앙값을 예전과 맞춤
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
+# S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
+# tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).
+MUSIC_SET = 'v3'
+MUSIC_DIRS = {'v2': 'music', 'v3': 'music_v3'}
+MUSIC_SET_GAIN = {'v2': 1.0, 'v3': 1.0}   # 묶음 크기 배율 (v3 곡은 예전 곡 크기의 가운데값 근처로 구웠다: 1.0)
 
 # 개발용
 DEBUG = False

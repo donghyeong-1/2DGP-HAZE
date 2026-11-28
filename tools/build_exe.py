@@ -17,9 +17,14 @@ import zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 NAME = 'Haze'
 # 게임 코드가 읽는 폴더 (tests/test_build.py가 src를 훑어 빠진 것이 없는지 본다)
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+import config  # noqa: E402
+
+# S5: 배경음악은 고른 묶음(config.MUSIC_SET) 폴더 하나만 넣는다 (두 묶음을 다 넣으면 60MB를 넘는다)
+MUSIC_FOLDER = 'assets/' + config.MUSIC_DIRS[config.MUSIC_SET]
 INCLUDE = (
     'assets/sprites/unified', 'assets/backgrounds', 'assets/placeholder', 'assets/props', 'assets/decor', 'assets/portraits', 'assets/tiles',
-    'assets/ui', 'assets/effects', 'assets/sfx', 'assets/sfx_v3', 'assets/music', 'assets/fonts', 'data',
+    'assets/ui', 'assets/effects', 'assets/sfx', 'assets/sfx_v3', MUSIC_FOLDER, 'assets/fonts', 'data',
 )
 # 게임 실행에 필요 없는데 딸려 들어오는 큰 패키지 (numpy는 소리·그림 만드는 도구에서만 쓴다)
 EXCLUDE = ('IPython', 'jedi', 'parso', 'numpy', 'scipy', 'matplotlib', 'tkinter', 'pytest', 'pygments', 'prompt_toolkit', 'zmq')

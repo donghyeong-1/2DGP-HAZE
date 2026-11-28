@@ -33,7 +33,7 @@ class FakeBoss:
 
 def test_every_track_has_a_compressed_file():
     for name in TRACKS:
-        path = assets.music_path(name)
+        path = assets.music_path(name, 'v2')                         # S5: 예전 곡 묶음 (config.MUSIC_SET = 'v2')
         assert path and path.endswith(('.ogg', '.mp3')), name
         assert os.path.getsize(path) > 300_000, name                # 짧은 반복이 아니라 1분이 넘는 곡
         assert os.path.getsize(path) < 5_000_000, name              # 저장소 규칙: 5MB 미만
@@ -49,8 +49,9 @@ def test_combat_music_while_the_room_is_locked():
 
 
 def test_credits_name_the_cc_by_composers():
+    """S5: v2 곡을 고를 때의 크레딧 줄 (기본 v3에서는 credits_mode.MUSIC_CREDITS['v2']가 쓰인다)."""
     import credits_mode
-    text = ' '.join(t for _, t in credits_mode.CREDITS)
+    text = ' '.join(t for _, t in credits_mode.MUSIC_CREDITS['v2'])
     for who in ('Alexandr Zhelanov', 'SouljahdeShiva', 'marcelofg55', 'OpenGameArt'):
         assert who in text, who
 

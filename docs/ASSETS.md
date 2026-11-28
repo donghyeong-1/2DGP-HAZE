@@ -3,7 +3,7 @@
 사용한 모든 이미지·사운드는 아래에 기록한다. (이름 / 출처 URL / 라이선스 / 사용 위치)
 
 ## 지금 게임이 쓰는 에셋 (2026-11-27 기준, 이 표가 최신이다)
-아래 날짜별 절은 만든 순서대로 쌓인 **기록**이다. 서로 어긋나면 이 표를 따른다. 외부에서 가져온 완성 에셋은 폰트, 효과음 녹음 원본(Kenney), 배경음악(OpenGameArt)이다.
+아래 날짜별 절은 만든 순서대로 쌓인 **기록**이다. 서로 어긋나면 이 표를 따른다. 외부에서 가져온 완성 에셋은 폰트, 효과음 녹음 원본(Kenney)이다. 배경음악은 11-29부터 코드로 만든 곡이 기본이다(OpenGameArt 곡은 v2 묶음으로 남음).
 2026-11-27 R2에서 게임이 실제로 불러오는 파일(`src/sprites.py`의 SKIN·skin_*.json, 그리는 코드의 그림 경로)과 원본 폴더를 맞대어 고쳤다(전에는 11-19 상태라 캐릭터를 Codex로 적고 있었다).
 2026-11-27 S2-2에서 효과음을 녹음 원본 바탕의 새 묶음(`assets/sfx_v3`)으로 바꾸고 효과음 줄을 고쳤다. 2026-11-28 S3에서 메뉴 소리·발소리를 더했다.
 2026-11-27 Q1에서 소품(무기 걸이·연습장 표지판·장치 셋·진열대·은신처 모루와 화로)을 PixelLab 그림으로 바꾸고 이 표를 고쳤다.
@@ -41,13 +41,14 @@
 | 피해 숫자 픽셀 글꼴 | `assets/ui/dmg_tiny·small·big.png` | `tools/make_digits.py` (코드 그림) | 자체 제작 |
 | 화면 분위기·빛 | `assets/ui/vignette.png`, `assets/backgrounds/fog_strip.png`, `assets/light/` | `tools/make_atmosphere.py`, `make_light.py`, `make_glow.py` (code-drawn) | 자체 제작 |
 | 효과음 121종 (기본 묶음 v3) | `assets/sfx_v3/` (예전 묶음 `assets/sfx/`는 되돌리기용으로 그대로, S2판 메뉴·착지는 `assets/sfx_v3_s2/`, `config.SFX_SET`) | `tools/make_sfx_v3.py`: 녹음 원본 141개(Kenney 135개 중 UI Audio 8개, OpenGameArt 발소리 6개)를 자르고·음 높이를 바꾸고·겹쳐 가공, 같은 방 잔향·종류별 목표 크기. 합성(numpy)은 낮은 울림·바람 한 줄 보조만. 원본 `assets/sfx_src/kenney/`(`SOURCE.md`, 묶음마다 `License.txt`), 소리별 원본은 `assets/sfx_v3/MANIFEST.json` (11-27 줄). 발소리 원본 `assets/sfx_src/opengameart_footsteps/`(`SOURCE.md`) (11-28 줄). 예전 묶음: `tools/make_sfx.py`(합성) + `tools/make_sfx_v2.py`(Kenney 74개) | 자체 가공 + Kenney (kenney.nl) **CC0 1.0** + OpenGameArt 발소리 **CC0**(목록 표기, 제출 전 사용자 확인) |
-| 배경음악 8곡 | `assets/music/` | OpenGameArt.org에서 받은 곡 (11-24 줄: 곡명·작곡가·라이선스. CC-BY 3.0 곡 셋은 크레딧에 표시). 예전 합성 곡은 지웠다 | **CC-BY 3.0** 3곡 · **CC0** 5곡 |
+| 배경음악 8곡 (기본 묶음 v3) | `assets/music_v3/` | `tools/make_music_v3.py` + `tools/music_v3/`: 코드로 작곡·합성 (음원·샘플·사운드폰트·AI 생성 없음, 11-29 줄) | 자체 제작 |
+| 배경음악 8곡 (예전 묶음 v2, 기본에서는 안 씀) | `assets/music/` | OpenGameArt.org에서 받은 곡 (11-24 줄: 곡명·작곡가·라이선스). `config.MUSIC_SET = 'v2'`를 고를 때만 쓰며, 그때는 CC-BY 3.0 곡 셋을 크레딧에 표시해야 한다(크레딧이 묶음을 따라 바뀐다). 예전 합성 곡은 지웠다 | **CC-BY 3.0** 3곡 · **CC0** 5곡 |
 | 단색 점 | `assets/placeholder/px_*.png` | `tools/make_placeholder_assets.py` | 자체 제작 |
 | 폰트 | `assets/fonts/Galmuri11.ttf`, `Galmuri14.ttf` | 갈무리 v2.40.4 (Lee Minseo) | **SIL OFL 1.1** (`assets/fonts/OFL.txt`) |
 
 - 실행 파일 만들기: PyInstaller 6.22.3 (GPL-2.0 + 부트로더 예외: 만든 실행 파일은 우리 라이선스로 배포할 수 있다), `tools/build_exe.py`. 실행 파일에 SDL2 DLL(pysdl2-dll, zlib 라이선스)과 Galmuri 글꼴(OFL, `FONT_LICENSE_OFL.txt`로 같이 넣는다)이 들어간다.
 - 쓰는 스킬·도구(개발용, 게임에 포함되지 않음)는 `docs/SKILLS.md`에 있다. agent-sprite-forge와 codixel은 MIT, gamedev-skills는 Apache-2.0.
-- 엔딩 크레딧(`src/credits_mode.py`의 `CREDITS`)에 표기한다: Galmuri font by Lee Minseo (SIL OFL 1.1), AI 도구(Claude Code, Codex 내장 이미지 생성(모델명 미제공), PixelLab, Gemini, agent-sprite-forge MIT), 개발 환경(pico2d, transitions MIT, numpy, Pillow), 효과음 녹음 원본 Kenney CC0, 배경음악 OpenGameArt(CC-BY 곡은 곡명·작곡가·라이선스), 나머지는 자체 제작. 이 표가 바뀌면 크레딧도 함께 고친다.
+- 엔딩 크레딧(`src/credits_mode.py`의 `CREDITS`)에 표기한다: Galmuri font by Lee Minseo (SIL OFL 1.1), AI 도구(Claude Code, Codex 내장 이미지 생성(모델명 미제공), PixelLab, Gemini, agent-sprite-forge MIT), 개발 환경(pico2d, transitions MIT, numpy, Pillow), 효과음 녹음 원본 Kenney CC0, 배경음악(기본 v3는 '코드로 작곡·합성' 한 줄, v2를 고르면 OpenGameArt와 CC-BY 곡의 곡명·작곡가·라이선스), 나머지는 자체 제작. 이 표가 바뀌면 크레딧도 함께 고친다.
 - 게임에서 더는 쓰지 않는 것(기록용으로만 남음): `assets/sprites/unified_legacy/`, `assets/sprites/detailed/`, `assets/concept/`, `assets/presentation_examples/`(발표 자료용).
   `assets/sprites/unified/`의 예전 Codex 캐릭터 그림(`n09_*`, `enemy_*`, `boss_crasher_*`, `boss_ark_*`, `heart_*` 등. T02~T05·T10·T20·T23~T27·T30·T37~T46)은 파일은 남아 있지만 게임이 PixelLab 그림으로 바꿔 그린다
   (`sprites.SKIN`·skin_*.json이 덮지 않는 것은 `n09_knife`·`n09_walk` 둘이고 플레이어 코드가 고르지 않는다). 궁극기 컷인 띠 `assets/ui/ult_cutin.png`(Codex T23)도 부르는 코드가 없다(지금 컷인은 code-drawn `effects/cutin-disc`).
@@ -428,3 +429,10 @@ OpenAI 내장 이미지 생성 도구로 직접 생성(모델명 미제공, 이�
 - 2026-11-26: 주인공 대화 초상화 `assets/portraits/n09_1~2.png`: **PixelLab**(유료 구독 Tier 1, MCP. `create_image_pro_flash` + `edit_image_pro_flash`)으로 새로 생성. 기준으로 넣은 그림은 우리 그림인 예전 주인공 초상화(Gemini G04 원화를 줄인 것). 이제 게임의 대화 초상화 8장은 모두 PixelLab 생성물이다. 원본·프롬프트·고른 시안은 `assets/sprites/pixellab/portraits_v6/GENERATION_LOG.md`. 이용 조건은 PixelLab 약관, 맨 끝 표의 PixelLab 칸과 같다.
 - 2026-11-27: 효과음 v3 `assets/sfx_v3/*.wav`(117종, 변주 포함 171개 파일, 44.1kHz 16비트 모노): **Kenney**(Kenney Vleugels, kenney.nl) Impact Sounds·Interface Sounds·Sci-fi Sounds·RPG Audio·Digital Audio, **CC0 1.0**(압축 안 License.txt: "You may use these assets in personal and commercial projects. Credit ... would be nice but is not mandatory."). 받은 날짜 2026-11-24(사용자가 kenney.nl에서 받은 압축 다섯, 11-27에 같은 압축에서 더 꺼냄). 쓴 원본 130개만 `assets/sfx_src/kenney/<묶음>/`(11-27에 51개 더함). 가공 `tools/make_sfx_v3.py`(레시피 표), 소리별 원본·수치 `assets/sfx_v3/MANIFEST.json`. 사이트 Free Game Dev Assets(tmhsdigital.github.io/Free-Game-Dev-Assets) 오디오 목록 41개 항목을 훑었고 그 가운데 Kenney 묶음만 썼다: BigSoundBank(CC0)는 robots.txt가 음원 폴더 `/UPLOAD/`를 모든 로봇에 막고, OpenGameArt(발소리 CC0·CC-BY)는 robots.txt가 Claude 에이전트를 막고, kenney.nl은 자동 요청에 403, itch.io 내려받기는 robots.txt가 막아 우회하지 않았다(사용자가 받아 줄 목록은 `docs/opus/TASKS.md` S2-2). 새 외부 출처는 없다(크레딧의 Kenney 줄 그대로).
 - 2026-11-28: 효과음 S3 — 메뉴 소리 여섯(`ui_move`·`ui_title_move`·`ui_value`·`ui_select`·`ui_start`·`ui_back`): **Kenney UI Audio**(압축 안 이름 UI SFX Set, Kenney Vleugels, https://kenney.nl/assets/ui-audio), **CC0 1.0**(압축 안 License.txt), 사용자가 2026-11-27에 받은 `kenney_ui-audio.zip`, 쓴 원본 8개 `assets/sfx_src/kenney/ui-audio/`. 발소리 `step`(새 소리, 변주 여섯)과 착지 `land`(셋): **OpenGameArt "Footsteps"**(gboxmikefozzy, https://opengameart.org/content/footsteps-0), 원본 6개 `assets/sfx_src/opengameart_footsteps/`, 사용자가 2026-11-27에 브라우저로 받음. **라이선스는 Free Game Dev Assets 목록의 CC0 표기까지만 확인했다**(원래 페이지는 사이트가 자동 접근을 막아 읽지 못함, 파일 안 출처 표시 없음). 제출 전 사용자가 페이지의 라이선스를 확인한다. S2판 메뉴·착지 소리는 `assets/sfx_v3_s2/`에 그대로 남겼다(`config.SFX_SET = 'v3s2'`). 크레딧에 UI Audio와 발소리 출처 줄.
+
+## 배경음악 v3 (2026-11-29, 자체 제작)
+| 파일 | 만든 방법 | 비고 |
+|---|---|---|
+| `assets/music_v3/title.ogg`, `hideout.ogg`, `explore.ogg`, `factory.ogg`, `tower.ogg`, `combat.ogg`, `boss.ogg`, `ark.ogg` (87~128초, 곡당 1.5~2.3MB) | `tools/make_music_v3.py` + `tools/music_v3/` (numpy·scipy로 직접 작곡·합성, 외부 음원·샘플·사운드폰트·AI 생성 없음) | Ogg Vorbis 44.1kHz 스테레오, 빈틈 없는 반복. 곡 설계는 `docs/opus/TASKS.md` S5 절. 저작권 문제 없음 |
+- 굽는 도구에만 필요한 패키지: soundfile 0.14(BSD-3-Clause, libsndfile 1.2.2 LGPL-2.1 포함, Vorbis 쓰기). 게임 실행에는 필요 없다(게임은 SDL_mixer로 ogg를 읽는다).
+- 기본 묶음(v3)에서는 받은 곡 표기가 필요 없다. `config.MUSIC_SET = 'v2'`를 고르면 CC-BY 3.0 곡 셋(Alexandr Zhelanov, SouljahdeShiva, marcelofg55)의 표기가 필요하고, 크레딧(`credits_mode.MUSIC_CREDITS['v2']`)이 그것을 보여 준다. 영상 설명란도 같다.

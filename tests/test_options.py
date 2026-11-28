@@ -91,7 +91,9 @@ def test_credits_list_v4_art_and_match_the_sound_files():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
     sfx = len({f for d in ('sfx', 'sfx_v3') for f in os.listdir(os.path.join(root, d))
                if f.endswith('.wav') and not re.search(r'_v\d\.wav$', f)})    # 3버전(_v2·_v3)은 같은 소리로 센다. S2-2: 새 묶음의 이름까지 (물약)
-    music = len([f for f in os.listdir(os.path.join(root, 'music')) if f.endswith(('.wav', '.ogg', '.mp3'))])
+    import config
+    music = len([f for f in os.listdir(os.path.join(root, config.MUSIC_DIRS[config.MUSIC_SET]))
+                 if f.endswith(('.wav', '.ogg', '.mp3'))])                                 # S5: 고른 배경음악 묶음
     m = re.search(r'효과음 (\d+)종 · 배경음악 (\d+)곡', text)
     assert m, '크레딧에 소리 수가 없다'
     assert (int(m.group(1)), int(m.group(2))) == (sfx, music), (m.groups(), sfx, music)

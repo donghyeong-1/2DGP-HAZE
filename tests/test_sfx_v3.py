@@ -18,6 +18,7 @@ import test_combat as tc  # noqa: E402
 
 played = []
 assets.play_sound = lambda name: played.append(name)
+config.SFX_SET = 'v4'          # S6: 공격 종류·색 소리를 겹쳐 내는 규칙(v3·v4)을 본다. 기본 v1은 11/18처럼 한 소리 (tests/test_sfx_v1.py)
 
 
 def _wav(name):

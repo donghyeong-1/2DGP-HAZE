@@ -1470,3 +1470,39 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 -> 문지기(boss) -> 공장(factory) -> 탑(tower) -> 아크(ark). 파일만 듣고 싶으면 `assets/music_v3/*.ogg`를 아무 플레이어로 반복 재생.
 **되돌리기**: `src/config.py`의 `MUSIC_SET = 'v2'`로 바꾸면 예전 OpenGameArt 곡과 그 크레딧 표기로 돌아간다. 다시 굽기: `python tools/make_music_v3.py`
 (약 2분, 4곡씩 동시에). 한 곡만: `--only combat`. 확인용 wav: `--wav <폴더>`.
+
+## S6 효과음 v1(2차 발표 소리) 기본 (2026-11-29, 사용자 "효과음 우리 처음 도입 했던 것들을 기본으로 적용 시켜줘 2주차 발표때 사용했던 효과음")
+
+**무엇을 했나**: 2차 발표(11/18) 때 게임이 내던 효과음을 새 묶음 `assets/sfx_v1/`로 되살려 기본(`config.SFX_SET = 'v1'`)으로 했다.
+`tools/make_sfx_v1.py`가 git 기록에서 파일을 **바이트 그대로** 꺼낸다(다시 굽지 않는다). 이름마다 출처는 `assets/sfx_v1/MANIFEST.json`.
+- 11/18 효과음 = `b2d216c`(11/17 15:25)의 `assets/sfx` 21개. 그 뒤 `d40d2b2`(11/19 22:09)까지 `assets/sfx`·`make_sfx.py`가 바뀌지 않았고,
+  그때 소리 재생은 `assets.play_sound` → `SFX_VOLUME`(64) 그대로(소리별 음량표 `SFX_GAIN`은 11/21에 생겼다). 11/17 16:30 발표 화면 커밋까지 소리 코드 변경 없음.
+- 확인: `b2d216c`·`e64650d`의 `make_sfx.py`를 각자 임시 폴더에 다시 구우면 커밋된 파일과 **바이트까지 같다**(21/21, 103/103). 두 생성기는 wav를 쓰기만 한다.
+
+**출처 표 (180개 파일)**
+| 출처 | 개수 | 이름 |
+|---|---|---|
+| 11/18 그대로 (`b2d216c`) | 21 | dash death double_jump enemy_die enemy_hit enhance hit jump land overload overload_zap pickup stun_end swing swing_fade swing_awake swing_critical swing_enhanced throw warn_high warn_low |
+| 이름이 바뀐 사건에 11/18 소리 (`b2d216c renamed`) | 69 | 변주 `_v2·_v3` 전부(11/18에는 변주 없이 한 소리) / 재질별 피격 `hit_*` 전부 → enemy_hit / 연속 처치 `kill_streak_1~6` → enemy_die / 공격 종류별 휘두르기 `swing_1·2·3·air·dash·plunge` → swing / `swing_enh1~3` → swing_enhanced / `enhance_1~3` → enhance |
+| Kenney 이전 코드 합성 (`e64650d`, 11/24 01:01, 다음 커밋 98eb9a2가 Kenney를 섞음) | 56 | absorb_* ark_* amb_* chain_* windup_* ult_cast ult_hit ult_final_pipe·knife·gauntlet·chain impact_pipe·knife·gauntlet(+변주) throw_fade·awake·critical·enhanced drone_torch heartbeat zone_awake kill_last ui_move ui_select ui_back |
+| 코드 합성 v4 | 34 | accent_awake·critical, impact_enh1~3, impact_pipe_air·dash(+변주)·heavy·plunge, impact_pistol(+변주), shot*, ult_final_pistol, potion, step(6), ui_start, ui_title_move, ui_value |
+
+**겹치지 않게 한 사건 (v1에서만, `assets.single_layer()`)**
+- 적을 맞힘: 11/18은 적 쪽 `enemy_hit` 하나. 지금은 무기 쪽 `impact_*` + 적 쪽 `hit_<재질>`. v1은 무기 쪽을 내지 않는다(`src/weapon.py` `Weapon._hit`의 `_impact_sound` 줄). 적 쪽 `hit_*` 파일은 모두 11/18 enemy_hit.
+- 휘두르기: 11/18은 구간 소리 하나(swing / swing_fade / swing_awake / swing_critical / swing_enhanced). 지금은 공격 종류 소리 + 각성·위험의 색 소리 `accent_*`. v1은 구간 소리 하나만(`Weapon._swing_sound`).
+- 그 밖(처형·벽 튕김·도탄·건틀릿 돌진처럼 무기 소리를 따로 내는 11/18 뒤 기능, 사슬 갈고리)은 그대로 둔다.
+
+**소리 크기**: 11/18 파일(그대로·이름 바뀐 것)은 그때처럼 균형표 없이 `SFX_VOLUME` x `SFX_V1_LEVEL`(1.0). Kenney 이전 파일은 그 커밋의 `SFX_GAIN` 값(`config.SFX_GAIN_V1`). v4에서 온 것은 v4 규칙(`SFX_V4_LEVEL` 1.4, 발소리는 `FOOTSTEP_VOLUME`). 11/18 파일은 22.05kHz.
+
+**효과음 듣기**: V = 2차 발표 소리 v1 → 합성 v4 → 녹음 v3 → S2 소리 → 예전 소리. 파일 내용이 앞 묶음과 같으면 건너뛴다(v1의 v4 출처 34개는 v4를 건너뜀). v4에서 온 소리를 v1로 들으면 '(그때 없던 소리: v4와 같음)'. 표시는 `marks_v1`(묶음마다 따로). 실제 창 확인 `shots/review/S6_sfx_listen.png`.
+
+**사용자가 정할 것**
+1. **발소리**(`step`): 11/18에는 없었다. 지금은 v4 발소리가 난다. 끄려면 `config.FOOTSTEP_ON = False`.
+2. **메뉴 소리**(`ui_*`): 11/18 메뉴는 조용했다. 지금 ui_move·select·back은 Kenney 이전 합성, ui_start·title_move·value는 v4.
+3. **연속 처치**: 단계마다 커지던 소리가 v1에서는 모두 11/18 enemy_die 하나가 된다(이어 잡는 맛이 소리로는 안 난다). `e64650d`의 kill_streak 합성 판을 쓸 수도 있다.
+4. **변주·재질**: 11/18처럼 같은 소리가 반복된다(기관총처럼 들릴 수 있다). 재질별 피격 차이도 없다.
+5. **쌍권총**(`shot*`, `impact_pistol`, `ult_final_pistol`): 11/18에 없던 무기라 v4. 식칼 시절 `throw_*`(Kenney 이전)로 바꿀 수도 있다.
+6. **각성·위험 색 소리를 없앴다**: 구간 차이는 11/18의 swing_awake·swing_critical로만 난다.
+
+**되돌리기**: `src/config.py`의 `SFX_SET = 'v4'`(코드 합성 v4). 다시 꺼내기 `python tools/make_sfx_v1.py`(git 필요). 테스트 `tests/test_sfx_v1.py`.
+**확인하지 못한 것**: 귀로 들은 느낌(Claude는 들을 수 없다), 실제 플레이 중 여러 소리가 섞일 때의 크기.

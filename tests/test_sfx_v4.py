@@ -75,7 +75,7 @@ def expected_names():
 
 
 def test_v4_is_the_default_set_and_never_falls_back_to_old_folders():
-    assert config.SFX_SET == 'v4'
+    assert config.SFX_SET in ('v1', 'v4')                    # S6: 기본은 v1(2차 발표 소리). v4는 SFX_SET만 바꾸면 돌아간다
     assert config.SFX_DIRS['v4'] == 'sfx_v4'
     assert config.SFX_CHAIN['v4'] == ('sfx_v4',)
     for k in ('v2', 'v3', 'v3s2'):                           # 예전 묶음은 그대로
@@ -194,16 +194,22 @@ def test_mix_keeps_hits_above_swings_and_movement():
 def test_sfx_room_v_cycles_v4_v3_s2_old():
     import sfx_mode
     sfx_mode.listen = None
-    assert sfx_mode.listen_order('ui_move') == ['v4', 'v3', 'v3s2', 'v2']
-    assert sfx_mode.listen_order('impact_pipe') == ['v4', 'v3', 'v2']
-    assert sfx_mode.listen_order('step') == ['v4', 'v3']
-    assert sfx_mode.LISTEN_NAMES == {'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
-    assert '합성 v4' in sfx_mode.listen_label()
-    assert sfx_mode.toggle_listen('ui_move') == 'v3' and '녹음 v3' in sfx_mode.listen_label()
-    assert sfx_mode.toggle_listen('ui_move') == 'v3s2'
-    assert sfx_mode.toggle_listen('ui_move') == 'v2'
-    assert sfx_mode.toggle_listen('ui_move') == 'v4'
-    assert sfx_mode.mark_key() == 'marks_v4'
+    old = config.SFX_SET
+    try:                                                     # S6: 게임이 v4를 쓰면 v4 -> v1 -> v3 -> S2 -> 예전
+        config.SFX_SET = 'v4'
+        assert sfx_mode.listen_order('ui_move') == ['v4', 'v1', 'v3', 'v3s2', 'v2']
+        assert sfx_mode.listen_order('impact_pipe') == ['v4', 'v1', 'v3', 'v2']
+        assert sfx_mode.listen_order('step') == ['v4', 'v3']                   # v1의 발소리는 v4 파일 그대로
+        assert '합성 v4' in sfx_mode.listen_label()
+        assert sfx_mode.toggle_listen('ui_move') == 'v1' and '2차 발표 소리' in sfx_mode.listen_label()
+        assert sfx_mode.toggle_listen('ui_move') == 'v3' and '녹음 v3' in sfx_mode.listen_label()
+        assert sfx_mode.toggle_listen('ui_move') == 'v3s2'
+        assert sfx_mode.toggle_listen('ui_move') == 'v2'
+        assert sfx_mode.toggle_listen('ui_move') == 'v4'
+        assert sfx_mode.mark_key() == 'marks_v4'
+    finally:
+        config.SFX_SET = old
+    assert sfx_mode.LISTEN_NAMES == {'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
     sfx_mode.listen = None
 
 

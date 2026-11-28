@@ -56,6 +56,7 @@ CREDITS = [
     ('head', '소리'),
     ('line', '효과음 121종 · 배경음악 8곡'),
     ('line', '효과음 - 외부 음원 없이 코드로 직접 합성 (numpy · scipy)'),
+    ('small', '기본 효과음은 2차 발표 때의 합성 소리, 그 뒤 생긴 소리도 모두 코드 합성'),
     ('small', '비교용 예전 효과음(효과음 듣기의 V)의 녹음 원본 - Kenney (kenney.nl) CC0'),
     ('small', '· Footsteps by gboxmikefozzy (OpenGameArt.org) CC0'),
     *MUSIC_CREDITS[config.MUSIC_SET],

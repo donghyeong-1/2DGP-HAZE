@@ -930,7 +930,7 @@ class Pipe:
                         game_world.remove_object(o)
                 frame, fx_, fy_, face = snap
                 game_world.add_object(Shatter(frame, fx_, fy_, face, 1 if ecx >= p.x else -1), game_world.LAYER_EFFECT)
-        if self.IMPACT:
+        if self.IMPACT and not assets.single_layer():              # S6 v1: 11/18처럼 적 쪽 소리 하나만 (무기 쪽을 겹치지 않는다)
             assets.play_sound(self._impact_sound(fx))
         p.gauge.add(gain, 'hit')
         ex, ey = enemy.center
@@ -982,7 +982,12 @@ class Pipe:
         return self.IMPACT
 
     def _swing_sound(self, kind, enhanced):
-        """휘두르는 소리 (v7 효과음 v3): 강화는 단계 소리, 페이드는 힘 빠진 소리, 각성·위험은 공격 소리 위에 색 소리를 겹친다."""
+        """휘두르는 소리 (v7 효과음 v3): 강화는 단계 소리, 페이드는 힘 빠진 소리, 각성·위험은 공격 소리 위에 색 소리를 겹친다.
+        S6 v1: 11/18처럼 구간 소리 하나 (강화면 swing_enhanced). 겹치는 색 소리(accent_*)는 내지 않는다."""
+        if assets.single_layer():
+            zone = self.owner.gauge.zone
+            assets.play_sound(config.ENHANCED_FX['sound'] if enhanced else config.ZONE_FX.get(zone, config.ZONE_FX['NORMAL'])['sound'])
+            return
         if enhanced:
             assets.play_sound(f'swing_enh{max(1, min(3, self.level))}')
             return

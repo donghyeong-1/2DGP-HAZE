@@ -24,7 +24,7 @@ import config  # noqa: E402
 MUSIC_FOLDER = 'assets/' + config.MUSIC_DIRS[config.MUSIC_SET]
 INCLUDE = (
     'assets/sprites/unified', 'assets/backgrounds', 'assets/placeholder', 'assets/props', 'assets/decor', 'assets/portraits', 'assets/tiles',
-    'assets/ui', 'assets/effects', 'assets/sfx', 'assets/sfx_v3', 'assets/sfx_v4', MUSIC_FOLDER, 'assets/fonts', 'data',
+    'assets/ui', 'assets/effects', 'assets/sfx', 'assets/sfx_v1', 'assets/sfx_v3', 'assets/sfx_v4', MUSIC_FOLDER, 'assets/fonts', 'data',
 )
 # 게임 실행에 필요 없는데 딸려 들어오는 큰 패키지 (numpy는 소리·그림 만드는 도구에서만 쓴다)
 EXCLUDE = ('IPython', 'jedi', 'parso', 'numpy', 'scipy', 'matplotlib', 'tkinter', 'pytest', 'pygments', 'prompt_toolkit', 'zmq')

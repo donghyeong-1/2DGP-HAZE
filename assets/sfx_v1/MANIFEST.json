@@ -1,0 +1,1105 @@
+{
+ "about": "S6 효과음 v1 = 2차 발표(11/18) 때의 효과음. tools/make_sfx_v1.py가 git 기록에서 바이트 그대로 꺼냈다. 모두 코드 합성이다(외부 녹음·AI 없음).",
+ "origins": {
+  "b2d216c": "11/18 그때 그 이름의 파일 (11/17 make_sfx.py 합성)",
+  "b2d216c renamed": "11/18에 같은 사건이 낸 다른 이름의 파일",
+  "e64650d pre-kenney": "Kenney 녹음이 들어오기 직전(11/24 01:01)의 make_sfx.py 합성",
+  "v4": "코드 합성 v4 (tools/make_sfx_v4.py)"
+ },
+ "silent_layers": {
+  "accent_awake": "각성 구간 휘두르기 위에 겹치던 색 소리 (v1은 swing_awake 하나)",
+  "accent_critical": "위험 구간 휘두르기 위에 겹치던 색 소리 (v1은 swing_critical 하나)",
+  "weapon impact": "적을 맞힐 때 무기 쪽 타격음(Weapon._impact_sound: impact_*)을 적 쪽 소리(hit_*) 위에 겹치던 것"
+ },
+ "sounds": {
+  "absorb_1": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_1",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "22b5f8fa0e3a4db60daba4752f0ae0b75f019193f81edc83a22bd3e5ab0c8b39"
+  },
+  "absorb_2": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_2",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "f35b3bf0789bd0d2c171f279729b911fed81a7ec48be9101c95ea0c2593ae033"
+  },
+  "absorb_3": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_3",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "177c5818aff16c12f6d0bcb2da5405e77b637c720aa26f5add2e2a68946c6bfa"
+  },
+  "absorb_4": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_4",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "65ac3e5aec2f381708551c1aaa3d4ad906fb5ae4f4cafac1be865afed8807d89"
+  },
+  "absorb_5": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_5",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "895e3fd6c6b542e01f0ab0b6ca530593b7bf44ef79d885a9ebd7a507bff114b3"
+  },
+  "absorb_done": {
+   "origin": "e64650d pre-kenney",
+   "from": "absorb_done",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "5194e500c4e1e824c0bda25bf12d03af47325cfd8cb21aa35c7454a4088a32e7"
+  },
+  "accent_awake": {
+   "origin": "v4",
+   "from": "accent_awake",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "76c4f0d2cd9706ce78eeb167448283eee213a82a19a1d7eaea22bc8129817230",
+   "silent_in_v1": "각성 구간 휘두르기 위에 겹치던 색 소리 (v1은 swing_awake 하나)"
+  },
+  "accent_critical": {
+   "origin": "v4",
+   "from": "accent_critical",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "26ce51f4cb39c6b1c5ce1d56d17ce9664d60133c2a2ec95a87ebe7bf59d8568c",
+   "silent_in_v1": "위험 구간 휘두르기 위에 겹치던 색 소리 (v1은 swing_critical 하나)"
+  },
+  "amb_drip": {
+   "origin": "e64650d pre-kenney",
+   "from": "amb_drip",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "3f62c6c2c8490af645764a11a7c134e60f7bc8d9032ba2d3e75e039521a3580f"
+  },
+  "amb_forge": {
+   "origin": "e64650d pre-kenney",
+   "from": "amb_forge",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "0b336b7aca8cf9a475d066b4ff877630524671581a98cc587a4e12151d5a9a7c"
+  },
+  "amb_steam": {
+   "origin": "e64650d pre-kenney",
+   "from": "amb_steam",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "c2bf9978f004226c304887ba8fc71c828906e066bb26abba0a81df94d62a3ba8"
+  },
+  "amb_wind": {
+   "origin": "e64650d pre-kenney",
+   "from": "amb_wind",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "9afe928cdf824114515a37d20f136dab1c48090700368c774682de954cf3d5ce"
+  },
+  "ark_absorb": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_absorb",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "2f5ebc5b74253e6ddd536c10d314f84901d387720cb34a1d5960ee3ec968ef27"
+  },
+  "ark_bullet": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_bullet",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "6a534dcb7d94b9ef0e34c65d60f3ad2f34b334a6bb0c8d7f7f68701dcd41ef6d"
+  },
+  "ark_burst": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_burst",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "e15d82447b43f17e6889131bfccd8540a47d7e7d73420d502a053bd6173971ab"
+  },
+  "ark_field": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_field",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "2181901d89875a60ef260a9dab12761945b7506987939683f4e3e05309dbaee4"
+  },
+  "ark_roar": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_roar",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "271cab19de40c167de6873566b3b7d53b9211221c3ac26579263e592c7ed5802"
+  },
+  "ark_teleport": {
+   "origin": "e64650d pre-kenney",
+   "from": "ark_teleport",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "3815fd8027088d519a5da4cb4738eeaaff5549c5264526f35a40d13b65e1894b"
+  },
+  "chain_clash": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_clash",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "0c8307c4f1e2d51cd4e36b3140ff83a6ae03919c30d80e018e5fa2abe6008f85"
+  },
+  "chain_latch": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_latch",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "6cf12bbd93c9ae7fe7d82aea97c1db8999ac627f1a92cfa3e441e89142b32bac"
+  },
+  "chain_latch_heavy": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_latch_heavy",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "3312bbc2f4d4e80817ef7e0d68887b4c425a340e48a8575b0740eafaac9af45e"
+  },
+  "chain_throw": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_throw",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "79c9dd0724a9e621e7f824511d39f0072892893766582ceacd5f01454ab94b3d"
+  },
+  "chain_throw_awake": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_throw_awake",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "bb9816c7dfdc251e2a748f6500777ea663874e95b051d9367fc0fd9e0b032722"
+  },
+  "chain_throw_critical": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_throw_critical",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "fa39809ff20bbbc7e843f0039031a1fb14ebca0cc53b2f65399bfb43220b4f45"
+  },
+  "chain_throw_enhanced": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_throw_enhanced",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "8a1282ccf3c4756258f8efd2a195e250d6a316ddb0fa0fa4ddb9527adf1623c3"
+  },
+  "chain_throw_fade": {
+   "origin": "e64650d pre-kenney",
+   "from": "chain_throw_fade",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "83289bd1eada9d623cf38cc17084d0350dc1e05ae10dc0799cd228fa4e9c553a"
+  },
+  "dash": {
+   "origin": "b2d216c",
+   "from": "dash",
+   "event": "대시 (주인공·보스)",
+   "sha256": "851bea25401b62a3542d2736fa89cbfd369e057e0ea5eafe2a2e03e8113b135c"
+  },
+  "dash_v2": {
+   "origin": "b2d216c renamed",
+   "from": "dash",
+   "event": "대시 (주인공·보스): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "851bea25401b62a3542d2736fa89cbfd369e057e0ea5eafe2a2e03e8113b135c"
+  },
+  "dash_v3": {
+   "origin": "b2d216c renamed",
+   "from": "dash",
+   "event": "대시 (주인공·보스): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "851bea25401b62a3542d2736fa89cbfd369e057e0ea5eafe2a2e03e8113b135c"
+  },
+  "death": {
+   "origin": "b2d216c",
+   "from": "death",
+   "event": "주인공 사망",
+   "sha256": "6af984b8dc1ffccd4e687a2c5e60fd0975a55357d2b49e3a5dcff46688995d81"
+  },
+  "double_jump": {
+   "origin": "b2d216c",
+   "from": "double_jump",
+   "event": "2단 점프",
+   "sha256": "3bcc8d9e87e14a28891dda1c706b76e27a576d871b628951a8379f3f35d91b41"
+  },
+  "drone_torch": {
+   "origin": "e64650d pre-kenney",
+   "from": "drone_torch",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "9f0906ad57a67d18cfe4848a9c7af3e11de90410c2a6cb7e92253467861cc1ec"
+  },
+  "enemy_die": {
+   "origin": "b2d216c",
+   "from": "enemy_die",
+   "event": "적 처치 (보스 포함)",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "enemy_hit": {
+   "origin": "b2d216c",
+   "from": "enemy_hit",
+   "event": "적이 맞음 (보스 포함)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "enemy_hit_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음 (보스 포함): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "enemy_hit_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음 (보스 포함): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "enhance": {
+   "origin": "b2d216c",
+   "from": "enhance",
+   "event": "E 강화",
+   "sha256": "412ed8c8d30f1e12da16e11d79cb70f73c718aeef0d7ce75e4da7787565fb28e"
+  },
+  "enhance_1": {
+   "origin": "b2d216c renamed",
+   "from": "enhance",
+   "event": "E 강화 단계 소리: 11/18은 enhance 하나",
+   "sha256": "412ed8c8d30f1e12da16e11d79cb70f73c718aeef0d7ce75e4da7787565fb28e"
+  },
+  "enhance_2": {
+   "origin": "b2d216c renamed",
+   "from": "enhance",
+   "event": "E 강화 단계 소리: 11/18은 enhance 하나",
+   "sha256": "412ed8c8d30f1e12da16e11d79cb70f73c718aeef0d7ce75e4da7787565fb28e"
+  },
+  "enhance_3": {
+   "origin": "b2d216c renamed",
+   "from": "enhance",
+   "event": "E 강화 단계 소리: 11/18은 enhance 하나",
+   "sha256": "412ed8c8d30f1e12da16e11d79cb70f73c718aeef0d7ce75e4da7787565fb28e"
+  },
+  "heartbeat": {
+   "origin": "e64650d pre-kenney",
+   "from": "heartbeat",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "54f21c5778fd1f5f2eb439ffeef978ab1c22994a73204b84ea892315441eb538"
+  },
+  "hit": {
+   "origin": "b2d216c",
+   "from": "hit",
+   "event": "주인공이 맞음",
+   "sha256": "f4af453f1ccd46550fac2cff944da0650f09d3ccb3873c15150d8af170d5aaf7"
+  },
+  "hit_armor": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_armor_crystal": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_armor_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_armor_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_beast": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_beast_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_beast_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_boss_crystal": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_boss_metal": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_crystal": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_ethereal": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_flesh": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_flesh_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_flesh_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_mech": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_mech_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_mech_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_organic": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_small": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_small_v2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_small_v3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_hit",
+   "event": "적이 맞음: 지금은 재질마다 나뉜 소리. 11/18은 한 소리(enemy_hit)",
+   "sha256": "5b03f8e66e14b4afa17cac6f7dc3662b453a147d2bba04163f42e006a0ab6be4"
+  },
+  "hit_v2": {
+   "origin": "b2d216c renamed",
+   "from": "hit",
+   "event": "주인공이 맞음: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "f4af453f1ccd46550fac2cff944da0650f09d3ccb3873c15150d8af170d5aaf7"
+  },
+  "hit_v3": {
+   "origin": "b2d216c renamed",
+   "from": "hit",
+   "event": "주인공이 맞음: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "f4af453f1ccd46550fac2cff944da0650f09d3ccb3873c15150d8af170d5aaf7"
+  },
+  "impact_enh1": {
+   "origin": "v4",
+   "from": "impact_enh1",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "0083bbf63ae3b5b35f5cc083c654a2bb2ff17984efdc88a76beb3f15ea87123a"
+  },
+  "impact_enh2": {
+   "origin": "v4",
+   "from": "impact_enh2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "e5af0c44eb96671c549eaecf400dd54bad1c7495fca10e2d12d2cef265aef1e5"
+  },
+  "impact_enh3": {
+   "origin": "v4",
+   "from": "impact_enh3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "46d0ea9b2771bfcaa229ce07e5abf015972eecf81f50b0e9bda3f436d3561b2a"
+  },
+  "impact_gauntlet": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_gauntlet",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "b447b23be88fb97bd732cc152f38e909c64b076c39cf241328a2bdf8dc1a57db"
+  },
+  "impact_gauntlet_v2": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_gauntlet_v2",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "86eeeff38712008b11dd98642bcc306ea9f8366dcdd851dc665c9b39d5c77c0e"
+  },
+  "impact_gauntlet_v3": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_gauntlet_v3",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "80e8d909494bc0721a61c4336c2e1ce6496e31dde016b9a42e0c1d18ab81f357"
+  },
+  "impact_knife": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_knife",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "aa3557d11c53513b9d631ce06eb929dde4d68c56e5b81bad48492a5527fe2744"
+  },
+  "impact_knife_v2": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_knife_v2",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "02ef39792af7d3e5a4c9a162c98c820ba5afd4472f8bae6ab2864a9ed875e4cf"
+  },
+  "impact_knife_v3": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_knife_v3",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "1bda5cefe7cc03376747cf1c6ffd51f6e70a8c55843cbe73f3b916605879bf7d"
+  },
+  "impact_pipe": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_pipe",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "4b5ab62aabed440d83530c62f570a6f477f05dcff949a1aeebe837c9b1b7a9ea"
+  },
+  "impact_pipe_air": {
+   "origin": "v4",
+   "from": "impact_pipe_air",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "515621653391551ab6b6b619967da06a2868d2e80d1738df8b7308280602097e"
+  },
+  "impact_pipe_air_v2": {
+   "origin": "v4",
+   "from": "impact_pipe_air_v2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "5ca07e7a30770795a6eb0a2dc5627c3867a79ec17e10e708a2dfe0b1ab065233"
+  },
+  "impact_pipe_air_v3": {
+   "origin": "v4",
+   "from": "impact_pipe_air_v3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "ae61e8c77626055f6200b01f63e56d83d4fe6faa1926612c41c7f0bcd60e3124"
+  },
+  "impact_pipe_dash": {
+   "origin": "v4",
+   "from": "impact_pipe_dash",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "ae204605c86ff8335564fa03f62ee0b114993c732e0b39ab787ab33bcb03eb75"
+  },
+  "impact_pipe_dash_v2": {
+   "origin": "v4",
+   "from": "impact_pipe_dash_v2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "89291b69a964b2c7a4ea28d3129209020ab26f1305dd13028c50c29b7850163f"
+  },
+  "impact_pipe_dash_v3": {
+   "origin": "v4",
+   "from": "impact_pipe_dash_v3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "b8d4647c4af551c10745d4f81255d3a792dd3a571706e0c9cec0f2d229121176"
+  },
+  "impact_pipe_heavy": {
+   "origin": "v4",
+   "from": "impact_pipe_heavy",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "abf4889fc7938519a0e59c3caca9384a6ec6d46192fa163e25bf8390a1242ca9"
+  },
+  "impact_pipe_plunge": {
+   "origin": "v4",
+   "from": "impact_pipe_plunge",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "52cb4c9959be453201ea9c3b38cbf4217f753afe6b6828f001c2206fac8ad9d9"
+  },
+  "impact_pipe_v2": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_pipe_v2",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "8b93b04cabacada8070368614719bd898d074c024f822e9337c8011aff169d12"
+  },
+  "impact_pipe_v3": {
+   "origin": "e64650d pre-kenney",
+   "from": "impact_pipe_v3",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "fe5b89bdaee22f4ee886871bb85f3c076e398caeb4c1739b5d2074b9385eecea"
+  },
+  "impact_pistol": {
+   "origin": "v4",
+   "from": "impact_pistol",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "35390501926f9201a7b652cb28017174b0f5eafde8d020a141fa715ca911bfdb"
+  },
+  "impact_pistol_v2": {
+   "origin": "v4",
+   "from": "impact_pistol_v2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "2698198db020423ddac8dca86c6425e9dec19a96c260fe237245515fd2be2fed"
+  },
+  "impact_pistol_v3": {
+   "origin": "v4",
+   "from": "impact_pistol_v3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "7ca62877a12a37fa99195e672d040d37136a6e14ac0ed4e92ee46b270bc1cfee"
+  },
+  "jump": {
+   "origin": "b2d216c",
+   "from": "jump",
+   "event": "점프",
+   "sha256": "d0413534183a5b6357fc137d5f756d160966ee6d530eb9efcc8778b655297510"
+  },
+  "jump_v2": {
+   "origin": "b2d216c renamed",
+   "from": "jump",
+   "event": "점프: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "d0413534183a5b6357fc137d5f756d160966ee6d530eb9efcc8778b655297510"
+  },
+  "jump_v3": {
+   "origin": "b2d216c renamed",
+   "from": "jump",
+   "event": "점프: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "d0413534183a5b6357fc137d5f756d160966ee6d530eb9efcc8778b655297510"
+  },
+  "kill_last": {
+   "origin": "e64650d pre-kenney",
+   "from": "kill_last",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "ab96bbfa3b08e41b349ff1264f2c2c7a1aa6881f059487a76ba78e2453a9634f"
+  },
+  "kill_streak_1": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "kill_streak_2": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "kill_streak_3": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "kill_streak_4": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "kill_streak_5": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "kill_streak_6": {
+   "origin": "b2d216c renamed",
+   "from": "enemy_die",
+   "event": "적 처치: 지금은 연속 처치 단계 소리. 11/18은 enemy_die 하나",
+   "sha256": "987fe62fd3383cac54e22d9d9dbaba67ffd722f51a211e692c1c483e327fa761"
+  },
+  "land": {
+   "origin": "b2d216c",
+   "from": "land",
+   "event": "착지",
+   "sha256": "15cc63a105481ba6b6e36560bb0b89c169bd8aa63effec719d5cad39af0c7edf"
+  },
+  "land_v2": {
+   "origin": "b2d216c renamed",
+   "from": "land",
+   "event": "착지: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "15cc63a105481ba6b6e36560bb0b89c169bd8aa63effec719d5cad39af0c7edf"
+  },
+  "land_v3": {
+   "origin": "b2d216c renamed",
+   "from": "land",
+   "event": "착지: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "15cc63a105481ba6b6e36560bb0b89c169bd8aa63effec719d5cad39af0c7edf"
+  },
+  "overload": {
+   "origin": "b2d216c",
+   "from": "overload",
+   "event": "오버로드 폭발",
+   "sha256": "eaf0cdb681fa5a58a4981f3070efbe0e3e5fa99d729658adcecd4d499a8bbcfa"
+  },
+  "overload_zap": {
+   "origin": "b2d216c",
+   "from": "overload_zap",
+   "event": "오버로드 기절 중 전기",
+   "sha256": "dd7e8e2236dbb8048befafcdcdeff569f76c75e05c5015cd7f97c5a8369053b8"
+  },
+  "pickup": {
+   "origin": "b2d216c",
+   "from": "pickup",
+   "event": "아이템 줍기",
+   "sha256": "02c8d783291ef4ae6046ef8fbece0cf358b0f3f22adf200eb3fd5198f18b9fe3"
+  },
+  "potion": {
+   "origin": "v4",
+   "from": "potion",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "be0a223cfd7ca24466d0ab3e2853414b0c9bf27b7361413e48294676d55121fc"
+  },
+  "shot": {
+   "origin": "v4",
+   "from": "shot",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "b4f77508f80d663300fc7808031370692a5eb94209b5c9c192632c7dc196e7cd"
+  },
+  "shot_awake": {
+   "origin": "v4",
+   "from": "shot_awake",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "67f69009eeec903e11b9629b374d356763953bdb257f20b0d0f6251d6863d277"
+  },
+  "shot_big": {
+   "origin": "v4",
+   "from": "shot_big",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "bf524489ac73ed1991c1501abdcce095248e929b189d3b579b6bf72cff3bf48f"
+  },
+  "shot_critical": {
+   "origin": "v4",
+   "from": "shot_critical",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "3ad4d4b61876e27bac43673479f203f540b04ce8bb76fb299d4faaecb6329df0"
+  },
+  "shot_fade": {
+   "origin": "v4",
+   "from": "shot_fade",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "4de967ff2991201f68de5b2292301af4f8483500700ccbc23fcc5d9365c55c16"
+  },
+  "shot_v2": {
+   "origin": "v4",
+   "from": "shot_v2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "eacecda3c48ce411f4169f58269b738e8452ffd1e09c4e3c6370cb689484f755"
+  },
+  "shot_v3": {
+   "origin": "v4",
+   "from": "shot_v3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "f9d2bf2db577c193cf74b0722b44164500b0589cc101b745c35e7fb7a30ff4f8"
+  },
+  "step": {
+   "origin": "v4",
+   "from": "step",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "7f812857bf5794b5b921652fa799b4546c2ad35eaed41d700cf381de0680007e",
+   "ask_user": "발소리 (11/18에는 없었다. 끄려면 config.FOOTSTEP_ON = False)"
+  },
+  "step_v2": {
+   "origin": "v4",
+   "from": "step_v2",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "a49ae7b186384e16f41802ab91ac938d8d8ac0a7b4bbb39ebbd0710d37d09b06"
+  },
+  "step_v3": {
+   "origin": "v4",
+   "from": "step_v3",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "0e4c8f506992f1d4e3a08f1928eba5b2b4364d19ef4fd11cf4bf625b80606b3e"
+  },
+  "step_v4": {
+   "origin": "v4",
+   "from": "step_v4",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "ac531668b4c7bf3127fbe98cfe4c1ff71a56a86233bb34ae67d605fa84838f05"
+  },
+  "step_v5": {
+   "origin": "v4",
+   "from": "step_v5",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "f4d9559c36de8d6f593041360061a0bbaf1acbebd47e581e27106bdf23a40663"
+  },
+  "step_v6": {
+   "origin": "v4",
+   "from": "step_v6",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "f718eee1866880236fde813d4595a413a377eb5615b3c8090674fa32296e6d80"
+  },
+  "stun_end": {
+   "origin": "b2d216c",
+   "from": "stun_end",
+   "event": "기절이 풀림",
+   "sha256": "52ebeeecef2bd3f60b5350a31cadc2f5fe955fc76a382a8eb951674048cde29c"
+  },
+  "swing": {
+   "origin": "b2d216c",
+   "from": "swing",
+   "event": "휘두르기 (노멀)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_1": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_1_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_1_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_2_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_2_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_3_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_3_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_air": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_air_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_air_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_awake": {
+   "origin": "b2d216c",
+   "from": "swing_awake",
+   "event": "휘두르기 (각성)",
+   "sha256": "5ef7ad1c2b933796c8d00ef779a4522fd1cc6473123f4d38ed187d63263835ed"
+  },
+  "swing_awake_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing_awake",
+   "event": "휘두르기 (각성): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "5ef7ad1c2b933796c8d00ef779a4522fd1cc6473123f4d38ed187d63263835ed"
+  },
+  "swing_awake_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing_awake",
+   "event": "휘두르기 (각성): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "5ef7ad1c2b933796c8d00ef779a4522fd1cc6473123f4d38ed187d63263835ed"
+  },
+  "swing_critical": {
+   "origin": "b2d216c",
+   "from": "swing_critical",
+   "event": "휘두르기 (위험)",
+   "sha256": "a838dd0c070b4d7402403162c5bf74058521379043ce00460647df1003c35194"
+  },
+  "swing_critical_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing_critical",
+   "event": "휘두르기 (위험): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "a838dd0c070b4d7402403162c5bf74058521379043ce00460647df1003c35194"
+  },
+  "swing_critical_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing_critical",
+   "event": "휘두르기 (위험): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "a838dd0c070b4d7402403162c5bf74058521379043ce00460647df1003c35194"
+  },
+  "swing_dash": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_dash_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_dash_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_enh1": {
+   "origin": "b2d216c renamed",
+   "from": "swing_enhanced",
+   "event": "강화 단계별 휘두르기: 11/18은 swing_enhanced 하나",
+   "sha256": "88866f0755095faeb6cf3df72fa16c054abb31650c69652e8ceb622f8bdb5b9d"
+  },
+  "swing_enh2": {
+   "origin": "b2d216c renamed",
+   "from": "swing_enhanced",
+   "event": "강화 단계별 휘두르기: 11/18은 swing_enhanced 하나",
+   "sha256": "88866f0755095faeb6cf3df72fa16c054abb31650c69652e8ceb622f8bdb5b9d"
+  },
+  "swing_enh3": {
+   "origin": "b2d216c renamed",
+   "from": "swing_enhanced",
+   "event": "강화 단계별 휘두르기: 11/18은 swing_enhanced 하나",
+   "sha256": "88866f0755095faeb6cf3df72fa16c054abb31650c69652e8ceb622f8bdb5b9d"
+  },
+  "swing_enhanced": {
+   "origin": "b2d216c",
+   "from": "swing_enhanced",
+   "event": "휘두르기 (E 강화)",
+   "sha256": "88866f0755095faeb6cf3df72fa16c054abb31650c69652e8ceb622f8bdb5b9d"
+  },
+  "swing_fade": {
+   "origin": "b2d216c",
+   "from": "swing_fade",
+   "event": "휘두르기 (페이드)",
+   "sha256": "9f8b23415b1b0f0847c666fad6f15be9070c7bc7eaac79b3cb2b76c1ae9fdca4"
+  },
+  "swing_fade_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing_fade",
+   "event": "휘두르기 (페이드): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "9f8b23415b1b0f0847c666fad6f15be9070c7bc7eaac79b3cb2b76c1ae9fdca4"
+  },
+  "swing_fade_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing_fade",
+   "event": "휘두르기 (페이드): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "9f8b23415b1b0f0847c666fad6f15be9070c7bc7eaac79b3cb2b76c1ae9fdca4"
+  },
+  "swing_plunge": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "공격 종류별 휘두르기: 11/18은 구간 소리 하나 (v1에서는 구간 소리로 낸다)",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_v2": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "휘두르기 (노멀): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "swing_v3": {
+   "origin": "b2d216c renamed",
+   "from": "swing",
+   "event": "휘두르기 (노멀): 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "b15204d7e927e6328ca4c0b3520341819f747a2da3291e8ed560895eebb62f24"
+  },
+  "throw": {
+   "origin": "b2d216c",
+   "from": "throw",
+   "event": "투척병이 던짐",
+   "sha256": "39e9d3a0fd136334aef523d10895b41df60b322ec59ebf12c4be873dd710618a"
+  },
+  "throw_awake": {
+   "origin": "e64650d pre-kenney",
+   "from": "throw_awake",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "ce477159b14f2e846ea8147f3ea531520670885e6e85af82482003228f2dfdcc"
+  },
+  "throw_critical": {
+   "origin": "e64650d pre-kenney",
+   "from": "throw_critical",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "eb70673dee4557785802e7d273182cb6b0df11098f0b506bf5a07f4964d86630"
+  },
+  "throw_enhanced": {
+   "origin": "e64650d pre-kenney",
+   "from": "throw_enhanced",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "f4a52a8225b93c5d518f22242d857cae27625604dbae993554c5f40935929626"
+  },
+  "throw_fade": {
+   "origin": "e64650d pre-kenney",
+   "from": "throw_fade",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "86be9ec4dd295baba25f10780ac3c051f4d28b6721fd2952779b36262e66da39"
+  },
+  "throw_v2": {
+   "origin": "b2d216c renamed",
+   "from": "throw",
+   "event": "투척병이 던짐: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "39e9d3a0fd136334aef523d10895b41df60b322ec59ebf12c4be873dd710618a"
+  },
+  "throw_v3": {
+   "origin": "b2d216c renamed",
+   "from": "throw",
+   "event": "투척병이 던짐: 자주 나는 소리의 변주. 11/18에는 변주 없이 이 소리 하나",
+   "sha256": "39e9d3a0fd136334aef523d10895b41df60b322ec59ebf12c4be873dd710618a"
+  },
+  "ui_back": {
+   "origin": "e64650d pre-kenney",
+   "from": "ui_back",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "b2e8b16462963c94d1ca1f684ff30a6a09ed9e050775a07cf39cc3865803edf5",
+   "ask_user": "메뉴 소리"
+  },
+  "ui_move": {
+   "origin": "e64650d pre-kenney",
+   "from": "ui_move",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "4cb23fdf3725f1bd6f26692c6e39875ba544f4cfde2711573d3f926b24bb6b3f",
+   "ask_user": "메뉴 소리 (11/18 메뉴는 조용했다)"
+  },
+  "ui_select": {
+   "origin": "e64650d pre-kenney",
+   "from": "ui_select",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "62c4129f2c391dcff37e7a3554a4344cd2d48a3c570cd73fcc9082752b25a81a",
+   "ask_user": "메뉴 소리"
+  },
+  "ui_start": {
+   "origin": "v4",
+   "from": "ui_start",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "df4216562ea185f1a33b3c9f2a838677d44957b5d7c9b6bfafa0aa960bca5857",
+   "ask_user": "메뉴 소리"
+  },
+  "ui_title_move": {
+   "origin": "v4",
+   "from": "ui_title_move",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "50c170ceb49903c6df5df1bde5f3ac5735535b3e66e1d5b637c3a9cd80c18834",
+   "ask_user": "타이틀 메뉴 소리"
+  },
+  "ui_value": {
+   "origin": "v4",
+   "from": "ui_value",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "87155c330588afbe969e6df216241871edb610da7c3af546f4f8fe81f45abb76",
+   "ask_user": "메뉴 소리"
+  },
+  "ult_cast": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_cast",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "3bc2cc54e1075c02f42f32a74b409434107e54337f62f6bef27021524f23a3be"
+  },
+  "ult_final_chain": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_final_chain",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "c6aee05bd79a99095b6a1d4445272071a7fc43e415122d6c1c7f3de49d5143a4"
+  },
+  "ult_final_gauntlet": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_final_gauntlet",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "1b2ae086d5e5c1465e8c59c40c09459545c840991661e0b97630a8c22997ba72"
+  },
+  "ult_final_knife": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_final_knife",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "aba1ee7e456809824fe0efd55a0141a05fd8314e3d5f47552dafb660d61da428"
+  },
+  "ult_final_pipe": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_final_pipe",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "f1002ccdb1cca267475ef0c92f618eda989f259f9646165a56a01f421f87566f"
+  },
+  "ult_final_pistol": {
+   "origin": "v4",
+   "from": "ult_final_pistol",
+   "event": "11/24 뒤에 생긴 이름: 코드 합성 v4",
+   "sha256": "45c541cc3662a9d740381a2a30265c6dbe4f97f01e7996bfa48b34293af0abe3"
+  },
+  "ult_hit": {
+   "origin": "e64650d pre-kenney",
+   "from": "ult_hit",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "e61226a2e8f1f56717915dd2e8b6101bb86f19cc71ef3b46154f80d23a8d7fe2"
+  },
+  "warn_high": {
+   "origin": "b2d216c",
+   "from": "warn_high",
+   "event": "게이지 높음 경고",
+   "sha256": "b4778c5589802d464217c3d6d2afe20d2c3c23f30cd5455e644f4c5cacb4d336"
+  },
+  "warn_low": {
+   "origin": "b2d216c",
+   "from": "warn_low",
+   "event": "게이지 낮음 경고",
+   "sha256": "289462291b7e0e27c64a1eaf530037d07364f8fac546e8bde7d95ce5dfa26d13"
+  },
+  "windup_cart": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_cart",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "acfabea47ade5a7c8ae7ffd2c4fb1f87ac69731e3b58614086a27ab92f3a9825"
+  },
+  "windup_drone": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_drone",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "644c0b32cf882291a6f015811f79c00c9a28955e25696cd509493aed3564611b"
+  },
+  "windup_guard": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_guard",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "ce92af406ba970fae8ca2645b34e001140c7689b9c4684c526c0d35a6818e846"
+  },
+  "windup_hound": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_hound",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "6d229818c425c14d3c0b17bffa63d242abe6222005ebe34bf92d5225674eb97a"
+  },
+  "windup_slum": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_slum",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "bc3bfa0ad3220a1b9d2ecc289fe43e2cd8e2de634d4b435b33b0507b3a89f0db"
+  },
+  "windup_thrower": {
+   "origin": "e64650d pre-kenney",
+   "from": "windup_thrower",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "1ccf60c068a95eeba0b56556e3f66509483562e0e6c5e0ba8815a8ac83d55be5"
+  },
+  "zone_awake": {
+   "origin": "e64650d pre-kenney",
+   "from": "zone_awake",
+   "event": "11/18 뒤에 생긴 사건: Kenney 녹음이 들어오기 직전의 코드 합성 판",
+   "sha256": "5d331edcbc7144583515bbde524f746327958bfe4de05f51d3699d7c7627b248"
+  }
+ }
+}

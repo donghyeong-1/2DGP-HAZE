@@ -1,4 +1,5 @@
 """이미지·글꼴 로드와 캐시. 같은 파일은 한 번만 읽는다. pico2d는 실제로 그릴 때 불러온다."""
+import json
 import os
 import sys
 
@@ -231,6 +232,11 @@ def sfx_gain(name, sfx_set=None):
     import config
     p = sfx_path(name, sfx_set)
     folder = os.path.basename(os.path.dirname(p)) if p else None
+    if folder == config.SFX_DIRS['v1']:                                     # S6: 파일마다 그 시절의 크기
+        if v1_origin(name) == 'v4':
+            g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
+            return g * config.FOOTSTEP_VOLUME if name == 'step' else g
+        return config.SFX_V1_LEVEL * config.SFX_GAIN_V1.get(name, 1.0)
     if folder in (config.SFX_DIRS['v3'], config.SFX_DIRS['v3s2'], config.SFX_DIRS['v4']):
         if folder == config.SFX_DIRS['v4']:
             g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
@@ -238,6 +244,28 @@ def sfx_gain(name, sfx_set=None):
             g = config.SFX_V3_LEVEL * config.SFX_GAIN_V3.get(name, 1.0)
         return g * config.FOOTSTEP_VOLUME if name == 'step' else g          # S3 발소리는 따로 크기 값
     return config.SFX_GAIN.get(name, 1.0)
+
+
+_v1_manifest = {}
+
+
+def v1_origin(name):
+    """S6 v1 파일의 출처 (assets/sfx_v1/MANIFEST.json): 'b2d216c' / 'b2d216c renamed' / 'e64650d pre-kenney' / 'v4'."""
+    import config
+    if not _v1_manifest:
+        try:
+            with open(os.path.join(ASSET_DIR, config.SFX_DIRS['v1'], 'MANIFEST.json'), encoding='utf-8') as f:
+                _v1_manifest.update(json.load(f)['sounds'])
+        except (OSError, ValueError, KeyError):
+            _v1_manifest['?'] = {}
+    return _v1_manifest.get(name, {}).get('origin')
+
+
+def single_layer():
+    """S6: 게임이 v1(2차 발표 소리)을 쓰면 True. 11/18에 한 소리였던 사건(적을 맞힘, 각성·위험 구간 휘두르기)은
+    지금 두 소리를 겹쳐 내는데, v1에서는 그때처럼 한 소리만 낸다 (weapon.Weapon._hit, _swing_sound)."""
+    import config
+    return config.SFX_SET == 'v1'
 
 
 _channels_ready = [False]

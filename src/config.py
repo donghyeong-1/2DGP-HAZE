@@ -703,11 +703,15 @@ SFX_VOLUME = 64            # 0~128
 # 들어 보고 별로면 'v2'로 바꾸면 예전 소리로 돌아간다.
 # S4 (2026-11-29, 사용자 "다운한 효과음들을 가지고 ... 너가 직접 그냥 해당 상황에 맞는 효과음을 바닥부터 제작해줘"):
 # 기본 'v4' = 외부 음원·AI 없이 코드로 합성한 묶음(assets/sfx_v4, tools/make_sfx_v4.py). 예전 묶음은 비교용으로 남긴다.
-SFX_SET = 'v4'
-SFX_DIRS = {'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4'}
+# S6 (2026-11-29, 사용자 "효과음 우리 처음 도입 했던 것들을 기본으로 적용 시켜줘 2주차 발표때 사용했던 효과음"):
+# 기본 'v1' = 2차 발표(11/18) 때의 소리(assets/sfx_v1, tools/make_sfx_v1.py가 git 기록에서 바이트 그대로 꺼냈다).
+# 그때 없던 사건은 Kenney 이전 코드 합성 판, 그것도 없으면 v4. 모두 코드 합성이다. 'v4'로 바꾸면 S4 묶음으로 돌아간다.
+SFX_SET = 'v1'
+SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4'}
 # 묶음마다 찾는 폴더 순서 (앞에 없으면 뒤). 'v3s2' = S2판 메뉴·착지 소리(S3에서 바꾸기 전)를 남긴 묶음, 그 밖은 v3와 같다
 # 'v4'는 제 폴더만 본다: 빠진 소리가 녹음으로 채워지면 안 된다(모든 이름이 v4에 있다, tests/test_sfx_v4.py)
-SFX_CHAIN = {'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',)}
+# 'v1'도 제 폴더만 본다 (모든 이름이 sfx_v1 안에 있다, tests/test_sfx_v1.py)
+SFX_CHAIN = {'v1': ('sfx_v1',), 'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',)}
 # 묶음에 그 이름이 없을 때 대신 쓰는 소리: 예전 묶음의 물약 = 강화 소리, S3 메뉴 소리 이름 = 예전에 메뉴에 빌려 쓰던 소리
 # (v4에는 모두 제 소리가 있어 쓰이지 않는다. 예전 묶음 v2에서만)
 SFX_FALLBACK = {'potion': 'enhance', 'ui_value': 'pickup', 'ui_start': 'pickup', 'ui_title_move': 'swing_fade'}
@@ -721,6 +725,15 @@ SFX_GAIN_V3 = {}                         # v3는 종류별 목표 크기를 파�
 SFX_V3_LEVEL = 1.4                       # v3 파일 전체 배율(+2.9dB): 파일은 최대값 여유(-1.2dBFS)를 두고 구워 예전보다 작다. 타격 중앙값을 예전과 맞춤
 SFX_GAIN_V4 = {}                         # v4도 종류별 목표 크기(v3와 같은 표)를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
 SFX_V4_LEVEL = 1.4                       # v4 파일 전체 배율: v3와 같은 목표 크기·같은 배율이라 V로 비교할 때 크기가 같다
+# S6 v1 크기: 11/18 파일은 그때처럼 균형표 없이 SFX_VOLUME 그대로(그때는 SFX_GAIN이 없었다). Kenney 이전 판에서 온 소리는
+# 그 커밋(e64650d)의 SFX_GAIN 값 그대로. v4에서 온 소리는 v4 규칙(SFX_V4_LEVEL x SFX_GAIN_V4). 출처는 assets/sfx_v1/MANIFEST.json
+SFX_V1_LEVEL = 1.0
+SFX_GAIN_V1 = {'impact_pipe': 0.75, 'impact_knife': 0.7, 'impact_gauntlet': 0.8, 'chain_throw': 0.8, 'ult_hit': 0.8,
+               'windup_slum': 0.8, 'windup_thrower': 0.75, 'windup_hound': 0.85, 'windup_guard': 0.9, 'ult_cast': 1.15,
+               'ark_roar': 1.1, 'ult_final_pipe': 1.2, 'ult_final_knife': 1.2, 'ult_final_gauntlet': 1.2, 'ult_final_chain': 1.2,
+               'throw_fade': 0.7, 'throw_awake': 0.8, 'chain_throw_fade': 0.75, 'chain_throw_awake': 0.8, 'heartbeat': 0.75,
+               'zone_awake': 0.85, 'kill_last': 1.1,
+               'amb_drip': 0.45, 'amb_steam': 0.35, 'amb_wind': 0.45, 'amb_forge': 0.4}
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

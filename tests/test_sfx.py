@@ -165,15 +165,20 @@ def test_each_weapon_adds_its_own_impact_sound():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import test_combat as tc
     heard = {}
-    for wid in ('pipe', 'pistol', 'gauntlet'):
-        room, p = tc.make_world()
-        if wid != 'pipe':
-            p.give_weapon(wid)
-        e = tc.freeze(tc.add_enemy('slum', p.x + 100, room, p))
-        e.hp = e.max_hp = 1000
-        with Recorder() as rec:
-            p.weapon._hit(e, 1, 0, config.ZONE_FX['NORMAL'], extra=False)
-        heard[wid] = rec.names
+    old = config.SFX_SET
+    config.SFX_SET = 'v4'                     # S6: 기본 v1은 11/18처럼 무기 쪽 소리를 겹치지 않는다 (tests/test_sfx_v1.py)
+    try:
+        for wid in ('pipe', 'pistol', 'gauntlet'):
+            room, p = tc.make_world()
+            if wid != 'pipe':
+                p.give_weapon(wid)
+            e = tc.freeze(tc.add_enemy('slum', p.x + 100, room, p))
+            e.hp = e.max_hp = 1000
+            with Recorder() as rec:
+                p.weapon._hit(e, 1, 0, config.ZONE_FX['NORMAL'], extra=False)
+            heard[wid] = rec.names
+    finally:
+        config.SFX_SET = old
     for wid, names in heard.items():
         assert 'impact_' + wid in names, (wid, names)
 

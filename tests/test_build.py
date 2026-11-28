@@ -26,7 +26,7 @@ def test_resource_root_uses_bundle_folder_when_frozen():
 def test_build_includes_every_folder_the_game_reads():
     src = ''.join(open(p, encoding='utf-8').read() for p in glob.glob(os.path.join(ROOT, 'src', '*.py')))
     used = set(re.findall(r"'((?:sprites/unified|backgrounds|placeholder|props|decor|portraits|tiles|ui|effects|sfx|music|fonts))[/']", src))
-    used |= {'sfx', 'sfx_v3', 'music', 'fonts', 'effects'}                       # os.path.join(ASSET_DIR, 'sfx', ...) 형태 (S2-2: 새 효과음 묶음 sfx_v3)
+    used |= {'sfx', 'sfx_v3', 'sfx_v4', 'music', 'fonts', 'effects'}                       # os.path.join(ASSET_DIR, 'sfx', ...) 형태 (S2-2: 새 효과음 묶음 sfx_v3)
     for folder in used:
         assert 'assets/' + folder in build_exe.INCLUDE, folder
     assert 'data' in build_exe.INCLUDE
@@ -39,7 +39,7 @@ def test_included_size_is_small():
     for folder in build_exe.INCLUDE:
         for dirpath, _dirs, files in os.walk(os.path.join(ROOT, folder)):
             total += sum(os.path.getsize(os.path.join(dirpath, f)) for f in files)
-    assert total < 60 * 1024 * 1024, f'{total // 1024 // 1024}MB'               # 원화가 섞여 들어가지 않았다
+    assert total < 70 * 1024 * 1024, f'{total // 1024 // 1024}MB'               # 원화가 섞여 들어가지 않았다 (S4: 효과음 v4 6MB를 더해 60 -> 70MB)
 
 
 def test_title_logo_is_store_logo_at_1x():

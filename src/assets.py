@@ -213,7 +213,7 @@ def _sfx_set(sfx_set=None):
 
 def sfx_path(name, sfx_set=None):
     """효과음 파일 경로 (S2-2). 'v3'은 assets/sfx_v3에 있으면 그것, 없으면 예전 assets/sfx. 'v2'는 예전 것만.
-    S3: 'v3s2'는 assets/sfx_v3_s2(S2판 메뉴·착지) -> sfx_v3 -> sfx (config.SFX_CHAIN).
+    S3: 'v3s2'는 assets/sfx_v3_s2(S2판 메뉴·착지) -> sfx_v3 -> sfx (config.SFX_CHAIN). S4: 'v4'는 assets/sfx_v4만.
     둘 다 없으면 config.SFX_FALLBACK의 대신 소리. 그래도 없으면 None."""
     import config
     s = _sfx_set(sfx_set)
@@ -226,11 +226,16 @@ def sfx_path(name, sfx_set=None):
 
 
 def sfx_gain(name, sfx_set=None):
-    """효과음 음량 균형 배율. 예전 파일(assets/sfx)이면 config.SFX_GAIN, v3 파일이면 config.SFX_GAIN_V3 (없으면 1.0)."""
+    """효과음 음량 균형 배율. 예전 파일(assets/sfx)이면 config.SFX_GAIN, v3 파일이면 config.SFX_GAIN_V3 (없으면 1.0),
+    v4 파일이면 config.SFX_V4_LEVEL x config.SFX_GAIN_V4 (S4)."""
     import config
     p = sfx_path(name, sfx_set)
-    if p and os.path.basename(os.path.dirname(p)) in (config.SFX_DIRS['v3'], config.SFX_DIRS['v3s2']):
-        g = config.SFX_V3_LEVEL * config.SFX_GAIN_V3.get(name, 1.0)
+    folder = os.path.basename(os.path.dirname(p)) if p else None
+    if folder in (config.SFX_DIRS['v3'], config.SFX_DIRS['v3s2'], config.SFX_DIRS['v4']):
+        if folder == config.SFX_DIRS['v4']:
+            g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
+        else:
+            g = config.SFX_V3_LEVEL * config.SFX_GAIN_V3.get(name, 1.0)
         return g * config.FOOTSTEP_VOLUME if name == 'step' else g          # S3 발소리는 따로 크기 값
     return config.SFX_GAIN.get(name, 1.0)
 
@@ -261,7 +266,7 @@ def sound(name, sfx_set=None):
 
 
 def sfx_names():
-    """지금 묶음에서 부를 수 있는 소리 이름 (예전 묶음 + v3 묶음의 파일 이름)."""
+    """지금 묶음에서 부를 수 있는 소리 이름 (그 묶음이 찾는 폴더들의 파일 이름. v4는 sfx_v4만)."""
     import config
     names = set()
     for s in config.SFX_CHAIN[_sfx_set()]:

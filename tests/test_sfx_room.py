@@ -24,7 +24,7 @@ def test_practice_menu_opens_the_sfx_room():
 
 
 def test_every_sound_file_is_listed_once():
-    files = sorted({f[:-4] for d in ('sfx', 'sfx_v3') for f in os.listdir(os.path.join(HERE, '..', 'assets', d)) if f.endswith('.wav')})
+    files = sorted({f[:-4] for d in config.SFX_CHAIN[config.SFX_SET] for f in os.listdir(os.path.join(HERE, '..', 'assets', d)) if f.endswith('.wav')})   # S4: 지금 묶음(v4)의 파일
     listed = sorted(n for _, names in sfx_mode.catalog() for n in names)
     assert listed == files and len(files) > 100
     assert all(names for _, names in sfx_mode.catalog())                 # 빈 종류는 없다
@@ -37,7 +37,7 @@ def test_marks_are_saved_and_come_back():
     sfx_mode.mark(names[0], 'bad')
     sfx_mode.mark(names[1], 'good')
     data = json.load(open(sfx_mode.PATH, encoding='utf-8'))
-    assert data['marks_v3'] == {names[0]: 'bad', names[1]: 'good'} and data['redo_v3'] == {label: [names[0]]}
+    assert data['marks_v4'] == {names[0]: 'bad', names[1]: 'good'} and data['redo_v4'] == {label: [names[0]]}
     sfx_mode.marks = {}
     assert sfx_mode.load() == {names[0]: 'bad', names[1]: 'good'}
     sfx_mode.mark(names[0], None)                                        # 표시 지우기
@@ -48,16 +48,21 @@ def test_marks_are_saved_and_come_back():
         assert sfx_mode.load() == {}
         sfx_mode.mark(names[2], 'good')
         data = json.load(open(sfx_mode.PATH, encoding='utf-8'))
-        assert data['marks'] == {names[2]: 'good'} and data['marks_v3'] == {names[1]: 'good'}
+        assert data['marks'] == {names[2]: 'good'} and data['marks_v4'] == {names[1]: 'good'}
     finally:
         config.SFX_SET = old
 
 
 def test_v_switches_between_new_and_old_sounds():
     sfx_mode.listen = None
-    assert sfx_mode.listening() == config.SFX_SET == 'v3' and '새 소리' in sfx_mode.listen_label()
-    assert sfx_mode.toggle_listen() == 'v2' and '예전 소리' in sfx_mode.listen_label()
-    assert sfx_mode.toggle_listen() == 'v3'
+    assert sfx_mode.listening() == config.SFX_SET == 'v4' and '합성 v4' in sfx_mode.listen_label()
+    name = sfx_mode.current()
+    order = sfx_mode.listen_order(name)
+    assert order[0] == 'v4' and order[-1] == 'v2', order
+    for nxt in order[1:]:
+        assert sfx_mode.toggle_listen() == nxt
+    assert '예전 소리' in sfx_mode.listen_label()
+    assert sfx_mode.toggle_listen() == 'v4'
     assert ('V', '예전과 비교') in sfx_mode.FOOTER
 
 

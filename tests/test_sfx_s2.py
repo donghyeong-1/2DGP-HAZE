@@ -39,10 +39,10 @@ def _manifest():
         return json.load(f)
 
 
-def test_default_set_is_v3_and_v2_reads_the_old_files():
-    assert config.SFX_SET == 'v3'
+def test_set_v3_reads_v3_and_v2_reads_the_old_files():
+    # S4 (11/29): 기본 묶음은 코드 합성 'v4'(tests/test_sfx_v4.py). 'v3'은 비교용으로 남아 이 규칙 그대로
     new = _names(V3)[0]
-    assert os.path.normpath(assets.sfx_path(new)) == os.path.normpath(os.path.join(V3, new + '.wav'))
+    assert os.path.normpath(assets.sfx_path(new, 'v3')) == os.path.normpath(os.path.join(V3, new + '.wav'))
     old = config.SFX_SET
     try:
         config.SFX_SET = 'v2'

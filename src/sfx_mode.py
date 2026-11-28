@@ -5,6 +5,7 @@ Claude는 소리를 들을 수 없다: 사용자가 '바꿔'로 표시한 것만
 
 A/D 종류, W/S 소리, Enter·Space 듣기, G 좋음, B 바꿔, X 표시 지우기, Esc·F 닫기.
 S2-2 (11/27): 효과음 v3(config.SFX_SET). V로 듣는 묶음을 새 것 <-> 예전 것(v2)으로 바꿔 같은 소리를 번갈아 들어 본다.
+S4 (11/29): 기본은 코드 합성 v4. V는 합성 v4 -> 녹음 v3 -> S2 소리 -> 예전 소리.
 표시는 게임이 쓰는 묶음(config.SFX_SET)의 것으로 남는다: v2는 'marks', 그 밖은 'marks_<묶음>'.
 """
 import json
@@ -118,12 +119,13 @@ def listening():
     return listen or config.SFX_SET
 
 
-LISTEN_SETS = ('v3', 'v3s2', 'v2')
-LISTEN_NAMES = {'v3': '새 소리', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
+LISTEN_SETS = ('v4', 'v3', 'v3s2', 'v2')       # S4: 코드 합성 v4 -> 녹음 v3 -> S2판 -> 예전
+LISTEN_NAMES = {'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
 
 
 def listen_order(name):
-    """V로 돌아가며 들을 묶음 (S3): 게임이 쓰는 묶음부터, 그 소리의 파일이 앞 묶음과 다른 것만. 예: 메뉴 소리는 새 -> S2판 -> 예전."""
+    """V로 돌아가며 들을 묶음 (S3): 게임이 쓰는 묶음부터, 그 소리의 파일이 앞 묶음과 다른 것만.
+    S4: 합성 v4 -> 녹음 v3 -> S2판 -> 예전 (예: 메뉴 소리는 넷, 발소리는 v4·v3 둘)."""
     order, seen = [], set()
     for s in (config.SFX_SET,) + tuple(x for x in LISTEN_SETS if x != config.SFX_SET):
         p = assets.sfx_path(name, s)
@@ -134,7 +136,7 @@ def listen_order(name):
 
 
 def toggle_listen(name=None):
-    """V: 지금 소리의 다른 판으로 (새 -> S2판 -> 예전 -> 새). 게임이 v2를 쓰면 바꿀 것이 없다."""
+    """V: 지금 소리의 다른 판으로 (합성 v4 -> 녹음 v3 -> S2판 -> 예전 -> 합성 v4). 게임이 v2를 쓰면 바꿀 것이 없다."""
     global listen
     order = listen_order(name or current())
     now = listening()
@@ -146,7 +148,7 @@ def toggle_listen(name=None):
 
 def play(name):
     """그 파일 그대로 들려준다 (게임 중의 변형 고르기 없이). 크기는 설정의 효과음 크기 x 게임에서와 같은 소리별 균형
-    (S2-2: 예전과 새 것을 같은 조건으로 비교하려고. 예전 묶음은 파일마다 SFX_GAIN, 새 묶음은 SFX_V3_LEVEL)."""
+    (S2-2: 예전과 새 것을 같은 조건으로 비교하려고. 예전 묶음은 파일마다 SFX_GAIN, v3는 SFX_V3_LEVEL, v4는 SFX_V4_LEVEL)."""
     s = listening()
     wav = assets.sound(name, s)
     if wav is not None:

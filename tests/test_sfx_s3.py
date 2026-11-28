@@ -122,10 +122,15 @@ def test_menu_callers_use_menu_sounds():
 def test_sfx_room_v_cycles_new_s2_old_for_menu_sounds():
     import sfx_mode
     sfx_mode.listen = None
-    order = sfx_mode.listen_order('ui_move')
-    assert order == ['v3', 'v3s2', 'v2'], order
-    assert sfx_mode.listen_order('impact_pipe') == ['v3', 'v2']           # S2판이 따로 없는 소리
-    assert sfx_mode.listen_order('step') == ['v3']                        # 예전에 없던 소리
+    old = config.SFX_SET
+    try:                                                                  # S4: 기본은 v4. v3을 쓰던 때의 V 순서는 그대로
+        config.SFX_SET = 'v3'
+        order = sfx_mode.listen_order('ui_move')
+        assert order == ['v3', 'v4', 'v3s2', 'v2'], order
+        assert sfx_mode.listen_order('impact_pipe') == ['v3', 'v4', 'v2']  # S2판이 따로 없는 소리
+        assert sfx_mode.listen_order('step') == ['v3', 'v4']               # 예전에 없던 소리
+    finally:
+        config.SFX_SET = old
 
 
 if __name__ == '__main__':

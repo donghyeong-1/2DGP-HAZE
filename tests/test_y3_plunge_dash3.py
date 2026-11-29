@@ -74,8 +74,8 @@ def test_each_weapon_lands_its_own_plunge_picture():
         assert not any(n in names for n in others), (wid, names)
         assert e.hp < e.max_hp, wid                                     # 판정은 그대로 (발밑 적을 친다)
         seen[wid] = set(names)
-    names, p, e = _land('chain')                                        # 사슬은 Y2 몫: 예전 공통 그림 그대로
-    assert COMMON_PLUNGE in names and not any(n in names for n in OWN_PLUNGE.values())
+    names, p, e = _land('chain')                                        # 사슬은 Y2 몫(균열 사슬 ChainQuake): 다른 세 무기 그림은 쓰지 않는다
+    assert not any(n in names for n in OWN_PLUNGE.values())
 
 
 def test_plunge_damage_is_unchanged():

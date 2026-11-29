@@ -54,6 +54,7 @@
 - 음악·효과음을 직접 들어 본 평가가 없다. 효과음 기본은 11/29 S6에 2차 발표 소리(v1)로 바꿨다(11/18 파일 그대로, 나머지는 코드 합성).
 - PixelLab 체험판 생성물의 이용 조건.
 - (사용자) W-C 쌍권총(11/29): 장전 0.9초·14발 그대로인지(보스전이 15~33% 길어짐), 장전 생략 해석(기본 저스트 대시·증강 아무 대시), **W-A 차징 한 발이 탄을 쓰는지·장전 중 차징 가능한지**, E 강화 한 발·궁극기는 탄을 안 씀, 관통 일섬의 파편 유지, 패드 장전 버튼(R스틱), 장전 소리(W-F). 비교판 `shots/review/wc-pistols_*.png`.
+- (사용자) Y1(11/29): 재현은 못 했고 안전장치를 넣었다. 다시 그런 방을 만나면 화면 가장자리 빨간 화살표가 어디를 가리키는지(위쪽 HUD 밑·화면 밖·방 밖) 알려 주기. 비교판 `shots/review/Y1_*`, `docs/opus/TASKS.md` Y1.
 - (사용자) X3 쌍권총 궁극기 '기탄 포격'(11/29): 길이 약 2.5초가 괜찮은지, 기탄포·모으기 전용 소리를 만들지, 평타 카메라 킥 7px. 비교판 `shots/review/X3_pistols_*.png`(철파이프와 나란히 `X3_pistols_vs_pipe.png`), 참고 `docs/reference/X3_pistols.md`.
 
 ## 작업 로그
@@ -483,3 +484,4 @@
 2026-11-29 [Claude Code] X1 철파이프 다시: 대시 3타(표식 처형)의 화면 가로 빛줄기·블러 가로 속도선·대시 궤적·남은 잔상 삭제, 궁극기 경로를 빛줄기로(시전 자리 표식, 순간이동마다 번쩍, 공중 꺾임, 돌아오면 전체 번쩍임), 메이플 하이퍼·5차 스킬 조사 / src/(weapon, effects, player, config), tests/test_pipe_x1.py, tools/shoot_pipe_fx.py, shots/review/X1_pipe_dash3·X1_pipe_ult, docs/(reference/X1_pipe_ult.md, opus/TASKS, DECISIONS, PROGRESS)
 2026-11-29 [Claude Code] Y2 사슬: 평타 1·2타·점프를 앞 채찍(끝 튕김)으로, 3타만 원, 궁극기 사슬마다 빛(LitChain·draw_chain_light), 찍기 착지 균열 사슬(ChainQuake), 대시 3타 감아 조이기(ChainExecution) / src/weapon.py, src/config.py, tests/test_chain_y2.py 외 테스트 5개, tools/y2_chain_shots.py, shots/review/Y2_chain_*.png, docs
 2026-11-29 [Claude Code] Y3 철파이프·쌍권총·건틀릿의 찍기·대시 3타를 무기마다 다르게(그림만, 건틀릿 처형은 적을 띄움): 새 시트 5장(make_fx_y3.py), 처형 클래스 셋(PipeExecution·PistolExecution·GauntletExecution), 착지 그림 갈래, 쌍권총 낙하 난사 연출, 테스트 9개, 실제 창 전·후 비교판과 네 무기 나란히 판 / src/(weapon, charge, config), tests/(test_y3_plunge_dash3, test_dash_mark, test_pipe_wd, test_pipe_x1), tools/(make_fx_y3, y3_shots), assets/effects·light/(plunge-pipe, plunge-pistol, plunge-gauntlet, exec-uppercut, seed-pop), shots/review/Y3_*, docs/(opus/TASKS, DECISIONS, PROGRESS, ASSETS, changes_from_plan)
+2026-11-29 [Claude Code] Y1 구역 2 "남은 적 N인데 화면에 적이 없다"(Orca 작업): 실제 창·실제 흐름·사용자 저장 사본으로 재현 안 됨, 안전장치(보이는 적이 없으면 화살표·HUD 띠 밑 적도 화살표, 방 밖·벽 속 1.5초면 스폰 자리로 구출, 드론·망령 천장 박힘 스폰 수정), 테스트 8개 먼저, 측정 도구 / src/(offscreen, stage, enemy_kinds, config), tests/test_lost_enemies.py, tools/enemy_visibility.py, shots/review/Y1_*, docs/(opus/TASKS, DECISIONS, PROGRESS, changes_from_plan)

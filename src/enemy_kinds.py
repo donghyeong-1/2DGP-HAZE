@@ -51,9 +51,26 @@ KNIGHT_SIDE = 115           # 플레이어 옆 이만큼 떨어진 곳에 나타
 WRAITH_RISE = 90            # 망령: 바닥 스폰 칸에서 이만큼 띄워 시작한다
 
 
+def headroom(kind, x, y, room, rise):
+    """Y1 (2026-11-29): 바닥 스폰 칸(x, y)에서 rise만큼 띄울 때 몸(hb)이 위 벽에 박히지 않는 가장 큰 띄움 (10px 단위).
+    shaft_09 맨 윗칸처럼 천장이 낮으면 덜 띄운다 (예전에는 드론이 천장 벽 속에서 시작했다)."""
+    if room is None:
+        return rise
+    w, h = config.ENEMY_STATS[kind]['hb']
+    xs = (x - w / 2 + 1, x, x + w / 2 - 1)
+    for r in range(int(rise), -1, -10):
+        bottom, top = y + r + 1, y + r + h - 1
+        if top > room.height:                                       # 방 위 끝을 넘는다
+            continue
+        ys = [bottom + k * (top - bottom) / 4 for k in range(5)]   # 몸 높이 전체 (위 끝만 보면 두꺼운 천장을 지나친다)
+        if all(room.tile_at_world(px, py) != room_module.SOLID for px in xs for py in ys):
+            return r
+    return 0
+
+
 def make(kind, x, y, room, player):
     if kind == 'drone':
-        return Drone(kind, x, y + DRONE_RISE, room, player)
+        return Drone(kind, x, y + headroom(kind, x, y, room, DRONE_RISE), room, player)
     if kind == 'cart':
         return Cart(kind, x, y, room, player)
     if kind == 'eye':
@@ -61,7 +78,7 @@ def make(kind, x, y, room, player):
     if kind == 'knight':
         return Knight(kind, x, y, room, player)
     if kind == 'wraith':
-        return Wraith(kind, x, y + WRAITH_RISE, room, player)
+        return Wraith(kind, x, y + headroom(kind, x, y, room, WRAITH_RISE), room, player)
     if kind == 'shaman':
         return Shaman(kind, x, y, room, player)
     return Enemy(kind, x, y, room, player)
@@ -378,6 +395,7 @@ class CartBlast:
 # ----- 감시 눈 (탑) -----
 class Eye(Enemy):
     FLOATS, SPREAD = True, False                  # 벽에 붙어 있다
+    WALL_MOUNTED = True                           # Y1: 몸이 벽에 걸쳐 있어도 '벽 속에 갇힌 적'으로 옮기지 않는다
     """벽에 붙은 둥근 눈. 가까운 옆 벽에 달라붙어 방 안쪽을 본다. 중력·이동 없음."""
 
     def __init__(self, kind, x, y, room, player):
@@ -663,6 +681,7 @@ class Knight(Enemy):
 # ----- 헤이즈 망령 (탑) -----
 class Wraith(Enemy):
     """중력도 벽도 무시하고 떠다닌다 (방 밖으로만 나가지 않는다)."""
+    IGNORES_WALLS = True                          # Y1: 벽 속을 지나는 것이 정상이라 '벽 속에 갇힌 적'으로 옮기지 않는다
     FLOATS, SPREAD = True, False
 
     def __init__(self, kind, x, y, room, player):

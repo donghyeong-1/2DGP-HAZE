@@ -1,6 +1,6 @@
 """화면 밖 적 표시 (v8 남겨 둔 것, 2026-11-25). 큰 방에서 남은 적을 찾아 헤매지 않게 한다.
 
-잠긴 방이 큰 방(stage.is_big)이거나 남은 적이 FEW 이하이면, 화면 밖에 있는 적마다 그쪽 화면 가장자리에
+잠긴 방이 큰 방(stage.is_big)이거나 남은 적이 FEW 이하이거나 보이는 적이 하나도 없으면(Y1 2026-11-29), 화면 밖에 있는 적마다 그쪽 화면 가장자리에
 작은 화살표를 띄운다. 화살표는 주인공에서 적으로 가는 방향이 화면 가장자리(MARGIN 안쪽)와 만나는 자리에 놓는다.
 그림은 네 방향을 미리 그린 것(assets/ui/hud_offscreen_<l·r·u·d>.png, tools/make_offscreen_marker.py)이고 회전하지 않는다.
 markers·active는 pico2d와 무관한 순수 로직이라 창 없이 테스트한다(tests/test_offscreen.py).
@@ -18,11 +18,27 @@ MERGE = 30           # 이보다 가까운 화살표는 하나로 합친다(무�
 PULSE = 0.8          # 화살표가 깜빡이는 주기(초): 켜짐 0.6 / 흐림 0.2
 
 
-def active(stage):
-    """지금 화살표를 띄울 때인가: 잠긴 방이고, 큰 방이거나 남은 적이 적다."""
+def active(stage, enemies=None, cam=None):
+    """지금 화살표를 띄울 때인가: 잠긴 방이고, 큰 방이거나 남은 적이 적다.
+    Y1 (2026-11-29): enemies·cam을 주면, 보이는 적이 하나도 없을 때(모두 화면 밖이거나 위쪽 HUD 띠 밑)도 띄운다
+    ('남은 적 N인데 화면에 적이 없고 문이 안 열린다', 남은 수·큰 방과 상관없이)."""
     if stage is None or getattr(stage, 'room', None) is None or not stage.room.locked:
         return False
-    return stage.is_big(stage.coord) or stage.enemy_count() <= FEW
+    if stage.is_big(stage.coord) or stage.enemy_count() <= FEW:
+        return True
+    if enemies is None or cam is None:
+        return False
+    return not any(getattr(e, 'alive', False) and on_screen(e, cam) for e in enemies)
+
+
+def on_screen(e, cam):
+    """적의 몸이 화면에서 보이는 자리에 있는가. 위쪽 MARGIN_TOP 띠(체력·게이지·미니맵 HUD) 밑은 보이지 않는 것으로 친다 (Y1)."""
+    w, h = config.SCREEN_W, config.SCREEN_H
+    ex, ey = getattr(e, 'center', (e.x, e.y))
+    sx, sy = ex - cam[0], ey - cam[1]
+    fy = e.y - cam[1]                                            # 발 (몸 아래쪽)
+    top = h - MARGIN_TOP
+    return 0 <= sx <= w and (0 <= sy <= top or 0 <= fy <= top - 40)
 
 
 def markers(enemies, cam, origin):
@@ -36,11 +52,10 @@ def markers(enemies, cam, origin):
     for e in enemies:
         if not getattr(e, 'alive', False):
             continue
+        if on_screen(e, cam):
+            continue                                             # 화면 안: 몸이 보인다 (위쪽 HUD 띠 밑은 화면 밖으로 친다, Y1)
         ex, ey = getattr(e, 'center', (e.x, e.y))
         sx, sy = ex - cam[0], ey - cam[1]
-        fx, fy = e.x - cam[0], e.y - cam[1]                      # 발 (몸 아래쪽)
-        if 0 <= sx <= w and (0 <= sy <= h or 0 <= fy <= h - 40):
-            continue                                             # 화면 안: 몸이 보인다
         dx, dy = sx - ox, sy - oy
         tx = (hi_x - ox) / dx if dx > 0 else (lo_x - ox) / dx if dx < 0 else math.inf
         ty = (hi_y - oy) / dy if dy > 0 else (lo_y - oy) / dy if dy < 0 else math.inf
@@ -71,12 +86,12 @@ class OffscreenMarkers:
         self.time += dt
 
     def draw(self):
-        if not active(self.stage):
-            return
-        import assets
         import camera
         import game_world
         cam = camera.to_world(0, 0)
+        if not active(self.stage, game_world.world[game_world.LAYER_ENEMY], cam):
+            return
+        import assets
         origin = camera.to_screen(*self.player.center)
         dim = (self.time % PULSE) > PULSE * 0.75                # 짧게 흐려졌다 돌아온다 (반투명 대신 그림 둘)
         for x, y, side, _d in markers(game_world.world[game_world.LAYER_ENEMY], cam, origin):

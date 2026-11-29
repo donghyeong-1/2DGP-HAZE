@@ -996,3 +996,5 @@ Y3_GAUNTLET_EXEC_PULSES = 3       # 건틀릿 처형: 예고 동안 주황 박�
 Y3_GAUNTLET_EXEC_LAUNCH = 760.0   # 건틀릿 처형 어퍼컷이 적을 띄우는 속도(px/s, combo.launch, 보스는 뜨지 않는다)
 Y3_PISTOL_DIVE_SHOT = 0.045       # 쌍권총 찍기: 떨어지는 동안 아래로 난사하는 연출 간격(초, 판정 없는 탄 줄기)
 Y3_PISTOL_DIVE_VOLLEY = 6         # 쌍권총 찍기: 떨어지기 시작하는 순간 아래로 쏘는 탄 줄기 수 (낙하가 0.05~0.2초로 짧아 한 묶음을 먼저)
+# ----- Y1 (2026-11-29) '남은 적 N인데 화면에 적이 없다' 안전장치 (src/stage.py _rescue_lost, src/offscreen.py) -----
+LOST_RESCUE_TIME = 1.5            # 잠긴 방에서 적(보스 제외)이 방 밖·벽 속에 이만큼(초) 넘게 있으면 가까운 스폰 자리로 옮긴다

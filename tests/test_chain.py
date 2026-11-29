@@ -34,8 +34,19 @@ def setup(gauge, gaps):
 
 
 def fire_and_wait(p, limit=120):
-    """사슬을 던지고 끝날 때까지(갈고리가 돌아올 때까지) 돌린다. 던진 갈고리를 돌려준다."""
+    """사슬 갈고리를 던지고 끝날 때까지(갈고리가 돌아올 때까지) 돌린다. 던진 갈고리를 돌려준다.
+    W-B (2026-11-29): 평타는 휘두르기 3연타이고 갈고리는 3타(한 바퀴 돌린 뒤) 또는 E 강화 일격에서 나간다.
+    이 파일은 갈고리의 규칙을 보므로 바로 3타를 내고, 한 바퀴 도는 사슬은 이 시험에서만 길이를 0으로 해 아무도 치지 않게 한다
+    (휘두르기 자체는 tests/test_chain_swing.py)."""
+    if not p.gauge.enhanced:
+        p.weapon.combo = 2                                                # 다음이 3타
     assert p.request_attack()
+    if p.weapon.swing is not None:
+        p.weapon.swing.reach = 0.0
+    for _ in range(60):
+        if p.weapon.hook is not None:
+            break
+        tc.step(1)
     hook = p.weapon.hook
     assert hook is not None
     for _ in range(limit):
@@ -150,7 +161,11 @@ def test_chain_cannot_lock_an_enemy_by_throwing_again_and_again():
     tc.step(int(config.CHAIN_COOLDOWN * 60) + 1)
     e.x = p.x + 300
     p.mouse_x, p.mouse_y = e.center
-    fire_and_wait(p)
+    p.weapon._throw_hook('chain', False)                                  # W-B: 3타는 한 바퀴 돌린 뒤라 늦다. 갈고리만 바로 다시 건다
+    for _ in range(120):
+        tc.step(1)
+        if p.weapon.hook is None:
+            break
     assert e.hp < 1000 - 1.5 * config.CHAIN_DAMAGE                        # 맞았고 끌려왔지만
     assert abs(e.x - p.x) < 140
     assert e.state != 'HIT'                                               # 경직으로 묶이지는 않았다

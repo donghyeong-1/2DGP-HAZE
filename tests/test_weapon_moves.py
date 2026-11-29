@@ -4,7 +4,7 @@
 대시 중·직후(dash_window) = 대시 공격, 공중 = 점프 공격, 그 밖 = 기본 공격 (철파이프와 같은 규칙).
 - 식칼: 대시 = 한 자루 더, 거의 일자로 모아 관통 / 점프 = 한 자루 더, 넓은 부채꼴
 - 건틀릿: 대시·점프 = 충전 없이 바로 작은 충격파 (게이지 조금)
-- 사슬: 대시 = 사거리 x1.3, 한 마리 더 / 점프 = 피해 x1.3
+- 사슬 (W-B 2026-11-29): 대시 = 지나온 적을 쓸어 당기기 / 점프 = 공중 휘두르기, 피해 x1.3
 """
 import os
 import sys
@@ -76,24 +76,27 @@ def test_gauntlet_dash_and_air_rush_at_once_for_a_little_gauge():
 
 
 # ----- 사슬 -----
-def test_chain_dash_reaches_further_and_hooks_one_more():
+def test_chain_dash_attack_is_the_sweep_pull_and_the_e_hook_still_reaches_further():
+    """W-B (2026-11-29): 사슬 대시 평타 = 지나온 적을 쓸어 당기기 (tests/test_chain_swing.py). 대시 중 E 강화 갈고리는 예전처럼 멀리."""
+    import weapon
     room, p = world('chain')
     base_count, base_reach, _ = p.weapon.grip()
     p.dash_window = 0.2
     count, reach, _ = p.weapon.grip()
     assert count == base_count + 1 and abs(reach - base_reach * config.CHAIN_DASH_REACH) < 1e-6
     p.request_attack()
-    assert p.weapon.hook.reach == reach
+    assert isinstance(p.weapon.hook, weapon.ChainReel)
 
 
 def test_chain_air_hits_harder():
     room, p = world('chain')
     p.request_attack()
-    ground = p.weapon.hook.damage
+    ground = p.weapon.swing.damage
     room, p = world('chain')
     airborne(p)
     p.request_attack()
-    assert abs(p.weapon.hook.damage - ground * config.CHAIN_AIR_MULT) < 1e-6
+    assert p.weapon.swing.kind == 'air'
+    assert abs(p.weapon.swing.damage - ground * config.CHAIN_AIR_MULT) < 1e-6
 
 
 if __name__ == '__main__':

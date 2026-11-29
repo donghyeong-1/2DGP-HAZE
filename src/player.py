@@ -1183,22 +1183,31 @@ class Player(TileBody):
 
 
 # G1 (2026-11-29 사용자 "무기 변경에 따른 무기에 맞는 에셋으로 변경이안됨"): 무기를 바꿔도 대기·달리기·점프 그림이 철파이프를 든
-# 한 벌(n09_idle 등 -> hero6_idle)뿐이었다. 무기별 그림이 있는 동작만 여기서 바꾼다: {무기: {세트 또는 (세트, 번호): (새 세트, 번호)}}
-# 번호가 None이면 원래 번호 그대로 (같은 장수의 반복 동작). 표에 없는 동작(대시·피격·죽음, 건틀릿·사슬의 달리기·점프)은 아직
-# 무기별 그림이 없어 공통 그림을 쓴다 (새로 그릴 목록은 docs/PROGRESS.md 다음 할 일).
+# 한 벌(n09_idle 등 -> hero6_idle)뿐이었다. 무기별 그림이 있는 동작은 여기서 바꾼다: {무기: {세트 또는 (세트, 번호): (새 세트, 번호)}}
+# 번호가 None이면 원래 번호 그대로 (장수가 같은 세트. tests/test_weapon_art.py가 확인한다).
+# G3 (2026-11-29 사용자 "있는 그림 + PixelLab으로 새로"): 세 무기의 대기(숨쉬기)·달리기·점프·대시·피격·죽음을 PixelLab으로 새로 그렸다
+# (파이프 동작의 뼈대에서 무기 든 팔만 바꿈, assets/sprites/pixellab/hero_v6_test/raw/g3_*). 출발은 자기 달리기 1·2번,
+# 멈춤·방향 전환은 무기 기준 선 자세 한 장 (파이프의 출발·멈춤 그림은 새로 그리지 않았다).
 def _stand(name):
     """멈춤(제동)·방향 전환도 그 무기를 든 선 자세로."""
     return {('n09_run_trans', 3): (name, 1), ('n09_run_trans', 4): (name, 1), ('n09_run_trans', 5): (name, 1)}
 
 
+def _body(wid, stand, run=None):
+    """무기 하나의 몸 동작 표: 대기·달리기·출발·멈춤·점프·대시·피격·죽음."""
+    run = run or f'n09_{wid}_run'
+    table = {'n09_idle': (f'n09_{wid}_idle', None), 'n09_run': (run, None),
+             ('n09_run_trans', 1): (run, 1), ('n09_run_trans', 2): (run, 2),          # 출발
+             **_stand(stand)}
+    for m in ('jump', 'dash', 'hurt', 'death'):
+        table[f'n09_{m}'] = (f'n09_{wid}_{m}', None)
+    return table
+
+
 WEAPON_SKIN = {
-    'pistol': {'n09_idle': ('n09_pistol', 1),                         # 겨눈 채 선다
-               'n09_run': ('n09_pistol_run', None),                    # 달리며 겨누기 8장 (달리기와 같은 장수)
-               ('n09_run_trans', 1): ('n09_pistol_run', 1), ('n09_run_trans', 2): ('n09_pistol_run', 2),   # 출발
-               'n09_jump': ('n09_pistol_air', 1),                      # 공중 앞 겨눔
-               **_stand('n09_pistol')},
-    'gauntlet': {'n09_idle': ('n09_gauntlet_stand', 1), **_stand('n09_gauntlet_stand')},
-    'chain': {'n09_idle': ('n09_chain_stand', 1), **_stand('n09_chain_stand')},
+    'pistol': _body('pistol', 'n09_pistol'),            # 달리기는 G1의 달리며 겨누기 8장(n09_pistol_run), 서면 겨눈 자세
+    'gauntlet': _body('gauntlet', 'n09_gauntlet_stand'),
+    'chain': _body('chain', 'n09_chain_stand'),
 }
 
 

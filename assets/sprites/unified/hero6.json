@@ -179,6 +179,91 @@
   103,
   186
  ],
+ "hero6_gauntlet_idle": [
+  8,
+  105,
+  186
+ ],
+ "hero6_chain_idle": [
+  8,
+  103,
+  186
+ ],
+ "hero6_pistol_idle": [
+  8,
+  107,
+  186
+ ],
+ "hero6_gauntlet_run": [
+  8,
+  115,
+  186
+ ],
+ "hero6_chain_run": [
+  8,
+  114,
+  186
+ ],
+ "hero6_gauntlet_jump": [
+  4,
+  103,
+  186
+ ],
+ "hero6_chain_jump": [
+  4,
+  103,
+  186
+ ],
+ "hero6_pistol_jump": [
+  4,
+  103,
+  186
+ ],
+ "hero6_gauntlet_dash": [
+  2,
+  103,
+  186
+ ],
+ "hero6_chain_dash": [
+  2,
+  103,
+  186
+ ],
+ "hero6_pistol_dash": [
+  2,
+  103,
+  186
+ ],
+ "hero6_gauntlet_hurt": [
+  2,
+  103,
+  186
+ ],
+ "hero6_chain_hurt": [
+  2,
+  103,
+  186
+ ],
+ "hero6_pistol_hurt": [
+  2,
+  103,
+  186
+ ],
+ "hero6_gauntlet_death": [
+  3,
+  103,
+  186
+ ],
+ "hero6_chain_death": [
+  3,
+  103,
+  186
+ ],
+ "hero6_pistol_death": [
+  3,
+  103,
+  186
+ ],
  "hero6_ult": [
   2,
   103,

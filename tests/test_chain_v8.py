@@ -35,38 +35,37 @@ def setup(gaps, gauge=35, cards=()):
 
 
 def fire(p, frames=120):
-    """사슬 한 방 = W-B(2026-11-29)부터 3타(한 바퀴 돌린 뒤 갈고리) 또는 E 강화 일격. 바로 3타를 낸다."""
+    """사슬 한 방 = X2(2026-11-29)부터 3타 회오리 끝의 조임 또는 E 강화 일격(갈고리). 바로 3타를 낸다."""
     p.weapon.cooldown = 0.0
     if not p.gauge.enhanced:
         p.weapon.combo = 2
     assert p.request_attack()
-    if p.weapon.swing is not None:
-        p.weapon.swing.reach = 0.0                                       # 갈고리의 규칙만 잰다 (한 바퀴 휘두르기는 test_chain_swing)
     tc.step(frames)
 
 
 def test_the_base_chain_strikes_without_pulling():
-    room, p, (e,) = setup([300])
+    room, p, (e,) = setup([280])
     x0 = e.x
     fire(p)
     assert e.hp < e.max_hp
-    assert abs(e.x - p.x) > 220, (e.x, p.x)                              # 끌려오지 않았다 (밀리는 것은 괜찮다)
-    assert e.x >= x0 - 5
+    assert abs(e.x - p.x) > 180, (e.x, p.x)                              # 끌려오지 않았다 (회오리에 감겨 조금 끌리는 것은 괜찮다)
+    assert e.x >= x0 - config.CHAIN_SPIN_TUG - 5
 
 
 def test_a_gather_augment_turns_the_pull_back_on():
-    room, p, (e,) = setup([300], cards=('gather_stun',))
+    room, p, (e,) = setup([280], cards=('gather_stun',))
     fire(p)
     assert abs(e.x - p.x) < 180, (e.x, p.x)                              # 주인공 앞까지 끌려온다
 
 
 def test_the_base_strike_hits_harder_than_the_old_pulling_hit():
-    room, p, (e,) = setup([300])
+    room, p, (e,) = setup([240])
     fire(p)
-    plain = e.max_hp - e.hp
-    room, p, (e,) = setup([300], cards=('gather_stun',))
+    spin = p.weapon._damage(config.CHAIN_SWING_MULT[2])                  # 회오리에 감길 때 (둘 다 같다)
+    plain = e.max_hp - e.hp - spin
+    room, p, (e,) = setup([240], cards=('gather_stun',))
     fire(p)
-    pulled = e.max_hp - e.hp
+    pulled = e.max_hp - e.hp - spin
     assert plain >= pulled * config.CHAIN_LASH_MULT - 1e-6 and config.CHAIN_LASH_MULT > 1.0
 
 

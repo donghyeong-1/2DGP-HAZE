@@ -33,28 +33,32 @@ def setup(gauge, gaps):
     return room, p, foes
 
 
-def fire_and_wait(p, limit=120):
-    """사슬 갈고리를 던지고 끝날 때까지(갈고리가 돌아올 때까지) 돌린다. 던진 갈고리를 돌려준다.
-    W-B (2026-11-29): 평타는 휘두르기 3연타이고 갈고리는 3타(한 바퀴 돌린 뒤) 또는 E 강화 일격에서 나간다.
-    이 파일은 갈고리의 규칙을 보므로 바로 3타를 내고, 한 바퀴 도는 사슬은 이 시험에서만 길이를 0으로 해 아무도 치지 않게 한다
-    (휘두르기 자체는 tests/test_chain_swing.py)."""
-    if not p.gauge.enhanced:
+def fire_and_wait(p, limit=150):
+    """사슬 한 방을 내고 끝날 때까지 돌린다. 그 한 방(규칙을 가진 것)을 돌려준다.
+    X2 (2026-11-29): 평타 3타는 던지지 않는 회오리이고, 예전 사슬 한 방의 규칙(끌어오기·구간별 끌 수·위험 기절과 충돌·묶기)은
+    회오리가 끝날 때의 조임(ChainWrap = p.weapon.last_snap)이 이어받는다. E 강화 일격은 예전 그대로 갈고리(ChainHook)다.
+    damage는 조임(또는 갈고리)의 피해, 회오리에 감길 때의 피해는 따로 swing_damage(p)."""
+    enhanced = p.gauge.enhanced
+    if not enhanced:
         p.weapon.combo = 2                                                # 다음이 3타
     assert p.request_attack()
-    if p.weapon.swing is not None:
-        p.weapon.swing.reach = 0.0
-    for _ in range(60):
-        if p.weapon.hook is not None:
-            break
-        tc.step(1)
-    hook = p.weapon.hook
-    assert hook is not None
+    hook = None
     for _ in range(limit):
         tc.step(1)
-        if p.weapon.hook is None:
+        if p.weapon.hook is not None:
+            hook = p.weapon.hook
+        if p.weapon.hook is None and p.weapon.swing is None:             # 회오리·조임(또는 갈고리)이 끝났다
             break
     assert p.weapon.hook is None, '사슬이 끝나지 않았다'
+    if not enhanced:
+        hook = p.weapon.last_snap
     return hook
+
+
+def swing_damage(p, zone=None):
+    """3타 회오리에 감길 때의 피해 (구간 배율 포함, 각성·위험 구간의 작은 추가 타격 EXTRA_HITS까지)."""
+    spin = p.weapon._damage(config.CHAIN_SWING_MULT[2])
+    return spin * (1 + config.EXTRA_HITS.get(zone or p.gauge.zone, 0) * config.EXTRA_HIT_RATIO)
 
 
 def test_chain_pulls_hooked_enemy_close_and_gains_two_percent():
@@ -63,15 +67,15 @@ def test_chain_pulls_hooked_enemy_close_and_gains_two_percent():
     hook = fire_and_wait(p)
     assert abs(e.x - p.x) < 140, abs(e.x - p.x)                          # 플레이어 앞까지 끌려왔다
     assert e.hp < 1000 and hook.pulled == [e]
-    assert g0 + config.CHAIN_GAIN - 1.01 <= p.gauge.value <= g0 + config.CHAIN_GAIN + 0.01   # 1마리 +2% (자연 감소 1틱 허용)
+    gain = config.GAIN_HIT + config.CHAIN_GAIN                           # X2: 감길 때 타격 +3, 조여 끌려오면 +2
+    assert g0 + gain - 1.01 <= p.gauge.value <= g0 + gain + 0.01         # (자연 감소 1틱 허용)
 
 
 def test_normal_hooks_one_and_awake_hooks_two():
-    room, p, (a, b) = setup(35, [250, 380])
-    bx = b.x
-    fire_and_wait(p)
-    assert a.hp < 1000 and b.hp == 1000 and abs(b.x - bx) < 1             # 노멀: 앞의 1마리만
-    room, p, (a, b) = setup(65, [250, 380])
+    room, p, (a, b) = setup(35, [200, 270])
+    hook = fire_and_wait(p)
+    assert a.hp < 1000 and b.hp < 1000 and hook.pulled == [a]            # 노멀: 둘 다 감겨 맞지만 끌려오는 것은 앞의 1마리
+    room, p, (a, b) = setup(65, [200, 270])
     g0 = p.gauge.value
     hook = fire_and_wait(p)
     assert a.hp < 1000 and b.hp < 1000 and len(hook.pulled) == 2          # 각성: 2마리
@@ -80,9 +84,13 @@ def test_normal_hooks_one_and_awake_hooks_two():
 
 
 def test_awake_reach_is_thirty_percent_longer():
-    gap = config.CHAIN_RANGE * 1.15
+    gap = config.CHAIN_SPIN_REACH[1] * 1.28                              # X2: 3타 회오리의 끝 반지름 기준 (각성 x1.3 안)
     room, p, (e,) = setup(35, [gap])
-    fire_and_wait(p)
+    import mutations
+    mutations.remove(p, 'gather_wall')                                    # 빈 회오리 끝의 '벽 걸기' 사슬이 대신 맞히지 않게
+    p.weapon.combo = 2
+    p.request_attack()
+    tc.step(60)
     assert e.hp == 1000                                                   # 노멀 사거리 밖
     room, p, (e,) = setup(65, [gap])
     fire_and_wait(p)
@@ -98,16 +106,23 @@ def _wait_hit_ends(e, limit=180):
 
 
 def test_critical_stuns_for_one_second_and_pulled_enemies_clash():
-    room, p, (a, b) = setup(95, [250, 380])
-    hook = fire_and_wait(p)
+    room, p, (a, b) = setup(92, [200, 300])
+    spin = swing_damage(p)
+    gain = config.GAIN_HIT
+    config.GAIN_HIT = 0                                                   # X2: 감길 때의 +3이 오버로드로 넘기지 않게 (이 시험은 위험 구간 규칙만)
+    try:
+        hook = fire_and_wait(p)
+    finally:
+        config.GAIN_HIT = gain
     assert len(hook.pulled) == 2
     for e in (a, b):                                                      # 끌려온 둘이 부딪쳐 충돌 피해를 더 받는다
-        assert abs((1000 - e.hp) - (hook.damage + config.CHAIN_CLASH_DAMAGE)) < 0.01, (1000 - e.hp, hook.damage)
+        assert abs((1000 - e.hp) - (spin + hook.damage + config.CHAIN_CLASH_DAMAGE)) < 0.01, (1000 - e.hp, spin, hook.damage)
     assert a.state == 'HIT' and abs(_wait_hit_ends(a) - config.CHAIN_STUN) < 0.1   # 1초 기절
-    room, p, (a, b) = setup(65, [250, 380])
+    room, p, (a, b) = setup(65, [200, 300])
     hook = fire_and_wait(p)
+    spin = swing_damage(p)
     for e in (a, b):                                                      # 각성: 충돌 피해 없음
-        assert abs((1000 - e.hp) - hook.damage) < 0.01
+        assert abs((1000 - e.hp) - (spin + hook.damage)) < 0.01
     assert _wait_hit_ends(a) < 0.4                                        # 짧은 경직뿐
 
 

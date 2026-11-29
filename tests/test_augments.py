@@ -211,9 +211,11 @@ def test_dash_evo_leaves_an_afterimage_that_swings_once():
 
 
 # ===================== 사슬 갈래 =====================
-def _chain(gauge, gaps, mids):
+def _chain(gauge, gaps, mids, drop=()):
     import test_chain
     room, p, foes = test_chain.setup(gauge, gaps)
+    for m in drop:
+        mu.remove(p, m)
     for m in mids:
         mu.give(p, m)
     hook = test_chain.fire_and_wait(p)
@@ -221,23 +223,25 @@ def _chain(gauge, gaps, mids):
 
 
 def test_gather_pulls_one_more_stuns_and_clashes():
-    _r, _p, (a, b), hook = _chain(35, [250, 380], ['gather_more'])
+    # X2 (2026-11-29): 사슬 한 방 = 3타 회오리 끝의 조임. 둘 다 회오리 안에 세운다
+    _r, _p, (a, b), hook = _chain(35, [200, 280], ['gather_more'])
     assert len(hook.pulled) == 2                                          # 노멀 1마리 + 1
     _r, _p, (a,), hook = _chain(35, [250], ['gather_stun'])
     assert a.state == 'HIT' and a.hit_left > 0.3                          # 끌려온 적 0.6초 기절
-    _r, _p, (a, b), _h = _chain(35, [250, 380], ['gather_more'])
+    _r, _p, (a, b), _h = _chain(35, [200, 280], ['gather_more'])
     plain = (1000 - a.hp) + (1000 - b.hp)
-    _r, _p, (a, b), _h = _chain(35, [250, 380], ['gather_more', 'gather_clash'])
+    _r, _p, (a, b), _h = _chain(35, [200, 280], ['gather_more', 'gather_clash'])
     assert (1000 - a.hp) + (1000 - b.hp) > plain                          # 끌려온 적끼리 부딪힌다 (노멀에서도)
 
 
 def test_gather_evo_vortex_drags_in_enemies_that_were_not_hooked():
     import test_chain
     for evo in (False, True):
-        room, p, (a,) = test_chain.setup(35, [250])
+        room, p, (a,) = test_chain.setup(60, [250])
         other = _dummy(room, p, p.x - 220)
         if evo:
             mu.give(p, 'gather_evo')
+        assert p.request_enhance()                                        # X2: 3타 회오리는 뒤쪽 적도 감으므로 E 강화 갈고리(앞으로만)로 본다
         test_chain.fire_and_wait(p)
         tc.step(40)
         pulled_in = abs(other.x - p.x) < 180 and other.hp < 1000
@@ -250,11 +254,11 @@ def test_pierce_goes_through_ramps_damage_and_reaches_further():
     _r, _p, (a, b), hook = _chain(35, [250, 380], ['pierce_through'])
     assert b.hp < 1000 and len(hook.pulled) == 1                          # 관통해 맞히지만 끌어오는 수는 그대로
     _r, _p, (a, b), _h = _chain(35, [250, 380], ['pierce_through', 'pierce_ramp'])
-    assert (1000 - b.hp) > (1000 - a.hp) * 1.1                            # 관통할수록 세진다
-    far = config.CHAIN_RANGE * 1.2
-    _r, _p, (a,), _h = _chain(35, [far], [])
+    assert (1000 - b.hp) > _h.damage * 1.1                                # 관통할수록 세진다 (X2: 조임 한 몫 기준, a는 회오리 타격이 더 있다)
+    far = config.CHAIN_SPIN_REACH[1] * 1.2                                 # X2: 3타 회오리의 끝 반지름 기준
+    _r, _p, (a,), _h = _chain(35, [far], [], drop=('gather_wall',))      # (빈 회오리 끝의 '벽 걸기' 사슬이 대신 맞히지 않게)
     assert a.hp == 1000
-    _r, _p, (a,), _h = _chain(35, [far], ['pierce_reach'])
+    _r, _p, (a,), _h = _chain(35, [far], ['pierce_reach'], drop=('gather_wall',))
     assert a.hp < 1000
 
 
@@ -267,6 +271,8 @@ def _bounce(evo):
         mu.give(p, 'pierce_evo')
     p.mouse_x, p.mouse_y = p.x + 400, back.center[1]
     import test_chain
+    tc.set_gauge(p, 60)
+    assert p.request_enhance()                                            # X2: 벽에 꺾이는 사슬은 E 강화 갈고리 (3타 회오리는 뒤도 감는다)
     test_chain.fire_and_wait(p)
     return back
 

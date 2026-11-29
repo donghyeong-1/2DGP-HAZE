@@ -164,6 +164,7 @@ STACK_STEP = {False: 40, True: 50}     # 숫자 칸 높이(35·45)보다 조금 
 DIGITS = '0123456789+-%'                # 숫자 글꼴 시트의 글자 순서 (tools/make_digits.py ORDER)
 _clock = [0.0]
 _recent = {}            # id(적) -> (마지막으로 맞은 시각, 쌓인 수)
+_merged = {}            # X2: id(적) -> 합쳐 오르는 숫자 (style['merge']인 공격: 사슬 궁극기)
 style = {}              # 지금 때리는 공격의 숫자 모양: big(큰 숫자), color(색). 무기가 take_damage 앞뒤로 정한다
 
 
@@ -178,6 +179,7 @@ class DamageNumber:
         self.size = size or ('big' if self.big else 'small')
         self.x, self.y0 = x + random.uniform(-10, 10), y + STACK_STEP[self.size == 'big'] * stack
         self.text, self.color = text if text is not None else str(int(round(damage))), color
+        self.value = damage
         self.stack = stack
         self.time = 0.0
 
@@ -186,6 +188,14 @@ class DamageNumber:
         self.time += dt
         if self.time >= NUMBER_LIFE:
             game_world.remove_object(self)
+
+    def add(self, damage, big=None):
+        """X2: 같은 적에게 이어 맞은 피해를 이 숫자에 더한다 (세로로 쌓지 않고 커지며 다시 튄다)."""
+        self.value += damage
+        self.text = str(int(round(self.value)))
+        if big or self.value >= BIG_DAMAGE:
+            self.big, self.size = True, 'big'
+        self.time = 0.0
 
     def offset(self):
         """(dx, dy): 튀어 오르는 움직임."""
@@ -221,6 +231,16 @@ def damage_number(target, damage, player):
         return
     import game_world
     key = id(target)
+    if style.get('merge'):                                # X2: 여러 번 맞아도 숫자 하나가 합쳐 오른다
+        n = _merged.get(key)
+        if n is not None and n.time < NUMBER_LIFE * 0.8:
+            n.add(damage, style.get('big'))
+            return
+        top = target.y + getattr(target, 'hb_h', 100) + 12
+        n = DamageNumber(target.x, top, damage, style.get('color') or damage_color(player), style.get('big'), 0)
+        _merged[key] = n
+        game_world.add_object(n, game_world.LAYER_EFFECT)
+        return
     last, count = _recent.get(key, (-9.0, -1))
     stack = count + 1 if _clock[0] - last <= STACK_WINDOW else 0
     _recent[key] = (_clock[0], stack)
@@ -241,8 +261,8 @@ def gauge_number(x, y, delta, color):
 class hit_style:
     """with drama.hit_style(big=True, color=...): 그 안의 take_damage가 띄우는 숫자 모양."""
 
-    def __init__(self, big=None, color=None):
-        self.new = {k: v for k, v in (('big', big), ('color', color)) if v is not None}
+    def __init__(self, big=None, color=None, merge=None):
+        self.new = {k: v for k, v in (('big', big), ('color', color), ('merge', merge)) if v is not None}
 
     def __enter__(self):
         self.old = dict(style)

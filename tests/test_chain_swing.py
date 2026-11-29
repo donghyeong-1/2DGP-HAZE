@@ -63,9 +63,9 @@ def test_three_swings_follow_three_different_paths():
     room, p, _ = setup([])
     s1, s2, s3 = swing_once(p), swing_once(p), swing_once(p)
     assert (s1.step, s2.step, s3.step) == (1, 2, 3)
-    assert s1.sweep * s2.sweep < 0                                       # 2타는 1타와 반대쪽으로 돈다
+    assert (s1.start, s1.end) != (s2.start, s2.end)                      # 1·2타는 다른 궤적 (X2: 앞 채찍 -> 내려찍기)
     assert abs(s1.sweep) >= 90 and abs(s2.sweep) >= 90                   # 넓게 휘두른다 (일자가 아니다)
-    assert abs(s3.sweep) >= 300                                          # 3타는 몸 둘레를 크게 한 바퀴
+    assert abs(s3.sweep) >= 300                                          # 3타는 몸 둘레를 크게 돈다
     assert s3.reach > 0 and s1.reach > config.PIPE_REACH * 1.6           # 철파이프보다 확실히 길다
 
 
@@ -76,29 +76,11 @@ def test_a_swing_hits_far_beyond_the_pipe_and_not_beyond_its_reach():
     assert lost(far) == 0 and sw.reach < 900
 
 
-def test_the_first_swing_comes_down_and_the_second_goes_up():
+def test_the_first_swing_comes_down():
     room, p, _ = setup([])
-    s1, s2 = swing_once(p), swing_once(p)
+    s1 = swing_once(p)
     assert s1.start > 0 > s1.end                                         # 1타: 조준선 위에서 아래로 후려친다
-    assert s2.start < 0 < s2.end                                         # 2타: 아래에서 위로 되돌려 올려친다
-
-
-def test_the_finisher_circles_behind_then_throws_the_hook():
-    room, p, (behind,) = setup([-200])
-    swing_once(p)
-    swing_once(p)
-    hp_before = behind.hp
-    assert p.request_attack()
-    s3 = p.weapon.swing
-    assert s3.step == 3
-    thrown = False
-    for _ in range(120):
-        tc.step(1)
-        if p.weapon.hook is not None:
-            thrown = True
-            break
-    assert behind.hp < hp_before                                         # 한 바퀴 돌며 뒤쪽 적도 친다
-    assert thrown                                                        # 돌린 뒤 조준 쪽으로 갈고리를 내리꽂는다
+    # 2타(내려찍기)·3타(회오리, 던지지 않음)는 tests/test_chain_x2.py (X2 2026-11-29가 W-B의 올려침·갈고리를 대체)
 
 
 def test_swing_damage_stays_at_the_old_chain_level():

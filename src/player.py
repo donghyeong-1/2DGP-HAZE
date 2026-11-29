@@ -171,7 +171,8 @@ class Dash(_State):
             ox, oy = p.dash_origin
             cx, cy = p.center
             p.last_dash_path = (ox, oy, cx, cy)        # 지나온 직선
-            if p.armed_dash == p.dash_count:           # 대시 중에 대시 공격을 걸었다: 지나온 자리에 붉은 궤적 (대시 v2)
+            # 대시 중에 대시 공격을 걸었다: 지나온 자리에 붉은 궤적 (대시 v2). X1: 철파이프 처형이 난 대시는 궤적 없이
+            if p.armed_dash == p.dash_count and getattr(p, 'clean_dash', None) != p.dash_count:
                 import weapon
                 game_world.add_object(weapon.DashStreak(p.last_dash_path, color=effects.zone_glow(p)), game_world.LAYER_EFFECT)
             p.dash_end()
@@ -881,7 +882,7 @@ class Player(TileBody):
         for ghost in self.afterimages:
             ghost[3] -= dt
         self.afterimages = [g for g in self.afterimages if g[3] > 0]
-        if self.state != 'DASH':
+        if self.state != 'DASH' or getattr(self, 'clean_dash', None) == self.dash_count:   # X1: 철파이프 처형이 난 대시는 잔상 없이
             return
         self.afterimage_timer -= dt
         if self.afterimage_timer <= 0:

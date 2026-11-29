@@ -1,0 +1,18 @@
+{
+ "id": "fx/ki-gather",
+ "frames": 9,
+ "frameSize": [
+  240,
+  240
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  120,
+  120
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

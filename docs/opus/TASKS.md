@@ -1950,3 +1950,67 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 #### v4 설계 그대로 (37종, 파일 바이트가 v4와 같다)
 
 `ui_move`, `ui_title_move`, `ui_value`, `ui_select`, `ui_start`, `ui_back`, `amb_drip`, `amb_steam`, `amb_wind`, `amb_forge`, `ark_bullet`, `ark_teleport`, `ark_roar`, `ark_absorb`, `ark_burst`, `ark_field`, `warn_low`, `warn_high`, `zone_awake`, `heartbeat`, `overload`, `overload_zap`, `stun_end`, `death`, `potion`, `drone_torch`, `ult_cast`, `ult_final_pipe`, `ult_final_knife`, `ult_final_pistol`, `ult_final_gauntlet`, `ult_final_chain`, `throw`, `throw_fade`, `throw_awake`, `throw_critical`, `throw_enhanced`
+
+
+## X3 쌍권총 궁극기 다시 + 처음 요청 줄별 확인 (2026-11-29, Orca 작업 에이전트 Claude Code)
+
+**사용자의 말 (그대로, 11/29 두 번째)**
+> 5. 권총 궁극기도 제대로 반영안됨. 아직도 파이프 궁극기를 가져다 쓴 수준
+> 추가로 궁극기 4무기 모두 메이플스토리 모든 캐릭터의 하이퍼스킬, 5차스킬을 참고하여 제작하길 바람.
+> 참고하라는 것들 진짜로 검색해서 참고해서 제작할 것.
+
+처음 요청(11/29 첫 번째) 다섯 줄은 위 W-C 절 머리에 있다. 지휘 쪽 해석(해석임): "파이프 궁극기를 가져다 쓴 수준" = 마무리(공통 FinisherCut)와 시전 연출이 철파이프와 똑같아 보인다.
+
+참고 조사 전체(링크, 무엇을 참고했나, 기술별 단계 대응 표, 2D 사격 손맛 비교 표, 다섯 줄 확인 표)는 **`docs/reference/X3_pistols.md`**.
+
+### 원문 줄별 확인 (지금 main 6a1e8de의 실제 창, 연습장)
+| 줄 | 보이나 | 증거 | 한 것 |
+|---|---|---|---|
+| 2차 강화: 총구 블러 + 끝까지 빠르게 + 흔들림 | 보인다 | `shots/review/X3_pistols_rail_seq.png` | 그대로 |
+| 다른 2D 총 게임 분석, 타격감 | 킥이 약했고(1080 화면에 3px) 벽에 남는 것이 없었다 | `X3_pistols_shot_seq.png` | 킥 7px, 벽 불꽃 + 탄흔 |
+| 궁극기: 제자리 마우스 방향 난사, 총구 블러, 에너지 기 | 난사는 있었으나 시전·마무리가 철파이프와 같은 공통 연출 | `X3_pistols_vs_pipe.png` | '기탄 포격'으로 다시 |
+| 장전 14발·R·대시 장전 생략 | 보인다 | `X3_pistols_reload.png` | 그대로 |
+| 마우스 방향 조준 | 평타 8방향 맞음. **차징 한 발(W-A)이 몸 기준 방향이었다** | `X3_pistols_aim.png` | 차징 한 발도 총구 -> 조준점 |
+
+### 참고 (실제로 읽은 자료 16곳, 실패 4곳은 따로 적음)
+- 메이플스토리 총 계열 다섯 직업(캡틴·메카닉·엔젤릭버스터·블래스터·캐논슈터)의 하이퍼·5차(·6차) 스킬: 나무위키 직업별 스킬 문서 5개, maplestorywiki.net 직업별 Skills 문서 5개, 인벤 글 1개.
+  대표: [나무위키 캡틴/스킬](https://namu.wiki/w/%EC%BA%A1%ED%8B%B4(%EB%A9%94%EC%9D%B4%ED%94%8C%EC%8A%A4%ED%86%A0%EB%A6%AC)/%EC%8A%A4%ED%82%AC), [maplestorywiki Mechanic/Skills](https://maplestorywiki.net/w/Mechanic/Skills).
+- 2D 사격 손맛: Nuclear Throne 권총 수치(infovore.org), Vlambeer 강연 요약(Game Developer), Good Robot 느낌 통로(Shamus Young), 흔들림 종류(davetech), 반동(The Astronauts), 트라우마·멈춤(Godot 포럼).
+- 가져온 것은 연출 문법뿐. 이름·그림·소리·문구는 가져오지 않았다.
+
+### 궁극기 '기탄 포격' (예전 '일제 사격' v3를 대신한다, `src/weapon.py` PistolUlt·KiSight·KiSeed·KiBolt·KiLance, `config.py` X3 블록)
+| 단계 | 시각 | 내용 | 메이플 문법 |
+|---|---|---|---|
+| 조준 고정 | 0~0.3초 | 제자리, 마우스 쪽 민트 점선 조준선(구운 점). 배경 어두운 청록. 아직 쏘지 않는다 | 데드아이·Target Lock |
+| 난사 | 0.3~1.25초 | 두 총 번갈아 16발, 간격 0.085 -> 0.042초로 빨라짐. 굵은 기 탄 bullet-ki-xl(판정 60px, 예전 44), 짧은 빛줄기, 쏠 때마다 총구 블러, 킥 7 -> 11px. 마우스를 따라간다 | Full Metal Barrage·불릿 파티 |
+| 씨앗 | 난사 중 | 맞은 적 둘레에 ki-seed가 맞은 수만큼 돈다 | 노틸러스 어썰트·Anchors Aweigh |
+| 모으기 | 0.22초 | 총구로 기운이 빨려 듦(ki-gather), 조준선이 굵고 하얘짐 | Sparkle Burst |
+| 기탄포 | 약 1.47초 | 큰 기 탄 ki-lance(앞머리 충격파 + 꼬리 고리, 판정 120px, 2600px)가 화면을 가로지르고 굵은 빛줄기. 총구 블러·굴절·킥 22px, 0.28초 x0.4 느려짐. 닿은 적 모두 씨앗 | 빅 휴즈 기간틱 캐논볼·Death Trigger |
+| 연쇄 폭발 | 기탄포가 벽에서 터진 뒤 | 씨앗 박힌 적이 가까운 순서로 0.07초마다 터진다. 마지막에 광역 폭발 | 마스코트 패밀리어·버닝 브레이커 |
+- **피해 규칙**: 적 하나가 받는 합은 다른 궁극기와 같다(ULT_HITS 몫). 난사에서 적마다 0.16초에 한 번, 최대 ULT_HITS - 1번(1/ULT_HITS씩), 남은 몫은 폭발에서. 기탄포에만 맞은 적도 합 그대로. 보스 상한 그대로.
+- **철파이프와 다른 것**: FinisherCut(가로 빛줄기·실루엣·두 동강)을 부르지 않는다. 공통 시전 연출(주인공 둘레 블러·푸른 어둠·시전 고리)도 쌍권총은 쓰지 않는다(`Ultimate._cast_fx`로 떼어 쌍권총만 덮어씀, 다른 무기는 그대로).
+- 시전 내내 제자리·무적·평타 없음(공통 ULT_INVULN 1.3초보다 길어서 매 프레임 이어 준다). 전체 약 2.5초(철파이프 약 0.7초).
+- 이름: '일제 사격' -> **'기탄 포격'** (주인공 위 글자, HUD 궁극기 이름).
+- 새 그림(haze-fx 절차, `tools/make_fx2.py`): `bullet-ki-xl`(기 탄을 1.5배), `ki-lance`(새 `_lance_draw`: 모아 보기 세 번 고침 - 1 큰 기 탄과 같아 보임 -> 앞머리 충격파·흐르는 고리, 2 1px 점이라 안 보임 -> 굵게, 3 앞머리가 구슬 꿴 점선 -> 촘촘히), `ki-seed`(헤이즈 탄환 그림을 민트로), `ki-gather`(오버로드 모으기를 민트·작게).
+
+### 타격감 (2D 사격 자료와 비교해 더한 것)
+- 카메라 킥 3 -> 7px(`PISTOL_KICK`): Nuclear Throne 권총은 240 화면에서 6px(2.5%), 우리 3px는 1080 화면의 0.3%였다.
+- 벽에 맞은 탄: 작은 불꽃(hit-fade) + 3초 남는 탄흔(`BulletHole`, 처음 0.35초 빨갛게 식는다, 40개까지): Vlambeer '영속성', Good Robot 탄흔.
+- 그대로 둔 것: 흩어짐(노멀 0도, 조준 정확 요청이 먼저), 명중 멈춤(약 11ms, 자료의 10~20ms와 맞다), 탄피·몸 반동·섬광.
+
+### 확인한 것
+- 테스트 먼저(10개 모두 실패 확인 뒤 구현): `tests/test_pistol_x3.py` - FinisherCut·CutHalves를 쓰지 않고 조준선·기탄포·씨앗이 있다, 조준 고정 동안 쏘지 않음·난사가 빨라짐·기탄포 한 발, 조준선이 마우스 쪽, 굵은 탄·화면을 가로지르는 사거리·새 시트, 적마다 피해 합 = 궁극기 합(난사만으로는 못 채움)·기탄포에만 맞은 적도 합 그대로·등 뒤는 안 맞음, 끝까지 제자리·무적, 차징 한 발 조준, 매 발 킥 6px 이상, 벽 탄흔.
+- 기존 테스트 그대로 통과(`test_pistol_wc` 19, `test_ultimate` 17, `test_charge_attack` 16). `test_ui_skin`의 시안 a·b·c·d·da 기록 `two_on3`만 이름 글자 때문에 다시 쟀다(옛 이름이면 옛 값이 그대로 나오는 것을 확인).
+- 밸런스 봇 `--weapon pistol --compare`: 30줄 모두 '변화 없음'(봇은 궁극기를 쓰지 않고 피해 수치는 그대로).
+- 실제 창 촬영(연습장, 모니터 2, 설정·저장은 임시 폴더, `python tools/x3_pistol_shots.py shots/review`): `X3_pistols_ult_seq.png`(시전부터 0.067초 간격 44장), `X3_pistols_vs_pipe.png`(같은 시각 쌍권총/철파이프 22줄), `X3_pistols_ult_up.png`(난사 중 위로 돌리기), `X3_pistols_aim.png`, `X3_pistols_shot_seq.png`, `X3_pistols_rail_seq.png`, `X3_pistols_reload.png`. 저장소에 넣으려고 256색으로 줄였다.
+
+### 확인하지 못한 것
+- 손맛(킥 7px가 연사에서 어지러운지, 궁극기 2.5초가 길게 느껴지는지), 소리(기탄포는 관통 일섬 소리 'shot_rail', 모으기는 시전 소리를 빌렸다), 움직이는 화면에서의 블러·굴절 세기.
+- 난사 중 총구의 블러·빛이 겹쳐 주인공 앞이 하얗게 덮인다(촬영 0.8~1.27초). 처음 요청의 "쏠 때마다 총구 블러"라 두었다.
+- 탄흔은 어두운 벽 위의 작은 점이라 촬영 그림에서 잘 안 보인다.
+- 번쩍임 줄이기에서는 블러·굴절이 빠진다(코드로 확인, 촬영 안 함).
+
+### 사용자가 정할 것
+1. 궁극기 길이 약 2.5초(조준 0.3 + 난사 0.95 + 모으기 0.22 + 기탄포·폭발). 줄이려면 `PISTOL_ULT_LOCK`·`PISTOL_ULT_INTERVALS`.
+2. 기탄포·모으기 전용 소리를 W-F 방식으로 만들지.
+3. 카메라 킥 7px(평타)가 적당한지.

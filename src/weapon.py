@@ -1789,10 +1789,11 @@ class Pistols(Pipe):
         return mutations.has(self.owner, 'rapid_evo')
 
     def charge_attack(self):
-        """쌍권총 지상 차징: 두 총을 모은 관통 한 발 (강화 큰 한 발의 그림·탄을 쓰고 강화는 쓰지 않는다)."""
+        """쌍권총 지상 차징: 두 총을 모은 관통 한 발 (강화 큰 한 발의 그림·탄을 쓰고 강화는 쓰지 않는다).
+        X3: 총구 -> 조준점 방향 (예전에는 몸 -> 조준점 방향을 총구에서 평행하게 쏘아 조준점보다 위로 지나갔다. W-C 조준 버그와 같은 것)."""
         p = self.owner
-        ax, ay = p.aim_vector()
         mx, my = p.pistol_muzzle()
+        ax, ay = self.aim_from(mx, my)
         fx = self._fx(False)
         damage = self._damage(config.CHARGE_PISTOL['mult'])
         game_world.add_object(Bullet(self, mx, my, ax, ay, damage, True, fx, self.side, big=True), game_world.LAYER_EFFECT)
@@ -1873,6 +1874,10 @@ class Bullet:
             self._bounce(room, step)
         elif self.travel > self.reach or wall:
             effects.spawn_bloom(self.x, self.y, BULLET_COLORS[self.big][2], life=0.08, strength=0.4)
+            if wall and not self.shrapnel:                      # X3: 벽에 맞은 자리에 작은 불꽃 + 탄흔 (잠깐 남는다)
+                bx, by = self.x - self.dx * step, self.y - self.dy * step
+                effects.spawn('hit-fade', int(bx) // 2 * 2, int(by) // 2 * 2, duration=0.18)
+                BulletHole.add(bx, by)
             self._remove()
             return True
         left, bottom, right, top = self.rect()
@@ -2003,8 +2008,8 @@ class ChainTrail:
 class RailTrail(DashStreak):
     """W-C 강화 2단계 '관통 일섬'의 빛줄기: 총구에서 탄 머리까지 대시 궤적 그림(DashStreak)이 따라 늘어나고, 탄이 사라지면 가늘어지며 스러진다."""
 
-    def __init__(self, bullet, x0, y0, color):
-        super().__init__((x0, y0, x0, y0), life=0.28, width=18, color=color)
+    def __init__(self, bullet, x0, y0, color, life=0.28, width=18):
+        super().__init__((x0, y0, x0, y0), life=life, width=width, color=color)     # X3: 궁극기 기 탄·기탄포도 같은 빛줄기 (굵기만 다르게)
         self.bullet = bullet
 
     def update(self, dt):
@@ -2019,8 +2024,10 @@ class RailTrail(DashStreak):
 
 
 class KiBolt:
-    """W-C 궁극기 '일제 사격'의 에너지 기 탄: 굵고 빛나는 민트 기운(시트 bullet-ki, 32방향). 적을 꿰뚫고, 맞힐 때마다
-    궁극기 피해 합의 1/ULT_HITS를 준다(적 하나에 ULT_HITS번까지: 다른 궁극기와 합이 같다). 벽에 닿으면 사라진다."""
+    """쌍권총 궁극기 '기탄 포격'의 난사 기 탄 (W-C에서 만들고 X3에서 굵게): 굵고 빛나는 민트 기운(시트 bullet-ki-xl, 32방향).
+    적을 꿰뚫고, 닿은 적마다 궁극기에 알린다(ult.bolt_hit: 씨앗을 박고 피해는 궁극기가 나눈다). 벽에 닿으면 사라진다."""
+    SHEET = 'bullet-ki-xl'
+    SPEED, RANGE, HB = 'PISTOL_ULT_SPEED', 'PISTOL_ULT_RANGE', 'PISTOL_ULT_HB'
 
     def __init__(self, ult, x, y, dx, dy):
         self.ult, self.x, self.y = ult, x, y
@@ -2029,20 +2036,28 @@ class KiBolt:
         self.travel = 0.0
         self.hit = set()
         self.age = 0.0
+        self.gone = False                                # RailTrail이 본다
+
+    def _touch(self, e):
+        self.ult.bolt_hit(e)
+
+    def _vanish(self):
+        effects.spawn_bloom(self.x, self.y, self.ult.color, life=0.12, strength=0.6)
+        self.gone = True
+        game_world.remove_object(self)
 
     def update(self, dt):
         self.age += dt
-        total = config.PISTOL_ULT_SPEED * dt
+        total = getattr(config, self.SPEED) * dt
         n = max(1, int(math.ceil(total / Bullet.STEP)))
         room = self.ult.weapon.owner.room
-        h = config.PISTOL_ULT_HB / 2
+        h = getattr(config, self.HB) / 2
         for _ in range(n):
             self.x += self.dx * total / n
             self.y += self.dy * total / n
             self.travel += total / n
-            if self.travel > config.PISTOL_ULT_RANGE or (room is not None and room.tile_at_world(self.x, self.y) == '#'):
-                effects.spawn_bloom(self.x, self.y, self.ult.color, life=0.12, strength=0.6)
-                game_world.remove_object(self)
+            if self.travel > getattr(config, self.RANGE) or (room is not None and room.tile_at_world(self.x, self.y) == '#'):
+                self._vanish()
                 return
             for e in list(game_world.world[game_world.LAYER_ENEMY]):
                 if not e.alive or id(e) in self.hit:
@@ -2050,11 +2065,59 @@ class KiBolt:
                 el, eb, er, et = e.rect()
                 if self.x - h < er and el < self.x + h and self.y - h < et and eb < self.y + h:
                     self.hit.add(id(e))
-                    self.ult.bolt_hit(e)
+                    self._touch(e)
 
     def draw(self):
-        effects.draw_loop('bullet-ki', int(round(self.x)) // 2 * 2, int(round(self.y)) // 2 * 2, self.age,
+        effects.draw_loop(self.SHEET, int(round(self.x)) // 2 * 2, int(round(self.y)) // 2 * 2, self.age,
                           variant=effects.dir_variant(self.dx, self.dy))
+
+
+class KiLance(KiBolt):
+    """X3 쌍권총 궁극기 마지막의 기탄포: 두 총을 모은 큰 기 탄(시트 ki-lance: 앞머리 충격파 + 꼬리를 따라 흐르는 기운 고리).
+    화면을 가로질러 날아가며(PISTOL_ULT_LANCE_RANGE) 닿은 적을 모두 꿰뚫어 씨앗을 박는다. 벽에 닿으면 크게 번진다."""
+    SHEET = 'ki-lance'
+    SPEED, RANGE, HB = 'PISTOL_ULT_LANCE_SPEED', 'PISTOL_ULT_LANCE_RANGE', 'PISTOL_ULT_LANCE_HB'
+
+    def _touch(self, e):
+        self.ult.lance_hit(e)
+
+    def _vanish(self):
+        effects.spawn_bloom(self.x, self.y, self.ult.color, big=True, life=0.25, strength=1.0)
+        effects.spawn_impact(self.x, self.y, -self.dx, -self.dy, config.IMPACT_RAYS['enhanced'], self.ult.color, big=True)
+        self.gone = True
+        game_world.remove_object(self)
+
+
+class BulletHole:
+    """X3 (참고: Vlambeer 'The Art of Screenshake'의 영속성, Project Good Robot의 탄흔): 총알이 벽에 맞은 자리에 남는 작은 검은 점과
+    잠깐 식는 불씨. LIFE초 뒤 사라지고, 한 번에 MAX개까지 (오래된 것부터 지운다). 구운 둥근 점('dots')으로 그린다."""
+    LIFE = 3.0
+    MAX = 40
+    alive = []
+
+    @classmethod
+    def add(cls, x, y):
+        cls.alive = [h for h in cls.alive if h in game_world.world[game_world.LAYER_EFFECT]]
+        while len(cls.alive) >= cls.MAX:
+            game_world.remove_object(cls.alive.pop(0))
+        h = cls(x, y)
+        cls.alive.append(h)
+        game_world.add_object(h, game_world.LAYER_EFFECT)
+        return h
+
+    def __init__(self, x, y):
+        self.x, self.y, self.t = x, y, 0.0
+
+    def update(self, dt):
+        self.t += dt
+        if self.t >= self.LIFE:
+            game_world.remove_object(self)
+
+    def draw(self):
+        k = 1.0 - max(0.0, (self.t - self.LIFE * 0.6) / (self.LIFE * 0.4))     # 마지막 4할 동안 옅어진다
+        effects.draw_dot(self.x, self.y, (16, 18, 24), 0, alpha=0.9 * k, glow=False)
+        if self.t < 0.35:                                       # 갓 맞은 자리는 잠깐 빨갛게 식는다
+            effects.draw_dot(self.x, self.y, (255, 170, 90), 0, alpha=1.0 - self.t / 0.35, glow=True)
 
 
 class ShellCasing:
@@ -3382,7 +3445,7 @@ class ChainReel(ChainHook):
 # 컷인 그림은 Codex T23이 오면 이름 띠 자리에 넣는다.
 # =====================================================================================================
 # 궁극기 v2 (2026-11-24): 무기마다 기술 하나, 구성이 서로 다르다 (아래 Ultimate와 무기별 클래스)
-ULT_NAMES = {'pipe': '안개 난무', 'pistol': '일제 사격', 'gauntlet': '유성 돌진', 'chain': '사슬 감옥'}
+ULT_NAMES = {'pipe': '안개 난무', 'pistol': '기탄 포격', 'gauntlet': '유성 돌진', 'chain': '사슬 감옥'}
 ULT_COLORS = {'pipe': (150, 235, 255), 'pistol': (180, 250, 240), 'gauntlet': (255, 176, 110), 'chain': (200, 160, 255)}   # 11/25 색 정리: 건틀릿은 주황 (각인 빛·폭발 시트와 같은 계열. 전에는 청록이었다)
 ULT_DEEP = {'pipe': (40, 190, 255), 'pistol': (40, 235, 180), 'gauntlet': (255, 130, 40), 'chain': (160, 90, 255)}   # 마무리 연출의 진한 면 색
 
@@ -3516,12 +3579,16 @@ class Ultimate:
         self.struck = {}
         self.targets = []
         self.started = False
-        effects.add_trauma(0.6)
         p.invuln_left = max(p.invuln_left, config.ULT_INVULN)
         p.steady_left = max(p.steady_left, config.ULT_INVULN)   # 무적이지만 깜빡이지 않는다
         assets.play_sound('ult_cast')
-        effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None)   # 시전 순간에도 블러
         effects.float_text(p.x, p.y + config.PLAYER_HB_H + 70, self.name, self.color, big=True, life=0.9)
+        self._cast_fx(p)
+
+    def _cast_fx(self, p):
+        """시전 순간의 연출 (X3: 쌍권총은 자기 것을 쓴다). 공통: 흔들림 + 블러 + 푸른 어둠 + 광역 폭발."""
+        effects.add_trauma(0.6)
+        effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None)   # 시전 순간에도 블러
         game_world.add_object(ExecDim(color=(6, 8, 26), strength=config.ULT_DIM * 2, life=0.7), game_world.LAYER_TILES)
         self._nova(*p.center, duration=0.4)
 
@@ -3748,45 +3815,127 @@ class PipeUltPath:
 
 
 class PistolUlt(Ultimate):
-    """쌍권총 '일제 사격' v3 (W-C, 2026-11-29 사용자: "제자리에서 마우스 방향으로 쌍권총 난사하는데 쏠 때마다 총구에서 블러효과 나오고,
-    강력한 총알을 날리기 때문에 에너지 기 형태로"). 제자리에 서서(움직이지 않고 떨어지지도 않는다) 두 총을 번갈아
-    PISTOL_ULT_SHOTS발, 쏘는 순간의 조준점 쪽으로 에너지 기 탄(KiBolt)을 쏜다. 쏠 때마다 총구에 가벼운 블러.
-    적 하나가 받는 피해 합은 다른 궁극기와 같다(맞을 때마다 1/ULT_HITS, ULT_HITS번까지). 예전 '록온 난사'(보이는 적 모두 조준,
-    움직일 수 있음)를 대신한다."""
+    """쌍권총 '기탄 포격' (X3, 2026-11-29 사용자: "권총 궁극기도 제대로 반영안됨. 아직도 파이프 궁극기를 가져다 쓴 수준" +
+    "메이플스토리 모든 캐릭터의 하이퍼스킬, 5차스킬을 참고". 처음 요청 "제자리에서 마우스 방향으로 쌍권총 난사하는데 쏠 때마다 총구에서
+    블러효과, 강력한 총알을 날리기 때문에 에너지 기 형태로"는 지킨다). 참고와 단계 대응은 docs/reference/X3_pistols.md.
+      1. 조준 고정 (PISTOL_ULT_LOCK): 제자리에서 두 총을 들고 마우스 쪽으로 조준선(KiSight)이 뻗는다. 배경이 어두운 청록으로
+      2. 난사: 두 총을 번갈아 PISTOL_ULT_SHOTS발, 간격이 점점 줄어든다(PISTOL_ULT_INTERVALS). 굵은 기 탄(KiBolt, bullet-ki-xl) +
+         지나간 자리의 빛줄기, 쏠 때마다 총구 블러. 맞은 적에는 기운 씨앗(KiSeed)이 박힌다 (피해는 ULT_HITS - 1번까지)
+      3. 모으기 (PISTOL_ULT_HOLD): 두 총구에 기운이 모이고(ki-gather) 조준선이 굵고 하얘진다
+      4. 기탄포: 화면을 가로지르는 큰 기 탄 한 발(KiLance, ki-lance) + 굵은 빛줄기 + 큰 총구 블러·굴절·킥, 잠깐 느려진다.
+         지나가며 닿은 적에도 씨앗을 박는다
+      5. 연쇄 폭발: 씨앗이 박힌 적이 가까운 순서로 하나씩 터지며 남은 피해 몫을 받는다
+    철파이프·처형의 마무리(FinisherCut: 화면 가로 빛줄기·실루엣·두 동강)는 쓰지 않는다. 적 하나가 받는 피해 합은 다른 궁극기와 같다."""
+
+    def _cast_fx(self, p):
+        """시전 순간: 공통의 블러·푸른 어둠·광역 폭발 대신, 짧은 흔들림과 궁극기 내내 깔리는 어두운 청록 (조준선이 돋보이게)."""
+        effects.add_trauma(0.25)
+        game_world.add_object(ExecDim(color=(2, 16, 16), strength=config.PISTOL_ULT_DIM, life=self._span() + 0.6),
+                              game_world.LAYER_TILES)
+
+    @staticmethod
+    def _shot_time(i):
+        """i번째 난사(0부터)를 쏘는 시각: 간격이 첫 발 -> 마지막 발로 고르게 줄어든다."""
+        a, b = config.PISTOL_ULT_INTERVALS
+        n = config.PISTOL_ULT_SHOTS
+        t = config.PISTOL_ULT_LOCK
+        for k in range(i):
+            t += a + (b - a) * (k / max(1, n - 2))
+        return t
+
+    def _span(self):
+        return self._shot_time(config.PISTOL_ULT_SHOTS - 1) + config.PISTOL_ULT_HOLD
 
     def _start(self):
         p = self.weapon.owner
         p.ult_pose_left = 0.0
         self.shots = 0
-        self.counts = {}                                              # 적마다 맞은 수 (ULT_HITS까지 피해)
-        self.next_ok = {}                                             # 적마다 다음 피해가 들어갈 수 있는 시각 (피해가 난사 전체에 퍼지게)
+        self.counts = {}                                              # 적마다 난사에 맞은 수 (ULT_HITS - 1까지 피해)
+        self.next_ok = {}                                             # 적마다 다음 난사 피해가 들어갈 수 있는 시각
+        self.seeds = {}                                               # 씨앗이 박힌 적 {id: KiSeed}
         self.home = (p.x, p.y)
-        span = config.PISTOL_ULT_LEAD + config.PISTOL_ULT_SHOTS * config.PISTOL_ULT_INTERVAL
-        self.weapon.cooldown = self.weapon.cooldown_max = max(self.weapon.cooldown, span + 0.1)   # 난사하는 동안 평타가 끼지 않게
+        self.lance = None
+        self.lance_at = None
+        self.gathered = False
+        self.boom_at = None                                           # 연쇄 폭발을 시작하는 시각
+        self.queue = []
+        self.detonated = 0
+        self.end_at = None
+        self.sight = KiSight(self)
+        game_world.add_object(self.sight, game_world.LAYER_EFFECT)
+        p.start_punch('shoot')
+
+    def _hold_pose(self, p, dt):
+        """제자리: 입력·중력으로 움직이지 않고, 끝날 때까지 무적·평타 없음 (공통 ULT_INVULN 1.3초보다 길다)."""
+        p.motion_lock = max(p.motion_lock, dt * 2)
+        p.x, p.y = self.home
+        p.vx = p.vy = 0.0
+        p.invuln_left = max(p.invuln_left, 0.25)
+        p.steady_left = max(p.steady_left, 0.25)
+        self.weapon.cooldown = self.weapon.cooldown_max = max(self.weapon.cooldown, 0.25)
 
     def _step(self, dt):
         p = self.weapon.owner
-        p.motion_lock = max(p.motion_lock, dt * 2)                    # 제자리: 입력·중력으로 움직이지 않는다
-        p.x, p.y = self.home
-        p.vx = p.vy = 0.0
-        while self.shots < config.PISTOL_ULT_SHOTS and self.time >= config.PISTOL_ULT_LEAD + self.shots * config.PISTOL_ULT_INTERVAL:
+        self._hold_pose(p, dt)
+        if self.shots == 0 and self.time < config.PISTOL_ULT_LOCK and p.punch_left < 0.05:
+            p.start_punch('shoot')                                    # 조준 고정 동안 겨눈 자세를 유지
+        while self.shots < config.PISTOL_ULT_SHOTS and self.time >= self._shot_time(self.shots):
+            self.sight.mode = 'off'
             self._shoot()
-        if self.shots >= config.PISTOL_ULT_SHOTS and self.time >= config.PISTOL_ULT_LEAD + config.PISTOL_ULT_SHOTS * config.PISTOL_ULT_INTERVAL + 0.18:
-            self._finish_burst()                                     # 마무리는 난사가 끝난 뒤 한 번 (중간에 터지면 남은 탄이 허전하다)
+        last = self._shot_time(config.PISTOL_ULT_SHOTS - 1)
+        if self.shots >= config.PISTOL_ULT_SHOTS and self.lance_at is None:
+            if not self.gathered and self.time >= last + 0.04:       # 모으기: 조준선이 굵어지고 총구로 기운이 모인다
+                self.gathered = True
+                self.sight.mode = 'charge'
+                mx, my = p.pistol_muzzle()
+                effects.spawn('ki-gather', int(mx) // 2 * 2, int(my) // 2 * 2, duration=config.PISTOL_ULT_HOLD)
+                p.start_punch('shoot_big')
+                assets.play_sound('ult_cast')
+            if self.time >= last + config.PISTOL_ULT_HOLD:
+                self._fire_lance()
+        if self.lance is not None and self.lance.gone and self.boom_at is None:
+            self.boom_at = self.time + config.PISTOL_ULT_DETONATE_DELAY
+            ox, oy = self.home[0], self.home[1] + config.PLAYER_HB_H / 2
+            self.queue = sorted(self.seeds.values(), key=lambda sd: math.hypot(sd.x - ox, sd.y - oy))
+            self._nova(self.lance.x, self.lance.y)                    # 기탄포가 벽(또는 사거리 끝)에서 터진다
+            if not self.queue:                                        # 아무도 맞지 않았다: 마무리 소리만
+                assets.play_sound(f'ult_final_{self.weapon.weapon_id}')
+        if self.boom_at is not None:
+            while self.queue and self.time >= self.boom_at:
+                self._detonate(self.queue.pop(0))
+                self.boom_at += config.PISTOL_ULT_DETONATE_GAP
+            if not self.queue and self.end_at is None:
+                self.end_at = self.time + 0.12
+        if self.end_at is not None and self.time >= self.end_at:
             self._end()
+
+    def _end(self):
+        for sd in list(self.seeds.values()):
+            if not sd.popped:
+                sd.pop()
+        if self.sight in game_world.world[game_world.LAYER_EFFECT]:
+            game_world.remove_object(self.sight)
+        super()._end()
+
+    def _muzzle_aim(self, side):
+        w = self.weapon
+        mx, my = w.owner.pistol_muzzle()
+        my += side * 3
+        return mx, my, w.aim_from(mx, my)
 
     def _shoot(self):
         import options
         p = self.weapon.owner
         w = self.weapon
         w.side = -w.side
-        mx, my = p.pistol_muzzle()
-        my += w.side * 3
-        ax, ay = w.aim_from(mx, my)
+        mx, my, (ax, ay) = self._muzzle_aim(w.side)
         a = math.atan2(ay, ax) + math.radians(random.uniform(-config.PISTOL_ULT_SPREAD, config.PISTOL_ULT_SPREAD))
         dx, dy = math.cos(a), math.sin(a)
-        game_world.add_object(KiBolt(self, mx, my, dx, dy), game_world.LAYER_EFFECT)
-        game_world.add_object(MuzzleFlash(mx, my, dx, dy, True), game_world.LAYER_EFFECT)
+        bolt = KiBolt(self, mx, my, dx, dy)
+        game_world.add_object(bolt, game_world.LAYER_EFFECT)
+        life, width = config.PISTOL_ULT_TRAIL
+        game_world.add_object(RailTrail(bolt, mx, my, self.color, life=life, width=width), game_world.LAYER_EFFECT)
+        game_world.add_object(MuzzleFlash(mx, my, dx, dy), game_world.LAYER_EFFECT)   # 보통 섬광 (큰 보라 섬광은 16발이 겹쳐 주인공을 덮었다)
         if not options.reduce_flash:                                  # 쏠 때마다 총구 블러 (가볍게). 번쩍임 줄이기면 없다
             life, reach = config.PISTOL_ULT_BLUR
             game_world.add_object(effects.BlurSmear(mx, my, self.color, None, life=life, reach=reach), game_world.LAYER_EFFECT)
@@ -3794,40 +3943,171 @@ class PistolUlt(Ultimate):
                 import camera
                 import postfx
                 postfx.pulse(*camera.to_screen(mx, my), strength=config.PISTOL_ULT_PULSE, life=0.2)
-        effects.add_kick(-dx, -dy, config.PISTOL_KICK * 1.6)
-        effects.add_trauma(0.08)
+        k = self.shots / max(1, config.PISTOL_ULT_SHOTS - 1)          # 빨라질수록 킥·흔들림도 조금씩 세게
+        effects.add_kick(-dx, -dy, config.PISTOL_KICK * (1.0 + 0.6 * k))
+        effects.add_trauma(0.06 + 0.06 * k)
         w.kick_left, w.kick_dir = config.PISTOL_BODY_KICK_TIME, (1 if dx >= 0 else -1)
-        p.start_punch('shoot_big' if self.shots == config.PISTOL_ULT_SHOTS - 1 else 'shoot')
+        p.start_punch('shoot')
         assets.play_new('ult_ki_shot', 'shot_big' if self.shots % 2 == 0 else 'shot_critical')   # W-F: 기 탄 (예전 묶음은 총소리 둘을 번갈아)
         self.shots += 1
 
+    def _fire_lance(self):
+        """두 총을 모은 기탄포: 화면을 가로지르는 큰 기 탄 + 굵은 빛줄기 + 큰 총구 블러·굴절·킥, 잠깐 느려진다."""
+        import options
+        p = self.weapon.owner
+        mx, my, (dx, dy) = self._muzzle_aim(0)
+        self.lance_at = self.time
+        self.sight.mode = 'off'
+        if self.sight in game_world.world[game_world.LAYER_EFFECT]:
+            game_world.remove_object(self.sight)
+        self.lance = KiLance(self, mx, my, dx, dy)
+        game_world.add_object(self.lance, game_world.LAYER_EFFECT)
+        life, width = config.PISTOL_ULT_LANCE_TRAIL
+        game_world.add_object(RailTrail(self.lance, mx, my, self.color, life=life, width=width), game_world.LAYER_EFFECT)
+        for side in (1, -1):                                          # 두 총구 섬광
+            game_world.add_object(MuzzleFlash(mx, my + side * 4, dx, dy, True), game_world.LAYER_EFFECT)
+        effects.spawn_bloom(mx, my, self.color, big=True, life=0.3, strength=1.0)
+        if not options.reduce_flash:
+            life, reach = config.PISTOL_ULT_LANCE_BLUR
+            game_world.add_object(effects.BlurSmear(mx, my, self.color, None, life=life, reach=reach), game_world.LAYER_EFFECT)
+            import camera
+            import postfx
+            postfx.pulse(*camera.to_screen(mx, my), strength=0.9, life=0.45)
+        effects.add_kick(-dx, -dy, config.PISTOL_ULT_LANCE_KICK)
+        effects.add_trauma(0.6)
+        effects.request_slow_motion(*config.PISTOL_ULT_LANCE_SLOW)
+        p.start_punch('shoot_big')
+        self.weapon.kick_left, self.weapon.kick_dir = config.PISTOL_BODY_KICK_TIME * 3, (1 if dx >= 0 else -1)
+        assets.play_new('shot_rail', 'shot_critical')
+
+    def _seed(self, e):
+        sd = self.seeds.get(id(e))
+        if sd is None:
+            sd = self.seeds[id(e)] = KiSeed(self, e)
+            game_world.add_object(sd, game_world.LAYER_EFFECT)
+        return sd
+
     def bolt_hit(self, e):
-        """기 탄 하나가 적 e에 닿았다 (KiBolt가 부른다). 피해는 적마다 PISTOL_ULT_GAP초에 한 번, ULT_HITS번까지:
-        다섯 번의 피해가 난사 전체에 퍼진다. 그 사이에 닿은 탄은 피해 없이 작은 빛만 (탄마다 맞는 느낌은 남긴다)."""
+        """난사 기 탄 하나가 적 e에 닿았다 (KiBolt가 부른다). 씨앗을 박고, 피해는 적마다 PISTOL_ULT_GAP초에 한 번, ULT_HITS - 1번까지
+        (마지막 몫은 연쇄 폭발이 준다). 그 사이에 닿은 탄은 작은 빛만."""
         if not e.alive:
             return
         ex, ey = e.center
+        sd = self._seed(e)
         n = self.counts.get(id(e), 0)
-        if n >= config.ULT_HITS or self.time < self.next_ok.get(id(e), 0.0):
+        if n >= config.ULT_HITS - 1 or self.time < self.next_ok.get(id(e), 0.0):
             effects.spawn_bloom(ex, ey, self.color, life=0.08, strength=0.45)
             return
         self.counts[id(e)] = n + 1
+        sd.count = n + 1
         self.next_ok[id(e)] = self.time + config.PISTOL_ULT_GAP
-        self._deal(e, 1.0 / config.ULT_HITS, n + 1 == config.ULT_HITS)
-        effects.add_trauma(0.12)
+        self._deal(e, 1.0 / config.ULT_HITS)
+        effects.add_trauma(0.1)
         assets.play_sound('ult_hit')
 
-    def _finish_burst(self):
-        self.hits_done = config.ULT_HITS
-        struck = list(self.struck.values())
-        if struck:
-            fx = sum(e.center[0] for e in struck) / len(struck)
-            fy = sum(e.center[1] for e in struck) / len(struck)
-        else:
-            p = self.weapon.owner
-            ax, ay = p.aim_vector()
-            fx, fy = self.x0 + ax * 360, self.y0 + ay * 360
-        self._finale(fx, fy)
+    def lance_hit(self, e):
+        """기탄포가 적 e를 꿰뚫었다: 씨앗을 박는다 (피해는 연쇄 폭발에서). 꿰뚫는 순간의 빛·방사선."""
+        if not e.alive:
+            return
+        ex, ey = e.center
+        sd = self._seed(e)
+        sd.count = max(sd.count, 1)
+        sd.lanced = True
+        effects.spawn_impact(ex, ey, self.lance.dx, self.lance.dy, config.IMPACT_RAYS['enhanced'], self.color, big=True)
+        effects.spawn_bloom(ex, ey, self.color, big=True, life=0.2, strength=0.9)
+        effects.add_trauma(0.2)
+
+    def _detonate(self, sd):
+        """씨앗 하나가 터진다: 그 적에게 남은 피해 몫 (ULT_HITS - 난사에 맞은 수) + 폭발·굴절. 첫 폭발에 마무리 소리."""
+        import options
+        e = sd.enemy
+        share = (config.ULT_HITS - self.counts.get(id(e), 0)) / config.ULT_HITS
+        if e.alive:
+            self._deal(e, share, last=True)
+        sd.pop()
+        effects.add_trauma(0.35)
+        if not options.reduce_flash:
+            import camera
+            import postfx
+            postfx.pulse(*camera.to_screen(sd.x, sd.y), strength=0.5, life=0.3)
+        assets.play_sound(f'ult_final_{self.weapon.weapon_id}' if self.detonated == 0 else 'ult_hit')
+        if self.detonated == len(self.seeds) - 1:                     # 마지막 폭발에 광역 폭발
+            self._nova(sd.x, sd.y)
+        self.detonated += 1
+
+
+class KiSight:
+    """X3 쌍권총 궁극기의 조준선: 총구에서 마우스 쪽으로 벽(또는 1600px)까지 구운 둥근 점('dots')을 늘어놓는다.
+    mode 'lock' = 민트 점이 앞으로 흐르며 깜빡인다 (조준 고정), 'charge' = 굵고 흰 점 (기탄포 직전), 'off' = 그리지 않는다."""
+    REACH = 1600.0
+
+    def __init__(self, ult):
+        self.ult, self.mode, self.t = ult, 'lock', 0.0
+        self.length = 0.0
+        self._aim()
+
+    def _aim(self):
+        w = self.ult.weapon
+        mx, my = w.owner.pistol_muzzle()
+        self.dx, self.dy = w.aim_from(mx, my)
+        self.x0, self.y0 = mx, my
+        room = w.owner.room
+        d = 0.0
+        while d < self.REACH:                                         # 벽까지
+            d += 12.0
+            if room is not None and room.tile_at_world(mx + self.dx * d, my + self.dy * d) == '#':
+                break
+        self.length = d
+
+    def update(self, dt):
+        self.t += dt
+        self._aim()
+
+    def draw(self):
+        if self.mode == 'off':
+            return
+        charge = self.mode == 'charge'
+        step = 10 if charge else 18
+        flow = (self.t * 900) % step                                  # 점이 앞으로 흐른다
+        for i in range(int(self.length // step)):
+            d = i * step + flow
+            if d > self.length:
+                break
+            if charge:
+                size, color = (2 if i % 3 else 1), (235, 255, 248)
+            else:
+                if (i + int(self.t * 30)) % 4 == 0:                   # 군데군데 깜빡인다
+                    continue
+                size, color = (1 if i % 5 == 0 else 0), self.ult.color
+            effects.draw_dot(self.x0 + self.dx * d, self.y0 + self.dy * d, color, size, glow=(i % 4 == 0))
+
+
+class KiSeed:
+    """X3 쌍권총 궁극기: 기 탄에 맞은 적에 박힌 기운 씨앗. 맞은 수만큼(최대 4) 민트 기운 덩이(ki-seed)가 적 둘레를 돈다.
+    pop()이면 사라진다 (연쇄 폭발)."""
+
+    def __init__(self, ult, enemy):
+        self.ult, self.enemy = ult, enemy
+        self.count, self.t, self.popped, self.lanced = 0, 0.0, False, False
+        self.x, self.y = enemy.center
+
+    def update(self, dt):
+        self.t += dt
+        if self.enemy.alive:
+            self.x, self.y = self.enemy.center
+
+    def pop(self):
+        self.popped = True
+        if self in game_world.world[game_world.LAYER_EFFECT]:
+            game_world.remove_object(self)
+
+    def draw(self):
+        n = max(1, min(4, self.count))
+        for i in range(n):
+            a = self.t * 5.0 + math.tau * i / n
+            r = 30 + 4 * math.sin(self.t * 9 + i)
+            effects.draw_loop('ki-seed', int(self.x + math.cos(a) * r) // 2 * 2, int(self.y + math.sin(a) * r * 0.7) // 2 * 2,
+                              self.t + i * 0.1)
 
 
 class GauntletUlt(Ultimate):

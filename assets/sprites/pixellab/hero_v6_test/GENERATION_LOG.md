@@ -279,3 +279,20 @@ around his front hand ... no effects, no trails".
 
 확인 시트 `shots/pixellab_test/g3_*.png`(첫 줄이 파이프 원본, 3배), 적용 결과 `g3_applied.png`. 실제 창 비교판 `shots/review/G3_weapon_art_a~d.png`.
 만들지 않은 것: 출발·멈춤·방향 전환(우선순위 7). 출발은 각 무기 달리기 1·2번, 멈춤·전환은 무기 기준 선 자세로 대신(섞여도 어색하지 않음).
+
+## G4 G3 그림의 흠 세 곳 (2026-11-29, Orca 작업 에이전트 Claude Code)
+사용자의 말: "해당 장면만 다시 그리자" (G3 보고의 남은 흠 셋). 잔액 494.6 -> 492.6 (**2회**, 피격 다시 그리기 한 번). 작은 점·조각은 `pixelart_workbench`(무료)로 고쳤다.
+
+| 흠 | 고친 방법 | 새 원본 | 게임 세트 |
+|---|---|---|---|
+| 쌍권총 **피격**에서 총이 거의 안 보임 (G3는 파이프 피격의 팔 그대로라 총 쥔 손이 허리 옆에 묻힘) | **다시 생성**. 같은 피격 몸(hurt96 0·1 뼈대)에 두 팔만 앞아래 -30도로 내민 뼈대(`raw/g3_kp/gen_g4.py` -> `g4_pistol_hurt.json`, 3번째 장은 -50도 예비) -> `animate_with_skeleton_v3`(side/east, seed 9, 첫 장 `base_pistols.png` upload, 3장 = 2회) | `raw/g4_pistol_hurt/` 0·1 (2는 예비, 안 씀) | `hero6_pistol_hurt` (0·1) |
+| 건틀릿 **점프 상승**(1번) 머리선의 작은 검은 점 (머리 위 주먹 = 파이프 뼈대의 치켜든 뒷팔이 머리 뒤로 이어져, `FLOAT_CUT`이 지운 아래에 남은 조각) | `pixelart_workbench edit` patch_pixels 112px를 투명으로: 머리 위 주먹 전체 + 머리 꼭대기 왼쪽 21~23줄의 팔 조각 (`raw/g4_kp/fix_gauntlet_jump1.json`) | `raw/g4_gauntlet_jump/frame_1.png` | `hero6_gauntlet_jump` 1번 |
+| 쌍권총 **낙하**(3번) 몸 뒤에 흩어진 목도리 조각 | `pixelart_workbench edit` patch_pixels 55px를 투명으로: 몸 뒤(x<=31)의 연보라(#747690) 조각과 떨어진 두 덩어리 (`raw/g4_kp/fix_pistol_jump3.json`) | `raw/g4_pistol_jump/frame_3.png` | `hero6_pistol_jump` 3번 |
+
+- 피격 프롬프트: description "young man with spiky white hair and a side-view face with one cyan glowing eye, dark charcoal jacket and pants, grey scarf wrapped around his neck
+  with long tails ending in cyan flames, holding two compact sci-fi pistols with glowing teal lines in his hands, both pistols clearly visible in front of his body, no effects,
+  no trails, no muzzle flash", action "gets hit and staggers back, arms still holding the pistols forward". 결과: 두 총이 몸 앞아래로 나와 보인다. 목도리 꼬리는 G3(뒤로 날림)와 달리 아래로 처진다.
+- workbench 결과는 내려받아 원본과 비교: 바뀐 픽셀이 정확히 112·55개, 모두 투명으로만 바뀜.
+- G3 원본(`raw/g3_*`)은 그대로 두었다. 적용 도구 `tools/apply_pixellab_hero.py`의 세 줄만 새 원본을 가리키게 바꿨고, 다시 돌리면 이 네 장(`hero6_pistol_hurt_1·2`, `hero6_gauntlet_jump_2`, `hero6_pistol_jump_4`) 말고는 바이트 그대로다.
+- 버린 것: 없음(예비 피격 2번은 안 씀).
+- 실제 창 전·후 `shots/review/G4_fix_1x.png`(원래 크기), `G4_fix_zoom.png`(4배, 화면 2px = 그림 도트 하나마다 격자). `python tools/g4_shots.py`.

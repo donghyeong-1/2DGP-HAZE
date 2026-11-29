@@ -86,15 +86,18 @@ SETS = {
     # 철파이프 동작(run96·jump96·dash96·hurt96·death96)의 추정 뼈대에서 무기를 든 팔만 바꿨다 (raw/g3_kp/gen_g3.py). 번호·맞추기도 파이프 세트와 같게
     'hero6_gauntlet_run': (_f('g3_gauntlet_run', range(8)), 'hair'),
     'hero6_chain_run': (_f('g3_chain_run', range(8)), 'hair'),
-    'hero6_gauntlet_jump': (_f('g3_gauntlet_jump', range(4)), 'air'),     # 도약·상승·정점·낙하 (파이프 jump96 0·2·4·5)
+    # G4 (2026-11-29): 건틀릿 상승 1번은 머리 위 주먹과 머리선의 검은 점을 pixelart_workbench로 지운 판(raw/g4_gauntlet_jump)
+    'hero6_gauntlet_jump': (_f('g3_gauntlet_jump', [0]) + _f('g4_gauntlet_jump', [1]) + _f('g3_gauntlet_jump', [2, 3]), 'air'),  # 도약·상승·정점·낙하 (파이프 jump96 0·2·4·5)
     'hero6_chain_jump': (_f('g3_chain_jump', range(4)), 'air'),
-    'hero6_pistol_jump': (_f('g3_pistol_jump', range(4)), 'air'),         # 앞으로 겨눈 채 (G1의 공중 겨눔 한 장 대신)
+    # 앞으로 겨눈 채 (G1의 공중 겨눔 한 장 대신). G4: 낙하 3번은 흩어진 목도리 조각을 pixelart_workbench로 지운 판(raw/g4_pistol_jump)
+    'hero6_pistol_jump': (_f('g3_pistol_jump', range(3)) + _f('g4_pistol_jump', [3]), 'air'),
     'hero6_gauntlet_dash': (_f('g3_gauntlet_dash', [0, 1]), 'none'),
     'hero6_chain_dash': (_f('g3_chain_dash', [0, 1]), 'none'),
     'hero6_pistol_dash': (_f('g3_pistol_dash', [1, 2]), 'none'),          # 0번은 총구 섬광이 그려져 뺐다
     'hero6_gauntlet_hurt': (_f('g3_gauntlet_hurt_death', [0, 1]), 'none'),
     'hero6_chain_hurt': (_f('g3_chain_hurt_death', [0, 1]), 'none'),
-    'hero6_pistol_hurt': (_f('g3_pistol_hurt_death', [0, 1]), 'none'),
+    # G4: G3 피격은 파이프 팔 그대로라 총이 허리에 묻혔다 -> 같은 피격 몸에 두 팔만 앞아래로 내민 뼈대로 다시 (raw/g3_kp/gen_g4.py, 2번은 예비)
+    'hero6_pistol_hurt': (_f('g4_pistol_hurt', [0, 1]), 'none'),
     # 죽음: g3_*_hurt_death의 2~4번은 누운 마지막 장 얼굴이 뭉개져 다시 만들었다 (같은 뼈대, seed 5, 'head always in side profile')
     'hero6_gauntlet_death': (_f('g3_gauntlet_death', range(3)), 'none'),
     'hero6_chain_death': (_f('g3_chain_death', range(3)), 'none'),

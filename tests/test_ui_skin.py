@@ -389,6 +389,7 @@ def _hint_log(skin_name):
 #   mist ending_dead·ending_dead_choose·ending_clear: 결과의 '받은 헤이즈 결정' 값은 청록(보유 결정·NPC 창과 같게), 권하는 글은 본문색.
 # N1(11/27, 이름·대사 변경): 네 스킨 같은 글이라 함께 바뀜. pause_build_2·ending_dead_choose('기본 성장: 공격력' -> '공격력 강화'), npc_keeper·npc_archivist(대사),
 #   ped_rift(진열대 이름), two_on3(쌍권총 궁극기 '록온 난사' -> '일제 사격'). 그림·자리·색은 그대로. 전 값은 1b3106f.
+# X3(11/29, 쌍권총 궁극기 '일제 사격' -> '기탄 포격'): 시안 a·b·c·d·da의 two_on3 값만 새로 쟀다 (옛 이름이면 옛 값이 그대로 나오는 것을 확인). 전 값은 6a1e8de.
 # N1-4: 옛 스킨 options_*: 해상도 칸에 960x540이 맨 앞에 더해지고(칸 다섯) 해상도 설명이 바뀜. 전 값은 9dab359.
 HUD_DIGEST = {('plate', 'normal'): '26f48c155b548dbc', ('plate', 'critical'): 'c7c9e8dc8033946b',
               ('plate', 'fade_items_curse'): '507c647ff1e06ab9', ('plate', 'enhanced'): '9f3eb5f4c7a35eea', ('plate', 'boss'): '0689f767b9a0460d',
@@ -1832,9 +1833,9 @@ def test_r1_sfx_inverted_block_has_two_px_under_every_name():
 # 든 칸만 그 무기 색으로 밝고, 칸 바깥에 반쯤 걸친 동그란 키 배지(1·2·E), E 칸 모서리에 강화 단계 숫자 배지.
 # W1 뒤(3eccbd5)의 시안 a·b·c 그리기 기록. D를 더해도 그대로여야 한다 (_w1_preps의 열다섯 상태)
 W1_DIGEST = {
-    'a': {'one_low': '24c9b2264a1081a8', 'one_ready': '750e989ce9afca67', 'one_on1': '58b938188eee0bcd', 'one_on2': '2bff15748aa3d127', 'one_on3': '1c97f8c709859114', 'two_low': '4d3be0a9decb934c', 'two_ready': '38ab48bf8daf7736', 'two_on1': 'f89d67fc525230c8', 'two_on2': 'c7e5040403763e48', 'two_on3': '814a873efdaaf036', 'empty_low': '4c6e210c62f33b7b', 'empty_ready': 'd2f71d2e7f0528a6', 'empty_on1': '5bb7ecfb5997c4b9', 'empty_on2': 'b78a1be29699424f', 'empty_on3': 'bbdfc0d84ffe1838'},
-    'b': {'one_low': 'a5f1b3c26112acdf', 'one_ready': 'f1c2a80c9d36fa4b', 'one_on1': '12b41a232da915dd', 'one_on2': 'de803dc2d139b6ed', 'one_on3': '8dff7db1bf24df83', 'two_low': 'b4835b1420222d1c', 'two_ready': '2427953be4d373a1', 'two_on1': '6328021eb6705408', 'two_on2': '2c584a9efa16c8b3', 'two_on3': '50c5c81e604398be', 'empty_low': 'ce57987c9b691ec5', 'empty_ready': 'b2f40c50f07b4035', 'empty_on1': '89f0ad76ccaaeb71', 'empty_on2': 'b8d92790d80e014e', 'empty_on3': '9890fbc484f916ef'},
-    'c': {'one_low': '72414d50b58ea8d8', 'one_ready': '328478fbc62ed41c', 'one_on1': 'eb8344e01a2c3694', 'one_on2': 'f93445dfd1a803c4', 'one_on3': '3d1e63da6e609840', 'two_low': 'fa877aa0b6b4e318', 'two_ready': 'ed0bb67a65769b03', 'two_on1': '0cac5f77a6c04fae', 'two_on2': 'bf60d50112366565', 'two_on3': 'da1f9e9ef0739f90', 'empty_low': 'b8b2031145e7620f', 'empty_ready': '1cd0f014fab90cc2', 'empty_on1': '06ac89c0907af574', 'empty_on2': 'ce9b6777af2e97a6', 'empty_on3': 'b1ba4629b5c5a118'},
+    'a': {'one_low': '24c9b2264a1081a8', 'one_ready': '750e989ce9afca67', 'one_on1': '58b938188eee0bcd', 'one_on2': '2bff15748aa3d127', 'one_on3': '1c97f8c709859114', 'two_low': '4d3be0a9decb934c', 'two_ready': '38ab48bf8daf7736', 'two_on1': 'f89d67fc525230c8', 'two_on2': 'c7e5040403763e48', 'two_on3': 'da653ff2f7a4bd1c', 'empty_low': '4c6e210c62f33b7b', 'empty_ready': 'd2f71d2e7f0528a6', 'empty_on1': '5bb7ecfb5997c4b9', 'empty_on2': 'b78a1be29699424f', 'empty_on3': 'bbdfc0d84ffe1838'},
+    'b': {'one_low': 'a5f1b3c26112acdf', 'one_ready': 'f1c2a80c9d36fa4b', 'one_on1': '12b41a232da915dd', 'one_on2': 'de803dc2d139b6ed', 'one_on3': '8dff7db1bf24df83', 'two_low': 'b4835b1420222d1c', 'two_ready': '2427953be4d373a1', 'two_on1': '6328021eb6705408', 'two_on2': '2c584a9efa16c8b3', 'two_on3': '4a140e3f5285adc7', 'empty_low': 'ce57987c9b691ec5', 'empty_ready': 'b2f40c50f07b4035', 'empty_on1': '89f0ad76ccaaeb71', 'empty_on2': 'b8d92790d80e014e', 'empty_on3': '9890fbc484f916ef'},
+    'c': {'one_low': '72414d50b58ea8d8', 'one_ready': '328478fbc62ed41c', 'one_on1': 'eb8344e01a2c3694', 'one_on2': 'f93445dfd1a803c4', 'one_on3': '3d1e63da6e609840', 'two_low': 'fa877aa0b6b4e318', 'two_ready': 'ed0bb67a65769b03', 'two_on1': '0cac5f77a6c04fae', 'two_on2': 'bf60d50112366565', 'two_on3': 'a8c5ed15f7f42f15', 'empty_low': 'b8b2031145e7620f', 'empty_ready': '1cd0f014fab90cc2', 'empty_on1': '06ac89c0907af574', 'empty_on2': 'ce9b6777af2e97a6', 'empty_on3': 'b1ba4629b5c5a118'},
 }
 
 
@@ -1971,7 +1972,7 @@ D_DIGEST = {
     'two_ready': '360d6fdefd218ae5',
     'two_on1': 'a75c5974963b8ed4',
     'two_on2': 'dc3de119c0f280b0',
-    'two_on3': '1b9a7a616dda29e6',
+    'two_on3': '61361bf8d3ffa687',
     'empty_low': '903e1b1f5a236fdf',
     'empty_ready': '9ff51d1acfbaa89c',
     'empty_on1': '9092b2583e2ed674',
@@ -2104,7 +2105,7 @@ DA_DIGEST = {
     'two_ready': '08b94f268b10de8f',
     'two_on1': '3d77304fe7e215dd',
     'two_on2': '3a2e82f095423c6f',
-    'two_on3': 'e7c73e752aff34b0',
+    'two_on3': 'e1655682367c1749',
     'empty_low': 'e4bdceab7edeebe7',
     'empty_ready': '3250840a374b380e',
     'empty_on1': 'a667b2bfc6c6cb69',

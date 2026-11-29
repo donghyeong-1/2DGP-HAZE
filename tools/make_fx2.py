@@ -1234,7 +1234,7 @@ def gather_create(o):
     ps = Particles(rng, R)
     for _ in range(120):
         a = rng.range(0, TAU)
-        d = rng.range(90, 228)
+        d = rng.range(90, 228) * o.get('reach', 1.0)        # X3: 쌍권총 총구 모으기는 작게 (reach 배율)
         delay = rng.range(0.0, 0.12)
         life = 0.3 - delay - rng.range(0.0, 0.03)
         v0 = d / max(0.05, life) * 0.36                         # 느리게 출발해 빨라져서 (STREAK) 수명 끝에 가운데에 닿는다
@@ -1256,8 +1256,9 @@ def gather_create(o):
             u = t[0]
             ps.draw(p)
             k = u / 0.3
-            p.glow(0, 0, 40 + 150 * k, R[2], 70 + 110 * k)      # 가운데 빛이 커진다
-            p.glow(0, 0, 16 + 30 * k, WHITE, 150 * k)
+            rr = o.get('reach', 1.0)
+            p.glow(0, 0, (40 + 150 * k) * rr, R[2], 70 + 110 * k)      # 가운데 빛이 커진다
+            p.glow(0, 0, (16 + 30 * k) * max(0.5, rr), WHITE, 150 * k)
             if k > 0.55:                                        # 오므라드는 흰 심 (불규칙한 작은 불덩이 몇 개)
                 for i in range(4):
                     a = i * 1.7 + u * 20
@@ -1267,6 +1268,9 @@ def gather_create(o):
 
 
 EFFECTS['overload-gather'] = (GATHER_META, gather_create)
+# X3 (2026-11-29) 쌍권총 궁극기 '기탄포'를 쏘기 직전 두 총구로 기운이 모인다 (민트, 오버로드 모으기를 작게)
+EFFECTS['ki-gather'] = (dict(size=[240, 240], origin=[120, 120], duration=0.3, fps=30, options=dict(ramp='mint', seed=87, reach=0.5)),
+                        gather_create)
 
 
 # =====================================================================================================
@@ -1998,6 +2002,8 @@ PLAIN_LOOPS = {
                      _periodic(_crystal_draw)),
     'shockwave': (dict(size=[72, 56], origin=[44, 52], duration=0.4, fps=30, options=dict(ramp='blaze', seed=30, period=0.4, height=44)),
                   _periodic(_shock_draw)),
+    # X3 (2026-11-29) 쌍권총 궁극기: 난사의 기 탄이 적에 박혀 남는 기운 씨앗 (마지막에 한꺼번에 터진다). 헤이즈 탄환 그림을 민트로
+    'ki-seed': (dict(size=[30, 30], origin=[15, 15], duration=0.4, fps=30, options=dict(ramp='mint', seed=88, period=0.4)), _periodic(_orb_draw)),
 }
 
 
@@ -2261,6 +2267,40 @@ def _ki_draw(p, ph, R, o):
         p.px(math.cos(a) * r, math.sin(a) * r, WHITE if i % 2 == 0 else R[3])
 
 
+# X3 (2026-11-29) 쌍권총 궁극기 마지막 '기탄포': 기 탄(_ki_draw)을 크게 + 머리 앞에 뒤로 휘는 충격 앞머리(흰 심 -> 민트 테)
+# + 꼬리를 따라 뒤로 흘러가는 납작한 기운 고리 둘 (음속 고리처럼) + 바탕 빛을 넓게. 난사 탄과 한눈에 구별되게
+def _lance_draw(p, ph, R, o):
+    dx, dy = _dir(o)
+    nx, ny = -dy, dx
+    L, Wd = o['length'], o['width']
+    p.glow(0, 0, Wd * 4.0, R[2], 120)
+    p.glow_line(0, 0, -dx * L, -dy * L, Wd * 2.6, R[1], 70)
+    for k in range(2):                                           # 뒤로 흘러가는 기운 고리 (한 주기에 반 칸씩: 둘이라 이어진다)
+        u = 0.18 + 0.6 * _frac(ph * 0.5 + k * 0.5)
+        cx, cy = -dx * L * u, -dy * L * u
+        ra, rb = Wd * (1.9 - 0.7 * u), Wd * 0.36
+        n = 34
+        for i in range(n):
+            a = TAU * i / n
+            ex, ey = math.cos(a) * rb, math.sin(a) * ra
+            x, y = cx + dx * ex + nx * ey, cy + dy * ex + ny * ey
+            front = math.cos(a) > 0
+            if (i + k) % 7 == 3:                                 # 군데군데 끊어진 고리
+                continue
+            p.blob(x, y, 1.3 if front else 1.0, (WHITE if u < 0.4 else R[3]) if front else R[2], seed=i * 0.3 + k, rough=0.1)
+    _ki_draw(p, ph, R, o)
+    wob = math.sin(TAU * ph)
+    for j in range(-24, 25):                                     # 충격 앞머리: 머리 앞에서 뒤로 휘는 활 모양 (촘촘히: 듬성하면 구슬 꿴 점선)
+        s_ = j / 24.0
+        f = Wd * (1.25 + 0.08 * wob) - (s_ * s_) * Wd * 1.5
+        side = s_ * Wd * 1.75
+        x, y = dx * f + nx * side, dy * f + ny * side
+        p.blob(x, y, 3.0 - 1.8 * abs(s_), R[2], seed=j * 0.37 + ph, rough=0.2)
+        if abs(s_) < 0.8:
+            p.blob(x - dx * 1.2, y - dy * 1.2, 2.6 - 1.8 * abs(s_), WHITE if abs(s_) < 0.45 else R[3], seed=j * 0.5 + ph, rough=0.2)
+    p.glow(dx * Wd * 0.8, dy * Wd * 0.8, Wd * 1.6, R[3], 120 + 30 * wob)
+
+
 # 이름 -> (meta, create, 반복인가). 방향 변형 32줄
 DIR_SHEETS = {
     'bullet': (dict(size=[72, 72], origin=[36, 36], duration=4 / 30, fps=30,
@@ -2271,6 +2311,11 @@ DIR_SHEETS = {
                       options=dict(ramp='haze', seed=43, period=4 / 30, length=14, width=2.0)), _periodic(_bullet_draw), True),
     'bullet-ki': (dict(size=[136, 136], origin=[68, 68], duration=4 / 30, fps=30,
                        options=dict(ramp='mint', seed=46, period=4 / 30, length=58, width=8.0)), _periodic(_ki_draw), True),
+    # X3 (2026-11-29) 사용자 "강력한 총알 ... 에너지 기 형태": 난사 탄을 굵게 (bullet-ki의 1.5배), 마지막 기탄포는 2.4배
+    'bullet-ki-xl': (dict(size=[200, 200], origin=[100, 100], duration=4 / 30, fps=30,
+                          options=dict(ramp='mint', seed=47, period=4 / 30, length=86, width=12.0)), _periodic(_ki_draw), True),
+    'ki-lance': (dict(size=[340, 340], origin=[170, 170], duration=4 / 30, fps=30,
+                      options=dict(ramp='mint', seed=48, period=4 / 30, length=146, width=20.0)), _periodic(_lance_draw), True),
     'muzzle': (dict(size=[72, 72], origin=[36, 36], duration=0.1, fps=30, options=dict(ramp='haze', seed=44, life=0.1)), _muzzle_create, False),
     'muzzle-big': (dict(size=[104, 104], origin=[52, 52], duration=0.1, fps=30, options=dict(ramp='violet', seed=45, life=0.1, k=1.5)),
                    _muzzle_create, False),

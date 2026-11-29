@@ -54,6 +54,7 @@
 - 음악·효과음을 직접 들어 본 평가가 없다. 효과음 기본은 11/29 S6에 2차 발표 소리(v1)로 바꿨다(11/18 파일 그대로, 나머지는 코드 합성).
 - PixelLab 체험판 생성물의 이용 조건.
 - (사용자) W-C 쌍권총(11/29): 장전 0.9초·14발 그대로인지(보스전이 15~33% 길어짐), 장전 생략 해석(기본 저스트 대시·증강 아무 대시), **W-A 차징 한 발이 탄을 쓰는지·장전 중 차징 가능한지**, E 강화 한 발·궁극기는 탄을 안 씀, 관통 일섬의 파편 유지, 패드 장전 버튼(R스틱), 장전 소리(W-F). 비교판 `shots/review/wc-pistols_*.png`.
+- (사용자) X3 쌍권총 궁극기 '기탄 포격'(11/29): 길이 약 2.5초가 괜찮은지, 기탄포·모으기 전용 소리를 만들지, 평타 카메라 킥 7px. 비교판 `shots/review/X3_pistols_*.png`(철파이프와 나란히 `X3_pistols_vs_pipe.png`), 참고 `docs/reference/X3_pistols.md`.
 
 ## 작업 로그
 - 2026-11-01 [Claude] 로그라이크로 용어 통일, 한 줄 소개 갱신, 기획서·PPT·결정 문서 불일치 수정, 최종 재생성 / AGENTS.md, docs/*, tools/*
@@ -476,3 +477,4 @@
 2026-11-29 [Claude Code] 무기 개편(W-A~W-E) 합친 뒤 밸런스 기준값 다시 저장 / tools/balance_base.json
 2026-11-29 [Claude Code] W-F 효과음 v5(Orca 작업): 메이플·스컬·하데스·실크송 소리 문법을 글 자료로 조사(docs/sfx_reference.md), 그 짜임으로 코드 합성한 새 묶음 assets/sfx_v5(162종·237파일, 무기 개편 새 사건 41종 포함, assets.play_new로 예전 묶음은 소리 그대로), 효과음 듣기 V 맨 앞 '참고 v5', 기본은 v1 그대로, 테스트 12개·비교판 8장·실제 창 2장 / tools/make_sfx_v5.py, tools/sfx_v5/, tools/review_sfx_v5.py, tools/wf_sfx_room_shots.py, assets/sfx_v5/, src/(assets, config, sfx_mode, charge, weapon, gauge_orbs, enemy, devices), tests/test_sfx_v5.py(+room·s3·v1·v4의 V 순서 줄), docs/sfx_reference.md, docs/opus/TASKS.md, DECISIONS.md, ASSETS.md
 2026-11-29 [Claude Code] 기본 효과음을 v5로(사용자 결정): SFX_SET 'v5', 기본값을 확인하는 테스트 다섯 파일을 먼저 고침, 크레딧 효과음 162종 / src/config.py, src/credits_mode.py, tests/test_sfx_v1·v4·v5·room·drama.py, docs/DECISIONS.md
+2026-11-29 [Claude Code] X3 쌍권총(Orca 작업): 궁극기를 '기탄 포격'(조준선 -> 빨라지는 난사·씨앗 -> 모으기 -> 화면을 가로지르는 기탄포 -> 연쇄 폭발, FinisherCut 안 씀)으로 다시, 메이플 총 계열 하이퍼·5차와 2D 사격 손맛 자료를 실제로 읽어 정리, 킥 7px·벽 탄흔·차징 조준, 이펙트 시트 넷, 처음 요청 다섯 줄 확인 촬영 / src/weapon.py, src/config.py, tools/make_fx2.py, tools/x3_pistol_shots.py, tests/test_pistol_x3.py, tests/test_ui_skin.py, assets/effects/*, assets/light/*, docs/reference/X3_pistols.md, docs/*, shots/review/X3_*

@@ -811,7 +811,7 @@ EASY_GAUGE_LOSS_REASONS = ('damaged', 'decay', 'band')    # haze_gauge.add의 re
 PISTOL_AIM_MIN = 48           # 조준점이 총구에서 이보다 가까우면(또는 몸 뒤쪽이면) 총구->조준점 대신 몸->조준점 방향으로 쏜다 (방향이 튀지 않게)
 PISTOL_MAG = 14               # 탄창: 방아쇠 한 번(구간 부채꼴 여러 발 포함) = 한 발
 PISTOL_RELOAD = 0.9           # 장전 시간(초). 다 쓰면 저절로, 장전 키(기본 R)로 언제든. 저스트 대시면 바로 끝난다
-PISTOL_KICK = 3.0             # 한 발마다 카메라 킥(px): 쏜 반대쪽으로 화면이 살짝 밀렸다 돌아온다
+PISTOL_KICK = 7.0             # 한 발마다 카메라 킥(px): 쏜 반대쪽으로 화면이 밀렸다 돌아온다 (X3: 3 -> 7, 참고 Nuclear Throne 320x240에서 6px)
 PISTOL_BODY_KICK = 2          # 한 발마다 몸 그림이 쏜 반대쪽으로 밀리는 거리(화면 px, 2px 격자)
 PISTOL_BODY_KICK_TIME = 0.05  # 몸 반동이 남는 시간(초)
 PISTOL_SHOT_SHAKE = 0.04      # 한 발마다 흔들림 (아주 작게: 자주 쏘는 무기)
@@ -822,18 +822,32 @@ PISTOL_RAIL_SHAKE = 0.45      # 쏠 때 흔들림 (trauma)
 PISTOL_RAIL_KICK = 14         # 쏠 때 카메라 킥(px, 쏜 반대쪽)
 PISTOL_RAIL_BLUR = (0.22, 300)  # 총구 블러 (BlurSmear 수명 초, 가로 번짐 px)
 PISTOL_RAIL_PULSE = 0.45      # 총구 공간 굴절 (postfx.pulse 세기). 번쩍임 줄이기면 블러·굴절 모두 없다
-# 궁극기 '일제 사격' v3: 제자리에서 마우스 쪽으로 난사하는 에너지 기 탄. 적 하나가 받는 피해 합은 다른 궁극기와 같다
-PISTOL_ULT_SHOTS = 16         # 쏘는 수 (두 총 번갈아)
-PISTOL_ULT_INTERVAL = 0.068   # 한 발 간격(초). 16발 = 약 1.1초 (ULT_INVULN 1.3초 안)
-PISTOL_ULT_LEAD = 0.1         # 시전 뒤 첫 발까지
-PISTOL_ULT_SPREAD = 3.0       # 흩어지는 각도(도, 양옆)
-PISTOL_ULT_SPEED = 3600.0     # 기 탄 속도
-PISTOL_ULT_RANGE = 1500.0
-PISTOL_ULT_HB = 44            # 기 탄 판정 상자 한 변 (굵은 탄)
-PISTOL_ULT_GAP = 0.18         # 적 하나에 피해가 들어가는 최소 간격(초): 다섯 번의 피해가 난사(약 1.1초) 전체에 퍼진다
+# 궁극기 '기탄 포격' (X3, 2026-11-29 사용자 "아직도 파이프 궁극기를 가져다 쓴 수준" + 메이플 총 계열 하이퍼·5차 참고, docs/reference/X3_pistols.md)
+# 조준 고정 -> 점점 빨라지는 난사(기 탄이 적에 박힌다) -> 두 총을 모아 화면을 가로지르는 기탄포 -> 박힌 기운이 가까운 적부터 연쇄 폭발.
+# 적 하나가 받는 피해 합은 다른 궁극기와 같다: 난사에서 ULT_HITS - 1번까지(1/ULT_HITS씩), 남은 몫은 폭발이 채운다.
+PISTOL_ULT_LOCK = 0.3         # 조준 고정: 조준선만 뻗고 아직 쏘지 않는다(초)
+PISTOL_ULT_SHOTS = 16         # 난사 수 (두 총 번갈아)
+PISTOL_ULT_INTERVALS = (0.085, 0.042)   # 난사 간격: 첫 발 -> 마지막 발로 점점 빨라진다 (16발 약 0.95초)
+PISTOL_ULT_HOLD = 0.22        # 마지막 난사 뒤 두 총을 모으는 시간(초): 총구에 기운이 모이고 조준선이 굵어진다
+PISTOL_ULT_SPREAD = 2.5       # 난사가 흩어지는 각도(도, 양옆)
+PISTOL_ULT_SPEED = 4200.0     # 난사 기 탄 속도
+PISTOL_ULT_RANGE = 2200.0     # 화면 너비보다 길게 (벽에 닿으면 사라진다)
+PISTOL_ULT_HB = 60            # 난사 기 탄 판정 상자 한 변 (bullet-ki-xl, 예전 44)
+PISTOL_ULT_GAP = 0.16         # 적 하나에 난사 피해가 들어가는 최소 간격(초): 피해가 난사 전체에 퍼진다
+PISTOL_ULT_TRAIL = (0.09, 8)   # 난사 기 탄이 지나간 자리의 빛줄기 (수명 초, 굵기 px. 길면 탄들이 한 줄 광선으로 이어져 보였다)
 PISTOL_ULT_BLUR = (0.12, 150)  # 쏠 때마다 총구 블러 (가볍게: 수명 초, 가로 번짐 px)
 PISTOL_ULT_PULSE_EVERY = 4    # 이 발마다 한 번 작은 공간 굴절 (매 발이면 화면이 계속 일렁인다)
 PISTOL_ULT_PULSE = 0.2
+PISTOL_ULT_LANCE_SPEED = 5200.0   # 기탄포 속도
+PISTOL_ULT_LANCE_RANGE = 2600.0   # 화면 너비(1920)보다 길게: 화면을 가로지른다
+PISTOL_ULT_LANCE_HB = 120         # 기탄포 판정 상자 한 변
+PISTOL_ULT_LANCE_TRAIL = (0.55, 56)   # 기탄포가 지나간 자리의 굵은 빛줄기 (수명 초, 굵기 px)
+PISTOL_ULT_LANCE_BLUR = (0.32, 460)   # 기탄포 총구 블러
+PISTOL_ULT_LANCE_KICK = 22        # 기탄포 카메라 킥(px, 쏜 반대쪽)
+PISTOL_ULT_LANCE_SLOW = (0.28, 0.4)   # 기탄포 순간 잠깐 느려진다 (실제 초, 시간 배율)
+PISTOL_ULT_DETONATE_DELAY = 0.08  # 기탄포가 사라진 뒤 첫 폭발까지(초)
+PISTOL_ULT_DETONATE_GAP = 0.07    # 씨앗이 박힌 적이 하나씩 터지는 간격(초, 가까운 적부터)
+PISTOL_ULT_DIM = 0.42             # 궁극기 내내 배경을 어두운 청록으로 (철파이프의 푸른 어둠과 다르게)
 PISTOL_RELOAD_SOUNDS = ('ui_move', 'ui_select')   # 장전 시작·끝 소리: 아직 전용 소리가 없어 메뉴 소리를 빌린다 (W-F에서 바꿀 것)
 # ----- W-A 공통 차징 공격 (2026-11-29 사용자: "좌클릭 꾹 눌러서, 캐릭터 위 게이지가 가득 차면 차징 공격이 나간다") -----
 # 누르는 순간에는 평타가 나간다(짧은 클릭 = 지금 그대로). 누른 채로 CHARGE_DELAY가 지나면 머리 위 게이지가 차오르고,

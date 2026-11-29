@@ -38,6 +38,7 @@
  },
  "skin": {
   "enemy_guard": "v6_guard_idle",
+  "enemy_guard_idle": "v6_guard_idle",
   "enemy_guard_walk": "v6_guard_walk",
   "enemy_guard_swing": "v6_guard_swing",
   "enemy_guard_heavy": "v6_guard_heavy",

@@ -84,6 +84,7 @@ class HeartCore(_Part):
         self.y = self.home_y + 700                  # 방 위에서 내려온다
         self.intro_left = H['intro']
         self.warmed = False                         # 테두리 판을 미리 만들었는가 (draw)
+        self.face_dir = 1                           # 본체 그림은 늘 오른쪽 기준 그대로 그린다 (실루엣 연출도 같게)
         self.phase = 1
         self.open_left = 0.0
         self.opened = False                         # 이번 기절로 이미 열렸는가
@@ -293,6 +294,11 @@ class HeartCore(_Part):
             return ('heart_core_hurt', 1) if self.flash > 0 else ('heart_core', 3)
         return 'heart_core', 1 + int(self.time * 1.5) % 2
 
+    def _body_frame(self):
+        """처형·강타 실루엣·조각 연출이 고르는 그림(weapon.enemy_frame). 일반 적 규칙으로 넘어가면 config의 정지 그림 이름
+        'boss_ark_idle' = 아크 그림이 나왔다 (G2 11/29)."""
+        return self._core_frame()
+
     def draw(self):
         if not self.warmed:                         # 처음 그릴 때(등장 카드로 게임이 멈춘 동안) 본체·손 테두리 판 14장을 한꺼번에 만든다
             self.warmed = True
@@ -323,6 +329,7 @@ class HeartHand(_Part):
     def __init__(self, core, side):
         super().__init__('heart_hand', core.x + side * H['hand_dx'], core.y - H['hand_dy'], core.room, core.player)
         self.core, self.side = core, side
+        self.face_dir = side                          # 실루엣 연출도 그림(draw)처럼 손 쪽을 본다 (왼손은 뒤집힌 그림)
         self.mode = 'idle'
         self.timer = 0.0
         self.struck = False
@@ -506,6 +513,9 @@ class HeartHand(_Part):
         if self.stunned:
             return 'heart_hand_stun', 1 if self.timer < 0.3 else 2
         return 'heart_hand_idle', 1 + int(self.time * 2 + (self.side > 0)) % 2
+
+    def _body_frame(self):
+        return self._frame()                          # 처형·강타 실루엣도 손 그림 (HeartCore._body_frame과 같은 이유)
 
 
 class CrystalShard(projectile.Debris):

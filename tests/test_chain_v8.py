@@ -35,8 +35,13 @@ def setup(gaps, gauge=35, cards=()):
 
 
 def fire(p, frames=120):
+    """사슬 한 방 = W-B(2026-11-29)부터 3타(한 바퀴 돌린 뒤 갈고리) 또는 E 강화 일격. 바로 3타를 낸다."""
     p.weapon.cooldown = 0.0
+    if not p.gauge.enhanced:
+        p.weapon.combo = 2
     assert p.request_attack()
+    if p.weapon.swing is not None:
+        p.weapon.swing.reach = 0.0                                       # 갈고리의 규칙만 잰다 (한 바퀴 휘두르기는 test_chain_swing)
     tc.step(frames)
 
 

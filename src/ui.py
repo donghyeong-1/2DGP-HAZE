@@ -468,7 +468,14 @@ class GameUI:
             count, _, stun = w.grip()
             import mutations
             pulls = g.enhanced or mutations.chain_pulls(w.owner)     # v8: 기본은 타격, 모으기 갈래 증강이나 강화면 끌기
-            text = prefix + ('관통 ' if count > 3 else f'{count}마리 ') + ('끌기' if pulls else '타격')
+            if kind == 'chain_dash' and not g.enhanced:             # W-B (11/29): 대시 평타는 지나온 적을 쓸어 당긴다
+                return '대시 쓸어 당기기', (255, 225, 120)
+            if kind == 'chain_air' and not g.enhanced:
+                return '공중 휘두르기', (255, 225, 120)
+            nxt = w.combo % 3 + 1 if w.combo_left > 0 else 1
+            if not g.enhanced and nxt < 3:
+                return f'휘두르기 {nxt}타', DIM
+            text = (prefix if g.enhanced else '3타 ') + ('관통 ' if count > 3 else f'{count}마리 ') + ('끌기' if pulls else '타격')
             return (text + ' · 기절', (255, 225, 120)) if stun else (text, (255, 225, 120) if prefix else DIM)
         if kind in ('gauntlet_dash', 'gauntlet_air'):
             label = '대시' if kind == 'gauntlet_dash' else '공중'

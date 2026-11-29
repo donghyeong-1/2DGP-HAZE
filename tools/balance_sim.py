@@ -84,7 +84,7 @@ ALL_SCENARIOS = list(SCENARIOS) + list(ZONE_SCENARIOS)
 WEAPONS = ('pipe', 'pistol', 'gauntlet', 'chain')
 BOTS = ('stand', 'dodge')
 # 무기마다 봇이 서는 거리(px): 철파이프는 붙고, 식칼은 떨어져 던지고, 건틀릿은 중간에서 충전
-KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 230, 'chain': 330}
+KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 230, 'chain': 260}   # 사슬: W-B(11/29) 휘두르기 사거리(290) 안
 # 건틀릿 봇이 철파이프로 바꾸는/돌아오는 게이지(%): 충전 하한보다 조금 위에서 바꾼다
 GAUNTLET_LOW = config.GAUNTLET_FLOOR + 8.0
 GAUNTLET_HIGH = GAUNTLET_LOW + 20.0

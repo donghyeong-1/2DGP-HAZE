@@ -2216,6 +2216,11 @@ class Gauntlet(Pipe):
     def ready(self):
         return self.cooldown <= 0 and self.rush is None
 
+    def charge_ready(self):
+        """공통 차징이 가득 찼을 때 나갈 수 있는가 (X4): 돌진 쿨다운(0.85초)을 기다리지 않고 돌진·형태 동작만 끝났으면.
+        공중에서 누르면 짧은 돌진이 먼저 나가 쿨다운이 남아, 내려찍기가 착지 뒤로 밀려 지상 돌진이 나갔다."""
+        return self.rush is None and getattr(self, 'form_state', None) is None
+
     @property
     def charging(self):
         """주먹을 당긴 자세인가: 공통 차징이 차오르는 중이거나 궁극기를 모으는 중 (Player._weapon_pose)."""
@@ -4111,7 +4116,12 @@ class KiSeed:
 
 
 class GauntletUlt(Ultimate):
-    """건틀릿 '유성 돌진' v2 (2026-11-29 W-A, 사용자: "차징 후 마우스 방향으로 빠르게 돌진 후 처음 만난 적에게 강력한 펀치를
+    """건틀릿 '유성 돌진' v3 (X4 2026-11-29, 사용자 "메이플스토리 하이퍼·5차 스킬을 참고하여"): 흐름은 v2 그대로, 연출 단계를
+    메이플 주먹 계열 기술의 문법으로 (docs/reference/X4_gauntlet.md): 모으기 3단 박동(하이퍼 매그넘 펀치) + 기운이 주먹으로
+    빨려듦(버닝 브레이커) + 셋째 박동에 발밑 균열(파이널 디스트로이어) -> 강펀치 순간 흑백 섬광·긴 정지·블러(질도섬멸·근원의 기억)
+    -> 추돌마다 '연쇄 N'과 짧은 정지, 날아가는 적 뒤 궤적(끝없는 고통·하울링 피스트) -> 벽 붕괴(벽을 타고 아래에서 위로 터지는
+    폭발 셋 + 세로 균열 빛 + 흑백 섬광). 철파이프와 같은 공통 마무리(FinisherCut)는 쓰지 않는다.
+    v2 (2026-11-29 W-A (2026-11-29 W-A, 사용자: "차징 후 마우스 방향으로 빠르게 돌진 후 처음 만난 적에게 강력한 펀치를
     날린 후(이때 블러 효과) 그 뒤에 있는 적들과 충돌하면 연쇄 추돌과 함께 같이 뒤로 끝까지 날라간다(벽과 만날 때까지)").
     모으기(ULT_GAUNTLET_GATHER, 제자리에 떠서 주먹을 당긴다) -> 마우스 쪽 돌진(땅 위에서 아래·옆을 겨누면 수평) ->
     처음 닿은 적에게 강펀치 + 큰 마무리 연출(FinisherCut: 느려짐·블러) -> 맞은 적이 옆으로 날아가며 닿는 적마다 연쇄 추돌,
@@ -4133,11 +4143,20 @@ class GauntletUlt(Ultimate):
         self.prev = None
         self.ghost = 0.0
         self.fly_time = 0.0
+        self.gather_ticks = 0                                          # X4: 지난 박동 수 (3단 충전)
+        self.grounded = p.on_ground                                    # 모으는 동안은 떠 있어(motion_lock) on_ground가 꺼진다
+        self.ground_cracked = False
+        self.chain = 0                                                 # X4: 연쇄 수 (첫 펀치 1, 추돌마다 +1)
+        self.wall_finales = 0
+        self.last_wall = None                                          # 마지막으로 벽에 닿은 자리
+        self.last_spot = self.fist()
+        self.wall_snaps = []
         w.ult_gather = True
         p.motion_lock = max(p.motion_lock, config.ULT_GAUNTLET_GATHER)  # 모으는 동안 제자리에 뜬다
         cx, cy = p.center
         effects.spawn_bloom(cx + dx * 30, cy + dy * 30, self.color, big=True, life=config.ULT_GAUNTLET_GATHER, strength=0.8)
         assets.play_new('ult_gauntlet_gather', 'enhance_3')         # W-F (예전 묶음은 강화 3단계 소리)
+        game_world.add_object(GauntletGather(self), game_world.LAYER_EFFECT)   # X4: 기운이 주먹으로 빨려든다
 
     def _step(self, dt):
         getattr(self, '_step_' + self.phase)(dt)
@@ -4149,6 +4168,10 @@ class GauntletUlt(Ultimate):
         if p.state == 'DEAD':
             self._end()
             return
+        ticks = config.ULT_GAUNTLET_TICKS
+        while self.gather_ticks < len(ticks) and config.ULT_GAUNTLET_GATHER - self.left >= ticks[self.gather_ticks] - 1e-9:
+            self._pulse(self.gather_ticks)
+            self.gather_ticks += 1
         if self.left > 0:
             return
         w.ult_gather = False
@@ -4165,6 +4188,25 @@ class GauntletUlt(Ultimate):
         effects.add_trauma(0.35)
         if p.on_ground:
             effects.spawn('dust-land', p.x, p.y, duration=0.3)
+
+    def fist(self):
+        cx, cy = self.weapon.owner.center
+        return cx + self.dx * 34, cy + self.dy * 34
+
+    def _pulse(self, k):
+        """모으기 박동 k(0~2): 주먹 둘레 고리가 단계마다 커지고 화면이 조금씩 더 흔들린다. 셋째에 발밑이 갈라진다."""
+        p = self.weapon.owner
+        fx, fy = self.fist()
+        effects.spawn_ring(fx, fy, self.color, radius_max=80 + 50 * k, life=0.18 + 0.04 * k)
+        effects.spawn_ring(fx, fy, (255, 255, 255), radius_max=40 + 24 * k, life=0.12)
+        effects.spawn_bloom(fx, fy, self.color, big=k == 2, life=0.16, strength=0.55 + 0.2 * k)
+        effects.add_trauma(0.1 + 0.08 * k)
+        if k == 2:
+            assets.play_new('charge_full', borrow=False)
+            if self.grounded:                                          # 바닥이 갈라질 때까지 모은다 (파이널 디스트로이어)
+                effects.ground_slam(p.x, p.y, power=0.9, color=self.color)
+                effects.spawn('dust-land', p.x, p.y, duration=0.3)
+                self.ground_cracked = True
 
     # ----- 돌진: 처음 닿은 적에서 멈춰 친다 -----
     def _step_rush(self, dt):
@@ -4203,18 +4245,32 @@ class GauntletUlt(Ultimate):
 
     def _punch(self, e):
         """처음 만난 적: 강펀치 + 큰 마무리 연출(느려짐·블러). 끌 수 있는 적이면 날아가기 시작한다."""
+        import camera
+        import impact_frame
+        import postfx
+        p = self.weapon.owner
         self._stop_player()
         shares = config.ULT_GAUNTLET_SHARES
         self.done.add(id(e))
-        effects.request_hit_stop(config.HIT_STOP * 2)
+        snap = _enemy_snap(e)
+        effects.request_hit_stop(config.ULT_GAUNTLET_PUNCH_STOP)       # X4: 강펀치 순간 길게 멈춘다
+        effects.request_slow_motion(*config.ULT_GAUNTLET_PUNCH_SLOW)
         assets.play_new('ult_gauntlet_punch', 'impact_gauntlet')
         killed = self._deal(e, shares['punch'], last=True)
         ex, ey = e.center
-        effects.spawn('haze-blast', ex, ey - 40, duration=0.45)
-        self._finale(ex, ey)                                            # FinisherCut: 처형과 같은 마무리 (끝에 맞은 적까지 번지는 블러)
+        self.chain = 1
+        self.last_spot = (ex, ey)
+        impact_frame.trigger(p, e, from_x=p.x, snap=snap)              # 흑백 섬광 프레임 (질도섬멸·근원의 기억의 끊는 섬광)
+        effects.spawn_blur(ex, ey, self.color, p, victims=[snap] if snap else None, centers=[(ex, ey)])   # 사용자: "이때 블러 효과"
+        effects.spawn_impact(ex, ey, self.fly_side, 0, 16, self.color, big=True)   # 날아갈 쪽으로 뻗는 방사선
+        effects.spawn_ring(ex, ey, (255, 255, 255), radius_max=180, life=0.2)
+        effects.add_trauma(0.8)
+        effects.add_kick(self.fly_side, 0, config.KICK_BIG)
+        postfx.pulse(*camera.to_screen(ex, ey), strength=0.7, life=0.45)
         if not killed and e.alive:
             if getattr(e, 'pullable', True):
                 self.flying.append([e, shares['wall']])
+                game_world.add_object(FlyTrail(self, e), game_world.LAYER_EFFECT)
             else:
                 self._deal(e, shares['wall'])                           # 보스: 날아가지 않고 큰 피해만 (상한 그대로)
         self.phase = 'fly'
@@ -4229,7 +4285,7 @@ class GauntletUlt(Ultimate):
             if e.alive and Pipe._within(e, bx, by, config.ULT_METEOR_RADIUS):
                 self._deal(e, 1.0, last=True)
         effects.ground_slam(bx, p.y, power=1.4, color=self.color)
-        self._finale(bx, by)
+        self._wall_finale(bx, by, [])                                   # X4: 허공에서도 건틀릿의 마무리 (공통 마무리가 아니다)
         self._end()
 
     # ----- 날아가기: 연쇄 추돌, 벽까지 -----
@@ -4260,8 +4316,12 @@ class GauntletUlt(Ultimate):
                     self._wall(item)                                    # 보스에 부딪혔다: 거기가 벽이다
                     break
         if not self.flying:
+            if self.wall_finales == 0:                                  # 벽에 닿기 전에 모두 쓰러졌다: 마지막 자리에서 마무리
+                x, y = self.last_wall or self.last_spot
+                self._wall_finale(x, y, self.wall_snaps)
             self._end()
             return
+        self.last_spot = max((it[0].center for it in self.flying), key=lambda c: c[0] * self.fly_side)
         import camera
         lead = max(self.flying, key=lambda it: it[0].x * self.fly_side)[0]
         camera.focus = lead.center                                      # 화면이 날아가는 적 쪽으로 끌려간다 (벽에 부딪히는 것이 보이게)
@@ -4270,6 +4330,8 @@ class GauntletUlt(Ultimate):
                 if item[0].alive:
                     self._deal(item[0], item[1])
             self.flying = []
+            if self.wall_finales == 0:
+                self._wall_finale(*self.last_spot, self.wall_snaps)
             self._end()
 
     @staticmethod
@@ -4290,12 +4352,16 @@ class GauntletUlt(Ultimate):
         effects.spawn_impact(cx, cy, self.fly_side, 0, 10, self.color, big=True)
         effects.spawn_ring(cx, cy, self.color, radius_max=140, life=0.2)
         effects.add_trauma(config.SHAKE_HIT * 1.6)
+        effects.request_hit_stop(config.ULT_GAUNTLET_CRASH_STOP)       # X4: 추돌마다 짧게 멈춘다
         assets.play_new('ult_gauntlet_crash', 'impact_gauntlet')
+        self.chain += 1
+        self._chain_text(o)
         killed = self._deal(o, shares['crash'])
         if killed or not o.alive:
             return
         if getattr(o, 'pullable', True):
             self.flying.append([o, shares['wall']])
+            game_world.add_object(FlyTrail(self, o), game_world.LAYER_EFFECT)
         else:
             self._deal(o, shares['wall'])
 
@@ -4313,15 +4379,129 @@ class GauntletUlt(Ultimate):
         effects.add_trauma(config.SHAKE_FINISHER * 1.2)
         effects.add_kick(self.fly_side, 0, config.KICK_BIG)
         assets.play_new('ult_gauntlet_wall', 'impact_pipe_heavy')
+        self.last_wall = (wx, cy)
+        snap = _enemy_snap(e)
+        if snap:
+            self.wall_snaps.append((e, snap))
         self._deal(e, share, last=True)
         if e.alive:
             e.hold(0.5)
+        if not self.flying:                                             # 마지막 적이 벽에 닿았다: 벽 붕괴 마무리 (한 번)
+            self._wall_finale(wx, cy, self.wall_snaps)
+
+    def _chain_text(self, o):
+        """'N 연쇄' 한 줄만: 앞선 글자는 지우고 부딪힌 적의 날아가는 쪽 앞, 머리 위에 띄운다 (피해 숫자와 겹치지 않게)."""
+        for t in list(game_world.world[game_world.LAYER_EFFECT]):
+            if type(t).__name__ == 'FloatText' and t.text.endswith(' 연쇄'):
+                game_world.remove_object(t)
+        effects.float_text(o.x + self.fly_side * 90, o.y + o.hb_h + 70, f'{self.chain} 연쇄', self.color, big=True, life=0.7)
+
+    def _wall_finale(self, x, y, snaps):
+        """건틀릿만의 마무리 '벽 붕괴': 벽을 타고 아래에서 위로 폭발 셋 + 세로 균열 빛 + 흑백 섬광 + 긴 정지.
+        (파이널 디스트로이어의 크레이터, 근원의 기억의 여러 번 터지는 마무리)"""
+        if self.wall_finales:
+            return
+        import camera
+        import impact_frame
+        import postfx
+        self.wall_finales += 1
+        p = self.weapon.owner
+        effects.request_hit_stop(config.ULT_GAUNTLET_WALL_STOP)
+        for e, snap in snaps:
+            impact_frame.trigger(p, e, from_x=p.x, snap=snap)
+        effects.add_trauma(1.0)
+        postfx.pulse(*camera.to_screen(x, y), strength=1.0, life=0.5)
+        assets.play_sound('ult_final_gauntlet')
+        game_world.add_object(WallBreak(self, x, y, self.fly_side), game_world.LAYER_EFFECT)
 
     def _end(self):
         import camera
         self.weapon.ult_gather = False
         camera.focus = None
         super()._end()
+
+
+class GauntletGather:
+    """건틀릿 궁극기 모으기 (X4): 둘레의 기운(구운 점 시트)이 주먹으로 빨려든다. 박동마다 더 빨라진다. 모으기가 끝나면 사라진다."""
+    COUNT = 14
+
+    def __init__(self, ult):
+        self.ult = ult
+        self.t = 0.0
+        self.seed = random.uniform(0, math.tau)
+
+    def update(self, dt):
+        self.t += dt
+        if getattr(self.ult, 'phase', 'gather') != 'gather' or self.t > config.ULT_GAUNTLET_GATHER + 0.1:
+            game_world.remove_object(self)
+
+    def draw(self):
+        fx, fy = self.ult.fist()
+        speed = 1.6 + 0.9 * self.ult.gather_ticks
+        for i in range(self.COUNT):
+            ang = self.seed + i * math.tau / self.COUNT
+            prog = (self.t * speed + i / self.COUNT * 0.9) % 1.0
+            r = 190 * (1.0 - prog) ** 1.3
+            effects.draw_dot(fx + math.cos(ang) * r, fy + math.sin(ang) * r * 0.8,
+                             self.ult.color if i % 3 else (255, 240, 220), size=2 if i % 4 == 0 else 1, alpha=0.4 + 0.6 * prog)
+
+
+class FlyTrail:
+    """건틀릿 궁극기에서 날아가는 적 뒤에 남는 궤적 (X4): 날기 시작한 자리에서 지금 자리까지 대시 궤적과 같은 빛줄기.
+    멈추면(벽·쓰러짐) 가늘어지며 사라진다."""
+    FADE = 0.3
+
+    def __init__(self, ult, enemy):
+        self.ult, self.enemy = ult, enemy
+        self.start = enemy.center
+        self.end = enemy.center
+        self.fade = 0.0
+        self.streak = DashStreak((0, 0, 0, 0), life=0.5, width=26, color=ult.color)
+
+    def update(self, dt):
+        if any(it[0] is self.enemy for it in self.ult.flying):
+            self.end = self.enemy.center
+        else:
+            self.fade += dt
+            if self.fade >= self.FADE:
+                game_world.remove_object(self)
+
+    def draw(self):
+        (x0, y0), (x1, _) = self.start, self.end
+        self.streak.path = (x0, y0, x1, y0)
+        self.streak.t = 0.08 + 0.42 * self.fade / self.FADE
+        self.streak.draw()
+
+
+class WallBreak:
+    """건틀릿 궁극기 마무리 '벽 붕괴' (X4): 벽을 따라 세로 균열 빛이 번쩍이고, 아래에서 위로 폭발 셋이 차례로 터진다.
+    그림은 구운 시트(haze-blast, ult-nova-gauntlet, 방사선)와 있는 세로 빛줄기(ScreenLine)만 쓴다 (실행 중 사각형 그림 없음)."""
+
+    def __init__(self, ult, x, y, side):
+        self.ult, self.x, self.y, self.side = ult, x, y, side
+        floor = ult.floor_y
+        self.bursts = [(x, max(floor + 30, y - 70)), (x, y + 40), (x, y + 150)]   # 아래에서 위로
+        self.t = 0.0
+        self.done = 0
+        game_world.add_object(effects.ScreenLine(x, y, ult.color, life=0.4, vertical=True, width=20), game_world.LAYER_EFFECT)
+        effects.ground_slam(x - side * 40, floor, power=1.5, color=ult.color)
+        ult._nova(x, y, duration=0.6)
+
+    def update(self, dt):
+        self.t += dt
+        gap = config.ULT_GAUNTLET_WALL_GAP
+        while self.done < len(self.bursts) and self.t >= self.done * gap:
+            bx, by = self.bursts[self.done]
+            effects.spawn('haze-blast', bx, by - 40, duration=0.4)
+            effects.spawn_impact(bx, by, -self.side, 0.3 * (self.done - 1), 12, self.ult.color, big=True)
+            effects.spawn_bloom(bx, by, self.ult.color, big=True, life=0.2, strength=0.9)
+            effects.add_trauma(0.25)
+            self.done += 1
+        if self.t >= gap * len(self.bursts) + 0.3:
+            game_world.remove_object(self)
+
+    def draw(self):
+        pass
 
 
 class ChainUlt(Ultimate):

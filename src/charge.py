@@ -27,6 +27,7 @@ def reset(p):
     p.charge_blocked = False
     p.charge_dive = None
     p.charge_flash = 0.0
+    p.charge_preview = False
     p._charge_was_held = False
 
 
@@ -40,6 +41,13 @@ def need(p):
     w = p.weapon
     f = getattr(w, 'charge_need', None)
     return f() if f is not None else config.CHARGE_TIME
+
+
+def bar_visible(p):
+    """머리 위 바가 지금 보이는가 (X4): 누른 채 CHARGE_BAR_SHOW초가 지나 빈 바가 보이거나, 차오르는 중이거나, 가득 찬 반짝임."""
+    if getattr(p, 'state', None) == 'DEAD':
+        return False
+    return active(p) or getattr(p, 'charge_flash', 0.0) > 0 or getattr(p, 'charge_preview', False)
 
 
 def ratio(p):
@@ -71,6 +79,7 @@ def _busy(p):
 def tick(p, dt):
     """Player.update가 매 프레임 부른다 (무기 update 뒤, 공격 입력 처리 전)."""
     p.charge_flash = max(0.0, p.charge_flash - dt)
+    p.charge_preview = False
     if p.charge_dive is not None:
         _tick_dive(p, dt)
     held = p.attack_held
@@ -91,6 +100,7 @@ def tick(p, dt):
         return
     st = p.charge_state
     if st is None:
+        p.charge_preview = p.charge_hold >= config.CHARGE_BAR_SHOW      # X4: 차오르기 전부터 빈 바 (누르고 있다는 것이 보이게)
         if p.charge_hold >= config.CHARGE_DELAY:
             p.charge_state = dict(t=0.0, full=False, weapon=p.weapon)
             assets.play_new('charge_start')                 # W-F: 차오르기 시작 (v5에만 소리, 예전 묶음은 조용히 그대로)
@@ -98,15 +108,21 @@ def tick(p, dt):
     if st['weapon'] is not p.weapon:                        # 무기를 바꿨다
         cancel(p)
         return
-    st['t'] += dt
+    st['t'] += dt * (1.0 if p.on_ground else config.CHARGE_AIR_RATE)   # X4: 공중에서는 빨리 찬다 (점프 한 번 안에 내려찍기)
     if not st['full'] and st['t'] >= need(p):
         st['full'] = True
         p.charge_flash = config.CHARGE_FLASH
         cx, cy = _bar_center(p)
         effects.spawn_bloom(cx, cy, (255, 255, 255), life=0.18, strength=0.55)  # 가득 찬 순간 반짝 (별 섬광은 게이지를 가려서 쓰지 않는다)
         assets.play_new('charge_full', 'pickup')          # W-F: 가득 참 전용 소리 (예전 묶음은 줍기 소리를 빌린다)
-    if st['full'] and p.weapon.ready:
+    if st['full'] and _can_fire(p.weapon):
         fire(p)
+
+
+def _can_fire(w):
+    """가득 찼을 때 지금 내보낼 수 있는가. 무기가 charge_ready()로 정할 수 있다 (건틀릿: 쿨다운이 아니라 돌진이 끝났는가)."""
+    f = getattr(w, 'charge_ready', None)
+    return f() if f is not None else w.ready
 
 
 def fire(p):
@@ -134,6 +150,13 @@ def start_dive(p):
     assets.play_new('charge_dive', 'swing_plunge')        # W-F: 점프 차징 낙하 (예전 묶음은 찍기 바람)
     cx, cy = p.center
     effects.spawn_bloom(cx, cy, effects.zone_glow(p), life=0.14, strength=0.7)
+
+
+def air_fall_cap(p):
+    """공중에서 바가 보이는 동안(모으는 중) 떨어지는 속도 하한 (Player.update가 중력 뒤에 쓴다). 해당 없으면 None."""
+    if p.on_ground or getattr(p, 'charge_dive', None) is not None or not bar_visible(p) or getattr(p, 'charge_flash', 0) > 0:
+        return None
+    return -config.CHARGE_AIR_FALL
 
 
 def dive_velocity(p):
@@ -192,17 +215,25 @@ def _bar_center(p):
     return p.x, p.y + config.PLAYER_HB_H + config.CHARGE_BAR_LIFT + config.CHARGE_BAR_H // 2
 
 
+def _mix(a, b, k):
+    return tuple(int(round(x + (y - x) * k)) for x, y in zip(a, b))
+
+
 def draw(p):
-    """머리 위 가는 게이지 (mist HUD와 같은 말: 2px 테두리 한 줄 + 어두운 바탕 + 한 색 속, 위 밝은 줄).
-    차는 동안만 보이고, 가득 찬 순간 CHARGE_FLASH초 하얗게 반짝인다."""
-    if not active(p) and p.charge_flash <= 0:
+    """머리 위 게이지 (mist HUD 말투: 가는 테두리 + 어두운 바탕 + 한 색 속, 위 밝은 줄).
+    X4 (11/29 사용자 "차징바가 없음"): 104x14로 키우고, 바깥 어두운 테두리 2px로 밝은 배경·이펙트 위에서도 윤곽을 남기고,
+    테두리는 차오를수록 밝아지며, 칸 금(CHARGE_BAR_TICKS)과 앞머리 흰 줄로 차는 것이 보이게 했다.
+    누른 채 CHARGE_BAR_SHOW초부터 빈 바가 먼저 보이고, 가득 찬 순간 CHARGE_FLASH초 하얗게 반짝인다.
+    play_mode의 층 훅이 세계 층 맨 위(이펙트 다음, UI 아래)에서 부른다 (주인공 층에서 그리면 섬광·먼지에 가렸다)."""
+    if not bar_visible(p):
         return
     w, h = config.CHARGE_BAR_W, config.CHARGE_BAR_H
     left = int(p.x) // 2 * 2 - w // 2
     bottom = int(p.y + config.PLAYER_HB_H + config.CHARGE_BAR_LIFT) // 2 * 2
     flash = p.charge_flash > 0
     r = 1.0 if flash else ratio(p)
-    edge = config.CHARGE_BAR_FULL if flash else config.CHARGE_BAR_EDGE
+    edge = config.CHARGE_BAR_FULL if flash else _mix(config.CHARGE_BAR_EDGE, config.CHARGE_BAR_EDGE_HI, r)
+    assets.draw_rect_color(left - 4, bottom - 4, w + 8, h + 8, config.CHARGE_BAR_OUTLINE, 0.9)   # 바깥 어두운 테두리
     assets.draw_rect_color(left - 2, bottom - 2, w + 4, h + 4, edge)          # 테두리 한 줄 (2px)
     assets.draw_rect_color(left, bottom, w, h, config.CHARGE_BAR_BG, 0.94)    # 바탕
     fill = int(w * r) // 2 * 2
@@ -210,3 +241,9 @@ def draw(p):
         color = config.CHARGE_BAR_FULL if flash else config.CHARGE_BAR_FILL
         assets.draw_rect_color(left, bottom, fill, h, color)
         assets.draw_rect_color(left, bottom + h - 2, fill, 2, (255, 255, 255), 0.7)   # 위 밝은 줄
+        if fill < w:
+            assets.draw_rect_color(left + fill - 2, bottom, 2, h, (255, 255, 255))   # 차오르는 앞머리
+    n = config.CHARGE_BAR_TICKS
+    for k in range(1, n):                                                     # 칸 금: 속 위에도 바탕 위에도 보이는 어두운 2px
+        x = left + (w * k // n) // 2 * 2
+        assets.draw_rect_color(x, bottom, 2, h, config.CHARGE_BAR_OUTLINE, 0.55)

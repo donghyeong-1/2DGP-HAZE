@@ -53,6 +53,16 @@ def test_pistol_shot_sounds_follow_zone_and_enhance():
 
 
 def test_chain_throw_sounds_follow_zone_and_heavy_latch():
+    # 예전 묶음(v1~v4)의 소리 이름 규칙. 기본 v5(11/29)에서는 사슬 휘두르기가 제 소리(chain_swing_*)를 낸다(test_sfx_v5)
+    old = config.SFX_SET
+    config.SFX_SET = 'v1'
+    try:
+        _chain_throw_sounds()
+    finally:
+        config.SFX_SET = old
+
+
+def _chain_throw_sounds():
     want = {'FADE': 'chain_throw_fade', 'NORMAL': 'chain_throw', 'AWAKE': 'chain_throw_awake',
             'CRITICAL': 'chain_throw_critical'}
     for zone, name in want.items():

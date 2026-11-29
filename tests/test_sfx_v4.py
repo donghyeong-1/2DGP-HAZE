@@ -75,7 +75,7 @@ def expected_names():
 
 
 def test_v4_is_the_default_set_and_never_falls_back_to_old_folders():
-    assert config.SFX_SET in ('v1', 'v4')                    # S6: 기본은 v1(2차 발표 소리). v4는 SFX_SET만 바꾸면 돌아간다
+    assert config.SFX_SET in ('v1', 'v4', 'v5')              # 11/29 기본 v5. v4는 SFX_SET만 바꾸면 돌아간다
     assert config.SFX_DIRS['v4'] == 'sfx_v4'
     assert config.SFX_CHAIN['v4'] == ('sfx_v4',)
     for k in ('v2', 'v3', 'v3s2'):                           # 예전 묶음은 그대로

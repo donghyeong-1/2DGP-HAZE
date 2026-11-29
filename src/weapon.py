@@ -3025,6 +3025,7 @@ class Chain(Pipe):
         self.swing = None              # 휘두르는 중인 사슬 (ChainSwing)
         self.sweep = []                # 대시 쓸어 당기기: 이번 대시에 걸린 적 (걸린 차례)
         self.last_snap = None          # X2: 마지막 3타 조임 (ChainWrap, 테스트·촬영이 본다)
+        self.last_charge = None        # H2: 마지막 지상 차징 (ChainSerpent 등, 테스트·촬영이 본다)
 
     @property
     def ready(self):
@@ -3340,7 +3341,40 @@ class Chain(Pipe):
 
     # ----- W-A 공통 차징 공격 (2026-11-29). 사슬의 다른 코드와 따로 둔다 -----
     def charge_attack(self):
-        """사슬 지상 차징: 몸 둘레를 한 바퀴 휘두른다 (CHARGE_CHAIN['radius'] 안의 적 모두, 뒤도 맞는다)."""
+        """사슬 지상 차징 (H2, 2026-11-29 사용자 "사슬 차징 공격시 파이프 원형 공격이 나가는데 다른 공격이 나가도록 제작해라"):
+        config.CHARGE_CHAIN_STYLE로 고른다. 기본 'serpent' = 땅을 기는 사슬(ChainSerpent). 'harpoon' 작살, 'cross' X자 교차 난타는
+        후보로 찍어 본 것(비교용), 'circle'은 H2 전의 몸 둘레 원형 휘두르기. 한 적이 받는 피해 합은 CHARGE_CHAIN['mult']를 넘지 않는다."""
+        style = getattr(config, 'CHARGE_CHAIN_STYLE', 'circle')
+        if style == 'circle':
+            return self._charge_circle()
+        p = self.owner
+        ax, ay = p.aim_vector()
+        p.start_punch('throw')
+        import drama
+        assets.play_new('charge_chain', drama.chain_sound(p.gauge.zone, True))
+        if style == 'harpoon':                                       # 작살: 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다
+            spec = config.CHARGE_HARPOON
+            count, reach, stun = self.grip(False, 'chain')
+            damage = self._damage(spec['mult'])
+            hook = ChainHook(self, ax, ay, damage, 99, reach * spec['reach'], stun, self._fx(False), False)
+            hook.pulls, hook.damage = True, damage                   # 끌어오기 증강이 없어도 끌어온다 (피해는 x1.35 없이 그대로)
+            self.hook = self.last_charge = hook
+        elif style == 'cross':                                       # X자 교차: 두 줄이 엇갈려 앞을 두 번 후려친다
+            spec = config.CHARGE_CROSS
+            self.hook = self.last_charge = ChainCross(self, ax, ay, spec['reach'] * self.reach_mult(),
+                                                      self._damage(spec['mult']))
+        else:                                                        # serpent: 땅을 기어가 묶고 조인다
+            spec = config.CHARGE_SERPENT
+            side = 1 if ax >= 0 else -1
+            self.hook = self.last_charge = ChainSerpent(self, side, spec['reach'] * self.reach_mult(),
+                                                        self._damage(spec['bite']), self._damage(spec['squeeze']))
+            p.punch_total = p.punch_left = 0.4
+        game_world.add_object(self.hook, game_world.LAYER_EFFECT)
+        effects.add_trauma(config.SHAKE_FINISHER * 0.4)
+        self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
+
+    def _charge_circle(self):
+        """H2 전 사슬 지상 차징 (CHARGE_CHAIN_STYLE 'circle', 비교용): 몸 둘레를 한 바퀴 휘두른다 (CHARGE_CHAIN['radius'] 안의 적 모두, 뒤도 맞는다)."""
         p = self.owner
         cx, cy = p.center
         fx = self._fx(False)
@@ -3678,6 +3712,8 @@ class ChainSwing:
         self.lash = kind == 'lash'
         self.crack_at = config.CHAIN_LASH_CRACK[1 if step == 2 else 0] if self.lash else ()
         self.cracks = 0                                # 끝이 튕긴 횟수 (테스트·촬영)
+        self.wind = config.CHAIN_LASH_WIND[1 if step == 2 else 0] if self.lash else 0.0   # H2: 감긴 각도 (1타·점프 위, 2타 아래)
+        self.ghosts = []                               # H2: 끝이 지나온 자리 (잔상)
         if self.lash and step == 0:
             self.glow = effects.zone_glow(weapon.owner)
         self.prev = self.angle(0.0)
@@ -3700,14 +3736,17 @@ class ChainSwing:
 
     def radius(self, k):
         """k(0~1) 시점 손에서 사슬 끝까지 (3타는 풀려 나가며 커진다. 채찍은 뻗었다가 마지막 튕김 뒤 되감긴다)."""
-        if self.lash:
-            first, last = self.crack_at[0], self.crack_at[-1] + 0.06
+        if self.lash:                                  # H2: 감긴 채 풀려 길어지고 -> '딱'에 다 펴져 살짝 더 뻗었다(overshoot) -> 되감긴다
+            first = self.crack_at[0]
+            over = config.CHAIN_LASH_OVER[0]
             if k < first:
-                e = k / first
-                return self.reach * (0.22 + 0.78 * (1.0 - (1.0 - e) ** 2))
-            if k <= last:
+                return self.reach * (0.32 + 0.68 * (k / first) ** 1.4)
+            if k < first + 0.16:
+                return self.reach * (1.0 + (over - 1.0) * math.sin(math.pi * (k - first) / 0.16))
+            back = self._recoil_from()
+            if k <= back:
                 return self.reach
-            u = min(1.0, (k - last) / max(0.01, 1.0 - last))
+            u = min(1.0, (k - back) / max(0.01, 1.0 - back))
             return self.reach * (1.0 - (1.0 - config.CHAIN_LASH_BACK) * u ** 1.3)
         return self.reach0 + (self.reach1 - self.reach0) * min(1.0, k * 1.5)
 
@@ -3735,7 +3774,7 @@ class ChainSwing:
         k = min(1.0, self.t / self.total)
         a0, a1 = self.prev, self.angle(k)
         reach = self.radius(k)
-        n = max(1, int(abs(a1 - a0) // 4) + 1)
+        n = 0 if self.lash else max(1, int(abs(a1 - a0) // 4) + 1)   # H2: 채찍은 뻗는 동안 치지 않는다 (판정은 '딱'의 순간, _crack)
         hx, hy = self.hand()
         w = self.weapon
         for j in range(1, n + 1):
@@ -3758,10 +3797,13 @@ class ChainSwing:
         for c in self.crack_at:                        # 채찍 끝이 '딱' 튕기는 순간
             if k0 < c <= k:
                 self._crack(a1, reach)
-        if self.lash:                                  # 채찍: 뻗어 나가는 동안만 끝이 지나간 자리에 가는 궤적 한 줄
-            if k <= self.crack_at[-1] and math.hypot(tip[0] - px, tip[1] - py) > 6:
+        if self.lash:                                  # 채찍 (H2): 휘어 날아오는 끝이 지나간 자리에 가는 궤적 + 끝 잔상
+            tip = self.lash_points(k)[-1]
+            if k <= self.crack_at[-1] + 0.04 and math.hypot(tip[0] - px, tip[1] - py) > 6:
                 game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=6, life=0.1),
                                       game_world.LAYER_EFFECT)
+            self.ghosts.append(tip)
+            del self.ghosts[:-config.CHAIN_LASH_GHOSTS]
         elif math.hypot(tip[0] - px, tip[1] - py) > 6:   # 사슬 끝·가운데가 지나간 자리: 대시 궤적 그림 두 줄 (휘두른 면)
             wide = 14 if self.step == 3 else 12
             game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=wide, life=0.2),
@@ -3781,14 +3823,36 @@ class ChainSwing:
                 self.then(self)
 
     def _crack(self, deg, reach):
-        """채찍 끝이 튕기는 순간 (Y2): 끝에서 작은 별 섬광 + 빛 + 앞으로 튀는 짧은 방사선, 살짝 흔들림."""
+        """채찍 끝이 튕기는 순간 (Y2): 끝에서 작은 별 섬광 + 빛 + 앞으로 튀는 짧은 방사선, 살짝 흔들림.
+        H2: 이 순간 사슬은 조준선을 따라 곧게 펴져 있다 -> 판정은 지금, 손에서 끝까지 선을 따라 (각 적 한 번).
+        끝에는 작은 충격파 고리(구운 shock-ring-s)."""
         self.cracks += 1
-        x, y = self.tip(deg, reach)
+        k = min(1.0, self.t / self.total)
+        x, y = self.lash_points(k)[-1] if self.lash else self.tip(deg, reach)
         r = math.radians(deg)
+        if self.lash:
+            self._line_hits(deg, max(reach, self.reach))
+            effects.spawn_ring(x, y, CHAIN_HI, radius_max=config.CHAIN_LASH_SHOCK, life=0.16)
         effects.spawn_flare(x, y, self.glow, small=True)
         effects.spawn_bloom(x, y, CHAIN_PULSE, life=0.1, strength=0.8)
         effects.spawn_impact(x, y, math.cos(r), math.sin(r), 4, CHAIN_HI)
         effects.add_trauma(config.SHAKE_HIT * 0.35)
+
+    def _line_hits(self, deg, length):
+        """손에서 deg 방향으로 length만큼 곧은 선(반폭 CHAIN_SWING_HALF)에 닿은 적을 친다 (벽 너머 제외, 한 번씩)."""
+        hx, hy = self.hand()
+        r = math.radians(deg)
+        dx, dy = math.cos(r), math.sin(r)
+        w = self.weapon
+        for enemy in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not enemy.alive or id(enemy) in self.hit:
+                continue
+            if not Pipe._segment_hit(enemy, hx, hy, dx, dy, length, config.CHAIN_SWING_HALF):
+                continue
+            if not w._visible(enemy, hx, hy):
+                continue
+            self.hit.add(id(enemy))
+            self._strike(enemy, dx, dy)
 
     def _tug(self, dt):
         """회오리에 감긴 적을 안쪽(주인공 쪽)으로 조금씩 끈다. 끌 수 없는 적(보스)은 그대로."""
@@ -3826,32 +3890,59 @@ class ChainSwing:
             import mutations
             mutations.on_air_hit(p)                                              # v7 '체공'
 
+    def _recoil_from(self):
+        """되감기가 시작되는 때 (0~1): 더 뻗기가 끝나고 마지막 '딱'이 지난 뒤."""
+        return max(self.crack_at[0] + 0.16, self.crack_at[-1] + 0.06)
+
+    def seg_fire(self, f):
+        """손에서 f(0~1) 자리 마디가 조준선에 눕기를 마치는 때 (H2). 손 쪽이 먼저, 끝이 마지막('딱' 시점).
+        끝으로 갈수록 간격이 좁아진다 = 파동이 끝으로 갈수록 빨라져 끝이 가장 빠르게 펴진다."""
+        f0, c = config.CHAIN_LASH_FIRE0, self.crack_at[0]
+        return f0 + (c - f0) * (1.0 - (1.0 - f) ** 1.7)
+
+    def curl(self, f, k):
+        """f 자리 마디가 조준선(손잡이 방향)에서 휜 각도(도, +가 감긴 쪽) (H2)."""
+        wind = self.wind
+        sgn = 1.0 if wind >= 0 else -1.0
+        fire = self.seg_fire(f)
+        turn = config.CHAIN_LASH_TURN
+        if k < fire - turn:                                                   # 아직 감긴 채: 끝으로 갈수록 더 감겨 휘어 있다
+            a = wind * (0.55 + 0.45 * f)
+        elif k < fire:                                                        # 눕는 중 (부드럽게)
+            u = (k - (fire - turn)) / turn
+            a = wind * (0.55 + 0.45 * f) * (1.0 - u * u * (3.0 - 2.0 * u))
+        else:                                                                 # 누운 뒤: 반대쪽으로 살짝 넘었다 돌아온다 (되튐)
+            q = (k - fire) / 0.12
+            a = -sgn * config.CHAIN_LASH_OVER[1] * f * math.sin(math.pi * min(q, 2.0)) * math.exp(-1.2 * q)
+        for c in self.crack_at[1:]:                                           # 2타: 손에서 끝으로 한 번 더 지나가는 작은 파동
+            d = (k - (c - 0.16 * (1.0 - f) ** 1.5)) / 0.05
+            if -3.0 < d < 3.0:
+                a += sgn * config.CHAIN_LASH_RIPPLE * math.exp(-d * d) * (0.4 + 0.6 * f)
+        back = self._recoil_from()
+        if k > back:                                                          # 되감기: 끝이 감긴 쪽으로 말려 든다
+            u = min(1.0, (k - back) / max(0.01, 1.0 - back))
+            a += sgn * config.CHAIN_LASH_RECOIL * u * f * f
+        return a
+
     def lash_points(self, k):
-        """채찍의 점들 (손에서 끝까지 10토막). 뻗는 동안 비낀 쪽으로 불룩한 고리가 끝으로 밀려 나가며 펴지고,
-        튕기는 순간 끝이 비낀 반대쪽으로 꺾였다 돌아오고, 되감길 때는 아래로 처진다."""
+        """채찍의 점들 (H2): 손에서 끝까지 CHAIN_LASH_SEGS 마디. 마디마다 '감긴 각도 -> 조준선'으로 눕는 때가 손에서 끝으로 늦어져
+        감긴 고리가 끝으로 굴러 나가며 펴지고(1타 위, 2타 아래), 끝 마디가 '딱' 시점에 가장 빠르게 펴진다. 펴진 뒤 반대쪽으로 살짝
+        넘었다 돌아오고, 되감길 때는 끝이 말려 들며 아래로 처진다. 바닥 밑으로는 내려가지 않는다."""
         hx, hy = self.hand()
-        a = math.radians(self.angle(k))
-        ux, uy = math.cos(a), math.sin(a)
-        bend = self.side * (1 if self.start >= 0 else -1)
-        nx, ny = -uy * bend, ux * bend                                           # 비낀 쪽 (1타 위, 2타 아래)
-        length = self.radius(k)
-        first, last = self.crack_at[0], self.crack_at[-1]
-        loop = max(0.0, 1.0 - k / first) * 0.2 * length                         # 뻗는 동안의 고리 (펴지며 끝으로)
-        head = min(1.0, k / first)
-        snap = 0.0
-        for c in self.crack_at:                                                  # 튕김: 끝이 반대쪽으로 꺾였다 돌아온다
-            d = (k - c) / 0.09
-            if -1.0 < d < 1.5:
-                snap = max(snap, math.exp(-(d * 1.6) ** 2))
-        sag = max(0.0, (k - last) / max(0.01, 1.0 - last)) * 0.16 * length      # 되감길 때 처짐 (화면 아래로)
+        base = self.angle(k)
+        n = config.CHAIN_LASH_SEGS
+        seg = self.radius(k) / n
+        back = self._recoil_from()
+        sag = max(0.0, (k - back) / max(0.01, 1.0 - back)) * 0.14 * self.reach   # 되감길 때 처짐 (화면 아래로)
+        floor = self.weapon.owner.y + 6
         pts = [(hx, hy)]
-        for i in range(1, 11):
-            f = i / 10
-            off = loop * math.sin(math.pi * min(1.0, f / max(0.2, head))) if f <= head else 0.0
-            off -= snap * 26 * f ** 3
-            x = hx + ux * length * f + nx * off
-            y = hy + uy * length * f + ny * off - sag * math.sin(math.pi * f)
-            pts.append((x, y))
+        x, y = hx, hy
+        for i in range(1, n + 1):
+            f = i / n
+            r = math.radians(base + self.side * self.curl(f - 0.5 / n, k))
+            x += math.cos(r) * seg
+            y += math.sin(r) * seg
+            pts.append((x, max(floor, y - sag * math.sin(math.pi * f))))
         return pts
 
     def chain_points(self, k=None):
@@ -3876,11 +3967,271 @@ class ChainSwing:
             return
         pts = self.chain_points()
         glow = 0.55 if self.step == 3 else 0.35                                  # Y2: 사슬에 옅은 빛 (회오리는 조금 더)
+        if self.lash and self.ghosts:                                            # H2: 끝 잔상 (지나온 자리에 옅어지는 빛 점)
+            img = assets.image('light/dot_48.png')
+            m = len(self.ghosts)
+            for j, (gx, gy) in enumerate(self.ghosts[:-1]):
+                img.opacify(0.12 + 0.38 * (j + 1) / m)
+                assets.draw_image_added(img, int(gx), int(gy) - img.h // 2, color=self.glow, times=1)
+            img.opacify(1.0)
         draw_chain_light(pts, self.glow, glow, core=False, tip=False)
-        draw_chain(pts, self.glow, age=self.age, flow=1, link=10, light=self.step != 1 and not self.lash)
+        draw_chain(pts, self.glow, age=self.age, flow=1, link=15 if self.lash else 10, light=self.step != 1 and not self.lash,
+                   big=self.lash)                                                # H2: 채찍은 큰 고리 (마디가 보이는 굵기)
         (ox, oy), (tx, ty) = pts[-2], pts[-1]
         draw_hook(tx, ty, tx - ox, ty - oy, self.glow)
         draw_chain_light(pts, self.glow, glow, halo=False)
+
+
+class ChainSerpent:
+    """사슬 지상 차징 (H2, 2026-11-29 사용자 "사슬 차징 공격시 파이프 원형 공격이 나가는데 다른 공격이 나가도록"): 땅을 기는 사슬.
+    손에서 발 앞 땅으로 내리꽂힌 사슬 머리가 바닥을 따라 뱀처럼 꿈틀대며 앞으로 기어간다(CHARGE_SERPENT speed, 사거리 reach).
+    지나는 땅 위의 적(발이 바닥에서 high px 안)을 물어(bite 피해) 그 자리에 묶고, 머리가 멈추면(사거리·벽·낭떠러지) hold초 뒤
+    묶인 적을 한꺼번에 조인다(squeeze 피해, 큰 타격) - 사슬이 팽팽해지며 묶인 적을 주인공 쪽으로 drag px 끌고 온다(보스는 피해만).
+    그 뒤 사슬이 손으로 감겨 돌아온다. 그림은 사슬 그림(draw_chain, chain_link 시트)과 빛(draw_chain_light)만 쓴다 - 실행 중 사각형 없음.
+    단계: crawl -> hold -> squeeze -> back."""
+
+    def __init__(self, weapon, side, reach, bite, squeeze):
+        self.weapon, self.side = weapon, side
+        self.reach, self.bite, self.squeeze_damage = reach, bite, squeeze
+        spec = config.CHARGE_SERPENT
+        self.spec = spec
+        p = weapon.owner
+        self.floor = p.y                                   # 기어가는 바닥 (차징은 땅에서만 나간다)
+        self.x0 = p.x + side * 26                          # 사슬이 땅에 닿는 자리
+        self.head = 0.0                                    # 땅에 닿은 자리에서 머리까지 (px)
+        self.stage = 'crawl'
+        self.t = 0.0                                       # 단계 안 시간
+        self.age = 0.0
+        self.bound = []                                    # 물려 묶인 적 (차례대로)
+        self.bound_at = {}                                 # id(적) -> 묶인 때(age)
+        self.dragged = {}                                  # id(적) -> 끌려온 거리
+        self.squeezed = False
+        self.fx = weapon._fx(False)
+        self.glow = effects.zone_glow(p)
+        self.over = False
+        effects.spawn('dust-land', self.x0, self.floor, flip=side < 0, duration=0.3)
+
+    # ----- 갱신 -----
+    def update(self, dt):
+        if self.over:
+            return
+        self.age += dt
+        self.t += dt
+        getattr(self, '_' + self.stage)(dt)
+
+    def _crawl(self, dt):
+        p = self.weapon.owner
+        room = p.room
+        step = self.spec['speed'] * dt
+        stop = False
+        while step > 0 and not stop:                        # 한 번에 16px씩 (벽·낭떠러지를 건너뛰지 않게)
+            d = min(16.0, step, self.reach - self.head)
+            if d <= 0:
+                stop = True
+                break
+            x = self.x0 + self.side * (self.head + d)
+            if room is not None and (room.tile_at_world(x, self.floor + 20) == '#' or
+                                     room.tile_at_world(x, self.floor - 12) != '#'):
+                stop = True                                 # 벽에 닿거나 바닥이 끝났다
+                break
+            self.head += d
+            step -= d
+            self._bite_at(x)
+        if stop or self.head >= self.reach - 0.5:
+            self._enter('hold')
+            hx = self.x0 + self.side * self.head
+            effects.spawn('dust-land', hx, self.floor, flip=self.side < 0, duration=0.3)
+
+    def _bite_at(self, x):
+        w = self.weapon
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not e.alive or id(e) in self.bound_at:
+                continue
+            left, bottom, right, top = e.rect()
+            if not (left - 14 <= x <= right + 14):
+                continue
+            if bottom > self.floor + self.spec['high'] or top < self.floor - 10:
+                continue                                    # 땅에서 높이 뜬 적은 닿지 않는다
+            self.bound_at[id(e)] = self.age
+            ex, ey = e.center
+            effects.spawn_impact(ex, self.floor + 20, 0, 1, 5, CHAIN_HI)
+            effects.spawn_bloom(ex, self.floor + 16, self.glow, life=0.12, strength=0.7)
+            killed = w._hit(e, self.bite, config.GAIN_HIT, self.fx, big=False, shake=0.8, stop=0.5, extra=False)
+            if len(self.bound_at) == 1:
+                assets.play_sound('chain_clash')
+            if not killed and e.alive:
+                self.bound.append(e)
+                e.hold(1.0)                                 # 조일 때까지 묶여 있다
+
+    def _hold(self, dt):
+        for e in self.bound:
+            if e.alive:
+                e.hold(0.4)
+        if self.t >= self.spec['hold']:
+            self._enter('squeeze')
+            self._squeeze_hit()
+
+    def _squeeze_hit(self):
+        w = self.weapon
+        self.squeezed = True
+        live = [e for e in self.bound if e.alive]
+        import drama
+        assets.play_sound(drama.latch_sound(w.owner.gauge.zone, False))
+        for e in live:
+            ex, ey = e.center
+            effects.spawn_bloom(ex, ey, self.glow, big=True, life=0.18, strength=0.9)
+            effects.spawn_ring(ex, ey, self.glow, radius_max=70, life=0.18)
+            killed = w._hit(e, self.squeeze_damage, config.GAIN_HIT, self.fx, big=True, shake=1.3, stop=1.2, extra=False)
+            if not killed and e.alive:
+                e.hold(0.6)
+        effects.add_trauma(config.SHAKE_FINISHER * 0.7)
+
+    def _squeeze(self, dt):
+        p = self.weapon.owner
+        total = self.spec['squeeze_time']
+        step = self.spec['drag'] / max(0.05, total) * dt
+        for e in self.bound:                                # 팽팽해진 사슬이 묶인 적을 주인공 쪽으로 끌고 온다
+            if not e.alive or not getattr(e, 'pullable', True):
+                continue
+            done = self.dragged.get(id(e), 0.0)
+            gap = abs(e.x - p.x) - (p.hb_w / 2 + e.hb_w / 2 + 30)
+            move = min(step, self.spec['drag'] - done, max(0.0, gap))
+            if move <= 0:
+                continue
+            moved = e.pull_step(-move if e.x > p.x else move)
+            self.dragged[id(e)] = done + abs(moved)
+        self.head = max(0.0, self.head - step)              # 사슬도 그만큼 줄어든다
+        if self.t >= total:
+            self._enter('back')
+
+    def _back(self, dt):
+        self.head = max(0.0, self.head - self.spec['back_speed'] * dt)
+        if self.head <= 0.0:
+            self.over = True
+            game_world.remove_object(self)
+            w = self.weapon
+            if w.hook is self:
+                w.hook = None
+
+    def _enter(self, stage):
+        self.stage, self.t = stage, 0.0
+
+    @property
+    def phase(self):
+        """주인공 자세가 본다 (Player._weapon_pose): 조이며 끌어오는 동안은 '당기기' 자세."""
+        return 'pull' if self.stage == 'squeeze' else 'out'
+
+    def cancel(self):
+        self.over = True
+        game_world.remove_object(self)
+
+    # ----- 그리기 -----
+    def points(self):
+        """손 -> 땅에 닿은 자리 -> 바닥을 따라 머리까지 (꿈틀거림: 머리 쪽일수록 크게, 조이면 팽팽하게 펴진다)."""
+        p = self.weapon.owner
+        cx, cy = p.center
+        hx, hy = cx + self.side * 12, cy + 8
+        y0 = self.floor + config.ULT_CHAIN_REEL_LIFT + 6
+        amp, wave = self.spec['wiggle']
+        if self.stage in ('squeeze', 'back'):
+            amp *= max(0.0, 1.0 - self.t / 0.06) if self.stage == 'squeeze' else 0.0
+        pts = [(hx, hy), (self.x0, y0)]
+        n = max(1, int(self.head // 16))
+        for i in range(1, n + 1):
+            d = self.head * i / n
+            f = d / max(1.0, self.head)
+            wob = amp * f * math.sin((self.head - d) / wave * 2 * math.pi - self.age * 18)
+            pts.append((self.x0 + self.side * d, y0 + max(-6.0, wob)))
+        return pts
+
+    def coil_points(self, e, j, coils):
+        """묶인 적 둘레의 고리 j (아래부터). 물린 뒤 감겨 오르고, 조이면 몸에 붙어 떨린다."""
+        left, bottom, right, top = e.rect()
+        w, h = right - left, top - bottom
+        since = self.age - self.bound_at.get(id(e), self.age)
+        k = 1.5 - 0.3 * min(1.0, since / 0.12)
+        if self.squeezed:
+            k = 0.68 + 0.04 * math.sin(self.age * 80)
+        y = bottom + 10 + j * (h * 0.6 / max(1, coils - 1))
+        rx, ry = (w / 2 + 12) * k, 9 * k
+        tilt = 0.16 if j % 2 else -0.16
+        span = 360.0 * min(1.0, since / 0.1)
+        start = j * 80 + self.age * 600
+        pts = []
+        for i in range(11):
+            a = math.radians(start + span * i / 10)
+            x = math.cos(a) * rx
+            pts.append((e.x + x, y + math.sin(a) * ry + x * tilt))
+        return pts
+
+    def draw(self):
+        if self.over:
+            return
+        pts = self.points()
+        taut = self.stage == 'squeeze'
+        strength = 0.8 if taut else 0.45
+        draw_chain_light(pts, self.glow, strength, core=False, tip=False)
+        draw_chain(pts, self.glow, age=self.age, flow=-1 if self.stage in ('squeeze', 'back') else 1,
+                   shake=1.6 if taut else 0.0, link=10, light=False)
+        (ox, oy), (tx, ty) = pts[-2], pts[-1]
+        if self.head > 4:
+            draw_hook(tx, ty, tx - ox, ty - oy, self.glow)
+        draw_chain_light(pts, self.glow, strength, halo=False)
+        if self.stage == 'back':
+            return
+        for e in self.bound:                               # 묶는 고리 (물린 적마다 아래에서 감겨 오른다)
+            if not e.alive:
+                continue
+            since = self.age - self.bound_at.get(id(e), self.age)
+            coils = 1 + min(2, int(since / 0.06))
+            for j in range(coils):
+                cp = self.coil_points(e, j, 3)
+                draw_chain_light(cp, self.glow, 1.0 if self.squeezed else 0.5, core=False, tip=False, halo_gap=40)
+                draw_chain(cp, self.glow, age=self.age, flow=-1, shake=2.0 if self.squeezed else 0.0, link=10, light=False)
+
+
+class ChainCross:
+    """사슬 지상 차징 후보 'cross' (H2, 비교용): 사슬 두 줄이 X자로 엇갈리며 앞을 두 번 후려친다 (한 번에 위->아래, 아래->위 두 줄).
+    줄마다 ChainSwing('ground')이라 한 적이 최대 4번 맞는다 (CHARGE_CROSS mult x4 = 예전 차징 x2.0)."""
+
+    def __init__(self, weapon, ax, ay, reach, damage):
+        self.weapon, self.ax, self.ay = weapon, ax, ay
+        self.reach, self.damage = reach, damage
+        spec = config.CHARGE_CROSS
+        a, gap = spec['angle'], spec['gap']
+        self.plan = [(0.0, a, -a), (0.0, -a, a), (gap, a * 1.15, -a * 0.8), (gap, -a * 1.15, a * 0.8)]
+        self.time = spec['time']
+        self.t = 0.0
+        self.swings = []
+        self.over = False
+        self.phase = 'out'                              # 주인공 자세가 본다 (Player._weapon_pose)
+
+    def update(self, dt):
+        if self.over:
+            return
+        self.t += dt
+        w = self.weapon
+        while self.plan and self.plan[0][0] <= self.t:
+            _, a0, a1 = self.plan.pop(0)
+            sw = ChainSwing(w, self.ax, self.ay, a0, a1, self.time, self.reach, self.damage, step=1)
+            game_world.add_object(sw, game_world.LAYER_EFFECT)
+            self.swings.append(sw)
+            assets.play_sound('chain_clash')
+        if not self.plan and all(sw.over for sw in self.swings):
+            self.over = True
+            game_world.remove_object(self)
+            if w.hook is self:
+                w.hook = None
+
+    def cancel(self):
+        self.over = True
+        for sw in self.swings:
+            if not sw.over:
+                sw.cancel()
+        game_world.remove_object(self)
+
+    def draw(self):
+        pass
 
 
 class ChainReel(ChainHook):
@@ -4196,17 +4547,22 @@ class _Rects:
 # (시트 안 왼쪽, 너비, 높이, 고리 가운데에서 왼쪽 아래까지)
 LINK_FLAT = (0, 14, 10, 7, 5)
 LINK_UPRIGHT = (14, 8, 12, 4, 6)
+# H2: 채찍 평타의 큰 고리 (마디가 실제로 보이는 굵기, 같은 시트 오른쪽)
+LINK_FLAT_BIG = (22, 20, 14, 10, 7)
+LINK_UPRIGHT_BIG = (42, 12, 18, 6, 9)
 
 
-def draw_chain(points, glow=CHAIN_CORE, age=0.0, flow=1, shake=0.0, link=10, light=True, core_step=2):
+def draw_chain(points, glow=CHAIN_CORE, age=0.0, flow=1, shake=0.0, link=10, light=True, core_step=2, big=False):
     """점들(손 -> 꺾인 점 -> 끝)을 잇는 사슬. 아래에 빛나는 심줄(흐르는 밝은 마디), 위에 눕힌 고리·세운 고리를 번갈아.
     flow: 밝은 마디가 흐르는 쪽 (+1 끝으로 = 던질 때, -1 손으로 = 당길 때). shake: 팽팽할 때 옆으로 떨리는 정도(px).
+    big (H2): 큰 고리(LINK_FLAT_BIG·LINK_UPRIGHT_BIG)로 그린다 (채찍 평타).
     모두 정수 좌표, 회전 없음. F1 2-1 (그림은 예전과 같은 칸): 고리는 구운 한 장(chain_link)으로 한 번에, 심줄 점은
     같은 자리에 겹치는 것과 바로 뒤에 그릴 고리에 완전히 덮이는 것을 건너뛴다 (사슬 궁극기 한 프레임 그리기 호출이 수천 번이었다)."""
     segs = list(zip(points, points[1:]))
     total = 0.0
     rects = _Rects()
     sheet = assets.image('effects/chain_link.png')
+    flat_cell, up_cell = (LINK_FLAT_BIG, LINK_UPRIGHT_BIG) if big else (LINK_FLAT, LINK_UPRIGHT)
     try:
         for (ox, oy), (ex, ey) in segs:
             length = math.hypot(ex - ox, ey - oy) or 1.0
@@ -4222,8 +4578,8 @@ def draw_chain(points, glow=CHAIN_CORE, age=0.0, flow=1, shake=0.0, link=10, lig
                 links.append((x, y, (i % 2 == 0) != steep))
                 i += 1
                 s += link
-            boxes = [(x - LINK_FLAT[3], y - LINK_FLAT[4], x + LINK_FLAT[3], y + LINK_FLAT[4]) if flat else
-                     (x - LINK_UPRIGHT[3], y - LINK_UPRIGHT[4], x + LINK_UPRIGHT[3], y + LINK_UPRIGHT[4])
+            boxes = [(x - flat_cell[3], y - flat_cell[4], x + flat_cell[3], y + flat_cell[4]) if flat else
+                     (x - up_cell[3], y - up_cell[4], x + up_cell[3], y + up_cell[4])
                      for x, y, flat in links]
             core = {}                                                 # 심줄 점: 자리 -> 색 (같은 자리는 나중 것이 남는다)
             s = 0.0
@@ -4241,7 +4597,7 @@ def draw_chain(points, glow=CHAIN_CORE, age=0.0, flow=1, shake=0.0, link=10, lig
             for (x, y), color in core.items():
                 rects.rect(x - 1, y - 1, 2, 2, color)
             for i, (x, y, flat) in enumerate(links):                  # 고리
-                sl, w, h, dx, dy = LINK_FLAT if flat else LINK_UPRIGHT
+                sl, w, h, dx, dy = flat_cell if flat else up_cell
                 assets.draw_clip(sheet, sl, 0, w, h, x - dx, y - dy)
                 if light and i % 4 == 0:                              # 고리 몇 개마다 부드러운 빛 (빛 층)
                     img = assets.image('light/dot_48.png')

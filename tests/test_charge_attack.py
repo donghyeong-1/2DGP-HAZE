@@ -191,13 +191,16 @@ def test_every_weapon_has_its_own_ground_charge_attack_stronger_than_a_basic_hit
         assert dealt > _basic(p.weapon) * 1.4, (wid, dealt)
 
 
-def test_chain_charge_swings_all_around_and_hits_behind_too():
+def test_chain_charge_reaches_far_ahead_but_not_behind():
+    # H2 (2026-11-29 사용자 "사슬 차징 공격시 파이프 원형 공격이 나가는데 다른 공격이 나가도록"): 몸 둘레 원형 휘두르기(뒤도 맞음)를
+    # 땅을 기는 사슬로 바꿨다 (tests/test_chain_h2.py)
     room, p = _world('chain')
     front = _enemy(room, p, 150)
+    far = _enemy(room, p, 450)
     back = _enemy(room, p, -150)
     p.attack_held = True
-    _run(frames(config.CHARGE_DELAY + config.CHARGE_TIME) + 10)
-    assert front.hp < front.max_hp and back.hp < back.max_hp
+    _run(frames(config.CHARGE_DELAY + config.CHARGE_TIME) + 60)
+    assert front.hp < front.max_hp and far.hp < far.max_hp and back.hp == back.max_hp
 
 
 def test_pistol_charge_is_one_piercing_shot():

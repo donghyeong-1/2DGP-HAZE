@@ -191,6 +191,11 @@ def test_clearing_a_challenge_in_time_boosts_the_reward():
                 game_world.update(ts.DT)
                 stage.update()
         assert not stage.room.locked and stage.challenge is None
+        for _ in range(int(config.REWARD_MAX_WAIT * 60) + 5):            # W-E: 보상은 쓰러지는 연출이 끝난 뒤에 준다
+            if stage.pending_reward is None:
+                break
+            game_world.update(ts.DT)
+            stage.update()
         assert calls == [not late]                                            # 제때 깼을 때만 커진 보상
         gains[late] = p.shards                                                # 보상으로 받은 조각 (처치로 얻은 것은 뺀다)
     assert gains[False] == gains[True] * config.CHALLENGE_MULT > 0, gains

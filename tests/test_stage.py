@@ -360,7 +360,7 @@ def test_boss_room_spawns_boss_and_finishing_it_ends_the_stage():
     stage.boss.take_damage(10 ** 6)
     stage.update()
     assert (5, 1) in stage.cleared and not stage.finished
-    for _ in range(200):
+    for _ in range(int((config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT) * 60) + 20):   # W-E: 보상을 준 뒤에 끝난다 (세계를 안 돌려 최대 대기까지)
         stage.update()
     assert stage.finished and p.shards >= config.SHARDS_PER_KILL['crasher']
 
@@ -585,7 +585,7 @@ def test_stage1_ends_at_gate_fight_without_boss():
         assert stage.room.locked and stage.enemy_count() >= 4               # 정예 무리
         assert {e.kind for e in game_world.world[game_world.LAYER_ENEMY]} & {'guard', 'hound'}
     clear_here(stage)
-    for _ in range(200):
+    for _ in range(int((config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT) * 60) + 20):   # W-E: 보상을 준 뒤에 끝난다
         stage.update()
     assert stage.finished
 

@@ -91,6 +91,8 @@ class Enemy(TileBody):
         self.pause_left = 0.0      # 비틀거리며 잠깐 멈춘 남은 시간 (슬럼)
         self.patrol_dir = 1
         self.patrol_wait = 0.0
+        self.trap_cool = 0.0       # W-E: 가시에 찔린 뒤 다시 찔리기까지 남은 시간
+        self.spiked = False        # W-E: 가시에 찔려 튕겨 나가는 중 (땅에 닿을 때까지 밀리는 힘을 유지한다)
         # 적마다 조금씩 다르게: 같은 자리·종류면 늘 같은 값이라 테스트와 재현이 된다
         self.rng = random.Random(f'{kind}:{int(x)}:{int(y)}')
         self.speed_scale = self.rng.uniform(*self.stats.get('speed_jitter', (1.0, 1.0)))
@@ -168,6 +170,8 @@ class Enemy(TileBody):
         """피해를 받는다. 죽었으면 True. knock은 밀림 배율(큰 공격일수록 크다)."""
         if not self.alive:
             return False
+        import gauge_orbs
+        gauge_orbs.note_source(self)                      # W-E: 곧 이어질 타격·처치 게이지 구슬은 이 적에게서 나온다
         if self.shield > 0 and damage > 0:                # 보호막이 먼저 받는다 (넘친 피해만 몸에 들어간다)
             absorbed = min(self.shield, damage)
             self.shield -= absorbed
@@ -194,7 +198,8 @@ class Enemy(TileBody):
             self.player.run_kills = getattr(self.player, 'run_kills', 0) + 1     # 판 기록 (계획 4-2)
             got = config.SHARDS_PER_KILL.get(self.kind, 1) * (config.ELITE_SHARD_MULT if self.elite else 1)
             self.player.shards += got
-            effects.spawn_absorb(*self.center, self.player, got)          # v7 흡수 연출 (수치는 이미 올랐다)
+            effects.spawn_absorb(*self.center, self.player, got,          # v7 흡수 연출 (조각 수치는 이미 올랐다)
+                                 gauge_orbs=0 if getattr(self.player.gauge, 'orb_spawner', None) else 3)   # W-E: 게이지는 진짜 구슬이 대신 날아온다
             if self.elite == 'volatile':                  # 폭발 정예: 예고 고리 뒤에 터진다
                 game_world.add_object(EliteBurst(self.x, self.y + self.hb_h / 2, self.player), game_world.LAYER_EFFECT)
             drama.kill_streak()                           # v7: 이어 잡을수록 처치 소리가 단계별로 좋아진다
@@ -263,6 +268,7 @@ class Enemy(TileBody):
         if (self.launched and not self.on_ground and not self.wall_bounced
                 and abs(flying_vx) >= config.WALL_BOUNCE_SPEED and abs(self.vx) < 1.0):
             self._wall_bounce(flying_vx)                             # 날아가다 벽에 막혔다
+        self._check_spikes(dt)                                       # W-E: 적도 가시에 찔린다
         if self.launched and self.on_ground and self.vy <= 0:        # v8 띄우기: 떨어져 땅에 닿았다
             self.launched, self.air_hits = False, 0
             self.blown = self.wall_bounced = False
@@ -365,7 +371,7 @@ class Enemy(TileBody):
         speed = self._speed()
         if not self.on_ground:
             self.vx = self.face_dir * speed * 1.4          # 공중에서는 조금 더 멀리 날아가 발판에 닿는다
-        elif self._floor_ahead() or dy < -100:
+        elif not self._hazard_ahead() and (self._floor_ahead() or dy < -100):   # W-E: 함정 앞에서는 아래층으로 내려가려 해도 멈춘다
             self.vx = self.face_dir * speed
         else:
             self.vx = 0.0
@@ -447,15 +453,91 @@ class Enemy(TileBody):
         ahead_x = self.x + direction * (self.hb_w / 2 + 6)
         if self.room.tile_at_world(ahead_x, self.y + 6) == room_module.SPIKE:  # 가시로는 걸어 들어가지 않는다
             return False
+        if self._hazard_ahead(direction):                     # W-E: 분출 중(예고 포함)인 증기·레이저 빛줄기로도
+            return False
         below = self.room.tile_at_world(ahead_x, self.y - 4)
         return below in (room_module.SOLID, room_module.ONEWAY)
+
+    # ----- W-E 함정 (2026-11-29): 적도 가시·증기·레이저에 다친다. 스스로는 들어가지 않는다 -----
+    def _hazard_ahead(self, direction=None):
+        """바로 앞(몸 앞 끝에서 HAZARD_LOOKAHEAD)에 가시나 켜진 장치가 있는가."""
+        direction = direction or self.face_dir
+        x = self.x + direction * (self.hb_w / 2 + config.HAZARD_LOOKAHEAD)
+        if room_module.SPIKE in (self.room.tile_at_world(x, self.y + 6), self.room.tile_at_world(x, self.y - 4)):
+            return True                                       # 발 높이의 가시, 바닥에 박힌 가시 구덩이
+        import devices
+        return devices.hazard_at(x, self.y, self.y + self.hb_h)
+
+    def _path_safe(self, x0, x1):
+        """x0에서 x1까지 발 높이에 가시·켜진 장치가 없는가 (뛰어 넘어가는 길)."""
+        import devices
+        step = 20 if x1 >= x0 else -20
+        x = x0
+        while (x - x1) * step < 0:
+            x += step
+            if (room_module.SPIKE in (self.room.tile_at_world(x, self.y + 6), self.room.tile_at_world(x, self.y - 4))
+                    or devices.hazard_at(x, self.y, self.y + self.hb_h)):
+                return False
+        return True
+
+    def _on_spikes(self):
+        """몸 아래쪽이 가시 타일의 찌르는 부분(아래 SPIKE_HEIGHT)에 들어와 있는가."""
+        room = self.room
+        left, bottom, right, _top = self.rect()
+        row = room.row_of(bottom + 1)
+        if bottom >= room.tile_bottom(row) + config.SPIKE_HEIGHT:
+            return False
+        for col in range(int(left // config.TILE), int((right - 1e-6) // config.TILE) + 1):
+            if room.tile_at(col, row) == room_module.SPIKE:
+                return True
+        return False
+
+    def _safe_side(self):
+        """가시에서 벗어나는 가까운 쪽 (1 오른쪽 / -1 왼쪽)."""
+        row = self.room.row_of(self.y + 1)
+        col = int(self.x // config.TILE)
+        for k in range(1, self.room.cols):
+            for d in ((1, -1) if self.face_dir < 0 else (-1, 1)):    # 같은 거리면 등 뒤로 (플레이어 쪽으로 튀어 오지 않게)
+                if self.room.tile_at(col + d * k, row) not in (room_module.SPIKE, room_module.SOLID):
+                    return d
+        return -self.face_dir
+
+    def trap_damage(self, damage):
+        """함정 피해 (보스는 받지 않는다). 쓰러지면 주인공이 쓰러뜨린 것으로 친다(처치 게이지). 쓰러졌으면 True."""
+        if not self.alive or getattr(self, 'BOSS', False):
+            return False
+        killed = self.take_damage(damage)
+        if killed:
+            p = self.player
+            if p is not None and p.state != 'DEAD':
+                p.gauge.add(p.kill_gain(), 'kill')
+            effects.add_trauma(config.SHAKE_KILL)
+        return killed
+
+    def _check_spikes(self, dt):
+        self.trap_cool = max(0.0, self.trap_cool - dt)
+        if self.spiked and self.on_ground:
+            self.spiked = False
+        if (self.trap_cool > 0 or not self.alive or self.FLOATS or getattr(self, 'BOSS', False)
+                or self.room is None or not self._on_spikes()):
+            return
+        self.trap_cool = config.ENEMY_TRAP_COOL
+        side = self._safe_side()
+        effects.spawn('puff', self.x, self.y + 10, duration=0.3)
+        if self.trap_damage(config.ENEMY_SPIKE_DAMAGE):
+            return
+        self.vy = config.ENEMY_SPIKE_BOUNCE                   # 찔려 튕겨 오르며 가시 밖(가까운 쪽)으로 밀려난다
+        self.on_ground = False
+        self.vx = side * config.ENEMY_SPIKE_PUSH
+        self.spiked = True
 
     def _floor_behind(self, far=False):
         if not far:
             return self._floor_ahead(-self.face_dir)
         x = self.x - self.face_dir * (self.hb_w / 2 + 100)
         return (self.room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
-                and self.room.tile_at_world(x, self.y + 30) != room_module.SOLID)
+                and self.room.tile_at_world(x, self.y + 30) != room_module.SOLID
+                and self._path_safe(self.x, x))                    # W-E: 뛰어 넘어가는 길·떨어지는 자리에 함정이 없다
 
     # ----- 공격 -----
     def on_attack_start(self):
@@ -535,7 +617,7 @@ class Enemy(TileBody):
     def _move_lunge(self, after):
         """달려들며 치기: 한 걸음 크게 내딛고 그 끝에서 친다."""
         if after < 0.18:
-            self.vx = self.face_dir * self.stats.get('lunge_speed', 520.0)
+            self.vx = self.face_dir * self.stats.get('lunge_speed', 520.0) if self._floor_ahead() else 0.0   # W-E: 함정 앞에서는 내딛지 않는다
         else:
             self.vx *= 0.8
             if not self.struck:
@@ -550,6 +632,8 @@ class Enemy(TileBody):
             self.vy = POUNCE_VY
             air = 2 * POUNCE_VY / config.GRAVITY               # 같은 높이에 떨어질 때까지의 체공 시간
             self.vx = max(-POUNCE_MAX_VX, min(POUNCE_MAX_VX, dx / air))
+            if not self._path_safe(self.x, self.x + self.vx * air):    # W-E: 함정 위로는 덮치지 않는다
+                self.vx = 0.0
             assets.play_sound('dash')
             return
         if not self.on_ground:
@@ -654,6 +738,9 @@ class Enemy(TileBody):
 
     def _do_hit(self, dt):
         self.hit_left -= dt
+        if self.spiked and not self.on_ground:            # W-E: 가시에 튕겨 나가는 중 (땅에 닿을 때까지)
+            self.hit_left = max(self.hit_left, 0.05)
+            return
         if self.blown and not self.on_ground:
             self.vx *= max(0.0, 1.0 - config.BLOW_DRAG * dt)   # 날아가는 중: 천천히 줄고, 닿을 때까지 경직이 풀리지 않는다
             self.hit_left = max(self.hit_left, 0.05)
@@ -807,6 +894,12 @@ class Corpse:
         a, b = config.CORPSE_FRAMES
         n = 1 if self.time < a else 2 if self.time < b else 3
         return self.name, min(n, sprites.count(self.name))         # 두 장짜리(크래셔)는 2에서 머문다
+
+    def holds_reward(self):
+        """W-E: 흩어지기 전까지는 방 보상(증강 창)을 기다린다 (src/stage.py). 오래 누워 있는 보스는 쓰러지는 그림이 끝날 때까지만."""
+        if self.stay > config.CORPSE_TIME:
+            return self.time < config.CORPSE_FRAMES[1] + 0.3
+        return not self.burst
 
     def update(self, dt):
         self.time += dt

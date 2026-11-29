@@ -244,6 +244,8 @@ def run_one(scenario, weapon_id, bot, seed, gauge=None, meta_levels=None, hp=Non
         levels = ({k: u['max'] for k, u in meta.UPGRADES.items()} if meta_levels == 'max' else meta_levels)
         meta.apply_levels(p, levels)
     game_world.add_object(p, game_world.LAYER_PLAYER)
+    import gauge_orbs
+    gauge_orbs.attach(p)                                 # W-E: 게임처럼 타격·처치 게이지는 구슬이 닿을 때 오른다 (config.GAUGE_ORBS)
     for _ in range(20):
         game_world.update(DT)
     if weapon_id != 'pipe':
@@ -299,6 +301,8 @@ def run_one(scenario, weapon_id, bot, seed, gauge=None, meta_levels=None, hp=Non
             if wave_wait <= 0:
                 foe_count += spawn_wave(waves.pop(0), room, p, rng)
                 wave_wait = None
+    if p.state != 'DEAD':
+        p.gauge.flush()                                  # W-E: 끝난 순간 날아오던 구슬도 끝 게이지에 센다
     return dict(result=result, time=round(t, 2), foes=foe_count, max_hp=p.max_hp, hp_end=max(0, p.hp), hp_lost=round(hp0 - max(0, p.hp), 1),
                 gauge_end=round(p.gauge.value, 1), gauge_min=round(gmin, 1), gauge_max=round(gmax, 1),
                 overloads=events.count('overload'), zones={k: round(v / t, 3) for k, v in zone_time.items()})

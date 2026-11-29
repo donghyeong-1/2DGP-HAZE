@@ -153,6 +153,10 @@ class Stage:
         self.boss = None
         self.finished = False       # 끝 방(보스·관문)을 클리어해 이 구역이 끝났는가
         self.finish_timer = 0.0
+        # W-E (2026-11-29): 방이 열리는 것(클리어 판정)과 보상(증강 창)을 주는 때를 나눈다. 보상은 죽는 연출이 끝난 뒤 (_tick_pending_reward)
+        self.pending_reward = None  # (보상 종류, 도전 성공) 또는 None
+        self.reward_wait = 0.0      # 방을 정리한 뒤 지난 시간
+        self.reward_gap = 0.0       # 연출이 모두 끝난 뒤 지난 시간
         self.on_clear = None        # 방을 클리어했을 때 부를 함수 (소리·글자용)
         self.on_message = None      # 화면에 띄울 짧은 글자: f(문구)
         self.on_pickup = None       # 아이템을 얻었을 때: f(아이템 id, 효과 글) (play_mode가 화면 아래 띠로 보여 준다)
@@ -354,6 +358,9 @@ class Stage:
         """방을 새로 읽고 적·진열대를 세운 뒤 플레이어를 입구에 놓는다. from_dir은 들어온 쪽 문(왼쪽 문으로 들어오면 'L')."""
         import postfx
         postfx.clear()                                   # U1-3: 방을 옮기면 앞 방의 화면 연출(색 번짐·렌즈·줌)을 끈다
+        self.leave_pending()                             # W-E: 기다리던 방 보상은 방을 떠나기 전에 준다
+        if self.player is not None and getattr(self.player, 'gauge', None) is not None:
+            self.player.gauge.flush()                    # W-E: 날아오던 게이지 구슬의 양도 (구슬은 방과 함께 지워진다)
         info = self.layout[coord]
         self.coord = coord
         if self.choose_lane(coord):                      # v8 갈림길: 이 길을 골랐다
@@ -762,23 +769,30 @@ class Stage:
             if self.reward_of(self.coord) and p is not None:
                 if self.type_of(self.coord) in END_TYPES:
                     self.end_reward = self.reward_of(self.coord)      # 보스가 쓰러지는 연출 뒤에 준다 (아래)
-                else:
-                    self.grant_reward(self.reward_of(self.coord), boost=won)
+                else:                                                  # W-E: 마지막 적의 죽는 연출·공격 동작이 끝난 뒤에 준다
+                    self.pending_reward = (self.reward_of(self.coord), won)
+                    self.reward_wait = self.reward_gap = 0.0
             self.challenge = None
             if before > 0 and self.gold_rooms_left() == 0 and any(self.type_of(c) == 'gold' for c in self.layout):
                 self._say('모든 전투방을 클리어했습니다. 황금방이 열렸습니다')
             self._update_door_texts()
+        self._tick_pending_reward()
         if self.type_of(self.coord) in END_TYPES and self.coord in self.cleared and not self.finished:
             self.finish_timer += 1 / 60
             if self.end_reward and self.finish_timer >= config.BOSS_REWARD_DELAY and p is not None:
-                kind, self.end_reward = self.end_reward, None
-                self.grant_reward(kind)                # 구역 보스 보상: 증강 선택
-            if self.finish_timer >= 2.5:
+                held = self._reward_held() and self.finish_timer < config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT
+                self.reward_gap = 0.0 if held else self.reward_gap + 1 / 60
+                if not held and (self.reward_gap >= config.REWARD_GAP
+                                 or self.finish_timer >= config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT):
+                    kind, self.end_reward = self.end_reward, None
+                    self.reward_gap = 0.0
+                    self.grant_reward(kind)            # 구역 보스 보상: 증강 선택 (W-E: 막타 줌·쓰러지는 연출이 끝난 뒤)
+            if self.finish_timer >= 2.5 and not self.end_reward:
                 self.finished = True
             return
         if self.room.locked or p.state == 'DEAD':
             return
-        direction = self._exit_direction()
+        direction = self._exit_direction()         # W-E: 보상을 기다리는 중에 출구를 지나면 enter_room이 먼저 보상을 준다
         if direction == 'R' and self.type_of(self.coord) == 'hideout':
             self.finished = True                   # 출발 문: 스테이지 1로 (play_mode가 next_stage를 연다)
             return
@@ -793,6 +807,49 @@ class Stage:
                         self.block_left = 1.5
                     return
                 self.enter_room(target, OPPOSITE[direction])
+
+    # ----- W-E 방 보상 타이밍 (2026-11-29 사용자: "완전히 적이 죽은 후 증강 선택이 나오도록") -----
+    HOLD_NAMES = {'CutHalves', 'Shatter', 'FinisherCut', 'ExecDim', 'ImpactFrame'}   # 이것이 화면에 있는 동안은 기다린다 (weapon·impact_frame의 연출)
+
+    def _reward_held(self):
+        """마지막 적의 죽는 연출이나 주인공의 공격 동작이 아직 이어지는가: 쓰러진 몸(Corpse)이 흩어지기 전, 두 동강·조각·처형·
+        임팩트 프레임·궁극기, 공격 자세·궁극기 시전 자세, 슬로 모션, 실루엣 컷인, 보스 막타 줌."""
+        p = self.player
+        if p is not None and (p.swing_left > 0 or getattr(p, 'ult_pose_left', 0.0) > 0):
+            return True
+        if effects.slow_left > 0:
+            return True
+        import cut_in
+        if cut_in.running():                       # 보스 막타 줌(0.6초)은 BOSS_REWARD_DELAY가 기다린다
+            return True
+        for layer in (game_world.LAYER_EFFECT, game_world.LAYER_UI):
+            for o in game_world.world[layer]:
+                held = getattr(o, 'holds_reward', None)
+                if callable(held) and held():
+                    return True
+                if getattr(o, 'is_ultimate', False) or any(c.__name__ in self.HOLD_NAMES for c in type(o).__mro__):
+                    return True
+        return False
+
+    def _tick_pending_reward(self):
+        """기다리던 방 보상: 연출이 모두 끝난 뒤 REWARD_GAP초가 지나면 준다. 늦어도 방 정리 뒤 REWARD_MAX_WAIT초."""
+        if self.pending_reward is None:
+            return
+        self.reward_wait += 1 / 60
+        if self._reward_held() and self.reward_wait < config.REWARD_MAX_WAIT:
+            self.reward_gap = 0.0
+            return
+        self.reward_gap += 1 / 60
+        if self.reward_gap >= config.REWARD_GAP or self.reward_wait >= config.REWARD_MAX_WAIT:
+            self.leave_pending()
+
+    def leave_pending(self):
+        """기다리던 방 보상을 지금 준다 (때가 됐거나, 방을 떠나려 할 때)."""
+        if self.pending_reward is None:
+            return
+        (kind, won), self.pending_reward = self.pending_reward, None
+        if self.player is not None:
+            self.grant_reward(kind, boost=won)
 
     def _summon_heart(self):
         """탑 꼭대기(final: heart): 아크가 쓰러지면 같은 방에 헤이즈 심장이 내려온다 (방은 잠긴 채, 11/22 v5)."""

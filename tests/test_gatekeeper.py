@@ -139,8 +139,8 @@ def test_killing_gatekeeper_clears_gate_and_ends_zone():
     assert not adds()                                              # 증원도 흩어진다
     st.update()
     assert st.coord in st.cleared and not st.room.locked
-    for _ in range(200):
-        st.update()
+    for _ in range(int((config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT) * 60) + 20):   # W-E: 보상(증강 창)을 준 뒤에 끝난다.
+        st.update()                                                # 이 시험은 세계를 돌리지 않아 쓰러진 몸이 그대로라 최대 대기까지 간다
     assert st.finished and p.shards >= config.SHARDS_PER_KILL['gatekeeper']
 
 

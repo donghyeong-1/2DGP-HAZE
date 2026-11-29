@@ -39,6 +39,8 @@ def enter():
     meta.apply_to_player(player)                      # 은신처 영구 강화와 맡겨 둔 물건 (새 판 시작)
     player.gauge.listeners.append(_on_gauge_event)
     player.gauge.change_listeners.append(_on_gauge_change)
+    import gauge_orbs
+    gauge_orbs.attach(player)                         # W-E: 타격·처치 게이지는 적에게서 날아오는 구슬이 닿을 때 오른다
     stage = Stage(player, name='hideout')             # 판은 은신처에서 시작한다 (출발 문 -> 스테이지 1)
     stage.on_clear = _on_room_cleared
     stage.on_message = _show_message
@@ -143,6 +145,8 @@ _FLOAT_REASONS = {'hit', 'kill', 'damaged', 'enhance'}
 
 
 def _on_gauge_change(delta, reason):
+    if reason in config.ORB_REASONS and player.gauge.orb_spawner is not None:
+        return                                     # W-E: 구슬로 오는 몫은 묶음의 마지막 구슬이 합계를 띄운다 (src/gauge_orbs.py)
     if reason in _FLOAT_REASONS and delta != 0:
         color = (130, 235, 225) if delta > 0 else (240, 110, 120)
         import drama

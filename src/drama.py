@@ -215,6 +215,8 @@ class DamageNumber:
 
 def damage_number(target, damage, player):
     """적이 맞았다: 피해 숫자를 띄운다 (설정에서 끄면 띄우지 않는다). 공격의 모양(style)과 같은 적에게 이어 맞은 수를 쓴다."""
+    import gauge_orbs
+    gauge_orbs.note_source(target)                        # W-E: 보스·심장도 게이지 구슬이 맞은 자리에서 나온다
     if not options.show_damage or damage <= 0:
         return
     import game_world

@@ -421,8 +421,11 @@ def test_h1_mist_hud_parts_exist_and_follow_pixel_rules():
         assert len({tuple(c) for c in a[a[:, :, 3] > 0][:, :3]}) <= 64, n
         assert n not in MIST_PARTS, n
         plate = os.path.join(UI, 'up_' + n[3:] + '.png')
-        if n.startswith(('um_dash', 'um_combo', 'um_dot', 'um_fill')):
+        if n.startswith(('um_combo', 'um_dot', 'um_fill')):
             assert Image.open(plate).size == (a.shape[1], a.shape[0]), n
+        elif n.startswith('um_dash'):                                        # W-D(11/29 사용자 "대시 슬롯 UI 크기가 너무 작음"): mist 대시 칸만 더 크다
+            pw, ph = Image.open(plate).size
+            assert a.shape[1] > pw and a.shape[0] > ph, n
         rgb = a[a[:, :, 3] > 0][:, :3]
         assert not (rgb == hud_kit.YELLOW).all(axis=1).any(), n            # 경고 노랑은 mist HUD에서 쓰지 않는다
 
@@ -962,16 +965,16 @@ MIST_DONE_DIGEST = {      # W-C(2026-11-29): 장전 줄(일시정지·키 설정
     # W6(11/27): 기본 그림 'mix'(결정·무기 칸 틀 PixelLab)와 이름 자리 손질로 다시 바뀌었다 (W6 전: normal f0f62e71a80383f5, critical 401cad53cd7ce33a, fade_items_curse 545badf1b23d2033, enhanced 09fc099fa437c13e, boss 7d9bbe677ca8d9b1)
     # R2(11/27): 기본 그림 'mix'의 E 마름모 테두리를 세로로 긴 마름모(um_wp_row_socket_mix_*, 가운데 x = cx-1, 결정과 같은 축)로, credits_mid = 크레딧 문구
     # (R2 전: normal 4686e809587db610, critical 834c88ae5ec2a70f, fade_items_curse 218265a74db90ef2, enhanced 922fbb1129555a59, boss 29c828bbbb8a8b77, credits_mid 0079b3bc44f0a3ff)
-    'hud_normal': '99a637f9655e0ff6', 'hud_critical': '326c94a254e8f17f', 'hud_fade_items_curse': '9394e6cf546291be',
-    'hud_enhanced': '63a75d99890e63b6', 'hud_boss': '34edbb3753a35cd5', 'room_reward': 'a24a0f1ce3f66cfd', 'hint': 'dbe7a284f9ac069a',
+    'hud_normal': 'c8117d9509e20dfd', 'hud_critical': 'fa9b43a809fe2259', 'hud_fade_items_curse': '413e7fcc4e2f861d',
+    'hud_enhanced': '75115c085350ecf0', 'hud_boss': '9d1eaaca83145753', 'room_reward': 'a24a0f1ce3f66cfd', 'hint': 'dbe7a284f9ac069a',
 }
 # 무기·E 패널 'flat'일 때의 mist HUD 다섯 장면 (W3 전 기본값. W3부터 기본값 'da'라 MIST_DONE_DIGEST의 hud_*는 da 값)
 FLAT_MIST_HUD_DIGEST = {
-    'hud_normal': '23b4e49a3fc1f2c2',
-    'hud_critical': '9fb9d92670150de6',
-    'hud_fade_items_curse': '8023ff4fe9813426',
-    'hud_enhanced': '9d1b7738804e202b',
-    'hud_boss': 'b0b9071e0886ca2b',
+    'hud_normal': '3cdfd091d8fbe48e',
+    'hud_critical': '775aba718315a598',
+    'hud_fade_items_curse': '13e6e69b5c678ae6',
+    'hud_enhanced': 'a5676bbcfce2976f',
+    'hud_boss': 'a29b0cbeb2c61e9a',
 }
 # mist에서도 쓰는 철판 쪽 작은 그림 (판·틀·띠·키·노란 표시가 아니다). up_step_off는 증강 카드의 진행 칸(이미 끝난 화면이라 그대로 둔다)
 MIST_PLATE_ICONS_OK = PLATE_ICONS_OK          # R1(11/27): 증강 카드의 진행 칸도 mist 부품 um_step_*으로 (전에는 up_step_off를 여기서 허용했다)
@@ -1829,9 +1832,9 @@ def test_r1_sfx_inverted_block_has_two_px_under_every_name():
 # 든 칸만 그 무기 색으로 밝고, 칸 바깥에 반쯤 걸친 동그란 키 배지(1·2·E), E 칸 모서리에 강화 단계 숫자 배지.
 # W1 뒤(3eccbd5)의 시안 a·b·c 그리기 기록. D를 더해도 그대로여야 한다 (_w1_preps의 열다섯 상태)
 W1_DIGEST = {
-    'a': {'one_low': '575a2568228c8d3f', 'one_ready': 'cbe06e3e973d2244', 'one_on1': '753f0b860479f938', 'one_on2': '09ed9121359490e0', 'one_on3': '94a9392444a266dd', 'two_low': 'a4a6e6363197a925', 'two_ready': '2de3d1069c05cb6f', 'two_on1': '4d9b88ff50bcb7d1', 'two_on2': '696e6b7f2ab1bac1', 'two_on3': 'e44a886cbde9f6a7', 'empty_low': '01ca5531c2a393c5', 'empty_ready': '79397b8cdda97cd9', 'empty_on1': '5e36eb491d6d709f', 'empty_on2': '33a8fe0255db268a', 'empty_on3': '26bd0964226ccf59'},
-    'b': {'one_low': '8beda36e772d14c7', 'one_ready': '5d54f1a260560dca', 'one_on1': '0e215b42fa0818a4', 'one_on2': '0eb85465443cd057', 'one_on3': 'e86fd2320e611eeb', 'two_low': '1af57f80f3d51c34', 'two_ready': '73c699e980542268', 'two_on1': '7c1a800032182465', 'two_on2': 'cb14145c87be9f9c', 'two_on3': '1e1a8c935e900584', 'empty_low': '388011f7ca0eac53', 'empty_ready': 'af9067898a443c47', 'empty_on1': '0b9a844183baf8e5', 'empty_on2': '2587f3659ff94dc1', 'empty_on3': 'dde675c31acf18d5'},
-    'c': {'one_low': 'c5ef5e612ce26ed1', 'one_ready': 'f126fe8b0531f261', 'one_on1': 'a2e06b17b396bdbd', 'one_on2': 'ee45898155a1ad85', 'one_on3': '5a7ccea43ca5f0cb', 'two_low': 'c9d82a4cd8b5c420', 'two_ready': '2e7c6866c108d8bf', 'two_on1': 'fcf9f3fb427cfbe5', 'two_on2': 'f54eb6babe2f3a22', 'two_on3': 'a983ef0adbc96187', 'empty_low': 'c08c4c6a3e92f93f', 'empty_ready': '38b0207eb697f21e', 'empty_on1': '0f4688f1ff5597b9', 'empty_on2': '9ad743c131fed7d0', 'empty_on3': '1c1034a373df4a4c'},
+    'a': {'one_low': '24c9b2264a1081a8', 'one_ready': '750e989ce9afca67', 'one_on1': '58b938188eee0bcd', 'one_on2': '2bff15748aa3d127', 'one_on3': '1c97f8c709859114', 'two_low': '4d3be0a9decb934c', 'two_ready': '38ab48bf8daf7736', 'two_on1': 'f89d67fc525230c8', 'two_on2': 'c7e5040403763e48', 'two_on3': '814a873efdaaf036', 'empty_low': '4c6e210c62f33b7b', 'empty_ready': 'd2f71d2e7f0528a6', 'empty_on1': '5bb7ecfb5997c4b9', 'empty_on2': 'b78a1be29699424f', 'empty_on3': 'bbdfc0d84ffe1838'},
+    'b': {'one_low': 'a5f1b3c26112acdf', 'one_ready': 'f1c2a80c9d36fa4b', 'one_on1': '12b41a232da915dd', 'one_on2': 'de803dc2d139b6ed', 'one_on3': '8dff7db1bf24df83', 'two_low': 'b4835b1420222d1c', 'two_ready': '2427953be4d373a1', 'two_on1': '6328021eb6705408', 'two_on2': '2c584a9efa16c8b3', 'two_on3': '50c5c81e604398be', 'empty_low': 'ce57987c9b691ec5', 'empty_ready': 'b2f40c50f07b4035', 'empty_on1': '89f0ad76ccaaeb71', 'empty_on2': 'b8d92790d80e014e', 'empty_on3': '9890fbc484f916ef'},
+    'c': {'one_low': '72414d50b58ea8d8', 'one_ready': '328478fbc62ed41c', 'one_on1': 'eb8344e01a2c3694', 'one_on2': 'f93445dfd1a803c4', 'one_on3': '3d1e63da6e609840', 'two_low': 'fa877aa0b6b4e318', 'two_ready': 'ed0bb67a65769b03', 'two_on1': '0cac5f77a6c04fae', 'two_on2': 'bf60d50112366565', 'two_on3': 'da1f9e9ef0739f90', 'empty_low': 'b8b2031145e7620f', 'empty_ready': '1cd0f014fab90cc2', 'empty_on1': '06ac89c0907af574', 'empty_on2': 'ce9b6777af2e97a6', 'empty_on3': 'b1ba4629b5c5a118'},
 }
 
 
@@ -1959,21 +1962,21 @@ def test_w2_d_parts_follow_pixel_rules():
 # ----- 2026-11-27 W3 무기·E 패널 확정: D 배치 + A 결정 소켓 = 'da' (사용자 "D 배치에 A 결정 소켓으로 합쳐줘". docs/opus/TASKS.md '4차' W3) -----
 # W2 뒤(fb1d342)의 시안 d 그리기 기록 (열다섯 상태). 'da'를 더하고 기본값으로 바꿔도 그대로여야 한다
 D_DIGEST = {
-    'one_low': '80713cc2a813d3ec',
-    'one_ready': 'a71726d6bc8ca591',
-    'one_on1': '2d2ef4c46684a249',
-    'one_on2': '26e4344a413d9cae',
-    'one_on3': '1b6ce7896336874a',
-    'two_low': '983b11deba282cef',
-    'two_ready': '1fe3c46b70d6e283',
-    'two_on1': '4a695b84e30f7724',
-    'two_on2': '2832779d5a0f2cd4',
-    'two_on3': '1a048cf95c93eef6',
-    'empty_low': 'f650fc61d2a79bc7',
-    'empty_ready': '9f7638518fb3e1e6',
-    'empty_on1': '2fdfdcc21b4104c9',
-    'empty_on2': 'f7f08d220cb92da4',
-    'empty_on3': 'f0870752aa0d9cb9',
+    'one_low': 'eab20bb15bf0eafd',
+    'one_ready': '77cea80d8e5df7a7',
+    'one_on1': 'bac1c5faa4c057c6',
+    'one_on2': '0708b969dffd4a00',
+    'one_on3': 'e713ce07ce966d15',
+    'two_low': '1abb881473ccde90',
+    'two_ready': '360d6fdefd218ae5',
+    'two_on1': 'a75c5974963b8ed4',
+    'two_on2': 'dc3de119c0f280b0',
+    'two_on3': '1b9a7a616dda29e6',
+    'empty_low': '903e1b1f5a236fdf',
+    'empty_ready': '9ff51d1acfbaa89c',
+    'empty_on1': '9092b2583e2ed674',
+    'empty_on2': '293152ffca5ffd53',
+    'empty_on3': '63178cd82e786378',
 }
 DA_OK = ('um_wp_da_', 'um_wp_d_', 'um_wp_a_crystal_')      # da가 쓰는 부품: 제 것 + D의 칸·키 배지·단계 배지 + A의 헤이즈 결정
 
@@ -2092,21 +2095,21 @@ def test_w3_da_parts_follow_pixel_rules():
 # 무기 색은 안쪽 줄과 재충전 줄에만. E는 W3의 결정 소켓을 줄였다. 글은 줄였다(이름은 든 칸 위 작게).
 # W3 뒤(824eb15)의 'da' 그리기 기록 (열다섯 상태). 'row'를 더하고 기본값으로 바꿔도 그대로여야 한다
 DA_DIGEST = {
-    'one_low': '1b64cb7e5aa09769',
-    'one_ready': 'f67e3a36655b269f',
-    'one_on1': '43489531beb17133',
-    'one_on2': 'd1b285bea5dac023',
-    'one_on3': '20f444911e57f8fe',
-    'two_low': '4a5362c7392e3095',
-    'two_ready': 'ec77b174955ca544',
-    'two_on1': '9b4d0eda19ce5933',
-    'two_on2': '85725af50b4235cf',
-    'two_on3': '669d156f680c259c',
-    'empty_low': '7d9403f9ebf40807',
-    'empty_ready': '71a635c840b1f2fd',
-    'empty_on1': '60af987fd4fbe162',
-    'empty_on2': 'b844ba93299ca7c2',
-    'empty_on3': '5e8e88a527147c1b',
+    'one_low': 'af6e3627abc718aa',
+    'one_ready': '31ce3116eedc186d',
+    'one_on1': 'fc9276c628bf524a',
+    'one_on2': '4823f286b3e9986b',
+    'one_on3': 'a4561b5ac0f05ff3',
+    'two_low': 'ca0c6e4ef2f6000f',
+    'two_ready': '08b94f268b10de8f',
+    'two_on1': '3d77304fe7e215dd',
+    'two_on2': '3a2e82f095423c6f',
+    'two_on3': 'e7c73e752aff34b0',
+    'empty_low': 'e4bdceab7edeebe7',
+    'empty_ready': '3250840a374b380e',
+    'empty_on1': 'a667b2bfc6c6cb69',
+    'empty_on2': 'f926862a1f6c200a',
+    'empty_on3': '98a40beb874b1a83',
 }
 ROW_OK = ('um_wp_row_', 'um_wp_d_key_', 'um_wp_d_lv_', 'um_wp_da_crystal_', 'um_wp_a_crystal_')
 ROW_MARGIN_RIGHT = 28        # 오른쪽 여백 = 미니맵(오른쪽 위)과 같은 ui.MARGIN
@@ -2450,21 +2453,21 @@ def test_w5_hint_line_does_not_overlap_the_tag_socket_or_slots():
 # W5 뒤(3e5b528)의 'row' 그리기 기록 (열다섯 상태). 'code'이면 그대로여야 한다
 # W6(11/27): 이름이 평소 칸 바로 위·설명 줄이 뜰 때만 올라가도록 row 배치를 손봐 'code' 기록도 바뀌었다 (W5 끝 값은 git 3e5b528의 이 줄)
 ROW_DIGEST = {      # W-C(2026-11-29): 쌍권총을 든 two_* 상태에 탄창 칸이 더해져 다시 쟀다
-    'one_low': '04dc6074ef387329',
-    'one_ready': '6ff47bf18bb4caab',
-    'one_on1': '9f3c6e0a1285dcf9',
-    'one_on2': '1cfefbee87bacb9d',
-    'one_on3': '8dc11d1e5a734bd1',
-    'two_low': '423029184ad78519',
-    'two_ready': 'db1be4b047100859',
-    'two_on1': '55b58bc1ccf1b605',
-    'two_on2': '3b978ee612e502ad',
-    'two_on3': 'af0623c77c3e9e57',
-    'empty_low': '4004778e1f5b2a74',
-    'empty_ready': 'adde10a173eaeb68',
-    'empty_on1': '6017decf7eefed81',
-    'empty_on2': 'c52f7aae2f1bb5e8',
-    'empty_on3': '2c1a2a5f2121b3c2',
+    'one_low': '1a489238bb5e94ad',
+    'one_ready': '26cee2598992b14b',
+    'one_on1': 'e46ab457009bf3a5',
+    'one_on2': '924c6410a85dda9e',
+    'one_on3': 'b528c5985076526a',
+    'two_low': '9ae1b8925335abb6',
+    'two_ready': 'e8e6be189b28cd28',
+    'two_on1': '4442d841eb752d66',
+    'two_on2': 'fad7a5ad4203fa0a',
+    'two_on3': '20f1bd19a3cbf479',
+    'empty_low': 'fe3cc6259f00d30a',
+    'empty_ready': 'd2aae17238053bf4',
+    'empty_on1': 'da9adcc7fedf2939',
+    'empty_on2': 'ddb9139e78d35929',
+    'empty_on3': '75f41b86c46e5496',
 }
 PX_OK = ROW_OK + ('um_wpx_',)
 

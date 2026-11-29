@@ -884,3 +884,15 @@ ORB_FLIGHT_MIN, ORB_FLIGHT_MAX = 0.22, 0.38   # 날아가는 시간(초): 한 �
 ORB_STAGGER = 0.022           # 같은 번에 나온 구슬끼리 닿는 시간 차(초)
 ORB_MAX_AGE = 0.6             # 이 시간(초)이 지나도 안 닿은 구슬의 양은 그냥 들어온다 (방을 옮겨 구슬이 사라졌을 때)
 ORB_SOURCE_RANGE = 1200       # 맞은 적이 이 거리(px) 안이면 거기서 나온다 (아니면 주인공 앞)
+# ----- W-D 철파이프 연출 정리 (2026-11-29 사용자 요청, docs/opus/TASKS.md 'W-D') -----
+# 철파이프만 바뀐다. 다른 무기의 처형·궁극기는 그대로다.
+PIPE_EXEC_GHOSTS = False          # 대시 공격 3타(표식 처형): 블러는 두고 주인공 잔상(블러의 주인공 번짐·대시 청록 잔상)은 그리지 않는다
+PIPE_ENH2_BLUR = True             # E 강화 2단계 철파이프 공격(평타·점프·대시)이 맞으면 블러(BlurSmear) 한 번. 헛스윙은 없다
+PIPE_ENH2_BLUR_LIFE = 0.3         # 그 블러의 길이(초). 큰 마무리(처형·궁극기)는 0.4. 촬영 1차 0.22·적 번짐 없음은 거의 안 보였다
+PIPE_ENH2_BLUR_REACH = 360        # 그 블러가 가로로 번지는 반폭(px). 큰 마무리는 620
+PIPE_ULT_GHOSTS = False           # 궁극기 '안개 난무': 순간이동 자리의 주인공 잔상, 시전·마무리 블러의 주인공 번짐
+PIPE_ULT_STREAKS = False          # 궁극기: 순간이동마다 긋던 파란 짧은 궤적(DashStreak). 사용자가 지우라고 했다
+PIPE_ULT_PATH = True              # 궁극기: 지나간 길을 파란 선 하나로 잇는다 (끄면 선 없이)
+PIPE_ULT_PATH_COLOR = (40, 190, 255)   # 경로 선 색 (궁극기 마무리의 진한 파랑 ULT_DEEP['pipe']와 같다)
+PIPE_ULT_PATH_GROW = 0.05         # 새 구간이 앞으로 뻗어 나가는 시간(초)
+PIPE_ULT_PATH_FADE = 0.45         # 궁극기가 끝난 뒤 선이 가늘어지고 끊어지며 사라지는 시간(초)

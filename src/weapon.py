@@ -511,8 +511,9 @@ class FinisherCut:
     CLEAR = ('TintFx', 'Bloom', 'SheetEffect', 'SlashMark', 'ImpactBurst', 'ImpactRing', 'DashStreak', 'PathSlash', 'BlurSmear',
              'ExtraHits', 'BodyGhost', 'LightPillar')
 
-    def __init__(self, x, y, color, player, enemy=None, start=0.0, slow=(0.42, 0.12), clear=True, victims=()):
+    def __init__(self, x, y, color, player, enemy=None, start=0.0, slow=(0.42, 0.12), clear=True, victims=(), ghosts=True):
         self.ex, self.ey, self.color, self.player, self.enemy = x, y, color, player, enemy
+        self.ghosts = ghosts                     # 끝의 블러가 주인공도 양옆으로 번지게 하는가 (W-D: 철파이프 처형·궁극기는 False)
         # 맞은 적 {id: [적, (그림, 발 x, 발 y, 보는 쪽), (가운데 x, y)]}: 폭발이 적마다 터지고, 끝의 블러가 이들도 번지게 한다
         self.victims = {}
         near = sorted(victims, key=lambda v: abs(v.x - x))[:self.MAX_VICTIMS]      # 많으면 가운데에서 가까운 적부터
@@ -564,7 +565,8 @@ class FinisherCut:
             effects.add_trauma(config.SHAKE_FINISHER * 1.6)
         if self.step == 2 and self.rt >= 0.45:                         # 원반이 사라진 뒤에 가로로 번지는 블러 (영상의 순서)
             self.step = 3
-            effects.spawn_blur(self.ex, self.ey, self.deep, self.player, victims=[v[1] for v in self.victims.values()],
+            effects.spawn_blur(self.ex, self.ey, self.deep, self.player if self.ghosts else None,
+                               victims=[v[1] for v in self.victims.values()],
                                centers=[v[2] for v in self.victims.values()])
         if self.rt >= self.END:
             game_world.remove_object(self)
@@ -661,9 +663,18 @@ class DashExecution(FinisherCut):
 
     def __init__(self, weapon, enemy):
         p = weapon.owner
-        super().__init__(*enemy.center, effects.zone_glow(p), p, enemy)
+        # W-D (11/29 사용자 "대시 공격 3타시 ... 주인공 잔상을 없애서 깔끔하게"): 철파이프는 블러만 두고 주인공 잔상을 뺀다
+        ghosts = config.PIPE_EXEC_GHOSTS or weapon.weapon_id != 'pipe'
+        super().__init__(*enemy.center, effects.zone_glow(p), p, enemy, ghosts=ghosts)
         self.weapon = weapon
+        if not ghosts:
+            p.afterimages.clear()
         assets.play_sound('swing_critical')
+
+    def update(self, dt):
+        if not self.ghosts:                      # 처형 동안 대시 청록 잔상도 그리지 않는다 (느려진 시간에 줄지어 남았다)
+            self.player.afterimages.clear()
+        super().update(dt)
 
     def on_hit(self):
         e, w = self.enemy, self.weapon
@@ -776,6 +787,8 @@ class Pipe:
     heavy = False                # 철파이프 '중량 타격'을 모으는 중
     jab, jab_left = 0, 0.0       # 건틀릿 '연타'의 잽 번호와 이어지는 시간
     base_damage = config.PIPE_DAMAGE
+    enh2_blurred = False         # W-D: 이번 강화 2단계 대시 공격이 블러를 이미 띄웠는가 (한 공격에 한 번)
+    s2_struck = ()               # W-D: 2단계 평타 첫 타(올려베기)에 맞은 적들 (내려찍기 때 블러 자리)
 
     def __init__(self, owner):
         self.owner = owner
@@ -1092,6 +1105,21 @@ class Pipe:
         scale = config.CHARGE_PIPE['reach'] * self._reach()
         for enemy in self._targets(lambda e: self._in_arc(e, cx, cy, side, -0.3, scale=scale)):
             self._hit(enemy, damage, config.PIPE_FINISHER_GAIN, fx, big=True, shake=1.8, stop=1.8, extra=False)
+    def _enh2_blur(self, enemies):
+        """W-D (2026-11-29 사용자 "강화 공격 2타로 공격시 블러 효과 나오도록. 점프공격, 기본공격, 대시공격에도 적용"):
+        철파이프 E 강화 2단계 공격이 적을 맞히면 블러(BlurSmear) 한 번. 맞은 적들의 가운데에서 가로로 번진다.
+        자주 나는 공격이라 큰 마무리 블러보다 짧고 좁게, 주인공 잔상 없이. 헛스윙·다른 무기·'번쩍임 줄이기'면 없다."""
+        import options
+        if (self.weapon_id != 'pipe' or self.level != 2 or not enemies or not config.PIPE_ENH2_BLUR
+                or options.reduce_flash):
+            return
+        spots = [e.center for e in enemies]
+        x = sum(s[0] for s in spots) / len(spots)
+        y = sum(s[1] for s in spots) / len(spots)
+        near = sorted(enemies, key=lambda e: abs(e.x - x))[:FinisherCut.MAX_VICTIMS]
+        snaps = [s for s in (_enemy_snap(e) for e in near) if s]        # 맞은 적이 가로로 번졌다 모인다 (처형 블러와 같은 그림)
+        effects.spawn_blur(x, y, config.ENHANCE_LEVEL_COLOR[2], None, victims=snaps, centers=[e.center for e in near],
+                           life=config.PIPE_ENH2_BLUR_LIFE, reach=config.PIPE_ENH2_BLUR_REACH)
 
     # ----- 기본 공격 (3연타, 강화되면 X자 일격) -----
     def _attack_pipe(self, enhanced):
@@ -1251,7 +1279,8 @@ class Pipe:
         effects.spawn(fx['slash'], cx, cy + 30, flip=flip, duration=0.2, variant=variant)
         damage = self._damage(config.STAGE2_RISE_MULT)
         scale = self._enh('reach') / config.ENHANCE_REACH_MULT
-        for enemy in self._targets(lambda e: self._in_arc(e, cx, cy, side, 0.35, enhanced=True, scale=scale)):
+        self.s2_struck = self._targets(lambda e: self._in_arc(e, cx, cy, side, 0.35, enhanced=True, scale=scale))
+        for enemy in self.s2_struck:
             self._hit(enemy, damage, config.GAIN_HIT, fx, shake=1.2, extra=False)
             if enemy.alive and getattr(enemy, 'pullable', True) and getattr(enemy, 'on_ground', False):
                 enemy.vy = max(getattr(enemy, 'vy', 0.0), config.STAGE2_RISE_HOP)
@@ -1284,8 +1313,11 @@ class Pipe:
         self.level = 2
         damage = self._damage(config.STAGE2_SLAM_MULT)
         scale = self._enh('reach') / config.ENHANCE_REACH_MULT * config.STAGE2_SLAM_REACH
-        for enemy in self._targets(lambda e: self._in_arc(e, cx, cy, side, -0.3, enhanced=True, scale=scale)):
+        slammed = self._targets(lambda e: self._in_arc(e, cx, cy, side, -0.3, enhanced=True, scale=scale))
+        for enemy in slammed:
             self._hit(enemy, damage, config.PIPE_FINISHER_GAIN, fx, big=True, shake=2.0, stop=2, blast=True)
+        self._enh2_blur(slammed or list(self.s2_struck))    # W-D: 두 타 중 하나라도 맞았으면 내려찍는 순간 블러 한 번
+        self.s2_struck = ()
 
     def _blast(self, hit):
         """강화된 공격에 맞은 적 주위로 안개 폭발이 퍼져 주변 적에게 피해를 준다 (벽 너머에는 닿지 않는다)."""
@@ -1307,6 +1339,7 @@ class Pipe:
         self.cooldown = config.ENHANCE_STRIKE_COOLDOWN if enhanced else config.DASH_STRIKE_COOLDOWN
         self.hit_kind = 'dash'
         self._swing_sound('swing_dash', enhanced)
+        self.enh2_blurred = False                        # W-D: 이번 대시 공격의 블러는 아직
         if p.state == 'DASH':                            # 대시 중: 지금부터 지나가는 적을 그 순간 벤다 (대시 v2)
             p.dash_strike_queued = True
             p.dash_strike_enhanced = enhanced
@@ -1345,6 +1378,9 @@ class Pipe:
         self.pass_hit.add(id(enemy))
         self._hit(enemy, damage, config.PIPE_FINISHER_GAIN if enhanced else config.GAIN_HIT, fx, big=enhanced,
                   shake=1.8 if enhanced else 1.2, blast=enhanced)
+        if enhanced and not self.enh2_blurred and self.weapon_id == 'pipe' and self.level == 2:
+            self.enh2_blurred = True                                          # W-D: 처음 벤 적에서 블러 한 번 (지나가며 여럿 베도 한 번)
+            self._enh2_blur([enemy])
         effects.spawn_slash_marks(ex, ey, dx, dy, (255, 255, 255), big=True)   # 지나가며 긋는 큰 베기 자국
         variant, flip = effects.slash_variant(dx, dy)
         sheet = (('pipe-slash-enhanced' + effects.enh_suffix()) if enhanced else
@@ -1428,11 +1464,13 @@ class Pipe:
                               variant=variant)
             reach = config.AIR_SPIN_REACH * (self._enh('reach') if enhanced else 1.0)
             in_range = lambda e: self._within(e, cx, cy, reach)
-        for enemy in self._targets(in_range):
+        struck = self._targets(in_range)
+        for enemy in struck:
             self._hit(enemy, damage, config.PIPE_FINISHER_GAIN if enhanced else config.GAIN_HIT, fx, big=enhanced,
                       shake=1.8 if enhanced else 1.1, blast=enhanced)
         if enhanced:
             effects.add_trauma(config.SHAKE_FINISHER)
+            self._enh2_blur(struck)                                       # W-D: 강화 2단계 점프 공격이 맞으면 블러
         self._finish(enhanced)
 
     def _attack_plunge(self, enhanced):
@@ -1452,6 +1490,8 @@ class Pipe:
         for enemy in targets:
             self._hit(enemy, damage, config.PIPE_FINISHER_GAIN if enhanced else config.GAIN_HIT, fx, big=enhanced,
                       shake=1.9 if enhanced else 1.5, stop=1.3, blast=enhanced)
+        if enhanced:
+            self._enh2_blur(targets)                                       # W-D: 강화 2단계 내려찍기가 맞으면 블러
         if targets:                                                        # 맞으면 튕겨 올라 다시 뛸 수 있다
             p.vy = config.PLUNGE_BOUNCE
             p.jump_count = min(p.jump_count, 1)
@@ -3467,12 +3507,16 @@ class Ultimate:
         p.invuln_left = max(p.invuln_left, config.ULT_INVULN)
         p.steady_left = max(p.steady_left, config.ULT_INVULN)   # 무적이지만 깜빡이지 않는다
         assets.play_sound('ult_cast')
-        effects.spawn_blur(*p.center, self.color, p)                            # 시전 순간에도 블러
+        effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None)   # 시전 순간에도 블러
         effects.float_text(p.x, p.y + config.PLAYER_HB_H + 70, self.name, self.color, big=True, life=0.9)
         game_world.add_object(ExecDim(color=(6, 8, 26), strength=config.ULT_DIM * 2, life=0.7), game_world.LAYER_TILES)
         self._nova(*p.center, duration=0.4)
 
     # ----- 공통 도구 -----
+    def _ghosts(self):
+        """블러가 주인공을 번지게 하고 순간이동 자리에 잔상을 남기는가 (W-D: 철파이프는 config.PIPE_ULT_GHOSTS)."""
+        return True
+
     def _nova(self, x, y, duration=0.55):
         effects.spawn(self.nova_name, x, y, duration=duration)
         self.nova_count += 1
@@ -3515,7 +3559,7 @@ class Ultimate:
         self._nova(cx, cy)
         # 11/24 사용자: 처형과 같은 마무리 연출 (예고 초승달 없이 첫 일격부터). 빛기둥·큰 고리·별 섬광은 이것으로 대신한다
         game_world.add_object(FinisherCut(cx, cy, ULT_DEEP[self.weapon.weapon_id], self.weapon.owner, start=FinisherCut.T1, slow=(0.36, 0.2),
-                                          victims=list(self.struck.values())), game_world.LAYER_EFFECT)
+                                          victims=list(self.struck.values()), ghosts=self._ghosts()), game_world.LAYER_EFFECT)
         assets.play_sound(f'ult_final_{self.weapon.weapon_id}')
 
     def _in_reach(self, radius, sight=True):
@@ -3554,6 +3598,10 @@ class PipeUlt(Ultimate):
     """철파이프 '안개 난무': 둘레 적들 사이를 순간이동하며 벤다. 한 번 벨 때마다 걸린 적 모두에게 베기가 들어가고,
     마지막에 제자리로 돌아오며 한꺼번에 터진다."""
     BLINK = 0.085
+    path = None                  # W-D: 지나간 길을 잇는 파란 선 (PipeUltPath). config.PIPE_ULT_PATH가 꺼지면 None
+
+    def _ghosts(self):
+        return config.PIPE_ULT_GHOSTS            # W-D (11/29 사용자 "잔상효과 ... 삭제한다")
 
     def _start(self):
         p = self.weapon.owner
@@ -3561,6 +3609,9 @@ class PipeUlt(Ultimate):
         self.targets = self._in_reach(config.ULT_FLURRY_RADIUS)[:config.ULT_FLURRY_TARGETS]
         self.home = (p.x, p.y)
         self.prev = p.center
+        if config.PIPE_ULT_PATH:                  # W-D (11/29 사용자 "공격 이동 경로를 파랑색 선으로 쭉 연결"): 시전 자리에서 시작
+            self.path = PipeUltPath(p.center)
+            game_world.add_object(self.path, game_world.LAYER_TILES)   # 타일 바로 위, 적·주인공 뒤에 깔린다
 
     def _free(self, x, y):
         """그 자리에 주인공 몸이 벽에 끼지 않고 설 수 있나."""
@@ -3582,8 +3633,12 @@ class PipeUlt(Ultimate):
         if self.hits_done >= config.ULT_HITS and self.time >= 0.06 + config.ULT_HITS * self.BLINK + 0.08:
             sx, sy = p.center
             p.x, p.y = self.home                                       # 제자리로
-            game_world.add_object(DashStreak((sx, sy, *p.center), life=0.35, width=14, color=self.color),
-                                  game_world.LAYER_EFFECT)
+            if config.PIPE_ULT_STREAKS:
+                game_world.add_object(DashStreak((sx, sy, *p.center), life=0.35, width=14, color=self.color),
+                                      game_world.LAYER_EFFECT)
+            if self.path is not None:
+                self.path.add(*p.center)
+                self.path.finish()                                     # 이제 가늘어지며 사라진다
             p.vx = p.vy = 0.0
             self._end()
 
@@ -3598,12 +3653,16 @@ class PipeUlt(Ultimate):
             for s in (side, -side):
                 tx = e.x + s * 80
                 if self._free(tx, e.y):
-                    p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
+                    if self._ghosts():
+                        p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
                     p.x, p.y = tx, e.y
                     break
             cx, cy = p.center
-            game_world.add_object(DashStreak((*self.prev, cx, cy), life=0.4, width=18, color=self.color),
-                                  game_world.LAYER_EFFECT)
+            if config.PIPE_ULT_STREAKS:                                # 파란 짧은 궤적: W-D에서 뺐다 (DashStreak 모양은 그대로)
+                game_world.add_object(DashStreak((*self.prev, cx, cy), life=0.4, width=18, color=self.color),
+                                      game_world.LAYER_EFFECT)
+            if self.path is not None:
+                self.path.add(cx, cy)
             self.prev = (cx, cy)
             p.start_dash_cut()
         for e in alive:
@@ -3621,6 +3680,58 @@ class PipeUlt(Ultimate):
         else:
             assets.play_sound('ult_hit')
         self.hits_done += 1
+
+
+class PipeUltPath:
+    """철파이프 궁극기 '안개 난무'가 지나간 길 (W-D, 2026-11-29 사용자 "궁극기 사용시 공격 이동 경로를 파랑색 선으로 쭉 연결").
+    시전 자리 -> 순간이동한 자리들 -> 제자리를 잇는 꺾은선 하나. 구운 둥근 점('dots' 시트, effects.draw_dot)을 촘촘히 늘어놓아
+    그린다(실행 중 사각형 없음, 2px 격자). 새 구간은 PIPE_ULT_PATH_GROW초에 앞으로 뻗고, 갓 그은 구간은 굵고 흰 심이 있다가
+    가늘어진다. 궁극기가 끝나면(finish) PIPE_ULT_PATH_FADE초 동안 더 가늘어지고 군데군데 끊어지며 사라진다(점무늬 디더 없음)."""
+    FRESH, MID = 0.05, 0.30          # 구간 나이: FRESH까지 굵은 점(흰 심), MID까지 중간, 그 뒤 가는 점 (촬영 2차: 굵은 띠가 길면 선이 아니라 막대로 보인다)
+
+    def __init__(self, start):
+        self.color = tuple(config.PIPE_ULT_PATH_COLOR)
+        self.points = [(tuple(start), 0.0)]          # [((x, y), 생긴 시각)]
+        self.t = 0.0
+        self.done_at = None
+
+    def add(self, x, y):
+        self.points.append(((x, y), self.t))
+
+    def finish(self):
+        if self.done_at is None:
+            self.done_at = self.t
+
+    def update(self, dt):
+        self.t += dt
+        if self.done_at is not None and self.t - self.done_at >= config.PIPE_ULT_PATH_FADE:
+            game_world.remove_object(self)
+
+    def draw(self):
+        fade = 0.0 if self.done_at is None else min(1.0, (self.t - self.done_at) / config.PIPE_ULT_PATH_FADE)
+        for i in range(1, len(self.points)):
+            (x0, y0), _ = self.points[i - 1]
+            (x1, y1), born = self.points[i]
+            age = self.t - born
+            grow = min(1.0, age / config.PIPE_ULT_PATH_GROW) if config.PIPE_ULT_PATH_GROW > 0 else 1.0
+            length = math.hypot(x1 - x0, y1 - y0) * grow
+            if length < 2:
+                continue
+            size = 2 if age < self.FRESH else 1 if age < self.MID else 0
+            if fade > 0.5:
+                size = 0
+            elif fade > 0:
+                size = min(size, 1)
+            step = 2                                                    # 2px마다 (듬성하면 구슬 꿴 무늬가 된다: 촬영 1차)
+            dx, dy = (x1 - x0), (y1 - y0)
+            full = math.hypot(dx, dy)
+            dx, dy = dx / full, dy / full
+            n = int(length // step)
+            for j in range(n + 1):
+                if fade > 0 and ((j * 37 + i * 101) % 97) / 97.0 < fade:    # 끊어지며 사라진다 (고정된 순서로 빠진다)
+                    continue
+                s_ = j * step
+                effects.draw_dot(x0 + dx * s_, y0 + dy * s_, self.color, size, glow=(j % 12 == 0))   # 빛은 24px마다
 
 
 class PistolUlt(Ultimate):

@@ -2462,3 +2462,39 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 - PixelLab 494.6 -> 492.6 (2회). 원본·프롬프트 `GENERATION_LOG.md` 'G4'. G3 원본은 그대로 두고 새 원본 `raw/g4_*`를 `tools/apply_pixellab_hero.py` 세 줄이 가리킨다.
 - 확인: 실제 창(모니터 2, `tools/g4_shots.py`, 전 = b31611c) -> `shots/review/G4_fix_1x.png`(원래 크기), `shots/review/G4_fix_zoom.png`(4배, 2px 격자). 테스트 `tests/test_pixel_assets.py`·`tests/test_weapon_art.py` 통과.
 - 남은 것: 새 피격은 목도리 꼬리가 G3(뒤로 날림)와 달리 아래로 처진다(피격 두 장 안에서는 이어짐). 움직이는 화면에서 피격이 짧게 지나갈 때의 느낌은 정지 캡처로만 봤다.
+
+## H1 대시 3타(표식 처형) 바로잡기 + '처형' 글자 끄기 + 표식 모양 (2026-11-29, Orca 작업 에이전트 Claude Code)
+사용자의 말 (그대로):
+> 대시 3타시 파랑색 줄 가는 선 여러개 나오는 거 삭제하라고 햇는데 그대로 존재함.
+> 이거 지금 롤백해 내가 삭제하라는 건 긴 파랑 줄이 아니라. [사진] 이 주변에 나오는 흰색 줄 여러개랑 주인공 잔상들임.
+> 그리고 사슬, 건틀릿 3타에도 만약에 있어야하는데 지운거라면 추가해.
+> 그리고 3타 공격시 나오는 처형 문구는 안나오도록 하고, 대시 공격으로 위에 나오는 x 표시 대신에 다른 거 생각해봐 색은 상관없고 다른 모양이면 좋을듯
+
+### 사진에서 찾은 것
+- 사용자 사진(적 셋, 블러, 색 번짐)에는 '안개 난무'(철파이프 궁극기 이름) 글자와 적마다 28 피해가 4~5번 찍혀 있다. **사진은 철파이프 궁극기 마무리**이고, 그 안의 그림은 X1 전 상태다: 화면을 가르는 긴 흰 줄(파란 가장자리, FinisherCut band), 짧고 가는 흰 가로줄 여러 개(BlurSmear `lines`·`vlines`, 색 번짐 때문에 빨강·파랑으로 갈라져 보임), 청록 주인공 번짐(BlurSmear의 주인공 잔상). 지금 main의 철파이프 궁극기에는 셋 다 없다(X1 `PIPE_ULT_LINES`·W-D `PIPE_ULT_GHOSTS`). 실제 창 `shots/h1/now_ult_pipe.png`(커밋 안 함, 다시 찍기 `python tools/h1_shots.py ult`).
+- 같은 그림 요소가 처형(대시 3타)에도 같은 객체로 나온다. 그래서 대시 3타는 지휘 쪽 지시대로: 긴 줄(band)은 되돌리고, 흰 속도선(BlurSmear)·주인공 잔상은 없앤다.
+
+### 바꾼 것 (상수는 `config.py` 'H1' 블록, X1 줄 `PIPE_EXEC_LINES = True`)
+- **철파이프 대시 3타**: X1이 끈 것 중 긴 것(화면을 가르는 가로 빛줄기·검은 띠 `FinisherCut.draw_band`, 그 대시의 궤적 `DashStreak`, 처형 동안 걷어 내던 `PathSlash`·`ScreenLine`)을 되돌렸다. 블러의 흰 가로 속도선(`BlurSmear.lines`·`vlines`)은 계속 없다(`FinisherCut.speed_lines`를 band와 따로 둠). 주인공 잔상(그 대시의 청록 잔상 `player.afterimages`, 블러의 주인공 번짐)도 없다(`player.clean_dash`는 잔상만, 궤적은 `player.no_streak_dash`로 나눔).
+- **사슬·건틀릿 대시 3타**: git으로 확인 — X1·Y2·Y3 전(`5f8155d` 이전, `d53aa70`)에는 두 무기 모두 공통 `DashExecution`이라 긴 가로 빛줄기가 있었다. Y2의 `ChainExecution`이 `lines = False`로, Y3의 `GauntletExecution`이 `draw`를 통째로 덮어써서 빠졌다. **다시 넣었다**(색은 그 무기 처형 색: 사슬 = 게이지 구간 색, 건틀릿 = 주황 `Y3_EXEC_COLORS`, 흰 심과 파란 가장자리는 공통). 흰 속도선·주인공 잔상은 철파이프와 같은 기준으로 뺐다(사슬은 Y2가 이미 속도선을 뺐고 잔상은 남아 있었다, 건틀릿은 둘 다 있었다). `config.EXEC_CLEAN`·`EXEC_BAND` = ('pipe', 'chain', 'gauntlet').
+- **'처형!' 글자**: 네 무기 모두 뜨지 않는다(`EXEC_TEXT = False`). 궁극기 이름 등 다른 글자는 그대로.
+- **표식 모양**: 붉은 X(실행 중 2px 사각형)를 구운 그림으로 바꿨다. 후보 셋을 `tools/make_dash_marks.py`로 굽고(도트 2px, 외곽선 K, 진홍 계열), 실제 창에서 적 머리 위 1·2·3개를 나란히 찍었다 `shots/review/H1_mark_candidates.png`.
+  - **diamond (기본)**: 다이아몬드 칸 셋이 늘 보이고 하나씩 채워진다. 몇 개 남았는지가 바로 읽혀 가장 잘 읽힌다.
+  - chevron: 아래(적)를 가리키는 꺾쇠가 위로 쌓인다. 잘 보이지만 남은 수가 안 보인다.
+  - ring: 고리가 1/3씩 닫힌다. 화면 크기에서 작고 뭉개져 보인다.
+  - 바꾸기: `config.MARK_STYLE = 'chevron'`(또는 'ring') 한 줄. 막 쌓인 순간은 새 칸이 흰 `_pop` 그림(번쩍임 유지), 뒤의 붉은 빛도 그대로. 처형 예고(몸의 금빛 마름모)도 같은 모양을 구운 그림(`mark_warn.png`)으로.
+- 피해·판정·시간은 그대로. 쌍권총 처형은 범위 밖이라 그대로(긴 줄 없음, 흰 속도선 있음 — Y3부터).
+
+### 확인한 것
+- 테스트 먼저 `tests/test_h1_dash3.py` 7개(처음 6개 실패 확인 -> 통과): 세 무기 처형의 band 켜짐·속도선 없음·블러 주인공 번짐 없음·대시 잔상 0, 철파이프 DashStreak 되돌림, 건틀릿·사슬도 실제로 band를 그림, 쌍권총 그대로, 네 무기 '처형' 글자 없음, 표식이 사각형 없이 구운 그림, 그림이 2px 격자. 예전 테스트 둘(`test_pipe_x1`의 처형 줄, `test_y3_plunge_dash3`의 철파이프 줄)을 새 규칙(긴 줄 있음, 흰 속도선 없음)으로 고쳤다. 전체 `tests/run_all.py` 통과.
+- 실제 창(모니터 2, 설정·저장 임시 폴더, 연습장, 시드 고정, 적 셋, 게이지 50% 고정, 0.05초 간격): `shots/review/H1_pipe_dash3.png`, `H1_chain_dash3.png`, `H1_gauntlet_dash3.png`(왼쪽 전 = main `3aa9b72`를 임시 worktree에서, 오른쪽 후), `H1_mark_candidates.png`. 다시 찍기: `python tools/h1_shots.py exec --weapon pipe --tag after` -> `pair --weapon pipe`, `marks`.
+
+### 확인하지 못한 것
+- 실제 속도의 느낌(연속 프레임으로만 봤다), 소리(바꾸지 않음).
+- 블러의 **맞은 적 번짐**(적 실루엣이 양옆으로 벌어졌다 모이는 것)은 '블러'로 보고 남겼다. 사용자가 이것도 '잔상'으로 본다면 다음에 뺀다.
+- 그 대시가 처형으로 끝나기 전(첫 적중 전 몇 프레임)의 청록 잔상은 처형이 시작되는 순간 지워진다(미리 알 수 없다).
+
+### 정할 것
+1. 사진의 장면은 철파이프 **궁극기**였다. 지금 궁극기 마무리에는 흰 속도선·주인공 번짐이 없고(X1·W-D), 긴 가로 빛줄기도 X1이 뺐다. 궁극기 마무리에도 긴 줄을 되돌릴지(`PIPE_ULT_LINES`는 속도선과 긴 줄을 같이 끈다).
+2. 쌍권총 처형에도 긴 줄을 넣고 흰 속도선·잔상을 뺄지(`EXEC_CLEAN`·`EXEC_BAND`에 'pistol', 쌍권총 `draw`에 `draw_band` 한 줄).
+3. 표식 모양: 기본 diamond. 후보 비교판을 보고 고르면 된다.

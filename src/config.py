@@ -986,7 +986,7 @@ PIPE_ULT_PATH_GROW = 0.05         # 새 구간이 앞으로 뻗어 나가는 시
 PIPE_ULT_PATH_FADE = 0.45         # 궁극기가 끝난 뒤 선이 가늘어지고 끊어지며 사라지는 시간(초)
 
 # ----- X1 철파이프 다시 (2026-11-29 사용자 두 번째 지적, docs/opus/TASKS.md 'X1', 참고 docs/reference/X1_pipe_ult.md) -----
-PIPE_EXEC_LINES = False           # 대시 3타(표식 처형): 화면을 가르는 가로 빛줄기·블러의 흰 가로 속도선·대시 궤적을 그리지 않는다 (블러 빛 띠·적 번짐은 남김)
+PIPE_EXEC_LINES = True            # 대시 3타(표식 처형): 화면을 가르는 긴 가로 빛줄기·그 대시의 궤적. X1이 False로 껐다가 H1에서 되돌림 (흰 속도선은 아래 EXEC_CLEAN)
 PIPE_ULT_LINES = False            # 궁극기: 시전·마무리 블러의 가로 속도선, 마무리의 화면 가로 빛줄기를 그리지 않는다 (경로 빛줄기가 주인공)
 PIPE_ULT_AIR_LIFT = (150, 240)    # 궁극기: 홀수 번째 순간이동은 적 발 위 이 높이(px)의 공중으로, 번갈아 (경로가 땅·공중으로 꺾여 한 줄로 겹치지 않는다)
 PIPE_ULT_PATH_GLOW = (150, 235, 255)   # 경로 빛줄기의 번지는 빛 색 (궁극기 색 ULT_COLORS['pipe']와 같다)
@@ -1006,3 +1006,14 @@ Y3_PISTOL_DIVE_SHOT = 0.045       # 쌍권총 찍기: 떨어지는 동안 아래
 Y3_PISTOL_DIVE_VOLLEY = 6         # 쌍권총 찍기: 떨어지기 시작하는 순간 아래로 쏘는 탄 줄기 수 (낙하가 0.05~0.2초로 짧아 한 묶음을 먼저)
 # ----- Y1 (2026-11-29) '남은 적 N인데 화면에 적이 없다' 안전장치 (src/stage.py _rescue_lost, src/offscreen.py) -----
 LOST_RESCUE_TIME = 1.5            # 잠긴 방에서 적(보스 제외)이 방 밖·벽 속에 이만큼(초) 넘게 있으면 가까운 스폰 자리로 옮긴다
+
+# ----- H1 대시 3타(표식 처형) 바로잡기 (2026-11-29 사용자 "내가 삭제하라는 건 긴 파랑 줄이 아니라 ... 흰색 줄 여러개랑 주인공 잔상들임",
+# docs/opus/TASKS.md 'H1') -----
+# 이 무기들의 처형은 긴 가로 빛줄기(FinisherCut band)는 그리고, 블러의 짧고 가는 흰 가로 속도선(BlurSmear.lines·vlines)과
+# 주인공 잔상(그 대시의 청록 잔상·블러의 주인공 번짐)은 그리지 않는다. 쌍권총은 범위 밖이라 예전(Y3) 그대로.
+EXEC_CLEAN = ('pipe', 'chain', 'gauntlet')
+EXEC_BAND = ('pipe', 'chain', 'gauntlet')   # 처형 위에 긴 가로 빛줄기를 그리는 무기 (사슬·건틀릿은 Y2·Y3가 뺀 것을 되돌림)
+EXEC_TEXT = False                 # 처형 순간 '처형!' 글자 (사용자 "3타 공격시 나오는 처형 문구는 안나오도록")
+# 대시 표식 모양 (사용자 "x 표시 대신에 다른 거 ... 다른 모양이면 좋을듯"). 그림은 tools/make_dash_marks.py가 굽는다
+MARK_STYLES = ('diamond', 'chevron', 'ring')   # 다이아몬드 칸 셋이 하나씩 채워짐 / 아래를 가리키는 꺾쇠가 쌓임 / 고리가 1/3씩 닫힘
+MARK_STYLE = 'diamond'

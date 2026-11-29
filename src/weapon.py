@@ -322,8 +322,6 @@ class ExtraHits:
 
 # ----- 대시 공격 v2 (2026-11-24 사용자 요청 "이나리 같은 대시 공격"): 표식 3개 -> 처형, 맞히면 대시 회복, 붉은 궤적 -----
 EXEC_COLOR = (255, 64, 78)           # 표식·처형·대시 궤적 (진홍)
-MARK_INK = (14, 6, 10)
-X_SHAPE = [(i, i) for i in range(5)] + [(i, 4 - i) for i in range(5) if i != 2]   # 2px 칸 5x5 X
 
 
 def dash_mark(weapon, enemy, killed):
@@ -356,7 +354,7 @@ def dash_mark(weapon, enemy, killed):
 
 
 class MarkTag:
-    """적 머리 위 표식(붉은 X 1~3개). 쌓일 때 잠깐 크게 번쩍인다. 시간이 다 되거나 적이 죽으면 사라진다."""
+    """적 머리 위 표식(1~3개, 모양은 config.MARK_STYLE). 쌓일 때 잠깐 번쩍인다. 시간이 다 되거나 적이 죽으면 사라진다."""
 
     def __init__(self, enemy):
         self.enemy = enemy
@@ -374,31 +372,22 @@ class MarkTag:
             game_world.remove_object(self)
 
     def draw(self):
+        """H1 (11/29 사용자 "x 표시 대신에 다른 거 ... 다른 모양이면 좋을듯"): 구운 그림 한 장 (assets/ui/mark_<모양>_<n>.png,
+        tools/make_dash_marks.py). 모양은 config.MARK_STYLE. 막 쌓인 순간은 새 칸이 흰 _pop 그림. 실행 중 사각형으로 그리지 않는다."""
         e = self.enemy
-        n = e.dash_marks
+        n = max(1, min(config.DASH_MARKS, e.dash_marks))
         left, bottom, right, top = e.rect()
         cx = _snap((left + right) / 2)
-        y0 = _snap(top + 44)                                          # 체력 막대보다 위
-        for k in range(n):
-            x0 = cx - (n * 26 - 6) // 2 + k * 26
-            big = self.pop > 0 and k == n - 1
-            u = 5 if big else 4                                       # 막 쌓인 표식은 칸이 크다 (정수 칸 크기만 바꾼다)
-            for (a, b) in X_SHAPE:
-                assets.draw_rect_color(x0 + a * u - 2, y0 + b * u - 2, u + 4, u + 4, MARK_INK)
-            img = assets.image('light/dot_48.png')                    # 표식 뒤 붉은 빛
-            img.opacify(0.5)
-            assets.draw_image_added(img, x0 + 2 * u, y0 + 2 * u - img.h // 2, color=EXEC_COLOR, times=1)
-            img.opacify(1.0)
-            for (a, b) in X_SHAPE:
-                assets.draw_rect_color(x0 + a * u, y0 + b * u, u, u, (255, 255, 255) if big else EXEC_COLOR)
+        y0 = _snap(top + 40)                                          # 체력 막대보다 위
+        img = assets.image(f'ui/mark_{config.MARK_STYLE}_{n}{"_pop" if self.pop > 0 else ""}.png')
+        glow = assets.image('light/dot_48.png')                       # 표식 뒤 붉은 빛
+        glow.opacify(0.5)
+        assets.draw_image_added(glow, cx, y0 + img.h // 2 - glow.h // 2, color=EXEC_COLOR, times=1)
+        glow.opacify(1.0)
+        assets.draw_image(img, cx, y0)
         if n >= config.DASH_MARKS - 1:                                # 하나만 더: 몸에 금빛 마름모 (처형 예고)
-            mx, my = cx, _snap((bottom + top) / 2)
-            for r in (10, 8):
-                c = MARK_INK if r == 10 else (255, 214, 110)
-                for i in range(-r, r + 1, 2):
-                    h = r - abs(i)
-                    assets.draw_rect_color(mx + i, my + h, 2, 2, c)
-                    assets.draw_rect_color(mx + i, my - h, 2, 2, c)
+            warn = assets.image('ui/mark_warn.png')
+            assets.draw_image(warn, cx, _snap((bottom + top) / 2) - warn.h // 2)
 
 
 class Shatter:
@@ -515,12 +504,14 @@ class FinisherCut:
     SPEED_LINES = ('DashStreak', 'PathSlash', 'ScreenLine')
 
     def __init__(self, x, y, color, player, enemy=None, start=0.0, slow=(0.42, 0.12), clear=True, victims=(), ghosts=True,
-                 lines=True):
+                 lines=True, speed_lines=None):
         self.ex, self.ey, self.color, self.player, self.enemy = x, y, color, player, enemy
         self.ghosts = ghosts                     # 끝의 블러가 주인공도 양옆으로 번지게 하는가 (W-D: 철파이프 처형·궁극기는 False)
-        # 화면을 가르는 가로 빛줄기·검은 띠, 끝 블러의 흰 가로 속도선, 대시 궤적을 그리는가
-        # (X1: 철파이프 처형·궁극기는 False. 11/29 사용자 "대시 3타시 파랑색 줄 가는 선 여러개 ... 삭제")
+        # 화면을 가르는 긴 가로 빛줄기·검은 띠와 대시 궤적을 그리는가 (X1: 철파이프 궁극기는 False. 처형은 H1에서 되돌림)
         self.lines = lines
+        # 끝 블러의 짧고 가는 흰 가로 속도선(BlurSmear.lines·vlines)을 그리는가. 주지 않으면 lines를 따른다
+        # (H1: 11/29 사용자 "내가 삭제하라는 건 긴 파랑 줄이 아니라 ... 흰색 줄 여러개랑 주인공 잔상들임" -> 처형은 긴 줄만 남기고 False)
+        self.speed_lines = lines if speed_lines is None else speed_lines
         # 맞은 적 {id: [적, (그림, 발 x, 발 y, 보는 쪽), (가운데 x, y)]}: 폭발이 적마다 터지고, 끝의 블러가 이들도 번지게 한다
         self.victims = {}
         near = sorted(victims, key=lambda v: abs(v.x - x))[:self.MAX_VICTIMS]      # 많으면 가운데에서 가까운 적부터
@@ -578,7 +569,7 @@ class FinisherCut:
             self.step = 3
             effects.spawn_blur(self.ex, self.ey, self.deep, self.player if self.ghosts else None,
                                victims=[v[1] for v in self.victims.values()],
-                               centers=[v[2] for v in self.victims.values()], lines=self.lines)
+                               centers=[v[2] for v in self.victims.values()], lines=self.speed_lines)
         if self.rt >= self.END:
             game_world.remove_object(self)
 
@@ -640,6 +631,18 @@ class FinisherCut:
             sprites.draw_silhouette(*p._body_frame(), p.x, p.y, p.draw_face(), white, a)
         # 가운데 폭발은 구운 시트 fin-burst 한 장이 흐른다 (haze-fx 스킬로 제작: 가시 -> 작은 원반 -> 큰 별 -> 진한 원반 -> 고리 -> 토막)
         # 화면 전체를 가르는 빛줄기와 검은 띠만 여기서 그린다 (X1: lines가 꺼지면 그리지 않는다)
+        self.draw_band()
+        for sx, sy in self._spots():                                   # 폭발은 자리마다 (2026-11-24 사용자: 궁극기도 적마다 대시 마무리처럼)
+            if 0.207 <= rt < self.T2:
+                assets.draw_rect_color(int(sx) - 2, int(sy) - 150, 4, 300, (2, 0, 2), 0.8)
+            effects.draw_tint_sheet('fin-burst', sx, sy, min(0.999, (rt - self.T1) / 0.54), deep)
+
+    def draw_band(self):
+        """화면 전체를 가로지르는 긴 빛줄기(흰 심 + 파란 가장자리)와 그 잔상의 검은 띠 (lines가 꺼지면 없다).
+        무기마다 다른 처형(Y2 사슬·Y3 건틀릿)도 이것을 불러 같은 긴 줄을 긋는다 (H1)."""
+        rt, white, deep = self.rt, (255, 255, 255), self.deep
+        if rt < self.T1:
+            return
         for ey in (self._rows() if self.lines else ()):
             if rt < 0.173:                                             # 첫 일격의 흰 빛줄기 (위아래 색 가장자리)
                 self._glow_row(ey, self.color, 0.5)
@@ -660,12 +663,8 @@ class FinisherCut:
             elif 0.373 <= rt < 0.43:                                   # 고리로 비워질 때: 검은 선
                 self._band(ey, 6, (2, 0, 2), 0.85)
             elif rt >= 0.43:                                           # 가는 흰 선이 스러진다
-                k = max(0.0, 1.0 - (rt - 0.43) / (self.END - 0.43))
+                k = max(0.0, 1.0 - (rt - 0.43) / (FinisherCut.END - 0.43))
                 self._band(ey, 4 if k > 0.5 else 2, white, k)
-        for sx, sy in self._spots():                                   # 폭발은 자리마다 (2026-11-24 사용자: 궁극기도 적마다 대시 마무리처럼)
-            if 0.207 <= rt < self.T2:
-                assets.draw_rect_color(int(sx) - 2, int(sy) - 150, 4, 300, (2, 0, 2), 0.8)
-            effects.draw_tint_sheet('fin-burst', sx, sy, min(0.999, (rt - self.T1) / 0.54), deep)
 
 
 class DashExecution(FinisherCut):
@@ -674,16 +673,22 @@ class DashExecution(FinisherCut):
 
     def __init__(self, weapon, enemy, color=None):
         p = weapon.owner
-        # W-D (11/29 사용자 "대시 공격 3타시 ... 주인공 잔상을 없애서 깔끔하게"): 철파이프는 블러만 두고 주인공 잔상을 뺀다
-        ghosts = config.PIPE_EXEC_GHOSTS or weapon.weapon_id != 'pipe'
-        # X1 (11/29 사용자 "대시 3타시 파랑색 줄 가는 선 여러개 나오는 거 삭제"): 가로 빛줄기·속도선·대시 궤적도 뺀다
-        lines = config.PIPE_EXEC_LINES or weapon.weapon_id != 'pipe'
-        super().__init__(*enemy.center, color or effects.zone_glow(p), p, enemy, ghosts=ghosts, lines=lines)
+        wid = weapon.weapon_id
+        # H1 (11/29 사용자 "내가 삭제하라는 건 긴 파랑 줄이 아니라 ... 흰색 줄 여러개랑 주인공 잔상들임", "사슬, 건틀릿 3타에도"):
+        # 철파이프·사슬·건틀릿(config.EXEC_CLEAN)은 블러의 흰 가로 속도선과 주인공 잔상(대시 잔상·블러의 주인공 번짐)을 뺀다
+        clean = wid in config.EXEC_CLEAN
+        ghosts = not clean and (config.PIPE_EXEC_GHOSTS or wid != 'pipe')     # W-D: 철파이프는 원래 잔상 없음
+        # 화면을 가르는 긴 가로 빛줄기·대시 궤적 (X1이 철파이프에서 껐다가 H1에서 되돌림, config.PIPE_EXEC_LINES)
+        lines = config.PIPE_EXEC_LINES or wid != 'pipe'
+        super().__init__(*enemy.center, color or effects.zone_glow(p), p, enemy, ghosts=ghosts, lines=lines,
+                         speed_lines=lines and not clean)
         self.weapon = weapon
         if not ghosts:
             p.afterimages.clear()
+        if clean:
+            p.clean_dash = p.dash_count          # 이 대시는 남은 동안 청록 잔상을 남기지 않는다 (player._update_afterimages)
         if not lines:
-            p.clean_dash = p.dash_count          # 이 대시는 남은 동안 잔상도, 끝날 때 붉은 궤적(DashStreak)도 남기지 않는다 (player.Dash)
+            p.no_streak_dash = p.dash_count      # 끝날 때 궤적(DashStreak)도 남기지 않는다 (player.Dash)
         assets.play_sound('swing_critical')
 
     def update(self, dt):
@@ -712,7 +717,8 @@ class DashExecution(FinisherCut):
                     if id(o) not in before and type(o).__name__ == 'Corpse':
                         game_world.remove_object(o)
                 game_world.add_object(CutHalves(self.frame, *self.efoot, self.eface, side), game_world.LAYER_EFFECT)
-        effects.float_text(self.ex, self.ey + 150, '처형!', self.color, big=True, life=0.7)
+        if config.EXEC_TEXT:                     # H1 (11/29 사용자 "3타 공격시 나오는 처형 문구는 안나오도록"): 기본은 글자 없음
+            effects.float_text(self.ex, self.ey + 150, '처형!', self.color, big=True, life=0.7)
         assets.play_sound('impact_enh2')
 
 
@@ -831,6 +837,7 @@ class GauntletExecution(DashExecution):
     def draw(self):
         rt = self.rt
         _exec_silhouettes(self)
+        self.draw_band()                         # H1: Y3에서 빠진 긴 가로 빛줄기를 되돌림 (config.EXEC_BAND)
         pulses = config.Y3_GAUNTLET_EXEC_PULSES
         for i in range(pulses):                                        # 박동: 큰 고리 -> 작은 고리로 좁혀 든다
             t0 = self.T2 * i / pulses
@@ -4071,7 +4078,8 @@ class ChainExecution(DashExecution):
 
     def __init__(self, weapon, enemy):
         super().__init__(weapon, enemy)
-        self.lines = False                                            # 가로 빛줄기·속도선 대신 사슬
+        # Y2는 가로 빛줄기·속도선 대신 사슬만 그렸다(lines=False). H1: 긴 가로 빛줄기는 되돌리고 흰 속도선은 뺀다 (config.EXEC_BAND·EXEC_CLEAN)
+        self.lines = weapon.weapon_id in config.EXEC_BAND
         self.coils = config.CHAIN_EXEC_COILS
         self.squeezed = False
         weapon.last_execution = self

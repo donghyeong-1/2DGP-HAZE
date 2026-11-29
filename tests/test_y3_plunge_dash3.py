@@ -141,7 +141,7 @@ def test_pipe_execution_rings_metal_and_stops_briefly():
     effects.hit_stop_left = 0.0
     ex[0].on_hit()
     assert effects.hit_stop_left >= config.Y3_PIPE_EXEC_STOP - 1e-9
-    assert ex[0].clang is not None and not ex[0].lines                 # X1: 가로 빛줄기·속도선 없음 그대로
+    assert ex[0].clang is not None and not ex[0].speed_lines           # 흰 속도선 없음 (H1: 긴 가로 빛줄기 lines는 되돌림)
 
 
 def test_pistol_execution_plants_seeds_that_pop_together():

@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 
 import config  # noqa: E402
 import effects  # noqa: E402
+import weapon as weapon_mod  # noqa: E402
 import game_world  # noqa: E402
 import test_combat as tc  # noqa: E402
 import test_pipe_wd as wd  # noqa: E402
@@ -25,8 +26,13 @@ import test_ultimate as tu  # noqa: E402
 SPEED_LINES = ('DashStreak', 'PathSlash', 'ScreenLine')
 
 
+def _named(o, name):
+    """이름이 같은 객체. 'DashExecution'은 무기마다 다른 처형(Y3 PipeExecution 등, 하위 클래스)도 포함한다."""
+    return type(o).__name__ == name or (name == 'DashExecution' and isinstance(o, weapon_mod.DashExecution))
+
+
 def _alive(name):
-    return [o for layer in game_world.world for o in layer if type(o).__name__ == name]
+    return [o for layer in game_world.world for o in layer if _named(o, name)]
 
 
 # ----- 1. 대시 3타(표식 처형) -----

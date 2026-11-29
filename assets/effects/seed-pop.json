@@ -1,0 +1,18 @@
+{
+ "id": "fx/seed-pop",
+ "frames": 15,
+ "frameSize": [
+  96,
+  96
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  48,
+  52
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

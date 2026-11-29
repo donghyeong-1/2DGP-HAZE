@@ -185,6 +185,7 @@ def _tick_dive(p, dt):
         p.swing_left = max(p.swing_left, p.swing_total * 0.5)   # 내려찍는 자세를 쥐고 떨어진다
     if int(d['t'] / 0.03) != int((d['t'] - dt) / 0.03):
         p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
+    p.weapon.dive_tick(d['t'], dt)                         # Y3: 떨어지는 동안 무기마다 덧붙이는 연출 (쌍권총 아래로 난사)
 
 
 # ----- 자세 -----

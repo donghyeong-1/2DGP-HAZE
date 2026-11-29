@@ -167,40 +167,50 @@ def chain_squeeze(rng, v):
     return out + 0.5 * nz(rattle(rng, sec, 12, 0.95, 0.011, spread=0.06, decay=0.7))
 
 
-# ======================= 사슬: 지상 차징 spread (H4, 2026-11-29) =======================
-@sound('chain_spread', 'chain', -12.0, 0.46, ref=CHAIN_REF + ', 실크송(실이 양쪽으로 풀려 나감), 하데스(무거운 쇠가 바닥을 끈다)',
-       note='사슬 지상 차징 spread: 발밑 땅에 내리꽂혀 두 줄이 양옆으로 0.31초 펼쳐짐(ChainSpread, 1800px/s·사거리 560)')
+# ======================= 사슬: 지상 차징 spread (H4, 2026-11-29 / H7 공중 길에 맞춰 다시 설계) =======================
+@sound('chain_spread', 'chain', -12.0, 0.46, ref=CHAIN_REF + ', 실크송(실이 양쪽으로 풀려 나감), 메이플 카데나(사슬을 멀리 던짐)',
+       note='사슬 지상 차징 spread: 손(가슴 높이)에서 두 줄이 양옆 공중으로 0.31초 날아감(ChainSpreadAirArm, H7, 1800px/s·사거리 560)')
 def chain_spread(rng, v):
-    """내리꽂는 쇠 탁(앞소리 + 쿵 + 짤랑) -> 사슬이 풀리는 좌르륵(고리 짤랑이 빽빽하게 이어지다 성기게) + 두 줄이 바닥을 긁으며
-    멀어지는 소리(긁힘 둘, 음이 조금 다르고 멀어질수록 어둡고 작게) -> 0.31초 두 끝이 멈추는 작은 탁 둘(엇갈려)."""
+    """양손에서 사슬이 풀려 나가는 쇠 '촤락'(앞소리 + 고리 짤랑 몰림, 무게 쿵 없음) -> 두 줄이 공기를 가르는 빠른 휙 둘(바람 띠,
+    0.06·0.075초에 가장 크고 밝게, 음을 조금 다르게) + 끝 갈고리가 공기를 찢는 가는 쓸림 둘(3->9kHz) + 날아가며 풀리는 고리 짤랑
+    (빽빽하다 성기게) - 멀어질수록 작고 어둡게 -> 0.31초 두 줄이 다 뻗어 팽팽해지는 작은 '칭' 둘(엇갈려)."""
     sec = 0.46
-    out = crack(rng, sec, 1300, 8500, 0.002, 2100, 0.45)
-    out += 0.65 * sub(sec, 150, 55, 0.045, 2.0)
-    out += 0.55 * nz(rattle(rng, sec, 22, 1.0, 0.010, spread=0.28, decay=1.6, start=0.01))   # 풀려 나가는 고리
     t = D.tvec(sec)
+    out = crack(rng, sec, 2000, 10000, 0.0018, 2600, 0.4)
+    out += 0.5 * nz(rattle(rng, sec, 10, 1.1, 0.008, spread=0.03, decay=0.6))           # 손에서 풀리는 몰림
+    away = np.exp(-np.clip(t - 0.07, 0, None) / 0.11)                                # 날아가 멀어진다
+    for peak, f_hi, g in ((0.13, 3400, 0.9), (0.16, 2900, 0.75)):                    # 왼쪽·오른쪽 두 줄의 바람
+        air = whoosh(rng, sec, 900, f_hi, peak=peak, q=1.8, start=0.3, end_f=1300, color='white')
+        out += g * nz(air) * (0.35 + 0.65 * away)
+    for a, f1 in ((0.004, 9000), (0.012, 8000)):                                     # 끝 갈고리가 공기를 찢는다
+        D.place(out, nz(thread(rng, 0.26, 3000, f1, 0.22, 7.0)), a, 0.55)
+    links = D.zeros(sec)
+    for i in range(26):                                                             # 날아가며 풀리는 고리 (점점 성기고 작게)
+        u = (i / 25) ** 1.5
+        D.place(links, link_clink(rng, 0.04, 1.05 - 0.12 * u, 0.006), 0.01 + 0.28 * u, 0.5 * (1 - 0.75 * u))
+    out += 0.6 * nz(links)
     run = 0.31
-    for lo, hi, g in ((1700, 800, 0.6), (1450, 650, 0.5)):                # 왼쪽·오른쪽 두 줄 (음을 조금 다르게)
-        env = np.clip((t - 0.015) / 0.03, 0, 1) * np.clip((run + 0.03 - t) / 0.06, 0, 1) * np.exp(-t / 0.35)
-        out += g * scrape(rng, sec, lo, hi, 1.0, env)
-    for a, k in ((run - 0.01, 0.95), (run + 0.012, 0.85)):               # 두 끝이 멈춘다
-        D.place(out, nz(thump(0.08, 200, 90, 0.015)) + 0.6 * nz(rattle(rng, 0.08, 3, k, 0.01, spread=0.02)), a, 0.35)
-    return out
+    for a, k in ((run - 0.004, 1.2), (run + 0.016, 1.08)):                           # 두 줄이 다 뻗어 팽팽해진다
+        D.place(out, nz(snap(rng, 0.03, 0.0, k, 0.8)) + 0.5 * nz(link_clink(rng, 0.03, k, 0.008)), a, 0.3)
+    return D.highpass(out, 160)
 
 
 @sound('chain_reel_in', 'chain', -11.0, 0.36, ref=CHAIN_REF + ', 실크송(실로 묶어 당김)',
-       note='spread 두 줄이 팽팽해져 걸린 적을 주인공 앞까지 끌어옴(ChainSpread pull, 2400px/s·최대 0.26초)')
+       note='spread 두 줄이 팽팽해져 걸린 적을 주인공 앞까지 끌어옴(ChainSpread pull, 2400px/s·최대 0.26초, H7부터 공중에서 감겨 옴)')
 def chain_reel_in(rng, v):
-    """팽팽해지는 철컹(앞소리 + 쇠 울림 1.3배 + 쿵) -> 0.02~0.26초 빠르게 감겨 드는 좌르륵(고리 짤랑이 점점 빽빽하고 높게) +
-    끌려오는 긁힘(가까워질수록 밝게) -> 다 끌려와 고리가 몰리는 짧은 짤랑."""
+    """팽팽해지는 철컹(앞소리 + 쇠 울림 1.3배 + 작은 쿵) -> 0.02~0.26초 공중으로 빠르게 감겨 드는 좌르륵(고리 짤랑이 점점 빽빽하고
+    높게) + 다가오는 공기 쓸림(바람 띠가 가까워질수록 크고 밝게) -> 다 감겨 와 고리가 몰리는 짧은 짤랑."""
     sec = 0.36
     out = crack(rng, sec, 1200, 8000, 0.002, 1900, 0.5)
-    out += 0.7 * nz(pipe_ring(rng, sec, 1.3, 0.07, 1.0)) + 0.5 * sub(sec, 130, 50, 0.04, 2.0)
+    out += 0.7 * nz(pipe_ring(rng, sec, 1.3, 0.07, 1.0)) + 0.35 * sub(sec, 130, 55, 0.03, 2.0)
     for i in range(18):                                                   # 감겨 드는 고리: 간격이 좁아지고 음이 오른다
         u = (i / 17) ** 0.8
         D.place(out, link_clink(rng, 0.04, 0.85 + 0.35 * u, 0.007), 0.02 + 0.24 * u, 0.25 + 0.15 * u)
     t = D.tvec(sec)
-    env = np.clip(t / 0.02, 0, 1) * np.clip((0.27 - t) / 0.04, 0, 1)
-    out += 0.45 * scrape(rng, sec, 700, 1800, 0.8, env)
+    fc = 900 * (5200 / 900) ** np.clip(t / 0.26, 0, 1)                             # 감겨 다가올수록 밝게
+    env = np.clip((t - 0.02) / 0.04, 0, 1) * np.clip((0.27 - t) / 0.03, 0, 1) * (0.25 + 0.75 * np.clip(t / 0.25, 0, 1) ** 1.5)
+    rush = D.sweep_bandpass(D.white(sec, rng), fc, 2.2) * env                    # 다가오는 공기
+    out += 0.55 * nz(rush)
     return out + 0.4 * nz(rattle(rng, sec, 8, 1.05, 0.01, spread=0.04, start=0.26, decay=0.6))
 
 

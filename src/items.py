@@ -26,7 +26,7 @@ ITEMS = {
                      color=(200, 235, 245), weapon='pipe'),          # v8 두 칸 자유: 철파이프 없이 시작한 판에서만 황금방에 나온다
     'w_pistol':   dict(name='쌍권총', glyph='총', desc='좌우 번갈아 연사합니다 (구간이 오를수록 여러 발)', price=9,
                      color=(150, 245, 235), weapon='pistol'),
-    'w_gauntlet': dict(name='건틀릿', glyph='권', desc='누르는 동안 게이지를 태워 충전하고, 떼면 돌진합니다', price=9,
+    'w_gauntlet': dict(name='건틀릿', glyph='권', desc='주먹으로 연타하고, 누르고 있으면 앞으로 돌진해 강타합니다', price=9,
                      color=(120, 220, 245), weapon='gauntlet'),
     'w_chain':    dict(name='사슬', glyph='사', desc='사슬을 날려 멀리 있는 적을 칩니다 (증강을 얻으면 끌어옵니다)', price=9,
                      color=(170, 160, 255), weapon='chain'),

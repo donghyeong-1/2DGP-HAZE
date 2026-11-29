@@ -1407,7 +1407,9 @@ def test_boss_phase_two_charges_back_again():
     assert turned                                                          # 한 번 더 돌아서 달렸다
 
 # ----- 무기: 건틀릿·교체 (쌍권총은 tests/test_pistol.py, 2026-11-24 식칼 대체) -----
-def test_gauntlet_charges_by_burning_gauge_and_fires_on_release():
+def test_gauntlet_charges_without_burning_gauge_and_rushes_when_full():
+    """W-A 2026-11-29: 건틀릿은 게이지를 태우지 않는다. 누르고 있으면 공통 차징이 차고, 가득 찬 순간 돌진 강타."""
+    import charge
     room, p = make_world()
     p.give_weapon('gauntlet')
     set_gauge(p, 40)
@@ -1415,73 +1417,24 @@ def test_gauntlet_charges_by_burning_gauge_and_fires_on_release():
     e.hp = e.max_hp = 1000
     p.mouse_x, p.mouse_y = p.x + 400, e.center[1]
     p.attack_held = True
-    assert p.request_attack() and p.weapon.charging
-    run_frames(int(config.GAUNTLET_CHARGE_TIME['NORMAL'] * 60) + 5)
-    assert p.weapon.charge_ratio == 1.0
-    assert p.gauge.value < 40 - config.GAUNTLET_DRAIN * config.GAUNTLET_CHARGE_TIME['NORMAL'] * 0.8   # 충전하는 동안 게이지가 탔다
+    run_frames(int(config.CHARGE_DELAY * 60) + 10)
+    assert p.weapon.charging and charge.active(p)
     assert p._body_frame() == ('n09_gauntlet', 1)                        # 건틀릿 팔을 허리 뒤로 당긴 충전 자세 (T26)
+    for _ in range(int(config.CHARGE_TIME * 60) + 5):
+        run_frames(1)
+        if p.weapon.rushing:
+            break
+    assert p.weapon.rushing and p.attack_held                            # 떼기 전에 가득 찬 순간 나갔다
+    assert p.gauge.value >= 40 - 1.0                                     # 게이지는 그대로 (시간 경과만)
     p.attack_held = False
-    run_frames(1)
-    assert not p.weapon.charging and p.weapon.rushing                    # 11/24: 떼면 돌진 강타 (tests/test_gauntlet_rush.py)
     run_frames(30)
     assert e.hp < 1000
-
-
-def test_gauntlet_drain_stops_at_floor_and_short_tap_does_nothing():
-    room, p = make_world()
-    p.give_weapon('gauntlet')
-    set_gauge(p, config.GAUNTLET_FLOOR + 3)
-    p.attack_held = True
-    p.request_attack()
-    run_frames(180)
-    assert p.gauge.value >= config.GAUNTLET_FLOOR - 1e-6                 # 하한 아래로는 태우지 않는다
-    p.attack_held = False
-    run_frames(2)
-    room, q = make_world()
-    q.give_weapon('gauntlet')
-    q.attack_held = True
-    q.request_attack()
-    run_frames(3)
-    q.attack_held = False
-    run_frames(1)
-    assert not q.weapon.rushing                                           # 너무 짧으면 헛손질
 
 
 def test_gauntlet_floor_survives_one_boss_shockwave():
     """충전으로 게이지를 태워도, 보스 충격파 한 방(기본 손실 + 보스 추가 손실)에 게이지 0이 되지 않는다."""
     worst = -(config.LOSS_DAMAGED + config.ENEMY_STATS['crasher']['wave_gauge'])
     assert config.GAUNTLET_FLOOR > worst, (config.GAUNTLET_FLOOR, worst)
-
-
-def test_gauntlet_cannot_charge_without_gauge_to_burn():
-    room, p = make_world()
-    p.give_weapon('gauntlet')
-    set_gauge(p, config.GAUNTLET_FLOOR)                                   # 태울 게이지가 없다
-    p.attack_held = True
-    p.request_attack()
-    run_frames(120)
-    assert p.weapon.charge_ratio < config.GAUNTLET_MIN_RATIO              # 공짜로 차지 않는다
-    p.attack_held = False
-    run_frames(1)
-    assert not p.weapon.rushing
-    room, p = make_world()
-    p.give_weapon('gauntlet')
-    set_gauge(p, config.GAUNTLET_FLOOR + 6)                               # 조금 남았으면 그만큼만 찬다
-    p.attack_held = True
-    p.request_attack()
-    run_frames(120)
-    need = 6 / config.GAUNTLET_DRAIN / config.GAUNTLET_CHARGE_TIME['NORMAL']
-    assert abs(p.weapon.charge_ratio - need) < 0.05, (p.weapon.charge_ratio, need)
-
-
-def test_gauntlet_fires_instantly_in_critical_zone_and_vents_gauge():
-    room, p = make_world()
-    p.give_weapon('gauntlet')
-    set_gauge(p, 95)
-    p.attack_held = True
-    assert p.request_attack()
-    assert not p.weapon.charging and p.gauge.value <= 95 - config.GAUNTLET_CRIT_COST + 0.01
-    assert p.weapon.rushing and p.weapon.rush['size'] == config.GAUNTLET_SIZE['CRITICAL']   # 바로 큰 돌진
 
 
 def test_weapon_slots_swap_with_q_and_numbers():

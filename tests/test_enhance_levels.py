@@ -51,10 +51,7 @@ def test_gauntlet_level2_impact_sends_shockwaves_both_ways():
     """11/24 돌진 강타: 2단계는 부딪힌 자리에서 양옆으로 땅을 타는 충격파 둘 (예전 부채꼴 세 갈래 대신)."""
     for level, want in ((1, 0), (2, 2)):
         room, p, foes = armed('gauntlet', level)
-        p.attack_held = True
-        assert p.request_attack()
-        tc.step(int(config.GAUNTLET_CHARGE_TIME['CRITICAL'] * 60) + 3)
-        p.attack_held = False
+        assert p.request_attack()                                 # W-A 11/29: 강화면 누르는 순간 바로 돌진 강타
         most = 0
         for _ in range(20):
             tc.step(1)

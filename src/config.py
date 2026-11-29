@@ -179,10 +179,8 @@ MULT_NORMAL = (1.0, 1.0)
 MULT_AWAKE = (1.5, 1.25)
 MULT_CRITICAL = (1.8, 1.35)
 
-# 건틀릿
-GAUNTLET_DRAIN = 10.0       # 초당 감소
-GAUNTLET_FLOOR = 25         # 충전으로는 이 아래까지 태우지 않는다. 보스 충격파 한 방(-5-15=-20)에 게이지 0이 되지 않게
-                            # 20보다 크게 둔다. 하한에 닿으면 태울 게이지가 없어 충전도 더 차지 않는다(철파이프로 채울 것)
+# 건틀릿 (2026-11-29 W-A: 건틀릿은 게이지를 태우지 않는다. 아래 하한은 haze_gauge.drain의 기본값으로만 남는다)
+GAUNTLET_FLOOR = 25         # drain()이 이 아래로는 태우지 않는다 (지금 쓰는 무기 없음)
 
 # 무기: 철파이프 (충전형, 3연타. 3타째에 게이지가 더 오른다)
 PIPE_DAMAGE = 20
@@ -204,22 +202,17 @@ PISTOL_RECOIL = 620.0        # 큰 한 발의 반동 (뒤로 밀리는 속도 px
 PISTOL_SHRAPNEL = 8          # 강화 2단계: 큰 한 발이 처음 맞힌 자리에서 사방으로 튀는 파편 수
 PISTOL_SHRAPNEL_MULT = 0.35  # 파편 피해 (큰 한 발 피해에 곱한다)
 PISTOL_SHRAPNEL_RANGE = 320.0
-# 헤이즈 건틀릿 (소모형). 충전 시간·크기는 구간별
-GAUNTLET_DAMAGE = 42          # 11/21 34 -> 42: 보스전에서 충전 동안 맞기만 하던 약세 보정 (balance-sim)
-GAUNTLET_CHARGE_TIME = {'DEAD': 0.9, 'FADE': 0.9, 'NORMAL': 0.9, 'AWAKE': 0.65, 'CRITICAL': 0.65, 'OVERLOAD': 0.65}   # 11/21 1.2·0.8 -> 0.9·0.65 (보스전 약세 보정)
+# 헤이즈 건틀릿. 크기는 구간별. 2026-11-29 W-A: 평타 = 주먹 3연타, 누르고 있으면(공통 차징) 돌진 강타, 게이지 소모 없음
+GAUNTLET_DAMAGE = 42          # 돌진 강타(완충) 한 방의 피해. 주먹은 여기에 GAUNTLET_PUNCH_MULT를 곱한다
 PUNCH_TIME = {'throw': 0.26, 'blast': 0.32, 'blast_down': 0.32, 'shoot': 0.22, 'shoot_big': 0.3}   # 던지기·건틀릿 발사 자세를 보여 주는 시간(초)
-GAUNTLET_CHARGE_MOVE = 0.45  # 건틀릿을 충전하는 동안 땅 위 이동 속도 배율
 GAUNTLET_SIZE = {'AWAKE': 1.3, 'CRITICAL': 1.6}
-GAUNTLET_CRIT_COST = 15      # 위험 구간 즉시 발사가 비우는 게이지(%)
 GAUNTLET_ENHANCED_MULT = 1.5
-GAUNTLET_MIN_RATIO = 0.25    # 이만큼은 충전해야 나간다
 GAUNTLET_RADIUS = 34         # 충격파 반지름(px, 크기 1.0)
 GAUNTLET_SPEED = 1050.0
 GAUNTLET_LIFE = 0.45
 GAUNTLET_COOLDOWN = 0.85      # 11/24 돌진 강타: 0.45 -> 0.85 (세게 박는 대신 공속이 느리다)
 # 돌진 강타 (2026-11-24 사용자 요청 "기를 날리는 게 아니라 돌진해서 박는 강력한 공격"): 떼면 몸째 조준 쪽으로 돌진
-GAUNTLET_RUSH_MIN = 130.0     # 최소 충전(GAUNTLET_MIN_RATIO)일 때 돌진 거리(px)
-GAUNTLET_RUSH_MAX = 380.0     # 완충·위험 구간 즉시 돌진 거리(px)
+GAUNTLET_RUSH_MAX = 380.0     # 차징 돌진 거리(px)
 GAUNTLET_RUSH_QUICK = 210.0   # 대시·공중 짧은 돌진 거리(px)
 GAUNTLET_RUSH_SPEED = 1500.0  # 돌진 속도(px/s). 내리꽂기는 x1.15
 GAUNTLET_DIVE_TIME = 0.6      # 내리꽂기는 땅에 닿을 때까지, 길어도 이만큼(초)
@@ -265,8 +258,7 @@ CHAIN_STUN = 1.0             # 위험 구간·E 강화: 끌려온 적 기절 시
 CHAIN_CLASH_DAMAGE = 15      # 위험 구간: 함께 끌려온 적끼리 부딪쳐 받는 피해
 CHAIN_COOLDOWN = 0.35        # 사슬이 돌아온 뒤 다음 던지기까지
 # 무기별 대시·점프 공격 (11/19): 대시 중·직후 = 대시 공격, 공중 = 점프 공격 (철파이프와 같은 규칙)
-GAUNTLET_QUICK_COST = 6      # 건틀릿 대시·점프: 충전 없이 바로 나가는 짧은 돌진의 게이지 값(%)
-GAUNTLET_QUICK_RATIO = 0.7   # 그 돌진의 세기 (충전 비율로 친다)
+GAUNTLET_QUICK_RATIO = 0.7   # 건틀릿 대시·점프 공격: 짧은 돌진의 세기 (완충 = 1). 게이지는 쓰지 않는다 (W-A)
 CHAIN_DASH_REACH = 1.3       # 사슬 대시: 사거리 x1.3, 한 마리 더
 CHAIN_DASH_EXTRA = 1
 CHAIN_AIR_MULT = 1.3         # 사슬 점프: 피해 x1.3
@@ -779,3 +771,42 @@ ENEMY_SPREAD_SPEED = 260.0            # 겹쳐 선 적이 서로 밀려나는 �
 EASY_DAMAGE_MULT = 0.6        # 받는 피해 배율 (적·투사체·장치·가시·오버로드). 반올림하되 1 아래로는 내리지 않는다
 EASY_GAUGE_LOSS_MULT = 0.6    # 피격·적 기술·시간 경과·보스 지형으로 줄어드는 게이지 배율
 EASY_GAUGE_LOSS_REASONS = ('damaged', 'decay', 'band')    # haze_gauge.add의 reason 중 완화하는 것
+
+# ----- W-A 공통 차징 공격 (2026-11-29 사용자: "좌클릭 꾹 눌러서, 캐릭터 위 게이지가 가득 차면 차징 공격이 나간다") -----
+# 누르는 순간에는 평타가 나간다(짧은 클릭 = 지금 그대로). 누른 채로 CHARGE_DELAY가 지나면 머리 위 게이지가 차오르고,
+# CHARGE_TIME 뒤 가득 차는 순간 차징 공격이 나간다(떼기를 기다리지 않는다). 그 전에 떼면 취소. 맞거나 대시하면 취소.
+# 땅 = 무기별 차징 공격(무기 클래스의 charge_attack), 공중 = 아래로 내리찍기(공통, 착지 피해·이펙트만 무기마다). 게이지는 쓰지 않는다.
+CHARGE_DELAY = 0.22           # 누른 채로 이만큼 지나야 차오르기 시작 (평타 연타의 손맛을 지킨다: 보통 클릭은 0.1초 안에 뗀다)
+CHARGE_TIME = 0.9             # 차오르기 시작해서 가득 찰 때까지(초)
+CHARGE_MOVE = 0.45            # 차는 동안 땅 위 이동 속도 배율 (예전 건틀릿 충전과 같다)
+CHARGE_BAR_W, CHARGE_BAR_H = 64, 8   # 머리 위 게이지 크기(px, 짝수 = 2px 도트)
+CHARGE_BAR_LIFT = 26          # 머리 위 띄우는 높이(px)
+CHARGE_FLASH = 0.22           # 가득 찬 순간 게이지가 반짝이는 시간(초)
+CHARGE_BAR_EDGE = (128, 137, 152)    # mist HUD 기본 테두리 회백 (2026-11-27 H1)
+CHARGE_BAR_BG = (9, 12, 21)          # 어두운 바탕 (증강 카드와 같은 색)
+CHARGE_BAR_FILL = (222, 228, 236)    # 차오르는 속 (밝은 회백)
+CHARGE_BAR_FULL = (255, 255, 255)
+# 점프 차징 = 내려찍기: 곧장 빠르게 떨어져 착지 자리 둘레를 친다. 지금 있는 내려찍기(공중에서 아래 겨눔 + 클릭)는 빠른 판으로 남는다
+CHARGE_PLUNGE_SPEED = 1700.0  # 떨어지는 속도(px/s)
+CHARGE_PLUNGE_TIME = 1.4      # 길어도 이만큼 떨어지면 끝 (구덩이)
+CHARGE_PLUNGE = {'pipe': dict(mult=2.6, radius=230),              # 철파이프: 크게 내리쳐 바닥 충격
+                 'pistol': dict(mult=4.0, radius=190, shots=8),   # 쌍권총: 착지 충격 + 사방으로 탄 8발
+                 'gauntlet': dict(mult=1.0, size=1.6),            # 건틀릿: 내리꽂기(완충 피해 그대로, 충격 반지름 x1.6)
+                 'chain': dict(mult=2.2, radius=300, stun=0.8)}   # 사슬: 넓은 충격 + 잠깐 묶임
+# 무기별 지상 차징 공격 (철파이프·쌍권총·사슬은 사용자가 정하지 않았다: 무기 성격대로 하나씩, 단순하게)
+CHARGE_PIPE = dict(mult=3.0, reach=1.5)       # 철파이프: 크게 내려치는 일격 (앞 부채꼴, 사거리 x1.5, 바닥 충격)
+CHARGE_PISTOL = dict(mult=6.0, recoil=700.0)  # 쌍권총: 두 총을 모은 관통 한 발 (반동)
+CHARGE_CHAIN = dict(mult=2.0, radius=230)     # 사슬: 몸 둘레를 한 바퀴 휘두르기 (뒤도 맞는다)
+CHARGE_COOLDOWN = 0.45        # 차징 공격 뒤 다음 공격까지(초). 건틀릿 돌진은 GAUNTLET_COOLDOWN
+# ----- W-A 건틀릿 (2026-11-29 사용자: "기본공격은 그냥 주먹, 차징공격은 앞으로 돌진, 게이지 소모 안 하는 걸로") -----
+GAUNTLET_PUNCH_MULT = (0.45, 0.45, 0.8)       # 주먹 1·2·3타 피해 (GAUNTLET_DAMAGE x)
+GAUNTLET_PUNCH_COOLDOWN = (0.26, 0.26, 0.5)   # 1·2·3타 뒤 다음 공격까지
+GAUNTLET_PUNCH_WINDOW = 0.55  # 이 시간 안에 다시 치면 다음 타
+GAUNTLET_PUNCH_REACH = 0.9    # 사거리 (철파이프 사거리 x)
+GAUNTLET_PUNCH_STEP = 240.0   # 주먹마다 내딛는 속도(px/s)
+# 궁극기 '유성 돌진' v2: 모으기 -> 마우스 쪽 돌진 -> 처음 만난 적에게 강펀치(블러) -> 맞은 적이 날아가며 뒤 적들과 연쇄 추돌, 벽까지
+ULT_GAUNTLET_GATHER = 0.3     # 모으는 시간(초): 제자리에 떠서 주먹을 당긴다
+ULT_GAUNTLET_LENGTH = 900.0   # 아무도 못 만나면 이만큼 가고 끝 (px)
+ULT_GAUNTLET_FLY = 1500.0     # 날아가는 속도(px/s). 줄지 않고 벽에 닿을 때까지
+ULT_GAUNTLET_FLY_TIME = 3.0   # 길어도 이만큼 날면 멈춘다(초, 아주 넓은 방)
+ULT_GAUNTLET_SHARES = dict(punch=0.6, crash=0.6, wall=0.4)   # 궁극기 피해 합(1.0)의 나눔: 첫 펀치 또는 추돌 + 벽 충돌

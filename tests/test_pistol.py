@@ -61,10 +61,19 @@ def test_alternates_guns_and_keeps_firing_while_held():
         fired[0] += bool(ok)
         return ok
     p.weapon.try_attack = counted
+    for _ in range(6):                                                   # W-A 11/29: 누르고 있기 = 차징. 연사는 누를 때마다
+        p.attack_held = True
+        p.request_attack()
+        tc.run_frames(2)
+        p.attack_held = False
+        tc.run_frames(int(config.PISTOL_COOLDOWN * 60))
+    assert fired[0] >= 5
+    room, p = _armed()
     p.attack_held = True
-    p.request_attack()
-    tc.run_frames(60)
-    assert fired[0] >= 5                                                 # 1초 누르고 있으면 계속 쏜다
+    assert p.request_attack()
+    tc.run_frames(int((config.CHARGE_DELAY + config.CHARGE_TIME * 0.5) * 60))
+    import charge
+    assert charge.active(p) and p.weapon.last_kind == 'pistol'           # 누르고 있으면 한 발 뒤 차징으로
 
 
 def test_can_move_while_shooting():

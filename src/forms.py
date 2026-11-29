@@ -6,7 +6,7 @@
 | 무기 | 기본 | 새 형태 |
 | 철파이프 | 빠른 3연타 | 중량 타격: 누르고 있으면 힘을 모아 크게 한 번(멀리 닿고 띄운다), 짧게 누르면 느리고 센 베기 |
 | 쌍권총 | 좌우 연사 | 산탄: 가까이 5발 부채꼴, 쏠 때마다 반동 (공중에서 아래로 쏘면 뜬다) |
-| 건틀릿 | 충전 돌진 강타 | 연타: 빠른 잽(게이지 소모 없음), 세 번째 잽 뒤 누르고 있으면 돌진 강타 |
+| 건틀릿 | 주먹 3연타 (W-A 11/29, 예전 충전 돌진 강타) | 연타: 빠른 잽(게이지 소모 없음), 세 번째 잽 뒤 누르고 있으면 돌진 강타 |
 | 사슬 | 적을 끌어옴 | 갈고리 이동: 적에게 걸면 내가 날아가 걷어찬다 (지나가며 스친 적도 맞는다) |
 
 무기의 try_attack이 active()를 보고 여기의 *_attack을 부르고, Pipe.update가 update()를 불러 누르고 있는 동안의 일을 처리한다.
@@ -218,7 +218,6 @@ def _tick_jab_end(w, st, dt):
     cancel(w)
     if not p.attack_held or p.state in ('HIT', 'DEAD') or p.stunned:
         return
-    p.gauge.add(-min(config.GAUNTLET_QUICK_COST, max(0.0, p.gauge.value - config.GAUNTLET_FLOOR)), 'gauntlet')
     w._start_rush(config.FORM_JAB_RUSH_RATIO, False, w._size(False), config.FORM_JAB_RUSH_DIST)
 
 

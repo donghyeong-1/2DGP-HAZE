@@ -2163,8 +2163,8 @@
    "length": 0.26,
    "variants": 3,
    "room": "room",
-   "situation": "사슬 1타: 위에서 앞 아래로 후려침",
-   "design": "바람 500->2000Hz(꼭대기 40%) + 앞쪽 짤랑 -> 0.11초 채찍 짝 -> 쇠 몸통이 떨어진다.",
+   "situation": "사슬 1타: 감긴 사슬이 앞으로 뻗음 (0.10초의 딱은 chain_crack)",
+   "design": "K2: 풀려 뻗는 바람 500->2600Hz가 0.10초(CHAIN_LASH_TIME 0.26 x CRACK 0.40)로 빨라지며 오름 + 실 쓸림 + 풀리는 짤랑 -> 되감기 쉬.",
    "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
    "origin": "v5",
    "files": [
@@ -2180,8 +2180,8 @@
    "length": 0.26,
    "variants": 3,
    "room": "room",
-   "situation": "사슬 2타: 반대로 올려침(바람이 위로 오른다)",
-   "design": "바람 600->2400Hz, 끝이 위로 남음 + 0.11초 채찍 짝(조금 높게).",
+   "situation": "사슬 2타: 아래로 감았다 뻗음 (0.11·0.20초의 딱 둘은 chain_crack)",
+   "design": "K2: 1타와 같은 짜임을 조금 높게(600->3000Hz), 0.11초(0.30 x 0.36)로 뻗고 되감기가 짧다(둘째 딱이 이어진다).",
    "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
    "origin": "v5",
    "files": [
@@ -2197,8 +2197,8 @@
    "length": 0.44,
    "variants": 1,
    "room": "room",
-   "situation": "사슬 3타: 몸 둘레를 한 바퀴 크게 돌림 (끝에 갈고리를 던지는 소리는 chain_throw)",
-   "design": "원을 그리는 낮은 바람 두 번 + 길게 이어지는 짤랑 + 0.3초 채찍 짝 + 무거운 쇠 몸통.",
+   "situation": "사슬 3타 회오리: 0.42초 동안 한 바퀴 반, 천천히 돌기 시작해 빨라짐 (끝의 조임은 chain_cinch)",
+   "design": "K2: 회오리 - 도는 바람(가까워질 때 크고 높게)이 ChainSwing의 k^1.5 각도처럼 점점 빨라지며 한 바퀴 반 + 낮은 부웅 +\n    고리 짤랑이 끝으로 갈수록 빽빽해짐. 채찍 짝은 없다(회오리는 튕기지 않는다).",
    "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
    "origin": "v5",
    "files": [
@@ -2212,8 +2212,8 @@
    "length": 0.28,
    "variants": 1,
    "room": "room",
-   "situation": "사슬 점프 평타: 공중에서 크게 한 번 휘두름",
-   "design": "둥근 바람 + 가는 실 쓸림 + 짤랑 + 0.15초 채찍 짝(가볍게) + 옷자락.",
+   "situation": "사슬 점프 평타: 공중에서 마우스 쪽으로 뻗는 채찍 (딱·땅에 튕김은 chain_crack·chain_crack_ground)",
+   "design": "K2 (H3 공중 채찍): 1타와 같은 뻗기(0.10초) + 몸을 돌리는 옷자락. 채찍 짝은 chain_crack이 따로.",
    "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(공중에서 실을 크게 휘두름)",
    "origin": "v5",
    "files": [
@@ -2374,11 +2374,11 @@
   "ult_gauntlet_gather": {
    "group": "gauge",
    "target": -11.0,
-   "length": 0.4,
+   "length": 0.56,
    "variants": 1,
    "room": "hall",
-   "situation": "건틀릿 궁극기 모으기(0.3초): 제자리에 떠서 주먹을 당긴다",
-   "design": "가죽 삐걱 + 헤이즈 음 A2->E4로 빠르게 오름(0.3초에 꼭대기) + 빨려드는 바람(높은 쪽이 점점 커짐) + 지직.",
+   "situation": "건틀릿 궁극기 모으기(X4 0.5초): 제자리에 떠서 주먹을 당긴다 (박동 셋은 ult_gauntlet_pulse_1~3)",
+   "design": "K2: X4가 모으기를 0.3 -> 0.5초로 늘려 맞췄다. 가죽 삐걱 + 헤이즈 음 A2->E4로 오름(0.48초에 꼭대기 = 돌진 직전) +\n    빨려드는 바람(높은 쪽이 점점 커짐) + 지직. 박동 셋(0.1·0.25·0.4초)이 위에 얹힌다.",
    "reference": "스컬 파이터(건틀릿을 모은다), 하데스(궁극 기술 전 짧은 들이쉼)",
    "origin": "v5",
    "files": [
@@ -2481,11 +2481,11 @@
   "ult_chain_pull": {
    "group": "boss",
    "target": -9.5,
-   "length": 0.6,
+   "length": 0.44,
    "variants": 1,
    "room": "hall",
-   "situation": "사슬 궁극기 끌어당김: 맞은 적들을 주인공 양옆으로 감아 당김",
-   "design": "팽팽한 철컹(쇠 울림 낮게) + 길게 감기는 좌르륵(짤랑 열, 음이 오름) + 끌려오는 낮은 쓸림 + 헤이즈 음이 오른다.",
+   "situation": "사슬 궁극기 회오리 끌어당김: 0.30초 동안 양쪽 땅을 따라 사슬이 감겨 오며 맞은 적들을 양옆으로 끌어옴 (끝의 둘째 블러는 ult_chain_gather)",
+   "design": "K2: 낚아채는 철컹(앞소리 + 낮은 쇠 울림) -> 0.30초 땅을 긁으며 감겨 오는 소리(쇠 긁힘 + 돌 알갱이, 몸에 가까워질수록 높고 크게) +\n    빨라지는 좌르륵(고리 딸깍 간격이 줄고 음이 오름) + 헤이즈 음이 오른다. 0.30초에 감기가 끝난다(G1 VORTEX_TIME).",
    "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실로 끌어당김)",
    "origin": "v5",
    "files": [
@@ -2505,6 +2505,601 @@
    "origin": "v5",
    "files": [
     "ult_hit"
+   ],
+   "synth": "code"
+  },
+  "chain_crack": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.12,
+   "variants": 3,
+   "room": "room",
+   "situation": "사슬 평타 1·2타·점프 평타: 끝이 다 펴져 튕기는 순간(ChainSwing._crack, 1타 0.10초·2타 0.11·0.20초)",
+   "design": "크랙(양극 파열 + 고역 띠 잡음 + 4kHz 작은 울림) + 끝 고리 딸깍 둘(8ms 안) + 아주 짧은 쉬(25ms). 몸통·무게 없음, 0.12초.",
+   "reference": "메이플 카데나(채찍처럼 뻗는 사슬), 채찍 끝이 소리보다 빨라지는 순간의 짧은 파열(고역 앞소리 + 아주 짧은 꼬리)",
+   "origin": "v5",
+   "files": [
+    "chain_crack",
+    "chain_crack_v2",
+    "chain_crack_v3"
+   ],
+   "synth": "code"
+  },
+  "chain_crack_ground": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 점프 평타 채찍이 땅 윗면에 닿아 튕김(H3, ChainSwing._crack의 땅 자리)",
+   "design": "같은 크랙 + 쇠가 돌바닥을 때리는 짧은 쿵(150->60Hz) + 돌 알갱이 + 튕겨 오르는 고리 짤랑 (먼지가 이는 자리).",
+   "reference": "메이플 카데나(채찍처럼 뻗는 사슬), 채찍 끝이 소리보다 빨라지는 순간의 짧은 파열(고역 앞소리 + 아주 짧은 꼬리), 하데스(땅을 친 공격은 바닥 쪽 짧은 쿵이 붙는다)",
+   "origin": "v5",
+   "files": [
+    "chain_crack_ground"
+   ],
+   "synth": "code"
+  },
+  "chain_cinch": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 3타 회오리 끝 조임(Chain._finisher_snap): 감긴 적을 한 번에 조여 침",
+   "design": "앞소리 + 팽팽해지는 쇠 울림(파이프 1.5배, 위로 살짝 휨) + 고리가 한꺼번에 물리는 짤랑 몰림(30ms) + 쿵 + 가죽 같은 삐걱.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (감은 것을 한 번에 조인다)",
+   "origin": "v5",
+   "files": [
+    "chain_cinch"
+   ],
+   "synth": "code"
+  },
+  "chain_serpent": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.62,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 지상 차징 serpent: 발 앞 땅에 내리꽂혀 바닥을 따라 0.43초 기어감(ChainSerpent, 속도 1300px/s·사거리 560)",
+   "design": "내리꽂는 쇠 탁(앞소리 + 쿵 + 짤랑) -> 0.03~0.45초 바닥을 긁으며 기는 소리(쇠 긁힘 + 돌 알갱이, 꿈틀대며 크기가 출렁) +\n    고리가 땅을 차례로 치는 딸깍 열 -> 멈추는 자리에서 작은 탁.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(땅을 기는 실), 하데스(무거운 쇠가 바닥을 끈다)",
+   "origin": "v5",
+   "files": [
+    "chain_serpent"
+   ],
+   "synth": "code"
+  },
+  "chain_bite": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.24,
+   "variants": 1,
+   "room": "room",
+   "situation": "serpent 머리가 지나는 적을 물어 그 자리에 묶음(첫 물기)",
+   "design": "물어뜯는 철컥: 앞소리 + 높은 쇠 울림 짧게 + 쇠 이빨 맞물림(틱 둘 6ms) + 감기는 짤랑.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (갈고리로 붙잡기)",
+   "origin": "v5",
+   "files": [
+    "chain_bite"
+   ],
+   "synth": "code"
+  },
+  "chain_squeeze": {
+   "group": "chain",
+   "target": -10.5,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "serpent가 멈춘 뒤 묶인 적을 한꺼번에 조이며 0.22초 끌어옴(ChainSerpent._squeeze_hit)",
+   "design": "팽팽한 철컹(낮은 쇠 울림 + 쿵) + 조여 드는 삐걱(가죽 결, 음이 올라감) + 끌려오는 짧은 긁힘(0.22초) + 고리 몰림.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실로 묶어 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_squeeze"
+   ],
+   "synth": "code"
+  },
+  "chain_quake": {
+   "group": "chain",
+   "target": -10.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 점프 차징 착지: 박힌 사슬이 땅을 가르며 여덟 줄로 뻗고(0.12초) 적을 묶었다가 0.34초부터 땅으로 감겨 듦",
+   "design": "땅이 갈라지는 빠직(돌 파열 몰림) + 쿵(90->34Hz) -> 0~0.12초 사방으로 뻗는 쇳소리(띠 잡음 위로 쓸림 넷, 엇갈려) +\n    끝마다 갈고리 탁 -> 0.34~0.55초 땅으로 끌려 들어가는 낮은 긁힘 + 짤랑.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 하데스(땅을 찍으면 둘레가 갈라진다)",
+   "origin": "v5",
+   "files": [
+    "chain_quake"
+   ],
+   "synth": "code"
+  },
+  "exec_start": {
+   "group": "accent",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "대시 3타 처형 예고(초승달이 적을 감쌈, 0~0.14초) - 철파이프·공통",
+   "design": "높은 쇠를 가는 '스릉'(좁은 띠 잡음 3->7kHz, 0.14초에 꼭대기) + 숨을 들이쉬듯 오르는 바람 + 작은 헤이즈 음(위로).",
+   "reference": "하데스·스컬(마무리 일격은 예고 -> 큰 일격, 예고는 짧고 높게 모은다)",
+   "origin": "v5",
+   "files": [
+    "exec_start"
+   ],
+   "synth": "code"
+  },
+  "exec_chain_wrap": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 처형 예고: 손에서 사슬이 뻗어(0.06초) 적 몸을 고리 넷으로 휘감음(0~0.24초)",
+   "design": "뻗는 쉬익(실 쓸림 0.06초) + 몸 둘레를 감는 짤랑 소용돌이(고리 딸깍이 점점 빽빽하고 높아짐) + 바람 한 바퀴.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (사슬을 던져 휘감는다)",
+   "origin": "v5",
+   "files": [
+    "exec_chain_wrap"
+   ],
+   "synth": "code"
+  },
+  "exec_chain_cinch": {
+   "group": "chain",
+   "target": -9.5,
+   "length": 0.46,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 처형 둘째 일격(0.24초): 감은 고리 넷이 한꺼번에 조여 몸에 붙음 + 떨림",
+   "design": "조임(chain_cinch 짜임을 크게) + 철판 울림 + 고리 넷이 몸에 붙는 짤랑(4ms 간격) + 떨리는 고리(90Hz 결) 0.25초.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 하데스·스컬(마무리 일격은 예고 -> 큰 일격, 예고는 짧고 높게 모은다)",
+   "origin": "v5",
+   "files": [
+    "exec_chain_cinch"
+   ],
+   "synth": "code"
+  },
+  "exec_pipe_clang": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.56,
+   "variants": 1,
+   "room": "hall",
+   "situation": "철파이프 처형 둘째 일격: 금속 섬광(흰 별 + 회청 방사선) + 짧은 정지 0.07초",
+   "design": "쇠파이프 타격(impact_pipe_heavy 재료) + 길게 우는 높은 쇠 '쨍'(막대 1.8배, 0.3초 = 섬광이 보이는 시간) + 반짝 FM 벨.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 하데스·스컬(마무리 일격은 예고 -> 큰 일격, 예고는 짧고 높게 모은다)",
+   "origin": "v5",
+   "files": [
+    "exec_pipe_clang"
+   ],
+   "synth": "code"
+  },
+  "exec_pistol_seeds": {
+   "group": "shot",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "쌍권총 처형 예고: 탄 자국(기운 씨앗) 여섯이 0.24초 동안 차례로 적 몸에 박힘",
+   "design": "짧은 소음 총성(작은 _shot) 여섯이 0.04초 간격 + 박힐 때마다 기운의 '툭'(헤이즈 음 짧게, 차례로 조금씩 높아짐).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리) (지나치며 쏜 탄이 몸에 박힌다)",
+   "origin": "v5",
+   "files": [
+    "exec_pistol_seeds"
+   ],
+   "synth": "code"
+  },
+  "exec_pistol_pop": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.7,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 처형 둘째 일격: 박힌 씨앗 여섯이 0.025초 간격으로 터지고(펑펑) 기탄 포격 끝과 같은 민트 광역 폭발",
+   "design": "작은 기운 폭발 여섯(앞소리 + 퍽 + 기운 음, 25ms 간격, 음이 조금씩 오름) -> 0.23초에 큰 쾅(70->28Hz) + 방울 꼬리.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리)",
+   "origin": "v5",
+   "files": [
+    "exec_pistol_pop"
+   ],
+   "synth": "code"
+  },
+  "exec_gauntlet_pulse": {
+   "group": "gauge",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 처형 예고: 주황 충격 고리가 세 번 박동하며 좁혀 듦(0·0.08·0.16초)",
+   "design": "박동 셋: 낮은 둥(80Hz 사인, 단계마다 세고 높게) + 기운 쉬(높은 띠가 좁아지듯 2k->5kHz) + 가죽 삐걱(주먹을 쥔다).",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 메이플 하이퍼 매그넘 펀치(박동하며 모은다)",
+   "origin": "v5",
+   "files": [
+    "exec_gauntlet_pulse"
+   ],
+   "synth": "code"
+  },
+  "exec_gauntlet_uppercut": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.66,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 처형 둘째 일격: 돌진 어퍼컷 - 적 발밑에서 주황 불기둥이 비스듬히 치솟고 적이 떠오름",
+   "design": "주먹 타격(knuckle + 앞소리 + 쿵) + 치솟는 불기둥(불길 지직 + 아래에서 위로 오르는 넓은 쉬익 300->4kHz, 0.4초) + 폭발 겹.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 스컬 미노타우로스(올려치기), 메이플 버닝 브레이커(불기둥)",
+   "origin": "v5",
+   "files": [
+    "exec_gauntlet_uppercut"
+   ],
+   "synth": "code"
+  },
+  "mark_1": {
+   "group": "accent",
+   "target": -19.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "대시 공격 표식 1칸째(적 머리 위 마름모)",
+   "design": "헤이즈 음계 넷째 음의 유리 '팅' + 높은 배음 + 작은 지직.",
+   "reference": "메이플(표식·중첩 수가 오를 때 음이 오르는 작은 반짝), 하데스(중첩 표시음)",
+   "origin": "v5",
+   "files": [
+    "mark_1"
+   ],
+   "synth": "code"
+  },
+  "mark_2": {
+   "group": "accent",
+   "target": -18.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "대시 공격 표식 2칸째(하나만 더: 몸에 금빛 마름모가 뜬다)",
+   "design": "1칸보다 두 음 높게.",
+   "reference": "메이플(표식·중첩 수가 오를 때 음이 오르는 작은 반짝)",
+   "origin": "v5",
+   "files": [
+    "mark_2"
+   ],
+   "synth": "code"
+  },
+  "mark_3": {
+   "group": "accent",
+   "target": -16.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "대시 공격 표식 3칸째 = 처형이 시작되는 순간",
+   "design": "두 음(5도 위) + 낮은 박동: 다 찼음을 알린다. 바로 뒤에 처형 예고 소리가 이어진다.",
+   "reference": "메이플(중첩이 다 차면 다른 소리로 알린다)",
+   "origin": "v5",
+   "files": [
+    "mark_3"
+   ],
+   "synth": "code"
+  },
+  "charge_land_pipe": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.55,
+   "variants": 1,
+   "room": "room",
+   "situation": "철파이프 점프 차징 착지 덧붙임(Y3 plunge-pipe): 앞뒤로 갈라지는 바닥 균열 + 튀는 돌 조각 + 먼지 파도",
+   "design": "공통 착지(charge_land) 위에 겹친다: 돌이 갈라지는 빠직 몰림 + 쇠 울림 낮게 + 0.03~0.4초 튀어 떨어지는 돌 조각 + 먼지 쉬.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 하데스(큰 일격은 땅이 울리고 꼬리가 길다)",
+   "origin": "v5",
+   "files": [
+    "charge_land_pipe"
+   ],
+   "synth": "code"
+  },
+  "pipe_ult_blink": {
+   "group": "boss",
+   "target": -11.5,
+   "length": 0.3,
+   "variants": 3,
+   "room": "room",
+   "situation": "철파이프 궁극기 순간이동 베기 한 번(0.085초마다): 구간이 빛줄기로 쏘아지듯 그어짐 + 벰",
+   "design": "앞소리 + 아주 빠른 빛줄기 쉬익(실 쓸림 4->10kHz, 0.05초 = 구간이 뻗는 시간) + 베기 쓸기 + 쇠 쨍 짧게 + 작은 쿵.\n    0.085초 간격으로 이어져도 앞소리가 또렷하게 꼬리를 짧게.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 메이플(순간이동 연격: 짧게 사라지는 쉬-익 + 베기)",
+   "origin": "v5",
+   "files": [
+    "pipe_ult_blink",
+    "pipe_ult_blink_v2",
+    "pipe_ult_blink_v3"
+   ],
+   "synth": "code"
+  },
+  "pipe_ult_surge": {
+   "group": "boss",
+   "target": -12.0,
+   "length": 0.5,
+   "variants": 1,
+   "room": "hall",
+   "situation": "철파이프 궁극기 마무리: 제자리로 돌아온 순간 경로 전체가 0.18초 한꺼번에 빛나고 0.45초 끊어지며 사라짐(PipeUltPath)",
+   "design": "빛이 차오르는 높은 쉬이잉(띠 잡음 위로 쓸림 + 헤이즈 음 둘이 5도로 겹쳐 오름, 0.18초 꼭대기) ->\n    끊어지며 사라지는 잘게 부서지는 반짝(작은 틱 여럿, 점점 드물게).",
+   "reference": "메이플 5차(지나온 자리가 한꺼번에 빛나며 터진다), 실크송(실이 번지는 가는 소리)",
+   "origin": "v5",
+   "files": [
+    "pipe_ult_surge"
+   ],
+   "synth": "code"
+  },
+  "pistol_dive_volley": {
+   "group": "shot",
+   "target": -12.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "쌍권총 점프 차징 낙하 시작: 두 총으로 아래를 한 묶음(여섯 줄기) 난사(Pistols.charge_plunge)",
+   "design": "짧은 한 발 여섯을 12ms 간격으로 좌우 번갈아(음 높이 둘) - 한 묶음이 '드르륵'으로 붙는다.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 실크송 호넷 아래 찍기",
+   "origin": "v5",
+   "files": [
+    "pistol_dive_volley"
+   ],
+   "synth": "code"
+  },
+  "pistol_dive_shot": {
+   "group": "shot",
+   "target": -17.0,
+   "length": 0.12,
+   "variants": 3,
+   "room": "room",
+   "situation": "쌍권총 찍기: 떨어지는 동안 0.045초마다 아래로 쏘는 탄 줄기 한 발(연출)",
+   "design": "평사(shot)보다 작고 짧게: 총구 파열 + 퍽, 노리쇠 소리 없음. 0.12초.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음)",
+   "origin": "v5",
+   "files": [
+    "pistol_dive_shot",
+    "pistol_dive_shot_v2",
+    "pistol_dive_shot_v3"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_sight": {
+   "group": "gauge",
+   "target": -17.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "쌍권총 궁극기 조준 고정 0.3초: 두 총을 들고 마우스 쪽으로 조준선(KiSight)이 흐르며 깜빡임",
+   "design": "조준 잠금 '삐빅'(FM 틱 둘, 30ms 간격) + 0.3초 동안 이어지는 가는 기운 음(민트, 빠르게 떨림 = 점이 흐른다) + 노리쇠 착.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리) (조준 고정: 높은 조준음이 이어진다)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_sight"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_seed": {
+   "group": "impact",
+   "target": -13.0,
+   "length": 0.18,
+   "variants": 3,
+   "room": "room",
+   "situation": "쌍권총 궁극기 기 탄이 적에 맞아 기운 씨앗이 박힘(피해가 들어가는 탄마다)",
+   "design": "앞소리 톡 + 기운이 박히는 '툭-웅'(헤이즈 음 짧게 아래로 휨) + 작은 퍽. ult_hit보다 작고 짧다(난사 중 자주 난다).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_seed",
+    "ult_ki_seed_v2",
+    "ult_ki_seed_v3"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_gather": {
+   "group": "gauge",
+   "target": -11.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 궁극기 모으기 0.22초: 두 총구에 기운이 모이고(ki-gather) 조준선이 굵고 하얘짐",
+   "design": "빨려드는 바람(높은 쪽이 커짐 600->5kHz) + 기운 음이 A3->A5로 빠르게 오름(0.22초 꼭대기) + 지직 + 두 총을 모으는 철컥.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리) (큰 포 전에 두 총구로 기운을 모은다)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_gather"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_lance": {
+   "group": "shot",
+   "target": -8.5,
+   "length": 0.8,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 궁극기 기탄포: 화면을 가로지르는 큰 기 탄 한 발 + 굵은 빛줄기 + 잠깐 느려짐(0.28초)",
+   "design": "두 총을 모은 쾅(큰 한 발 둘 + 폭발) + 굵은 기운 음(헤이즈 음 A2·E3, 위로 휘었다 내려옴) + 화면을 가르는 긴 쉬익(2->9kHz, 0.5초) +\n    공간이 휘는 낮은 떨림(느려지는 0.28초).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리), 하데스 레일(크게 한 방)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_lance"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_burst": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.36,
+   "variants": 3,
+   "room": "hall",
+   "situation": "쌍권총 궁극기 연쇄 폭발: 씨앗이 박힌 적이 0.07초 간격으로 하나씩 터짐(첫 폭발은 마무리 소리)",
+   "design": "앞소리 + 기운 폭발(80->32Hz, 중음 파열) + 기운 음이 짧게 퍼짐 + 방울. 0.07초 간격으로 이어져도 앞이 또렷하게.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 메이플 하이퍼·5차(조준 -> 모으기 -> 큰 포 -> 연쇄 폭발: 단계마다 다른 소리)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_burst",
+    "ult_ki_burst_v2",
+    "ult_ki_burst_v3"
+   ],
+   "synth": "code"
+  },
+  "charge_land_gauntlet": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.66,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 점프 차징 착지(Y3 plunge-gauntlet): 주먹을 내리꽂은 자리에서 주황 충격파 기둥이 솟고 바닥이 들림",
+   "design": "주먹이 땅에 박히는 쾅(앞소리 + knuckle + 쿵 100->32Hz) + 위로 치솟는 충격파 기둥(넓은 쉬익 200->3.5kHz 오름 + 불길 지직) +\n    들리는 바닥(돌 균열 + 조각).",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 메이플 파이널 디스트로이어(땅을 찍어 기둥이 솟는다)",
+   "origin": "v5",
+   "files": [
+    "charge_land_gauntlet"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_pulse_1": {
+   "group": "gauge",
+   "target": -14.0,
+   "length": 0.22,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 모으기 박동 1(0.1초): 주먹 둘레 고리",
+   "design": "낮은 둥(사인 100->50Hz) + 고리가 퍼지는 쉬(띠 잡음) + 헤이즈 음 A3 짧게.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 메이플 하이퍼 매그넘 펀치(3단 박동으로 모은다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_pulse_1"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_pulse_2": {
+   "group": "gauge",
+   "target": -12.5,
+   "length": 0.24,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 모으기 박동 2(0.25초): 고리가 커진다",
+   "design": "1보다 세고 한 음 높게(헤이즈 음 C4) + 지직 조금.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 메이플 하이퍼 매그넘 펀치",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_pulse_2"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_pulse_3": {
+   "group": "gauge",
+   "target": -10.5,
+   "length": 0.42,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 모으기 박동 3(0.4초): 가장 큰 고리 + 땅에 있으면 발밑이 갈라짐(그 뒤 0.1초에 돌진)",
+   "design": "가장 센 둥 + 헤이즈 음 E4(5도) + 땅이 갈라지는 빠직 + 돌 조각. 예전 v5는 여기서 차징 가득 참(charge_full)을 빌렸다.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 메이플 파이널 디스트로이어(셋째 박동에 발밑이 갈라진다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_pulse_3"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_combo_2": {
+   "group": "accent",
+   "target": -17.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 궁극기 연쇄 추돌 '2 연쇄' 글자와 같이",
+   "design": "헤이즈 음계 넷째 음 + 5도 위 벨.",
+   "reference": "메이플(연쇄 수가 오를 때 음이 오른다), 하데스(콤보 수는 귀로도 센다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_combo_2"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_combo_3": {
+   "group": "accent",
+   "target": -16.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "'3 연쇄'",
+   "design": "2보다 두 음 높게.",
+   "reference": "메이플(연쇄 수가 오를 때 음이 오른다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_combo_3"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_combo_4": {
+   "group": "accent",
+   "target": -16.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "'4 연쇄'",
+   "design": "3보다 두 음 높게.",
+   "reference": "메이플(연쇄 수가 오를 때 음이 오른다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_combo_4"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_combo_5": {
+   "group": "accent",
+   "target": -15.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "'5 연쇄' 이상(그 위는 같은 음)",
+   "design": "4보다 두 음 높게, 가장 밝다.",
+   "reference": "메이플(연쇄 수가 오를 때 음이 오른다)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_combo_5"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_collapse": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.7,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 마무리 벽 붕괴: 벽을 따라 세로 균열 빛 + 아래에서 위로 폭발 셋(0.06초 간격) (ult_final_gauntlet 위에 겹친다)",
+   "design": "세로로 갈라지는 빠직(돌 파열) -> 폭발 셋(0·0.06·0.12초, 음이 위로: 위쪽 벽이 터진다) -> 무너지는 돌 조각 후드득 0.45초.",
+   "reference": "메이플 근원의 기억(여러 번 터지는 마무리), 하데스(벽꽝 + 돌 부스러기)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_collapse"
+   ],
+   "synth": "code"
+  },
+  "ult_chain_unbind": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 궁극기 해방 0.2초: 두 손에서 빛나는 사슬이 풀려 몸 곁에서 반대로 돈다(그 끝에 첫 방출 ult_chain_release)",
+   "design": "양손에서 풀리는 짤랑 둘(좌우 엇갈림) + 몸 곁을 도는 휙휙(coil 두 바퀴, 음이 위로) + 빛나는 사슬의 가는 헤이즈 음(오름).",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (5차 퓨리: 양손으로 사슬을 풀어 낸다)",
+   "origin": "v5",
+   "files": [
+    "ult_chain_unbind"
+   ],
+   "synth": "code"
+  },
+  "ult_chain_gather": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 0.56,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 궁극기 둘째 블러: 땅을 따라 감겨 온 사슬이 다 몸에 닿고 끌려온 적들이 번지는 순간(G1, 그 뒤 0.18초에 조임)",
+   "design": "사슬 여럿이 한꺼번에 몸에 붙는 철컹 몰림(쇠 울림 둘 + 고리 몰림 15ms) + 번지는 블러 '후웅'(거꾸로 커지는 바람) +\n    공간 굴절의 낮은 떨림 + 헤이즈 음(조임으로 이어진다).",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 메이플 5차(모은 것이 몸에 닿는 순간 한 번 더 번진다)",
+   "origin": "v5",
+   "files": [
+    "ult_chain_gather"
    ],
    "synth": "code"
   }
@@ -2592,7 +3187,13 @@
    "heartbeat",
    "overload_zap",
    "stun_end",
-   "ult_gauntlet_gather"
+   "ult_gauntlet_gather",
+   "exec_gauntlet_pulse",
+   "ult_ki_sight",
+   "ult_ki_gather",
+   "ult_gauntlet_pulse_1",
+   "ult_gauntlet_pulse_2",
+   "ult_gauntlet_pulse_3"
   ],
   "ui": [
    "ui_move",
@@ -2619,7 +3220,10 @@
    "ult_chain_release",
    "ult_chain_volley",
    "ult_chain_pull",
-   "ult_hit"
+   "ult_hit",
+   "pipe_ult_blink",
+   "pipe_ult_surge",
+   "ult_chain_gather"
   ],
   "swing": [
    "swing",
@@ -2648,7 +3252,15 @@
   "accent": [
    "accent_awake",
    "accent_critical",
-   "pipe_enh2_blur"
+   "pipe_enh2_blur",
+   "exec_start",
+   "mark_1",
+   "mark_2",
+   "mark_3",
+   "ult_gauntlet_combo_2",
+   "ult_gauntlet_combo_3",
+   "ult_gauntlet_combo_4",
+   "ult_gauntlet_combo_5"
   ],
   "impact": [
    "impact_pipe",
@@ -2668,7 +3280,15 @@
    "charge_land",
    "ult_gauntlet_punch",
    "ult_gauntlet_crash",
-   "ult_gauntlet_wall"
+   "ult_gauntlet_wall",
+   "exec_pipe_clang",
+   "exec_pistol_pop",
+   "exec_gauntlet_uppercut",
+   "charge_land_pipe",
+   "ult_ki_seed",
+   "ult_ki_burst",
+   "charge_land_gauntlet",
+   "ult_gauntlet_collapse"
   ],
   "shot": [
    "shot",
@@ -2679,7 +3299,11 @@
    "shot_rail",
    "ult_ki_shot",
    "charge_pistol",
-   "charge_land_pistol"
+   "charge_land_pistol",
+   "exec_pistol_seeds",
+   "pistol_dive_volley",
+   "pistol_dive_shot",
+   "ult_ki_lance"
   ],
   "mech": [
    "pistol_reload",
@@ -2706,7 +3330,17 @@
    "chain_throw_enhanced",
    "chain_latch",
    "chain_latch_heavy",
-   "chain_clash"
+   "chain_clash",
+   "chain_crack",
+   "chain_crack_ground",
+   "chain_cinch",
+   "chain_serpent",
+   "chain_bite",
+   "chain_squeeze",
+   "chain_quake",
+   "exec_chain_wrap",
+   "exec_chain_cinch",
+   "ult_chain_unbind"
   ]
  }
 }

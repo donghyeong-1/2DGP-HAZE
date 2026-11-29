@@ -584,42 +584,57 @@ def charge_land_chain(rng, v):
 
 
 # ======================= 사슬 =======================
-def _chain_swing(rng, v, sec, lo, hi, peak, snap_at, up=False, heavy=0.4):
-    """사슬 휘두르기(카데나 '스래시' 짜임): 사슬이 뻗는 바람 + 고리 짤랑(앞쪽) -> 다 뻗는 순간 채찍 짝 -> 쇠 몸통이 떨어진다."""
+def _chain_lash(rng, v, sec, lo, hi, crack_at, back=0.6):
+    """K2 (H2 채찍 1·2타): 감긴 사슬이 풀려 앞으로 뻗는 소리. 바람·실 쓸림이 '딱'(crack_at초, chain_crack이 따로 낸다)으로 빨라지며
+    오르고, 풀리는 고리 짤랑이 그때까지 이어진 뒤, 되감기는 작은 쉬(back배). 채찍 짝·쇠 몸통은 넣지 않는다(딱과 겹치지 않게)."""
     k = VK[v]
-    air = nz(whoosh(rng, sec, lo * k, hi * k, peak=peak, q=1.7, start=0.25, end_f=(hi if up else lo) * 0.6 * k))
-    links = rattle(rng, sec, 12, k, 0.011, spread=snap_at, decay=1.5)
-    return 0.8 * air + 0.55 * links + 0.7 * whip(rng, sec, snap_at, 3000 * k) + chain_body(rng, sec, snap_at + 0.005, k, heavy)
+    n = D.n_of(sec)
+    t = D.tvec(n)
+    u = np.clip(t / crack_at, 0, 1)
+    fc = (lo + (hi - lo) * u ** 1.6) * k
+    env = np.where(t < crack_at, 0.3 + 0.7 * u ** 1.8, np.exp(-(t - crack_at) / 0.03))   # 0.3: 누른 순간부터 들린다
+    air = D.sweep_bandpass(D.pink(sec, rng), fc, 1.8) * env
+    zipx = thread(rng, sec, 1800 * k, 7000 * k, crack_at / sec, 5)
+    links = rattle(rng, sec, 12, k, 0.01, spread=crack_at, decay=3.0)
+    recoil = whoosh(rng, sec, 900 * k, 1600 * k, peak=min(0.95, (crack_at + 0.08) / sec), q=2.2, start=0.1) * back
+    first = D.place(D.zeros(sec), link_clink(rng, 0.05, 0.95 * k, 0.01), 0.0, 1.0)      # 풀리기 시작하는 첫 고리
+    return nz(air) + 0.4 * zipx + 0.5 * nz(links + first) + 0.3 * nz(recoil)
 
 
-@sound('chain_swing_1', 'chain', -16.0, 0.26, variants=3, ref=CHAIN_REF, note='사슬 1타: 위에서 앞 아래로 후려침')
+@sound('chain_swing_1', 'chain', -16.0, 0.26, variants=3, ref=CHAIN_REF, note='사슬 1타: 감긴 사슬이 앞으로 뻗음 (0.10초의 딱은 chain_crack)')
 def chain_swing_1(rng, v):
-    """바람 500->2000Hz(꼭대기 40%) + 앞쪽 짤랑 -> 0.11초 채찍 짝 -> 쇠 몸통이 떨어진다."""
-    return _chain_swing(rng, v, 0.26, 500, 2000, 0.4, 0.11)
+    """K2: 풀려 뻗는 바람 500->2600Hz가 0.10초(CHAIN_LASH_TIME 0.26 x CRACK 0.40)로 빨라지며 오름 + 실 쓸림 + 풀리는 짤랑 -> 되감기 쉬."""
+    return _chain_lash(rng, v, 0.26, 500, 2600, 0.104)
 
 
-@sound('chain_swing_2', 'chain', -16.0, 0.26, variants=3, ref=CHAIN_REF, note='사슬 2타: 반대로 올려침(바람이 위로 오른다)')
+@sound('chain_swing_2', 'chain', -16.0, 0.26, variants=3, ref=CHAIN_REF, note='사슬 2타: 아래로 감았다 뻗음 (0.11·0.20초의 딱 둘은 chain_crack)')
 def chain_swing_2(rng, v):
-    """바람 600->2400Hz, 끝이 위로 남음 + 0.11초 채찍 짝(조금 높게)."""
-    return _chain_swing(rng, v, 0.26, 600, 2400, 0.42, 0.11, up=True, heavy=0.3)
+    """K2: 1타와 같은 짜임을 조금 높게(600->3000Hz), 0.11초(0.30 x 0.36)로 뻗고 되감기가 짧다(둘째 딱이 이어진다)."""
+    return _chain_lash(rng, v, 0.26, 600, 3000, 0.108, 0.35)
 
 
-@sound('chain_swing_3', 'chain', -14.5, 0.44, ref=CHAIN_REF, note='사슬 3타: 몸 둘레를 한 바퀴 크게 돌림 (끝에 갈고리를 던지는 소리는 chain_throw)')
+@sound('chain_swing_3', 'chain', -14.5, 0.44, ref=CHAIN_REF, note='사슬 3타 회오리: 0.42초 동안 한 바퀴 반, 천천히 돌기 시작해 빨라짐 (끝의 조임은 chain_cinch)')
 def chain_swing_3(rng, v):
-    """원을 그리는 낮은 바람 두 번 + 길게 이어지는 짤랑 + 0.3초 채찍 짝 + 무거운 쇠 몸통."""
+    """K2: 회오리 - 도는 바람(가까워질 때 크고 높게)이 ChainSwing의 k^1.5 각도처럼 점점 빨라지며 한 바퀴 반 + 낮은 부웅 +
+    고리 짤랑이 끝으로 갈수록 빽빽해짐. 채찍 짝은 없다(회오리는 튕기지 않는다)."""
     sec = 0.44
-    a = nz(whoosh(rng, sec, 380, 1700, peak=0.3, q=1.4, start=0.25, body=0.3, body_hz=90))
-    b = nz(whoosh(rng, sec, 480, 2000, peak=0.62, q=1.6, start=0.2))
-    links = rattle(rng, sec, 20, 0.95, 0.012, spread=sec * 0.7, decay=2.5)
-    return 0.7 * a + 0.5 * b + 0.5 * links + 0.8 * whip(rng, sec, 0.3, 2800) + chain_body(rng, sec, 0.305, 0.95, 0.6)
+    n = D.n_of(sec)
+    u = np.clip(np.linspace(0, sec / 0.42, n), 0, 1)
+    swirl = 0.5 - 0.5 * np.cos(2 * np.pi * 1.5 * u ** 1.5 * 2)        # 한 바퀴에 두 번 가까워진다 (사슬 끝과 손잡이 쪽)
+    fc = 380 + (1500 + 900 * u) * swirl
+    air = D.sweep_bandpass(D.pink(sec, rng), fc, 1.5) * (0.2 + 0.8 * swirl) * (0.4 + 0.6 * u)
+    hum = D.sine_f(D.curve(sec, 80, 120, 'lin')) * D.env_points(sec, [(0, 0), (0.1, 0.6), (0.4, 1), (sec, 0)])
+    links = D.zeros(sec)
+    for i in range(22):
+        D.place(links, link_clink(rng, 0.05, 0.9 + 0.01 * i, 0.011), 0.42 * (i / 22) ** 0.7, 0.3 + 0.5 * i / 22)
+    return nz(air) + 0.35 * hum + 0.5 * nz(links)
 
 
-@sound('chain_swing_air', 'chain', -16.0, 0.28, ref=CHAIN_REF + ', 실크송(공중에서 실을 크게 휘두름)', note='사슬 점프 평타: 공중에서 크게 한 번 휘두름')
+@sound('chain_swing_air', 'chain', -16.0, 0.28, ref=CHAIN_REF + ', 실크송(공중에서 실을 크게 휘두름)', note='사슬 점프 평타: 공중에서 마우스 쪽으로 뻗는 채찍 (딱·땅에 튕김은 chain_crack·chain_crack_ground)')
 def chain_swing_air(rng, v):
-    """둥근 바람 + 가는 실 쓸림 + 짤랑 + 0.15초 채찍 짝(가볍게) + 옷자락."""
+    """K2 (H3 공중 채찍): 1타와 같은 뻗기(0.10초) + 몸을 돌리는 옷자락. 채찍 짝은 chain_crack이 따로."""
     sec = 0.28
-    x = _chain_swing(rng, 0, sec, 650, 2500, 0.45, 0.15, heavy=0.25)
-    return x + 0.3 * thread(rng, sec, 2500, 7000, 0.45, 5) + 0.25 * cloth(rng, sec, 0.4)
+    return _chain_lash(rng, 0, sec, 650, 2800, 0.104, 0.5) + 0.3 * cloth(rng, sec, 0.35)
 
 
 @sound('chain_sweep', 'chain', -14.5, 0.30, ref=CHAIN_REF + ' (갈고리로 붙잡기)', note='사슬 대시 평타: 지나가며 사슬을 바닥에 쓸어 거는 쉬익-짤랑')
@@ -713,13 +728,14 @@ def chain_clash(rng, v):
 
 
 # ======================= 궁극기 (무기별 새 사건) =======================
-@sound('ult_gauntlet_gather', 'gauge', -11.0, 0.40, room='hall', ref='스컬 파이터(건틀릿을 모은다), 하데스(궁극 기술 전 짧은 들이쉼)',
-       note='건틀릿 궁극기 모으기(0.3초): 제자리에 떠서 주먹을 당긴다')
+@sound('ult_gauntlet_gather', 'gauge', -11.0, 0.56, room='hall', ref='스컬 파이터(건틀릿을 모은다), 하데스(궁극 기술 전 짧은 들이쉼)',
+       note='건틀릿 궁극기 모으기(X4 0.5초): 제자리에 떠서 주먹을 당긴다 (박동 셋은 ult_gauntlet_pulse_1~3)')
 def ult_gauntlet_gather(rng, v):
-    """가죽 삐걱 + 헤이즈 음 A2->E4로 빠르게 오름(0.3초에 꼭대기) + 빨려드는 바람(높은 쪽이 점점 커짐) + 지직."""
-    sec = 0.40
-    hum = rise_hum(rng, sec, HAZE_HZ / 2, HAZE_HZ * 1.5, 0.4, 0.2) * D.env_points(sec, [(0, 1), (0.3, 1), (sec, 0)])
-    suck = D.sweep_bandpass(D.pink(sec, rng), D.curve(sec, 600, 4000, 'log'), 2) * D.env_points(sec, [(0, 0), (0.3, 1), (sec, 0)])
+    """K2: X4가 모으기를 0.3 -> 0.5초로 늘려 맞췄다. 가죽 삐걱 + 헤이즈 음 A2->E4로 오름(0.48초에 꼭대기 = 돌진 직전) +
+    빨려드는 바람(높은 쪽이 점점 커짐) + 지직. 박동 셋(0.1·0.25·0.4초)이 위에 얹힌다."""
+    sec = 0.56
+    hum = rise_hum(rng, sec, HAZE_HZ / 2, HAZE_HZ * 1.5, 0.4, 0.2) * D.env_points(sec, [(0, 1), (0.48, 1), (sec, 0)])
+    suck = D.sweep_bandpass(D.pink(sec, rng), D.curve(sec, 600, 4000, 'log'), 2) * D.env_points(sec, [(0, 0), (0.48, 1), (sec, 0)])
     snap = D.place(D.zeros(sec), tick(0.04, 1500, 0.008, 2.4, 1.6) + 0.5 * nz(burst(rng, 0.04, 800, 4000, 0.006)), 0.0, 1.0)
     return nz(hum) + 0.5 * nz(suck) + 0.4 * leather(rng, sec, 50, 900, tau=0.08) + 0.5 * snap
 
@@ -787,17 +803,24 @@ def ult_chain_volley(rng, v):
     return x + 0.5 * nz(rattle(rng, sec, 10, 1.0, 0.01, spread=0.06)) + chain_body(rng, sec, 0.004, 1.0, 0.4)
 
 
-@sound('ult_chain_pull', 'boss', -9.5, 0.60, room='hall', ref=CHAIN_REF + ', 실크송(실로 끌어당김)', note='사슬 궁극기 끌어당김: 맞은 적들을 주인공 양옆으로 감아 당김')
+@sound('ult_chain_pull', 'boss', -9.5, 0.44, room='hall', ref=CHAIN_REF + ', 실크송(실로 끌어당김)',
+       note='사슬 궁극기 회오리 끌어당김: 0.30초 동안 양쪽 땅을 따라 사슬이 감겨 오며 맞은 적들을 양옆으로 끌어옴 (끝의 둘째 블러는 ult_chain_gather)')
 def ult_chain_pull(rng, v):
-    """팽팽한 철컹(쇠 울림 낮게) + 길게 감기는 좌르륵(짤랑 열, 음이 오름) + 끌려오는 낮은 쓸림 + 헤이즈 음이 오른다."""
-    sec = 0.60
+    """K2: 낚아채는 철컹(앞소리 + 낮은 쇠 울림) -> 0.30초 땅을 긁으며 감겨 오는 소리(쇠 긁힘 + 돌 알갱이, 몸에 가까워질수록 높고 크게) +
+    빨라지는 좌르륵(고리 딸깍 간격이 줄고 음이 오름) + 헤이즈 음이 오른다. 0.30초에 감기가 끝난다(G1 VORTEX_TIME)."""
+    sec = 0.44
     out = D.zeros(sec)
     D.place(out, crack(rng, sec, 1200, 7000, 0.002, 1800, 0.5), 0, 0.8)
     D.place(out, nz(pipe_ring(rng, 0.3, 1.2, 0.12, 1.0)), 0, 0.7)
-    for i in range(22):
-        D.place(out, link_clink(rng, 0.05, 0.8 + 0.02 * i, 0.01), 0.03 + 0.02 * i, 0.4 + 0.3 * (i / 22))
-    drag = D.bandpass(D.pink(sec, rng), 150, 800) * D.env_points(sec, [(0, 0), (0.05, 1), (0.45, 0.7), (sec, 0)])
-    return out + 0.6 * nz(drag) + 0.2 * rise_hum(rng, sec, HAZE_HZ, HAZE_HZ * 2, 0.3)
+    for i in range(24):
+        D.place(out, link_clink(rng, 0.05, 0.8 + 0.02 * i, 0.01), 0.03 + 0.27 * (i / 24) ** 0.75, 0.35 + 0.35 * (i / 24))
+    t = D.tvec(sec)
+    env = np.clip(t / 0.03, 0, 1) * np.clip((0.32 - t) / 0.04, 0, 1) * (0.5 + 0.5 * np.clip(t / 0.3, 0, 1))
+    fc = 700 + 1800 * np.clip(t / 0.3, 0, 1) ** 1.5
+    metal = D.sweep_bandpass(D.white(sec, rng), fc, 5) * env
+    grit = D.crackle(sec, rng, 1000, 0.0009, 3500) * env
+    drag = D.lowpass(D.brown(sec, rng), 300) * env
+    return out + 0.55 * nz(metal) + 0.3 * nz(grit) + 0.3 * nz(drag) + 0.2 * rise_hum(rng, sec, HAZE_HZ, HAZE_HZ * 2, 0.3)
 
 
 @sound('ult_hit', 'boss', -10.5, 0.40, room='hall', ref='하데스(궁극 기술의 여러 번 타격: 짧고 밝게, 마지막만 크게)', note='궁극기 한 번 타격(철파이프 순간이동 베기·쌍권총 기 탄 명중 등)')

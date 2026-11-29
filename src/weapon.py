@@ -347,6 +347,7 @@ def dash_mark(weapon, enemy, killed):
         enemy.mark_tag = MarkTag(enemy)
         game_world.add_object(enemy.mark_tag, game_world.LAYER_EFFECT)
     enemy.mark_tag.pop = 0.12
+    assets.play_new(f'mark_{enemy.dash_marks}')                      # K2: 표식 1·2·3칸 (예전 묶음은 조용히)
     if enemy.dash_marks >= config.DASH_MARKS:
         enemy.dash_marks = 0
         make = getattr(weapon, 'make_execution', None)               # Y2: 사슬은 자기 처형(ChainExecution)
@@ -670,6 +671,7 @@ class FinisherCut:
 class DashExecution(FinisherCut):
     """표식 3개 처형: FinisherCut 연출을 처음(예고 초승달)부터. 둘째 일격에서 피해가 들어가고, 쓰러지면 두 동강.
     색은 그 순간 주인공의 게이지 구간·강화 단계 색 (11/24 사용자: 색만 게이지에 맞게)."""
+    START_SOUND = 'exec_start'           # K2: 예고 소리 (무기마다 덮어쓴다. 예전 묶음은 swing_critical 그대로)
 
     def __init__(self, weapon, enemy, color=None):
         p = weapon.owner
@@ -689,7 +691,7 @@ class DashExecution(FinisherCut):
             p.clean_dash = p.dash_count          # 이 대시는 남은 동안 청록 잔상을 남기지 않는다 (player._update_afterimages)
         if not lines:
             p.no_streak_dash = p.dash_count      # 끝날 때 궤적(DashStreak)도 남기지 않는다 (player.Dash)
-        assets.play_sound('swing_critical')
+        assets.play_new(self.START_SOUND, 'swing_critical')
 
     def update(self, dt):
         if not self.ghosts:                      # 처형 동안 대시 청록 잔상도 그리지 않는다 (느려진 시간에 줄지어 남았다)
@@ -738,7 +740,7 @@ class PipeExecution(DashExecution):
         self.clang = self.rt
         if config.Y3_PIPE_EXEC_STOP > 0:
             effects.request_hit_stop(config.Y3_PIPE_EXEC_STOP)
-        assets.play_sound('impact_pipe_heavy')
+        assets.play_new('exec_pipe_clang', 'impact_pipe_heavy')     # K2: 금속 섬광 (예전 묶음은 3타 마무리 타격)
 
     def draw(self):
         super().draw()
@@ -768,6 +770,7 @@ class PistolExecution(DashExecution):
     둘째 일격에 한꺼번에 터진다(씨앗마다 작은 민트 폭발, 조금씩 엇갈려) -> 기탄 포격 마무리와 같은 민트 광역 폭발.
     초승달·원반(fin-burst)은 쓰지 않는다."""
     END = 1.12
+    START_SOUND = 'exec_pistol_seeds'
 
     def __init__(self, weapon, enemy):
         super().__init__(weapon, enemy, color=config.Y3_EXEC_COLORS['pistol'])
@@ -783,6 +786,10 @@ class PistolExecution(DashExecution):
         self.seeds = [((-0.55 + 1.1 * (cols[i] + 0.5 + rng.uniform(-0.2, 0.2)) / n) * w,
                        (0.45 - 0.9 * ((i * 3) % n) / max(1, n - 1)) * h * 0.85) for i in range(n)]
         self.anchor = (cx, cy)
+
+    def on_hit(self):
+        super().on_hit()
+        assets.play_new('exec_pistol_pop')       # K2: 박힌 씨앗이 한꺼번에 터진다 (예전 묶음은 공통 둘째 일격 소리만)
 
     def _spot(self, i):
         e = self.enemy
@@ -819,6 +826,7 @@ class GauntletExecution(DashExecution):
     """건틀릿: 예고 동안 주황 충격 고리가 세 번 박동하며 좁혀 들고 -> 둘째 일격에 돌진 어퍼컷: 적 발밑에서 주황 불기둥이 비스듬히 치솟고
     적이 떠오른다(combo.launch, 보스는 뜨지 않는다). 초승달·원반(fin-burst)은 쓰지 않는다 (X4 궁극기 색 계열)."""
     END = 0.86
+    START_SOUND = 'exec_gauntlet_pulse'
 
     def __init__(self, weapon, enemy):
         super().__init__(weapon, enemy, color=config.Y3_EXEC_COLORS['gauntlet'])
@@ -833,6 +841,7 @@ class GauntletExecution(DashExecution):
             import combo
             combo.launch(e, config.Y3_GAUNTLET_EXEC_LAUNCH)
         effects.add_kick(0, 1, 10)
+        assets.play_new('exec_gauntlet_uppercut')                   # K2: 어퍼컷 불기둥 (예전 묶음은 공통 둘째 일격 소리만)
 
     def draw(self):
         rt = self.rt
@@ -1244,6 +1253,7 @@ class Pipe:
             effects.spawn('plunge-pipe', x, y)
             effects.spawn_bloom(x, cy, config.Y3_EXEC_COLORS['pipe'], big=True, life=0.2, strength=0.8)
             effects.add_kick(0, -1, 8)                                  # 내려친 쪽으로 화면이 눌린다
+            assets.play_new('charge_land_pipe')                         # K2: 바닥 균열·돌 조각 (공통 착지 소리 위에, 예전 묶음은 조용히)
             return
         effects.spawn('quake-blast', x, y, duration=0.4)
         effects.ground_slam(x, y, power=1.5, color=color)
@@ -2009,6 +2019,7 @@ class Pistols(Pipe):
         super().charge_plunge()
         for i in range(config.Y3_PISTOL_DIVE_VOLLEY):
             self._dive_shot(i, -0.32 + 0.64 * i / max(1, config.Y3_PISTOL_DIVE_VOLLEY - 1))
+        assets.play_new('pistol_dive_volley')                        # K2: 아래로 한 묶음 난사 (예전 묶음은 조용히)
 
     def _dive_shot(self, k, spread):
         p = self.owner
@@ -2028,6 +2039,7 @@ class Pistols(Pipe):
         if int(t / gap) != int((t - dt) / gap):
             k = int(t / gap)
             self._dive_shot(k, (1 if k % 2 else -1) * 0.12)
+            assets.play_new('pistol_dive_shot')                      # K2: 떨어지는 동안 한 발씩 (예전 묶음은 조용히)
 
     def dash_execution(self, enemy):
         return PistolExecution(self, enemy)
@@ -2705,7 +2717,7 @@ class Gauntlet(Pipe):
         r, p = self.rush, self.owner
         self.rush = None
         if r.get('plunge'):                                            # W-F: 점프 차징 착지 (예전 묶음은 조용히)
-            assets.play_new('charge_land', borrow=False)
+            assets.play_new('charge_land_gauntlet', borrow=False)     # K2: 충격파 기둥 (W-F v5는 공통 착지 charge_land)
             # Y3: 주먹을 내리꽂은 자리에서 주황 충격파 기둥이 솟고 바닥이 들린다 (plunge-gauntlet). 바닥 충격·폭발·고리(공통 그림)는 뺀다
             effects.spawn('plunge-gauntlet', p.x, p.y)
             effects.spawn_bloom(p.x, p.y + 60, config.Y3_EXEC_COLORS['gauntlet'], big=True, life=0.22, strength=1.0)
@@ -3189,7 +3201,7 @@ class Chain(Pipe):
         self.hook = self.last_snap = reel
         game_world.add_object(reel, game_world.LAYER_EFFECT)
         import drama
-        assets.play_sound(drama.latch_sound(p.gauge.zone, False))
+        assets.play_new('chain_cinch', drama.latch_sound(p.gauge.zone, False))   # K2: 조임 (예전 묶음은 갈고리 물림 소리)
         struck = []
         for i, e in enumerate(wrapped):
             damage = base * (1.0 + ramp * i) * (1.0 if e.pullable else config.CHAIN_ANCHOR_MULT)
@@ -3351,7 +3363,8 @@ class Chain(Pipe):
         ax, ay = p.aim_vector()
         p.start_punch('throw')
         import drama
-        assets.play_new('charge_chain', drama.chain_sound(p.gauge.zone, True))
+        assets.play_new('chain_serpent' if style == 'serpent' else 'charge_chain',     # K2: 땅을 기는 사슬 (W-F의 charge_chain은 원형 휘두르기 소리)
+                        drama.chain_sound(p.gauge.zone, True))
         if style == 'harpoon':                                       # 작살: 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다
             spec = config.CHARGE_HARPOON
             count, reach, stun = self.grip(False, 'chain')
@@ -3417,7 +3430,7 @@ class Chain(Pipe):
         effects.spawn_flare(x, y + 10, color)
         effects.add_trauma(config.SHAKE_FINISHER)
         assets.play_new('charge_land_chain')                          # W-F: 사슬이 바닥에 흩어져 묶는 짤랑
-        assets.play_sound('chain_clash')
+        assets.play_new('chain_quake', 'chain_clash')                 # K2: 땅을 가르며 뻗는 사슬 (예전 묶음은 사슬 부딪힘)
         p.swing_left = min(p.swing_left, p.swing_total * 0.35)
         return hit
 
@@ -3855,6 +3868,8 @@ class ChainSwing:
         else:
             effects.spawn_impact(x, y, math.cos(r), math.sin(r), 4, CHAIN_HI)
         effects.add_trauma(config.SHAKE_HIT * 0.35)
+        if self.lash:                                      # K2: 채찍 '딱' (예전 묶음은 조용히 - 휘두를 때 소리만)
+            assets.play_new('chain_crack_ground' if up else 'chain_crack')
 
     def ground_ray(self):
         """H3: 손에서 조준 방향으로 땅(벽·바닥, 위에서 내려칠 때는 얇은 바닥 '='도)에 닿기까지의 거리와 그 자리(땅 윗면).
@@ -4187,7 +4202,7 @@ class ChainSerpent:
             effects.spawn_bloom(ex, self.floor + 16, self.glow, life=0.12, strength=0.7)
             killed = w._hit(e, self.bite, config.GAIN_HIT, self.fx, big=False, shake=0.8, stop=0.5, extra=False)
             if len(self.bound_at) == 1:
-                assets.play_sound('chain_clash')
+                assets.play_new('chain_bite', 'chain_clash')                 # K2: 물기 (예전 묶음은 사슬 부딪힘)
             if not killed and e.alive:
                 self.bound.append(e)
                 e.hold(1.0)                                 # 조일 때까지 묶여 있다
@@ -4205,7 +4220,7 @@ class ChainSerpent:
         self.squeezed = True
         live = [e for e in self.bound if e.alive]
         import drama
-        assets.play_sound(drama.latch_sound(w.owner.gauge.zone, False))
+        assets.play_new('chain_squeeze', drama.latch_sound(w.owner.gauge.zone, False))   # K2: 조이며 끌어옴 (예전 묶음은 갈고리 물림)
         for e in live:
             ex, ey = e.center
             effects.spawn_bloom(ex, ey, self.glow, big=True, life=0.18, strength=0.9)
@@ -4563,6 +4578,8 @@ class ChainExecution(DashExecution):
     화면을 가르는 가로 빛줄기 대신, 손에서 뻗은 사슬이 적을 휘감아(고리 CHAIN_EXEC_COILS개가 돌며 감겨 듦) 둘째 일격에 조인다
     (squeezed: 고리가 몸에 붙어 떨리며 빛나고 쇠 부딪힘). 끝의 원반 폭발·느려짐·두 동강·피해 규칙은 처형(DashExecution) 그대로."""
 
+    START_SOUND = 'exec_chain_wrap'
+
     def __init__(self, weapon, enemy):
         super().__init__(weapon, enemy)
         # Y2는 가로 빛줄기·속도선 대신 사슬만 그렸다(lines=False). H1: 긴 가로 빛줄기는 되돌리고 흰 속도선은 뺀다 (config.EXEC_BAND·EXEC_CLEAN)
@@ -4574,7 +4591,7 @@ class ChainExecution(DashExecution):
     def on_hit(self):
         super().on_hit()
         self.squeezed = True
-        assets.play_sound('chain_clash')
+        assets.play_new('exec_chain_cinch', 'chain_clash')            # K2: 감은 고리가 조인다 (예전 묶음은 사슬 부딪힘)
 
     def _size(self):
         e = self.enemy
@@ -5110,7 +5127,7 @@ class PipeUlt(Ultimate):
                 cx, cy = self.x0, self.y0
             self._finale(cx, cy)
         else:
-            assets.play_sound('ult_hit')
+            assets.play_new('pipe_ult_blink', 'ult_hit')    # K2: 빛줄기로 그어지는 순간이동 베기 (예전 묶음은 궁극기 타격)
         self.hits_done += 1
 
 
@@ -5143,6 +5160,7 @@ class PipeUltPath:
         if self.done_at is None:
             self.done_at = self.t
             self.surge_at = self.t + config.PIPE_ULT_PATH_GROW         # 돌아오는 구간이 다 그어진 순간 한꺼번에
+            assets.play_new('pipe_ult_surge')                          # K2: 경로 전체가 빛났다 끊어짐 (예전 묶음은 조용히)
 
     def update(self, dt):
         self.t += dt / max(0.05, effects.time_scale())                # 실제 시간
@@ -5287,6 +5305,7 @@ class PistolUlt(Ultimate):
         self.sight = KiSight(self)
         game_world.add_object(self.sight, game_world.LAYER_EFFECT)
         p.start_punch('shoot')
+        assets.play_new('ult_ki_sight')                               # K2: 조준 고정 (예전 묶음은 조용히)
 
     def _hold_pose(self, p, dt):
         """제자리: 입력·중력으로 움직이지 않고, 끝날 때까지 무적·평타 없음 (공통 ULT_INVULN 1.3초보다 길다)."""
@@ -5313,7 +5332,7 @@ class PistolUlt(Ultimate):
                 mx, my = p.pistol_muzzle()
                 effects.spawn('ki-gather', int(mx) // 2 * 2, int(my) // 2 * 2, duration=config.PISTOL_ULT_HOLD)
                 p.start_punch('shoot_big')
-                assets.play_sound('ult_cast')
+                assets.play_new('ult_ki_gather', 'ult_cast')           # K2: 두 총구에 모으기 (예전 묶음은 궁극기 시전 소리)
             if self.time >= last + config.PISTOL_ULT_HOLD:
                 self._fire_lance()
         if self.lance is not None and self.lance.gone and self.boom_at is None:
@@ -5401,7 +5420,7 @@ class PistolUlt(Ultimate):
         effects.request_slow_motion(*config.PISTOL_ULT_LANCE_SLOW)
         p.start_punch('shoot_big')
         self.weapon.kick_left, self.weapon.kick_dir = config.PISTOL_BODY_KICK_TIME * 3, (1 if dx >= 0 else -1)
-        assets.play_new('shot_rail', 'shot_critical')
+        assets.play_new('ult_ki_lance', 'shot_critical')              # K2: 기탄포 (W-F v5는 관통 일섬 소리를 빌렸다)
 
     def _seed(self, e):
         sd = self.seeds.get(id(e))
@@ -5426,7 +5445,7 @@ class PistolUlt(Ultimate):
         self.next_ok[id(e)] = self.time + config.PISTOL_ULT_GAP
         self._deal(e, 1.0 / config.ULT_HITS)
         effects.add_trauma(0.1)
-        assets.play_sound('ult_hit')
+        assets.play_new('ult_ki_seed', 'ult_hit')                     # K2: 기운 씨앗이 박힘 (예전 묶음은 궁극기 타격)
 
     def lance_hit(self, e):
         """기탄포가 적 e를 꿰뚫었다: 씨앗을 박는다 (피해는 연쇄 폭발에서). 꿰뚫는 순간의 빛·방사선."""
@@ -5453,7 +5472,10 @@ class PistolUlt(Ultimate):
             import camera
             import postfx
             postfx.pulse(*camera.to_screen(sd.x, sd.y), strength=0.5, life=0.3)
-        assets.play_sound(f'ult_final_{self.weapon.weapon_id}' if self.detonated == 0 else 'ult_hit')
+        if self.detonated == 0:
+            assets.play_sound(f'ult_final_{self.weapon.weapon_id}')
+        else:
+            assets.play_new('ult_ki_burst', 'ult_hit')                # K2: 연쇄 폭발 (예전 묶음은 궁극기 타격)
         if self.detonated == len(self.seeds) - 1:                     # 마지막 폭발에 광역 폭발
             self._nova(sd.x, sd.y)
         self.detonated += 1
@@ -5619,8 +5641,8 @@ class GauntletUlt(Ultimate):
         effects.spawn_ring(fx, fy, (255, 255, 255), radius_max=40 + 24 * k, life=0.12)
         effects.spawn_bloom(fx, fy, self.color, big=k == 2, life=0.16, strength=0.55 + 0.2 * k)
         effects.add_trauma(0.1 + 0.08 * k)
+        assets.play_new(f'ult_gauntlet_pulse_{k + 1}')              # K2: 박동 셋 (W-F v5는 셋째에 차징 가득 참을 빌렸다, 예전 묶음은 조용히)
         if k == 2:
-            assets.play_new('charge_full', borrow=False)
             if self.grounded:                                          # 바닥이 갈라질 때까지 모은다 (파이널 디스트로이어)
                 effects.ground_slam(p.x, p.y, power=0.9, color=self.color)
                 effects.spawn('dust-land', p.x, p.y, duration=0.3)
@@ -5773,6 +5795,7 @@ class GauntletUlt(Ultimate):
         effects.request_hit_stop(config.ULT_GAUNTLET_CRASH_STOP)       # X4: 추돌마다 짧게 멈춘다
         assets.play_new('ult_gauntlet_crash', 'impact_gauntlet')
         self.chain += 1
+        assets.play_new(f'ult_gauntlet_combo_{min(5, self.chain)}')   # K2: 'N 연쇄' 글자와 같이 음이 오른다 (예전 묶음은 조용히)
         self._chain_text(o)
         killed = self._deal(o, shares['crash'])
         if killed or not o.alive:
@@ -5830,6 +5853,7 @@ class GauntletUlt(Ultimate):
         effects.add_trauma(1.0)
         postfx.pulse(*camera.to_screen(x, y), strength=1.0, life=0.5)
         assets.play_sound('ult_final_gauntlet')
+        assets.play_new('ult_gauntlet_collapse')                      # K2: 벽을 타고 아래에서 위로 터짐 (예전 묶음은 마무리 소리만)
         game_world.add_object(WallBreak(self, x, y, self.fly_side), game_world.LAYER_EFFECT)
 
     def _end(self):
@@ -5977,6 +6001,7 @@ class ChainUlt(Ultimate):
         self.stage = 'release'
         self.vortex_at = None
         self.end_at = None
+        assets.play_new('ult_chain_unbind')                           # K2: 양손에서 빛나는 사슬이 풀려 돈다 (예전 묶음은 조용히)
 
     def _volleys(self):
         return config.ULT_HITS - 2
@@ -6167,7 +6192,7 @@ class ChainUlt(Ultimate):
             import postfx
             postfx.pulse(*camera.to_screen(cx, cy), strength=0.7, life=0.35)
         effects.spawn_ring(cx, cy, (255, 255, 255), radius_max=150, life=0.18)
-        assets.play_sound('chain_clash')                              # 감긴 사슬이 몸에서 부딪는 소리 (있는 소리)
+        assets.play_new('ult_chain_gather', 'chain_clash')            # K2: 다 감긴 사슬이 몸에 닿는 둘째 블러 (예전 묶음은 사슬 부딪힘)
         effects.add_trauma(0.45)
 
     def _final(self):

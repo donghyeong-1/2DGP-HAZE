@@ -460,21 +460,38 @@ def ult_ki_gather(rng, v):
     return 0.8 * nz(hum) + 0.6 * nz(suck) + 0.5 * clack + 0.2 * grit
 
 
-@sound('ult_ki_lance', 'shot', -8.5, 0.80, room='hall', ref=KI_REF + ', 하데스 레일(크게 한 방)',
-       note='쌍권총 궁극기 기탄포: 화면을 가로지르는 큰 기 탄 한 발 + 굵은 빛줄기 + 잠깐 느려짐(0.28초)')
+@sound('ult_ki_lance', 'shot', -8.5, 0.92, room='hall', ref=KI_REF + ', 하데스 레일(크게 한 방), 공간이 찢어지는 균열음(낮은 굉음 + 고역 지직)',
+       note='쌍권총 궁극기 기탄포(H6 다시 설계): 두 총구 폭발 + 일자 빛줄기 + 빛줄기 위아래로 공간이 찢어졌다(0.035초) 닫힘(0.26초), 느려짐 0.28초')
 def ult_ki_lance(rng, v):
-    """두 총을 모은 쾅(큰 한 발 둘 + 폭발) + 굵은 기운 음(헤이즈 음 A2·E3, 위로 휘었다 내려옴) + 화면을 가르는 긴 쉬익(2->9kHz, 0.5초) +
-    공간이 휘는 낮은 떨림(느려지는 0.28초)."""
-    sec = 0.80
-    a = _shot(rng, 0, sec, 0.8, 1.2, 0.0)
-    b = _shot(rng, 1, sec, 0.7, 1.2, 0.0)
-    x = a + D.place(D.zeros(sec), b, 0.004, 0.9) + boom(rng, sec, 65, 26, 0.3, 0.6)
-    f = D.curve(sec, HAZE_HZ * 1.5, HAZE_HZ, 'exp', 4)
-    tone = (D.sine_f(f) + 0.6 * D.sine_f(f * 1.5) + 0.3 * D.saw_f(f * 0.5, 10)) * D.env_exp(sec, 0.25, 0.004)
-    streak = fit(thread(rng, 0.55, 2000, 9000, 0.2, 6), sec)
+    """H6: 마지막 발사 = 총구 폭발 + 공간이 찢어지는 소리.
+    1 총구 폭발: 큰 한 발 둘(4ms 엇갈림) + 폭발 쿵(65->26Hz).
+    2 낮게 찢어지는 굉음: 30~150Hz 갈색 잡음을 거칠게(14~31Hz로 들쭉날쭉) 떨게 해 '그르르륵' + 75->34Hz로 내려앉는 사인. 틈이 벌어진 0.04~0.26초가 가장 크고
+      0.27초에 틈이 닫히는 낮은 쿵, 그 뒤 0.9초까지 낮게 울리는 꼬리.
+    3 고역 지직: 4~12kHz 딱딱 알갱이가 처음 빽빽하다 드물어지고(찢긴 가장자리의 색 번짐), 6->1.6kHz로 내려 긋는 찢김 쓸기(0.03~0.3초).
+    4 기운 음(헤이즈 음 A2·E3, 예전 기탄포 재료)을 작게, 화면을 가르는 쉬익(2->9kHz)을 짧게."""
+    sec = 0.92
     t = D.tvec(sec)
-    warp = D.sine_f(55 * (1 + 0.25 * np.sin(2 * np.pi * 5 * t))) * D.env_points(sec, [(0, 0), (0.03, 1), (0.3, 0.6), (sec, 0)])
-    return x + 0.6 * nz(tone) + 0.45 * streak + 0.35 * warp
+    a = _shot(rng, 0, sec, 0.8, 1.3, 0.0)
+    b = _shot(rng, 1, sec, 0.7, 1.3, 0.0)
+    blast = a + D.place(D.zeros(sec), b, 0.004, 0.9) + boom(rng, sec, 65, 26, 0.3, 0.7)
+    # 2 낮게 찢어지는 굉음
+    rough = D.lowpass(D.white(sec, rng), 30, 1)                               # 느린 들쭉날쭉 (찢김의 결)
+    rough = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(14 + 17 * np.abs(nz(rough))) / D.RATE)) * np.abs(np.sin(2 * np.pi * 22 * t))
+    roar = D.bandpass(D.brown(sec, rng), 30, 150) * rough
+    roar_env = D.env_points(sec, [(0, 0), (0.025, 1.0), (0.24, 0.85), (0.29, 0.45), (0.55, 0.22), (sec, 0)])
+    drop = D.sine_f(D.curve(sec, 75, 34, 'exp', 3)) * D.env_points(sec, [(0, 0), (0.03, 1), (0.26, 0.7), (0.6, 0.15), (sec, 0)])
+    close = D.place(D.zeros(sec), sub(0.4, 110, 38, 0.07, 2.4), 0.27, 1.0)    # 틈이 닫히는 낮은 쿵
+    low = D.saturate(nz(roar) * roar_env * 1.2 + 0.7 * drop, 1.6) + 0.5 * close
+    # 3 고역 지직 + 찢김 쓸기
+    rate = 3200 * np.exp(-np.maximum(0, t - 0.03) / 0.2) * (t > 0.02) + 220 * (t < 0.7)
+    grit = D.highpass(D.crackle(sec, rng, rate, 0.0007, 9000, 0.8), 3800)
+    rip = D.sweep_bandpass(D.white(sec, rng), D.curve(sec, 6000, 1600, 'exp', 5), 3.5)
+    rip = rip * D.env_points(sec, [(0, 0), (0.03, 1), (0.12, 0.7), (0.3, 0), (sec, 0)]) * (0.6 + 0.4 * rough)
+    # 4 기운 음 + 짧은 쉬익
+    f = D.curve(sec, HAZE_HZ * 1.5, HAZE_HZ, 'exp', 4)
+    tone = (D.sine_f(f) + 0.6 * D.sine_f(f * 1.5) + 0.3 * D.saw_f(f * 0.5, 10)) * D.env_exp(sec, 0.22, 0.004)
+    streak = fit(thread(rng, 0.32, 2000, 9000, 0.15, 6), sec)
+    return blast + 0.95 * low + 1.5 * nz(grit) + 0.32 * nz(rip) + 0.35 * nz(tone) + 0.25 * streak
 
 
 @sound('ult_ki_burst', 'impact', -10.0, 0.36, variants=3, room='hall', ref=KI_REF, note='쌍권총 궁극기 연쇄 폭발: 씨앗이 박힌 적이 0.07초 간격으로 하나씩 터짐(첫 폭발은 마무리 소리)')

@@ -302,6 +302,7 @@ class Player(TileBody):
         self.dash_strike_queued = False  # 대시 중에 평타를 눌렀다: 대시가 끝나면 지나온 경로를 벤다
         self.dash_strike_enhanced = False
         self.motion_lock = 0.0           # 이 시간 동안 입력·중력으로 움직이지 않는다 (철파이프 궁극기 순간이동 베기)
+        self.active_ult = None           # F1 1-6: 지금 돌고 있는 궁극기 (weapon.Ultimate가 넣고 끝나면 뺀다). ult_alive()로 본다
         self.dash_count = 0              # 대시 v2: 지금까지 한 대시 수 (한 대시에 대시 공격 표식은 한 번)
         self.armed_dash = -1             # 대시 공격을 건 대시 번호
         self.dash_attack_left = 0.0      # 이 시간 동안의 적중이 대시 공격(표식·대시 회복)이다
@@ -501,8 +502,31 @@ class Player(TileBody):
             self.attack_buffer_left = config.INPUT_BUFFER
         return False
 
+    def ult_alive(self):
+        """궁극기가 아직 돌고 있나 (F1 1-6). 그동안은 무기 교체·평타·차징을 받지 않는다 (ULT_COOLDOWN보다 긴 사슬·건틀릿 궁극기도
+        끝날 때까지). 궁극기가 끝나지 못하고 세계에서 지워졌으면(방 전환) 여기서 비운다."""
+        u = self.active_ult
+        if u is not None and u not in game_world.world[game_world.LAYER_EFFECT]:
+            self.active_ult = u = None
+        return u is not None
+
+    def on_room_change(self):
+        """방을 옮긴다 (F1 1-1, Stage.enter_room이 이펙트 층을 비우기 전에 부른다). 이펙트와 함께 지워져 끝나지 못할
+        동작을 모두 끊는다: 두 칸 무기의 휘두르기·갈고리·돌진·궁극기 모으기·둘째 타·형태 동작, 차징·점프 차징 내려찍기,
+        대시 중 예약한 평타, 돌던 궁극기. 그대로 두면 사슬은 영영 못 치고, 건틀릿은 벽으로 계속 달리고,
+        내려찍기는 새 방에 들어서자마자 꽂혔다."""
+        for w in self.weapons:
+            if w is not None and hasattr(w, 'on_room_change'):
+                w.on_room_change()
+        charge.on_room_change(self)
+        self.dash_strike_queued = False
+        self.active_ult = None
+        self.motion_lock = 0.0
+
     def _try_attack(self):
         if self.state in ('HIT', 'DEAD') or self.stunned:   # 대시 중에는 대시 평타를 칠 수 있다
+            return False
+        if self.ult_alive():                                 # F1 1-6: 궁극기 도중 (쿨다운이 먼저 끝나도) 다시 치지 않는다
             return False
         dash = self.state == 'DASH' or self.dash_window > 0
         saved = (self.armed_dash, self.dash_attack_left, self.dash_marked, self.dash_refunded)
@@ -591,8 +615,11 @@ class Player(TileBody):
         if curse.locks_swap(self):                       # 저주 '굳은 손': 교체할 수 없다
             assets.play_sound('ui_move')
             return False
+        if self.ult_alive():                             # F1 1-6: 궁극기 도중에는 바꾸지 않는다 (두 무기가 겹쳐 공격했다)
+            return False
         if hasattr(self.weapon, 'on_put_away'):
-            self.weapon.on_put_away()                    # 건틀릿: 충전·돌진을 끊는다
+            self.weapon.on_put_away()                    # 건틀릿: 충전·돌진을 끊는다. 철파이프: 둘째 타를 버린다
+        self.dash_strike_queued = False                  # F1 1-11: 대시 중 예약한 평타가 새 무기로 나가지 않게
         self.slot = index
         self.weapon = self.weapons[index]
         assets.play_sound('pickup')
@@ -641,6 +668,14 @@ class Player(TileBody):
     def _try_dash(self):
         if self.state in ('DASH', 'HIT', 'DEAD') or self.stunned or self.dash_slots <= 0:
             return False
+        # F1 1-8: 궁극기가 몸을 붙잡은 동안(제자리 고정·유성 돌진)은 대시하지 않는다. 예전에는 칸만 쓰고 움직이지 않았다
+        rush = getattr(self.weapon, 'rush', None)
+        if self.motion_lock > 0 or (rush is not None and rush.get('ult') is not None):
+            return False
+        # 점프 차징 내려찍기·건틀릿 돌진은 대시로 끊는다 (예전에는 대시 칸만 쓰고 수직 낙하·돌진이 이어졌다)
+        self.charge_dive = None
+        if rush is not None:
+            self.weapon.rush = None
         self.dash()
         return True
 

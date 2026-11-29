@@ -1,0 +1,26 @@
+{
+ "id": "fx/chain_link",
+ "frames": 2,
+ "frameSize": [
+  22,
+  12
+ ],
+ "columns": 1,
+ "loop": false,
+ "scale": 1,
+ "cells": {
+  "flat": [
+   0,
+   0,
+   14,
+   10
+  ],
+  "upright": [
+   14,
+   0,
+   8,
+   12
+  ]
+ },
+ "source": "tools/make_chain_link.py (code-drawn, weapon.draw_chain의 예전 사각형과 같은 칸)"
+}

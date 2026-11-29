@@ -31,6 +31,16 @@ def reset(p):
     p._charge_was_held = False
 
 
+def on_room_change(p):
+    """방을 옮긴다 (F1 1-1, Player.on_room_change): 차오르던 것과 내려찍기를 버린다. 누른 채 문을 지나면 다시 누를 때까지 차지 않는다
+    (내려찍기가 남으면 새 방에 들어서자마자 꽂혔다)."""
+    p.charge_state = None
+    p.charge_dive = None
+    p.charge_flash = 0.0
+    p.charge_preview = False
+    p.charge_blocked = True
+
+
 def active(p):
     """머리 위 게이지가 차오르는 중인가."""
     return getattr(p, 'charge_state', None) is not None
@@ -73,6 +83,9 @@ def _busy(p):
         return True
     if (w.last_kind or '').startswith('ult_') and w.cooldown > 0:
         return True
+    ult_alive = getattr(p, 'ult_alive', None)
+    if ult_alive is not None and ult_alive():               # F1 1-6: 궁극기가 아직 돈다 (ULT_COOLDOWN보다 긴 사슬·건틀릿)
+        return True
     return bool(getattr(w, 'hold_repeats', lambda: False)())
 
 
@@ -90,6 +103,11 @@ def tick(p, dt):
         p.charge_state = None                               # 가득 차기 전에 뗐다: 취소 (아무것도 나가지 않는다)
         p.charge_hold = 0.0
         p.charge_blocked = False
+        return
+    wait = getattr(p.weapon, 'charge_wait', None)
+    if wait is not None and wait():                         # F1 1-3: 쌍권총 장전 중·0발: 세지 않는다 (장전이 끝난 뒤부터 다시 센다)
+        p.charge_state = None
+        p.charge_hold = 0.0
         return
     p.charge_hold += dt
     if p.charge_blocked:
@@ -168,7 +186,7 @@ def dive_velocity(p):
 
 def _tick_dive(p, dt):
     d = p.charge_dive
-    if p.state in ('DEAD',) or d['weapon'] is not p.weapon:
+    if p.state in ('DEAD', 'HIT') or p.stunned or d['weapon'] is not p.weapon:   # F1 1-8: 맞거나 기절해도 취소 (착지 폭발 없음)
         p.charge_dive = None
         return
     d['t'] += dt

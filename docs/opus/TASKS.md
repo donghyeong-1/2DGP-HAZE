@@ -2315,3 +2315,39 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 - 실제 창(120Hz 모니터, 슬로 모션 중 보상 창 뜨는 시점)은 보지 않았다. 테스트로만.
 - 효과음 듣기 방의 화면(글자 한 줄)은 창으로 보지 않았다. 캐시는 게임 묶음(`config.SFX_SET`)이 바뀌면 따로 계산된다. 실행 중에 소리 파일을 새로 굽는 경우(도구로 다시 만들기)는 게임을 다시 켜야 순서가 바뀐다.
 - 같은 대상의 합쳐 오르는 숫자를 세계 목록에서 찾는 비용(`in` 검사): 사슬 궁극기 다단 히트마다 한 번. 측정은 안 했다.
+
+## F1 코드 검토 반영: 무기·플레이어 상태 (2026-11-29, Orca 작업 에이전트 Claude Code)
+맡은 것: `docs/project/code_review_1129.md`의 1-1, 1-3, 1-4, 1-6, 1-8, 1-11, 2-1. 사용자 결정(그대로): "높음·중간 모두 (권장)".
+항목마다 코드로 먼저 확인했고 모두 **맞음**이었다. 재현 테스트를 먼저 써서 21개가 모두 실패하는 것을 본 뒤 고쳤다. 테스트 `tests/test_f1_weapon_state.py` 22개.
+
+| 항목 | 판정 | 고친 곳 | 테스트 |
+|---|---|---|---|
+| 1-1 방 전환 잠김 | 맞음 (실제 `Stage.enter_room`으로도 재현: 휘두르는 중 방을 옮기면 사슬 `ready`가 영영 False) | `Stage.enter_room` 첫머리에서 `Player.on_room_change()` (두 칸 무기 `on_room_change` = 형태 동작 취소 + `on_put_away`, `charge.on_room_change`, 예약 평타·`active_ult`·`motion_lock` 비움). `next_stage`·`jump_to`는 `start()` -> `enter_room`이라 함께 덮인다. 방어: `Chain.update`는 휘두르기·갈고리가 이펙트 층에 없으면 비우고, `Gauntlet._update_rush`는 궁극기 돌진의 궁극기가 없으면 끊고, `Gauntlet.update`는 궁극기가 없으면 `ult_gather`를 푼다. `Chain.on_put_away`는 갈고리(쓸어 당기기·조임 포함)도 거둔다 | `test_chain_swing_wiped_*`, `test_chain_hook_wiped_*`, `test_putting_the_chain_away_also_drops_its_hook`, `test_gauntlet_ult_gather_wiped_*`, `test_gauntlet_ult_rush_wiped_*`, `test_player_room_change_hook_*`, `test_enter_room_runs_the_player_room_change_hook_*`, `test_enter_room_with_a_chain_mid_swing_can_attack_again` |
+| 1-3 장전 중 차징 | 맞음 | `Pistols.charge_wait()`(장전 중·0발) -> `charge.tick`이 그동안 세지 않는다(누르고 있으면 장전이 끝난 뒤부터 다시 센다), `Pistols.charge_ready()` = 쿨다운 + 장전 아님 + 탄 있음, `charge_attack`·`charge_plunge`가 `_take_round()`로 **탄 한 발**. W-C '정할 것' 3이 정해지지 않아 지시의 기본값을 썼다 | `test_pistol_does_not_charge_while_reloading_and_resumes_after`, `test_pistol_charge_shot_uses_one_round`, `test_pistol_cannot_fire_a_charge_on_its_last_reload`, `test_pistol_jump_charge_uses_one_round_and_needs_ammo` |
+| 1-4 빛 128px 어긋남 | 맞음 | `PipeUltPath._bloom`의 x에서 `- img.w // 2` 삭제 | `test_pipe_ult_path_bloom_is_centred_on_the_path`, 촬영 `shots/review/F1_pipe_ult_bloom.png`(위 줄 옛 식: 빛 덩이가 경로 왼쪽에 떠 있다 / 아래 줄: 경로 위) |
+| 1-6 궁극기 중 교체·재공격 | 맞음 | `Ultimate.__init__`이 `p.active_ult = self`, `_end`가 비운다. `Player.ult_alive()`(지워졌으면 스스로 비움)가 참이면 `swap_weapon`·`_try_attack`·`charge._busy`가 막는다 | `test_cannot_swap_weapons_during_an_ultimate`, `test_no_attack_or_charge_while_a_long_ultimate_runs_past_its_cooldown` |
+| 1-8 내려찍기·돌진 중 대시 | 맞음 | **대시로 끊는다**: `_try_dash`가 `charge_dive`와 (궁극기가 아닌) 건틀릿 `rush`를 비우고 대시한다. 궁극기가 몸을 붙잡은 동안(`motion_lock` = 철파이프·쌍권총 궁극기, 건틀릿 모으기, 유성 돌진)은 **대시를 받지 않는다**(예전에는 칸만 쓰고 움직이지 않았다. 입력 버퍼 0.12초는 그대로). `charge._tick_dive`는 맞음·기절이면 취소(착지 폭발 없음) | `test_dash_during_jump_charge_dive_cancels_*`, `test_dash_during_gauntlet_charge_rush_*`, `test_dash_is_refused_while_an_ultimate_pins_the_player`, `test_overload_stun_cancels_the_jump_charge_dive` |
+| 1-11 교체 뒤 둘째 타·예약 평타 | 맞음 | `Pipe.on_put_away()`(기반 클래스, `followup = None`. 건틀릿·사슬은 `super()`를 부른다), `swap_weapon`이 `dash_strike_queued = False` | `test_pipe_followup_is_dropped_when_put_away`, `test_queued_dash_strike_is_dropped_on_swap` |
+| 2-1 draw 호출 수천 회 | 맞음(사슬), 맞음(철파이프)이나 줄이지 않음 | 사슬만 줄였다, **그림은 한 픽셀도 바뀌지 않는다**: 고리를 구운 한 장(`assets/effects/chain_link.png`, `tools/make_chain_link.py`, 예전 사각형 4~5개와 같은 칸·같은 화면 색)으로, 심줄 점은 같은 자리 겹침과 바로 뒤 고리에 완전히 덮이는 것을 건너뛰고, 갈고리 칸도 같은 자리 겹침을 한 번만, 칸 색 입히기는 바뀔 때만(`_Rects`), 화면 밖 사슬 줄은 건너뛴다(`_on_screen`, 여유 80px). 실제 창에서 무작위 사슬 300줄·갈고리 300개를 옛 코드와 새 코드로 그려 렌더러 픽셀을 비교: **다른 것 0** | 측정 `tools/f1_ult_perf.py` |
+
+### 2-1 측정 (`python tools/f1_ult_perf.py measure`, 실제 창, 적 여섯, 이 PC)
+그리기 호출 = SDL_RenderCopy·RenderCopyEx 수. 궁극기 = 그 궁극기 객체 draw()만, 화면 = play_mode.draw 전체(렌더러 비우기까지). 화면 ms 최대의 첫 프레임(160ms대)은 그림 처음 읽기다.
+| | 궁극기 호출 최대 / 평균 | 궁극기 ms 최대 / 평균 | 화면 호출 최대 / 평균 | 화면 ms 평균 |
+|---|---|---|---|---|
+| 사슬 전 | 10,034 / 2,741 | 30.8 / 8.6 | 11,352 / 4,585 | 24.1 |
+| 사슬 후 | **5,142** / 1,245 | **14.9** / 3.9 | 6,460 / 2,707 | 17.1 |
+| 철파이프 (바꾸지 않음) | 6,395 / 1,932 | 15.5 / 4.7 | 7,583 / 3,025 | 11.3 |
+- 사슬: 난사 구간 약 30프레임 동안 궁극기 그리기만 17~31ms(60fps 한 프레임 16.7ms를 넘었다) -> 15ms 이하. 호출이 가장 많던 곳은 `draw_chain`(6,626회), 다음 `draw_hook`(1,704).
+- 철파이프: 마무리 번쩍임 11프레임 동안 6,395회·15ms. 점 간격을 넓혀 보니(2·4·6·8px, 2·2·4·6px) 둥근 점의 테두리가 드러나 빛줄기가 **코일 무늬**로 보여(`shots/review/F1_pipe_path_step_rejected.png`) 되돌렸다. 그림을 지키며 줄이려면 번쩍임 동안 같은 경로 그림을 한 장에 구워 두고 쓰는 방법(렌더 타깃)이 남는다. 하지 않았다.
+
+### 검토 밖에서 찾은 것 (고침)
+- 증강 '궁극기 각성'을 가진 채 **사슬 궁극기**를 쓰면, 컷인이 끝나는 순간(세계 update 뒤) 궁극기가 생겨 첫 update보다 그리기가 먼저 와 `ChainUlt.draw`가 `AttributeError`(stage 없음)로 **게임이 꺼졌다**. `ChainUlt.draw`가 시작 전이면 그리지 않는다. 테스트 `test_chain_ult_after_the_awaken_cut_in_can_be_drawn_before_its_first_update`(고치기 전 실패 확인). 다른 세 궁극기는 같은 길에서 괜찮았다.
+
+### 확인한 것 / 못 한 것
+- 전체 테스트 123파일 통과(1253개). 실제 창: 측정, 철파이프 궁극기 빛 전·후, 사슬 그림 픽셀 비교.
+- 못 한 것: **손맛**(대시로 내려찍기·돌진을 끊는 느낌, 궁극기에 묶인 동안 대시가 안 나가는 것, 건틀릿 궁극기 날아가는 동안 최대 3초 공격이 막히는 것), 다른 PC(내장 그래픽)에서의 프레임, 밸런스 시뮬(쌍권총 차징이 탄을 써서 장전이 조금 잦아진다 — 재지 않았다).
+
+### 사용자가 정할 것
+1. 쌍권총 차징 한 발·점프 차징이 탄 한 발을 쓰는 것, 장전 중·0발이면 차징이 차지 않는 것(W-C 정할 것 3을 기본값으로 정함).
+2. 건틀릿 궁극기가 적을 날리는 동안(최대 3초)도 공격·교체가 막힌다. 날아가는 동안은 풀어 줄지.
+3. 철파이프 궁극기 마무리 번쩍임(6천 회)을 렌더 타깃으로 더 줄일지.

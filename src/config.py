@@ -264,12 +264,14 @@ CHAIN_DASH_EXTRA = 1
 CHAIN_AIR_MULT = 1.3         # 사슬 점프: 피해 x1.3
 CHAIN_ANCHOR_MULT = 1.5      # 끌려오지 않는 적(보스)에게는 갈고리가 박혀 피해 x1.5
 # ----- W-B 사슬 개편 (2026-11-29 사용자: 중장거리 휘두르기, 피해는 세지 않게) -----
-# 평타 = 휘두르기 3연타. 각도는 조준 방향 기준(도, +는 위쪽으로 돈 쪽): (시작, 끝). 3타는 몸 둘레를 한 바퀴 돌려 내리친 뒤 갈고리를 던진다
-CHAIN_SWING_PATH = ((75.0, -45.0), (-55.0, 70.0), (380.0, -25.0))
-CHAIN_SWING_TIME = (0.15, 0.15, 0.34)       # 휘두르는 시간(초)
-CHAIN_SWING_REACH = (290.0, 290.0, 250.0)   # 손에서 사슬 끝까지(px). 철파이프 150. 구간 사거리 배율(CHAIN_ZONE)이 곱해진다
-CHAIN_SWING_MULT = (0.7, 0.7, 0.6)          # 피해 배율 (CHAIN_DAMAGE x). 3타는 돌리는 동안의 한 번, 그 뒤 갈고리가 따로 맞힌다
-CHAIN_SWING_COOLDOWN = (0.40, 0.40, 0.0)    # 다음 휘두르기까지 (3타는 갈고리가 돌아온 뒤 CHAIN_COOLDOWN)
+# 평타 = 휘두르기 3연타. 각도는 조준 방향 기준(도, +는 위쪽으로 돈 쪽): (시작, 끝)
+# X2 (2026-11-29 사용자 두 번째 요청, 카데나 참고 docs/reference/X2_chain.md): 1타 앞 채찍 -> 2타 머리 뒤에서 넘겨 내려찍기 ->
+# 3타 회오리(던지지 않는다: 몸 둘레를 한 바퀴 반 돌려 감은 뒤 조임). W-B의 '2타 올려침·3타 갈고리'를 대체한다
+CHAIN_SWING_PATH = ((60.0, -40.0), (165.0, -55.0), (110.0, -430.0))
+CHAIN_SWING_TIME = (0.14, 0.20, 0.42)       # 휘두르는 시간(초)
+CHAIN_SWING_REACH = (300.0, 300.0, 300.0)   # 손에서 사슬 끝까지(px). 철파이프 150. 구간 사거리 배율(CHAIN_ZONE)이 곱해진다
+CHAIN_SWING_MULT = (0.7, 0.7, 0.5)          # 피해 배율 (CHAIN_DAMAGE x). 3타는 감길 때 한 번, 다 돈 뒤 조임이 따로 친다
+CHAIN_SWING_COOLDOWN = (0.36, 0.42, 0.0)    # 다음 휘두르기까지 (3타는 조임이 끝난 뒤 CHAIN_SNAP_COOLDOWN)
 CHAIN_SWING_HALF = 20                       # 사슬 줄 판정 반폭(px)
 CHAIN_COMBO_WINDOW = 0.5                    # 이 시간 안에 다시 치면 다음 타로 이어진다
 CHAIN_AIR_PATH = (130.0, -170.0)            # 점프 평타: 위 앞에서 앞 아래를 지나 뒤 아래까지 크게 한 번 (300도)
@@ -282,12 +284,27 @@ CHAIN_SWEEP_HALF = 80
 CHAIN_SWEEP_MULT = 1.0
 CHAIN_SWEEP_COOLDOWN = 0.4
 CHAIN_SWEEP_STUN = 0.35                     # 끌려와 멈춘 뒤 경직(초)
+# ----- X2 사슬 다시 (2026-11-29): 3타 회오리·2타 밀어내기·대시 끌림 궤적 -----
+CHAIN_SPIN_MULT = CHAIN_SWING_MULT[2]       # 3타 회오리에 감길 때 (10)
+CHAIN_SPIN_REACH = (180.0, 300.0)           # 3타 회오리 반지름: 손에서 풀려 나가며 점점 커진다(px, 구간 배율이 곱해진다)
+CHAIN_SPIN_TUG = 70                         # 감긴 적이 회오리 안쪽으로 끌리는 거리(px). 주인공 앞까지 끄는 것은 모으기 증강부터
+CHAIN_SNAP_MULT = 1.0                       # 다 돈 뒤 감은 적을 한 번에 조인다. 끌어오지 않으면 x CHAIN_LASH_MULT (27 = 예전 한 방)
+CHAIN_SNAP_COOLDOWN = 0.45                  # 조임 뒤 다음 1타까지
+CHAIN_SNAP_HOP = 480                        # 반사 사슬(증강): 조임에서 이 거리 안의 다음 적으로 사슬이 튕겨 간다(px)
+CHAIN_PUSH = 40                             # 2타 내려찍기에 맞은 적이 밀려나는 거리(px)
+CHAIN_WHIP_LAG = 0.16                       # 휘두르는 사슬이 끝으로 갈수록 늦게 따라와 휘는 정도 (그리기만)
 # 궁극기 '사슬 감옥' v3: 양손으로 사슬을 사방으로 난사 (ULT_HITS - 1번) -> 맞은 적을 주인공 둘레로 끌어당겨 마지막 일격
 ULT_CHAIN_RADIUS = 560                      # 난사가 닿는 둘레(px). 전에는 ULT_PRISON_RADIUS 520
 ULT_CHAIN_SPOKES = 12                       # 한 번 난사에 뻗는 사슬 갈래 수
 ULT_CHAIN_SPOKE_LIFE = 0.2                  # 한 갈래가 뻗었다 돌아오는 시간(초)
 ULT_CHAIN_PULL_TIME = 0.22                  # 마지막에 끌어당기는 시간(초)
 ULT_CHAIN_RING = (70, 34)                   # 끌려온 적이 서는 자리: 주인공 양옆 첫 자리(px), 그 뒤로 한 마리마다 더
+# X2 궁극기 '사슬 감옥' v4: 양손 해방(블러) -> 원형 난사 + 공간을 가로지르는 큰 사슬 -> 회오리로 끌어당김 -> 조임 (단계표 docs/opus/TASKS.md X2)
+ULT_CHAIN_RELEASE = 0.20                    # 양손 해방: 사슬이 풀려 나오는 시간(초). 끝에 첫 방출 + 블러
+ULT_CHAIN_VOLLEY_GAP = 0.11                 # 난사 사이(초). 난사는 ULT_HITS - 2번, 회오리 끌어당김이 한 몫, 조임이 마지막 한 몫
+ULT_CHAIN_CROSS = 2                         # 난사마다 공간을 가로지르는 큰 사슬 수
+ULT_CHAIN_VORTEX_TIME = 0.30                # 회오리 고리가 바깥에서 주인공 둘레로 조여 드는 시간(초)
+ULT_CHAIN_NAME_LIFT = 300                   # 기술 이름 글자를 주인공 머리 위 이만큼에 (난사·회오리와 겹치지 않게)
 PIPE_REACH = 150            # 몸 중심에서 닿는 거리(px)
 PIPE_ARC_DEG = 65           # 조준 방향 기준 좌우 각도(도). 적 중심이 이 부채꼴 안이면 맞는다
 PIPE_COOLDOWN = (0.30, 0.30, 0.55)  # 1·2·3타 뒤 다음 공격까지 (3타 뒤는 길게)

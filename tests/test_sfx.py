@@ -122,15 +122,20 @@ def test_chain_throw_and_latch_have_their_own_sounds():
     room, p, (e,) = tch.setup(35, [300])
     with Recorder() as rec:
         tch.fire_and_wait(p)
-    assert 'chain_throw' in rec.names and 'chain_latch' in rec.names, rec.names
+    assert ('chain_throw' in rec.names or 'chain_swing_3' in rec.names) and 'chain_latch' in rec.names, rec.names   # X2: 3타 회오리 소리
 
 
 def test_chain_clash_has_its_own_sound():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import test_chain as tch
-    room, p, foes = tch.setup(90, [250, 320])             # 위험 구간: 끌려온 적끼리 부딪친다
-    with Recorder() as rec:
-        tch.fire_and_wait(p)
+    room, p, foes = tch.setup(92, [200, 280])             # 위험 구간: 끌려온 적끼리 부딪친다
+    gain = tch.config.GAIN_HIT
+    tch.config.GAIN_HIT = 0                               # X2: 회오리 타격의 +3이 오버로드로 넘기지 않게
+    try:
+        with Recorder() as rec:
+            tch.fire_and_wait(p)
+    finally:
+        tch.config.GAIN_HIT = gain
     assert 'chain_clash' in rec.names, rec.names
 
 

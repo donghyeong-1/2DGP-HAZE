@@ -2706,6 +2706,7 @@ class Chain(Pipe):
         self.hook = None               # 날아가거나 끌어오는 중인 갈고리 (없으면 던질 수 있다). 대시 쓸어 당기기(ChainReel)도 여기
         self.swing = None              # 휘두르는 중인 사슬 (ChainSwing)
         self.sweep = []                # 대시 쓸어 당기기: 이번 대시에 걸린 적 (걸린 차례)
+        self.last_snap = None          # X2: 마지막 3타 조임 (ChainWrap, 테스트·촬영이 본다)
 
     @property
     def ready(self):
@@ -2797,7 +2798,7 @@ class Chain(Pipe):
         self.cooldown = self.cooldown_max = config.CHAIN_COOLDOWN
         return self.hook
 
-    # ----- 평타: 휘두르기 3연타 -----
+    # ----- 평타: 휘두르기 3연타 (X2 2026-11-29: 앞 채찍 -> 내려찍기 -> 회오리와 조임, 카데나의 동작 문법) -----
     def _attack_swing(self):
         p = self.owner
         import mutations
@@ -2806,9 +2807,10 @@ class Chain(Pipe):
         ax, ay = p.aim_vector()
         start, end = config.CHAIN_SWING_PATH[i]
         damage = self._damage(config.CHAIN_SWING_MULT[i])
-        reach = config.CHAIN_SWING_REACH[i] * self.reach_mult()
+        mult = self.reach_mult()
+        reach = (config.CHAIN_SPIN_REACH[0] * mult, config.CHAIN_SPIN_REACH[1] * mult) if self.combo == 3 else             config.CHAIN_SWING_REACH[i] * mult
         speed = mutations.attack_speed_mult(p)
-        then = self._finisher_hook if self.combo == 3 else None
+        then = self._finisher_snap if self.combo == 3 else None
         self.swing = ChainSwing(self, ax, ay, start, end, config.CHAIN_SWING_TIME[i] * speed, reach, damage,
                                 step=self.combo, then=then)
         game_world.add_object(self.swing, game_world.LAYER_EFFECT)
@@ -2817,19 +2819,103 @@ class Chain(Pipe):
         import drama
         assets.play_new(f'chain_swing_{self.combo}', drama.chain_sound(p.gauge.zone, False))   # W-F (예전 묶음은 사슬 던지기 소리)
         p.start_punch('throw')
-        if self.combo == 3:                                         # 한 바퀴 돌리는 동안 '돌림' 자세를 길게
+        if self.combo == 3:                                         # 회오리를 돌리는 동안 '돌림' 자세를 길게
             p.punch_total = p.punch_left = config.CHAIN_SWING_TIME[2] * speed + config.PUNCH_TIME['throw']
 
-    def _finisher_hook(self, swing):
-        """3타: 한 바퀴 돌린 사슬을 조준 쪽으로 내리꽂는다 (예전 사슬 한 방 = 끌어오기·관통 등 사슬 규칙이 모두 여기서)."""
+    def _finisher_snap(self, swing):
+        """3타 조임 (X2): 회오리에 감긴 적을 한 번에 조여 친다. 던지지 않는다. 예전 사슬 한 방의 규칙이 여기로 온다:
+        모으기 증강이면 구간별 끌 수(노멀 1·각성 2, '한 마리 더', '꿰뚫기'면 모두)만큼 조준 쪽 앞으로 끌어오고(ChainWrap),
+        아니면 x CHAIN_LASH_MULT로 세게 치고 위험 구간이면 그 자리에서 기절. 끌려온 적끼리 충돌·'목줄'·'소용돌이'·묶기는
+        갈고리와 같은 규칙(ChainHook._arrive·_end_out). '가속 고리'는 감은 적이 많을수록 세지고, '반사 사슬'은 회오리 밖의
+        적으로 사슬이 튕겨 간다. 보스는 끌려오지 않고 x1.5. 감은 적이 없고 '벽 걸기'가 있으면 조준 쪽 벽으로 사슬을 건다."""
         p = self.owner
         if p.weapon is not self or p.state in ('HIT', 'DEAD'):
             return
-        ax, ay = p.aim_vector()
-        self._throw_hook('chain', False, ax, ay)
+        import mutations
         self.combo_left = 0.0
         self.combo = 0
-        effects.add_trauma(config.SHAKE_HIT)
+        self.cooldown = self.cooldown_max = config.CHAIN_SNAP_COOLDOWN
+        hx, hy = swing.hand()
+        wrapped = sorted([e for e in swing.wrapped if e.alive], key=lambda e: abs(e.x - p.x))
+        if not wrapped:
+            self.last_snap = None
+            if mutations.has(p, 'gather_wall'):                      # v8 '벽 걸기'는 빈 회오리 끝에서 조준 쪽 벽으로
+                self._throw_hook('chain', False)
+            return
+        pulls = mutations.chain_pulls(p)
+        count, reach, stun = self.grip(False, 'chain')
+        if mutations.has(p, 'pierce_through'):                       # v7 '꿰뚫기': 조이는 순간 사슬 끝이 조준 쪽으로 꿰뚫고 나가
+            wrapped += self._snap_pierce(hx, hy, reach, wrapped)      #   회오리 밖의 적까지 맞힌다 (끌어오는 수는 그대로)
+        fx = self._fx(False)
+        base = self._damage(config.CHAIN_SNAP_MULT * (1.0 if pulls else config.CHAIN_LASH_MULT))
+        ramp = mutations.PIERCE_RAMP if mutations.has(p, 'pierce_ramp') else 0.0
+        reel = ChainWrap(self, swing.side, fx, base)
+        reel.stun = stun
+        self.hook = self.last_snap = reel
+        game_world.add_object(reel, game_world.LAYER_EFFECT)
+        import drama
+        assets.play_sound(drama.latch_sound(p.gauge.zone, False))
+        struck = []
+        for i, e in enumerate(wrapped):
+            damage = base * (1.0 + ramp * i) * (1.0 if e.pullable else config.CHAIN_ANCHOR_MULT)
+            ex, ey = e.center
+            effects.spawn_bloom(ex, ey, swing.glow, big=True, life=0.16, strength=0.8)
+            effects.spawn_ring(ex, ey, swing.glow, radius_max=70, life=0.18)
+            effects.spawn_impact(ex, ey, hx - ex, hy - ey, 8, CHAIN_HI)
+            killed = self._hit(e, damage, config.CHAIN_GAIN, fx, big=True, shake=1.2, stop=0.9, extra=False)
+            struck.append(e)
+            if killed:
+                continue
+            reel.hooked.append(e)
+            if pulls and e.pullable and len(reel.pulled) < count:
+                reel.pulled.append(e)
+                e.hold(0.2)
+            elif not pulls and stun:
+                e.hold(config.CHAIN_STUN)
+        if mutations.has(p, 'pierce_evo') and struck:                # v7 진화 '반사 사슬': 회오리 밖으로 튕겨 간다
+            self._snap_hops(struck, base, fx)
+        effects.add_trauma(config.SHAKE_HIT * 1.6)
+        reel.start_pull()
+
+    def _snap_pierce(self, hx, hy, reach, wrapped):
+        """'꿰뚫기': 손에서 조준 쪽 reach(예전 갈고리 사거리)까지 곧게 뻗은 사슬에 닿은 적 (감긴 적 제외, 벽 너머 제외)."""
+        ax, ay = self.owner.aim_vector()
+        n = math.hypot(ax, ay) or 1.0
+        ax, ay = ax / n, ay / n
+        done = {id(e) for e in wrapped}
+        found = []
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not e.alive or id(e) in done:
+                continue
+            if Pipe._segment_hit(e, hx, hy, ax, ay, reach, config.CHAIN_HOOK_HB / 2) and self._visible(e, hx, hy):
+                found.append(e)
+        if found:
+            game_world.add_object(ChainTrail(hx, hy, hx + ax * reach, hy + ay * reach, color=NET_COLOR, width=10),
+                                  game_world.LAYER_EFFECT)
+        return sorted(found, key=lambda e: abs(e.x - self.owner.x))
+
+    def _snap_hops(self, struck, damage, fx):
+        import mutations
+        done = {id(e) for e in struck}
+        x, y = struck[-1].center
+        for _ in range(mutations.PIERCE_BOUNCES):
+            best = None
+            for e in list(game_world.world[game_world.LAYER_ENEMY]):
+                if not e.alive or id(e) in done:
+                    continue
+                ex, ey = e.center
+                d = math.hypot(ex - x, ey - y)
+                if d <= config.CHAIN_SNAP_HOP and self._visible(e, x, y) and (best is None or d < best[0]):
+                    best = (d, e)
+            if best is None:
+                return
+            e = best[1]
+            ex, ey = e.center
+            game_world.add_object(ChainTrail(x, y, ex, ey, color=NET_COLOR, width=10), game_world.LAYER_EFFECT)
+            assets.play_sound('chain_clash')
+            self._hit(e, damage, config.CHAIN_GAIN, fx, big=True, shake=0.8, stop=0.5, extra=False)
+            done.add(id(e))
+            x, y = ex, ey
 
     # ----- 점프 평타: 공중 휘두르기 -----
     def _attack_air_swing(self):
@@ -3199,9 +3285,12 @@ class ChainHook:
 
 
 class ChainSwing:
-    """사슬 휘두르기 하나 (W-B, 2026-11-29): 손에서 reach만큼 뻗은 사슬이 조준 방향 기준 start -> end 도를 time초 동안 돈다.
+    """사슬 휘두르기 하나 (W-B, X2 2026-11-29): 손에서 뻗은 사슬이 조준 방향 기준 start -> end 도를 time초 동안 돈다.
     각도는 +가 위로 돈 쪽(왼쪽을 보면 거울). 지나간 자리(그 사이를 4도마다 나눈 직선, 반폭 CHAIN_SWING_HALF)에 닿은 적을
-    한 번씩 친다(벽 너머 제외). 끝나면 then(self) (3타: 갈고리를 던진다). 사슬 끝이 지나간 자리에는 ChainTrail 잔상."""
+    한 번씩 친다(벽 너머 제외). reach가 (처음, 끝)이면 반지름이 돌수록 커진다(3타 회오리).
+    1타 앞 채찍 / 2타 내려찍기(맞은 적은 CHAIN_PUSH 밀려난다) / 3타 회오리(맞은 적을 wrapped에 감고 안쪽으로 CHAIN_SPIN_TUG까지
+    끌며 돈다, 끝나면 then(self) = 조임). 사슬은 끝으로 갈수록 늦게 따라와 휘어 보이고(CHAIN_WHIP_LAG), 사슬 끝과 가운데가
+    지나간 자리에 ChainTrail(대시 궤적 그림)이 남아 휘두른 면이 보인다."""
 
     def __init__(self, weapon, ax, ay, start, end, time, reach, damage, step=1, kind='ground', then=None):
         self.weapon, self.step, self.kind, self.then = weapon, step, kind, then
@@ -3210,24 +3299,35 @@ class ChainSwing:
         self.start, self.end = start, end
         self.sweep = end - start                       # 부호 = 도는 쪽 (조준 기준, +는 위로)
         self.total = max(0.05, time)
-        self.reach, self.damage = reach, damage
+        self.reach0, self.reach1 = reach if isinstance(reach, tuple) else (reach, reach)
+        self.reach = max(self.reach0, self.reach1)
+        self.damage = damage
         self.fx = weapon._fx(False)
-        self.glow = effects.zone_glow(weapon.owner) if step == 3 else CHAIN_CORE
+        self.glow = effects.zone_glow(weapon.owner) if step in (2, 3) or kind == 'air' else CHAIN_CORE
         self.t = 0.0
         self.age = 0.0
         self.hit = set()
+        self.wrapped = []                              # 3타: 감긴 적 (조임이 친다)
+        self.tugged = {}                               # 3타: id(적) -> 지금까지 안쪽으로 끈 거리
         self.over = False
         self.prev = self.angle(0.0)
-        self.prev_tip = self.tip(self.prev)
+        self.prev_tip = self.tip(self.prev, self.radius(0.0))
+        self.prev_mid = self.tip(self.prev, self.radius(0.0) * 0.6)
 
     def _ease(self, k):
-        if self.step == 3:                             # 한 바퀴: 천천히 돌기 시작해 내려칠 때 가장 빠르다
-            return k ** 1.6
-        return 1.0 - (1.0 - k) ** 2                    # 후려치기: 빠르게 나가 끝에서 멎는다
+        if self.step == 3:                             # 회오리: 천천히 돌기 시작해 점점 빨라진다
+            return k ** 1.5
+        if self.step == 2:                             # 내려찍기: 머리 위에서 잠깐 머물다 내리꽂는다
+            return k ** 2.2
+        return 1.0 - (1.0 - k) ** 2                    # 채찍·공중: 빠르게 나가 끝에서 멎는다
 
     def angle(self, k):
         """k(0~1) 시점 사슬의 화면 각도(도)."""
         return self.aim + self.side * (self.start + self.sweep * self._ease(k))
+
+    def radius(self, k):
+        """k(0~1) 시점 손에서 사슬 끝까지 (3타는 풀려 나가며 커진다)."""
+        return self.reach0 + (self.reach1 - self.reach0) * min(1.0, k * 1.5)
 
     def hand(self):
         p = self.weapon.owner
@@ -3251,6 +3351,7 @@ class ChainSwing:
         self.age += dt
         k = min(1.0, self.t / self.total)
         a0, a1 = self.prev, self.angle(k)
+        reach = self.radius(k)
         n = max(1, int(abs(a1 - a0) // 4) + 1)
         hx, hy = self.hand()
         w = self.weapon
@@ -3260,51 +3361,93 @@ class ChainSwing:
             for enemy in list(game_world.world[game_world.LAYER_ENEMY]):
                 if not enemy.alive or id(enemy) in self.hit:
                     continue
-                if not Pipe._segment_hit(enemy, hx, hy, dx, dy, self.reach, config.CHAIN_SWING_HALF):
+                if not Pipe._segment_hit(enemy, hx, hy, dx, dy, reach, config.CHAIN_SWING_HALF):
                     continue
                 if not w._visible(enemy, hx, hy):
                     continue
                 self.hit.add(id(enemy))
                 self._strike(enemy, dx, dy)
-        tip = self.tip(a1)
+        if self.step == 3:
+            self._tug(dt)
+        tip = self.tip(a1, reach)
+        mid = self.tip(a1, reach * 0.6)
         px, py = self.prev_tip
-        if math.hypot(tip[0] - px, tip[1] - py) > 6:   # 사슬 끝이 지나간 자리: 대시 궤적 그림을 가늘게 (ChainTrail)
-            game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=10 if self.step != 3 else 14,
-                                             life=0.14), game_world.LAYER_EFFECT)
-        self.prev, self.prev_tip = a1, tip
+        if math.hypot(tip[0] - px, tip[1] - py) > 6:   # 사슬 끝·가운데가 지나간 자리: 대시 궤적 그림 두 줄 (휘두른 면)
+            wide = 14 if self.step == 3 else 12
+            game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=wide, life=0.2),
+                                  game_world.LAYER_EFFECT)
+            mx, my = self.prev_mid
+            game_world.add_object(ChainTrail(mx, my, mid[0], mid[1], color=self.glow, width=6, life=0.12),
+                                  game_world.LAYER_EFFECT)
+        self.prev, self.prev_tip, self.prev_mid = a1, tip, mid
         if k >= 1.0:
             self.over = True
             game_world.remove_object(self)
-            if self.step == 3:
-                effects.spawn_ring(*tip, self.glow, radius_max=80, life=0.2)
+            if self.step in (2, 3):
+                effects.spawn_ring(*tip, self.glow, radius_max=90 if self.step == 3 else 70, life=0.2)
+            if self.step == 2:
+                effects.add_trauma(config.SHAKE_HIT)
             if self.then is not None:
                 self.then(self)
 
+    def _tug(self, dt):
+        """회오리에 감긴 적을 안쪽(주인공 쪽)으로 조금씩 끈다. 끌 수 없는 적(보스)은 그대로."""
+        p = self.weapon.owner
+        step = config.CHAIN_SPIN_TUG / max(0.1, self.total * 0.6) * dt
+        for e in self.wrapped:
+            if not e.alive or not getattr(e, 'pullable', True):
+                continue
+            done = self.tugged.get(id(e), 0.0)
+            gap = abs(e.x - p.x) - (p.hb_w / 2 + e.hb_w / 2 + 30)
+            move = min(step, config.CHAIN_SPIN_TUG - done, max(0.0, gap))
+            if move <= 0:
+                continue
+            moved = e.pull_step(-move if e.x > p.x else move)
+            self.tugged[id(e)] = done + abs(moved)
+            e.hold(0.2)
+
     def _strike(self, enemy, dx, dy):
         w = self.weapon
-        finisher = self.step == 3
+        p = w.owner
+        heavy = self.step in (2, 3)
         ex, ey = enemy.center
         effects.spawn_impact(ex, ey, dx, dy, 6, CHAIN_HI)
         if len(self.hit) == 1:                                                   # 한 번 휘두르기에 쇠 울림 하나 (갈고리와 같은 소리)
             import drama
             assets.play_sound(drama.latch_sound(w.owner.gauge.zone, False))
-        w._hit(enemy, self.damage, config.GAIN_HIT, self.fx, big=False, shake=1.3 if finisher else 0.9,
-               stop=0.8 if finisher else 0.6)
-        p = w.owner
+        killed = w._hit(enemy, self.damage, config.GAIN_HIT, self.fx, big=False, shake=1.3 if heavy else 0.9,
+                        stop=0.8 if heavy else 0.6)
+        if not killed and self.step == 3:
+            self.wrapped.append(enemy)
+            enemy.hold(0.3)
+        elif not killed and self.step == 2 and getattr(enemy, 'pullable', True):    # 내려찍기: 밀려난다 (카데나 2타)
+            enemy.pull_step(config.CHAIN_PUSH * (1 if enemy.x >= p.x else -1))
         if not p.on_ground:
             import mutations
             mutations.on_air_hit(p)                                              # v7 '체공'
 
+    def chain_points(self, k=None):
+        """지금 그릴 사슬의 점들: 손에서 끝까지 8토막. 끝으로 갈수록 조금 전 각도를 따라와 채찍처럼 휜다."""
+        k = min(1.0, self.t / self.total) if k is None else k
+        hx, hy = self.hand()
+        unfurl = min(1.0, 0.45 + 2.5 * k)                                        # 손에서 풀려 나가며 길어진다
+        lag = config.CHAIN_WHIP_LAG * (1.0 - k * 0.5)
+        pts = [(hx, hy)]
+        for i in range(1, 9):
+            f = i / 8
+            kk = max(0.0, k - lag * f ** 1.5)
+            a = math.radians(self.angle(kk))
+            r = self.radius(k) * unfurl * f
+            pts.append((hx + math.cos(a) * r, hy + math.sin(a) * r))
+        return pts
+
     def draw(self):
         if self.over:
             return
-        k = min(1.0, self.t / self.total)
-        a = self.angle(k)
-        unfurl = min(1.0, 0.45 + 2.5 * k)                                         # 손에서 풀려 나가며 길어진다
-        hx, hy = self.hand()
-        tx, ty = self.tip(a, self.reach * unfurl)
-        draw_chain([(hx, hy), (tx, ty)], self.glow, age=self.age, flow=1, link=10, light=self.step == 3)
-        draw_hook(tx, ty, tx - hx, ty - hy, self.glow)
+        pts = self.chain_points()
+        draw_chain(pts, self.glow, age=self.age, flow=1, link=10, light=self.step != 1)
+        (ox, oy), (tx, ty) = pts[-2], pts[-1]
+        draw_hook(tx, ty, tx - ox, ty - oy, self.glow)
 
 
 class ChainReel(ChainHook):
@@ -3341,6 +3484,20 @@ class ChainReel(ChainHook):
         if self.pulled:
             assets.play_new('chain_reel', 'chain_clash')               # W-F: 감아 당기기 (예전 묶음은 사슬 부딪힘)
             effects.add_trauma(config.SHAKE_HIT * 1.5)
+            gx, gy = p.x + self.side * 90, p.center[1]                  # X2: 끌려와 모일 자리에 고리 (어디로 끌려오는지 보이게)
+            effects.spawn_ring(gx, gy, CHAIN_CORE, radius_max=80, life=0.24)
+
+    def _update_pull(self, dt):
+        """끌어오는 동안 (X2): 끌려오는 적 뒤에 대시 궤적 그림을 남겨 '쓸려 온다'가 보이게."""
+        before = [(e, e.center) for e in self.pulled if e.alive]
+        super()._update_pull(dt)
+        for e, (x0, y0) in before:
+            if not e.alive:
+                continue
+            x1, y1 = e.center
+            if abs(x1 - x0) > 4:
+                game_world.add_object(ChainTrail(x0, y0, x1, y1, color=CHAIN_CORE, width=10, life=0.16),
+                                      game_world.LAYER_EFFECT)
 
     def _update_latch(self, dt):
         self.latch_time += dt
@@ -3367,9 +3524,20 @@ class ChainReel(ChainHook):
                 continue
             ex, ey = e.center
             draw_chain([(hx, hy), (ex, ey)], CHAIN_CORE, age=self.age, flow=-1 if pulling else 1,
-                       shake=2.5 if pulling else 0.0, link=self.LINK, light=False)
+                       shake=2.5 if pulling else 0.0, link=self.LINK, light=pulling)   # X2: 끌어올 때 빛 마디로 잘 보이게
             draw_hook(ex, ey, ex - hx, ey - hy, CHAIN_CORE)
 
+
+
+class ChainWrap(ChainReel):
+    """3타 조임 (X2, 2026-11-29): 회오리에 감긴 적을 조여 친 뒤(Chain._finisher_snap), 끌어올 적(모으기 증강)이 있으면 조준 쪽
+    주인공 앞으로 한 줄로 끌어온다. 끌려온 뒤 경직·위험 기절·충돌·'목줄'·'소용돌이'·묶기는 갈고리와 같은 규칙.
+    끌 적이 없으면 바로 끝난다(묶기는 _end_out에서 그대로)."""
+    ARRIVE_STUN = ChainHook.ARRIVE_STUN
+
+    def __init__(self, weapon, side, fx, damage):
+        super().__init__(weapon, side, fx)
+        self.damage = damage
 
 # =====================================================================================================
 # 궁극기 (E 3단계로 공격, 11/19): 무기 x 공격 종류(기본·대시·점프)마다 이름이 있다. 시전하는 순간 화면이 멈추고
@@ -3496,6 +3664,7 @@ class Ultimate:
     무기마다 아래 클래스 하나. 적 하나가 받는 피해 합은 무기와 상관없이 같다(ULT_BASE_DAMAGE x ULT_HIT_MULT x ULT_HITS),
     보스는 한 번에 최대 체력의 ULT_BOSS_CAP까지. 타격은 게이지를 올리지 않는다. 시전하는 동안 무적."""
     is_ultimate = True
+    NAME_LIFT = 70                   # 기술 이름 글자: 주인공 머리 위 이만큼 (X2: 사슬은 config.ULT_CHAIN_NAME_LIFT)
 
     def __init__(self, weapon, kind, ax, ay):
         p = weapon.owner
@@ -3521,7 +3690,7 @@ class Ultimate:
         p.steady_left = max(p.steady_left, config.ULT_INVULN)   # 무적이지만 깜빡이지 않는다
         assets.play_sound('ult_cast')
         effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None)   # 시전 순간에도 블러
-        effects.float_text(p.x, p.y + config.PLAYER_HB_H + 70, self.name, self.color, big=True, life=0.9)
+        effects.float_text(p.x, p.y + config.PLAYER_HB_H + self.NAME_LIFT, self.name, self.color, big=True, life=0.9)
         game_world.add_object(ExecDim(color=(6, 8, 26), strength=config.ULT_DIM * 2, life=0.7), game_world.LAYER_TILES)
         self._nova(*p.center, duration=0.4)
 
@@ -4045,51 +4214,96 @@ class GauntletUlt(Ultimate):
 
 
 class ChainUlt(Ultimate):
-    """사슬 '사슬 감옥' v3 (W-B, 2026-11-29 사용자: "광범위하게 원형으로 난사 공격(사슬을 양손으로 해방, 첫 사슬 방출때 블러
-    효과 적용) 후 마지막에 주인공 주변으로 끌어당기는 공격"): 양손으로 사슬을 풀어 사방으로 ULT_CHAIN_SPOKES갈래씩
-    ULT_HITS - 1번 난사한다(갈래 방향을 조금씩 돌려 빈틈을 메운다). 첫 방출에 블러(effects.spawn_blur, 처형·궁극기와 같은 것).
-    한 번 난사마다 둘레 ULT_CHAIN_RADIUS 안의 적이 모두 맞는다(벽 너머 포함, 궁극기 규칙). 그 뒤 맞은 적을 주인공 양옆
-    (ULT_CHAIN_RING)으로 끌어당기고 마지막 일격, 묶어 둔다(ULT_PRISON_HOLD초, LinkNet). 보스는 끌려오지 않고 맞기만 한다.
-    피해 합·보스 상한은 다른 궁극기와 같다 (Ultimate._deal)."""
-    T0 = 0.12
+    """사슬 '사슬 감옥' v4 (X2, 2026-11-29). 사용자 처음 요청: "광범위하게 원형으로 난사 공격(사슬을 양손으로 해방, 첫 사슬
+    방출때 블러 효과 적용) 후 마지막에 주인공 주변으로 끌어당기는 공격". 두 번째 요청: 카데나와 다른 직업의 하이퍼·5차 스킬 참고
+    (docs/reference/X2_chain.md의 단계표). 네 단계:
+    1 release (ULT_CHAIN_RELEASE초): 두 손에서 사슬이 풀려 몸 곁에서 반대로 돈다(모으기). 끝에 첫 방출 = 블러 + 공간 굴절.
+    2 volley (ULT_HITS - 2번, ULT_CHAIN_VOLLEY_GAP 간격): 양손 번갈아 ULT_CHAIN_SPOKES갈래 원형 난사(갈래가 휘감기듯 휜다) +
+      둘레를 가로지르는 큰 사슬 ULT_CHAIN_CROSS줄(적을 지나는 아무 방향). 난사마다 둘레 ULT_CHAIN_RADIUS 안의 적 모두에게 한 몫.
+    3 vortex (ULT_CHAIN_VORTEX_TIME초): 사슬 고리가 바깥에서 주인공 둘레로 조여 들며 맞은 적을 양옆(ULT_CHAIN_RING)으로 끌어당긴다.
+      시작에 한 몫.
+    4 bind: 조임 = 마지막 한 몫 + 큰 마무리(FinisherCut) + ULT_PRISON_HOLD초 묶음(LinkNet·PrisonBind).
+    보스는 끌려오지 않고 맞기만 한다. 피해 합·보스 상한은 다른 궁극기와 같다(Ultimate._deal). 피해 숫자는 적마다 하나로 합쳐
+    오른다(drama merge). 기술 이름은 머리 위 높이(NAME_LIFT) 띄워 이펙트와 겹치지 않게."""
+    NAME_LIFT = config.ULT_CHAIN_NAME_LIFT
 
     def _start(self):
         self.targets = self._in_reach(config.ULT_CHAIN_RADIUS, sight=False)
         self.spokes = []                 # [뻗은 시각, 화면 각도(도), 손 (-1 왼손, +1 오른손)]
+        self.crosses = []                # [그은 시각, x0, y0, x1, y1]: 둘레를 가로지르는 큰 사슬
+        self.cross_chains = 0            # 그은 큰 사슬 수 (테스트)
         self.release_blur = False        # 첫 방출에 블러를 냈는가 (테스트)
         self.stops = None                # 끌어당길 자리 {id: (적, 주인공 x에서 떨어진 거리)}
+        self.stage = 'release'
+        self.vortex_at = None
         self.end_at = None
 
     def _volleys(self):
-        return config.ULT_HITS - 1
+        return config.ULT_HITS - 2
 
-    def _pull_at(self):
-        return self.T0 + self._volleys() * config.ULT_HIT_INTERVAL
+    def vortex_radius(self):
+        """회오리 고리의 반지름: 둘레 끝에서 주인공 둘레까지 조여 든다."""
+        if self.vortex_at is None:
+            return float(config.ULT_CHAIN_RADIUS)
+        k = min(1.0, (self.time - self.vortex_at) / config.ULT_CHAIN_VORTEX_TIME)
+        k = 1.0 - (1.0 - k) ** 2
+        return config.ULT_CHAIN_RADIUS + (90 - config.ULT_CHAIN_RADIUS) * k
 
     def _step(self, dt):
         self.spokes = [s for s in self.spokes if self.time - s[0] < config.ULT_CHAIN_SPOKE_LIFE]
-        while self.hits_done < self._volleys() and self.time >= self.T0 + self.hits_done * config.ULT_HIT_INTERVAL:
+        self.crosses = [c for c in self.crosses if self.time - c[0] < 0.3]
+        first = config.ULT_CHAIN_RELEASE
+        while self.hits_done < self._volleys() and self.time >= first + self.hits_done * config.ULT_CHAIN_VOLLEY_GAP:
+            self.stage = 'volley'
             self._volley()
-        if self.hits_done == self._volleys() and self.time >= self._pull_at():
-            end = self._pull_at() + config.ULT_CHAIN_PULL_TIME
+        after = first + self._volleys() * config.ULT_CHAIN_VOLLEY_GAP
+        if self.hits_done == self._volleys() and self.time >= after:
+            self.stage = 'vortex'
+            self.vortex_at = after
+            self._catch()
+        if self.stage == 'vortex':
+            end = self.vortex_at + config.ULT_CHAIN_VORTEX_TIME
             self._pull(min(1.0, dt / max(1e-6, end - (self.time - dt))))
             if self.time >= end:
+                self.stage = 'bind'
                 self._final()
         if self.end_at is not None and self.time >= self.end_at:
             self._end()
 
+    def _deal(self, e, share, last=False):
+        import drama
+        with drama.hit_style(merge=True):                             # 숫자는 적마다 하나로 합쳐 오른다 (세로로 쌓이지 않게)
+            return super()._deal(e, share, last)
+
     def _volley(self):
-        """사방으로 한 번 난사: 갈래를 뻗고, 둘레의 적 모두에게 피해 한 몫."""
+        """원형 난사 한 번: 양손 번갈아 갈래를 뻗고, 둘레를 가로지르는 큰 사슬을 긋고, 둘레의 적 모두에게 피해 한 몫."""
         p = self.weapon.owner
+        cx, cy = p.center
         n = config.ULT_CHAIN_SPOKES
         turn = self.hits_done * (360.0 / n) / 2 + random.uniform(-5, 5)
         for k in range(n):
             self.spokes.append([self.time, turn + k * 360.0 / n, -1 if k % 2 else 1])
         alive = [e for e in self.targets if e.alive]
-        if self.hits_done == 0:                                       # 첫 방출: 블러 (주인공과 맞은 적 자리마다 번진다)
+        for i in range(config.ULT_CHAIN_CROSS):                       # 큰 사슬: 적(없으면 둘레 아무 곳)을 지나 둘레 끝에서 끝까지
+            if alive:
+                tx, ty = alive[(self.hits_done * config.ULT_CHAIN_CROSS + i) % len(alive)].center
+            else:
+                r = math.radians(random.uniform(0, 360))
+                tx, ty = cx + math.cos(r) * 200, cy + math.sin(r) * 120
+            r = math.radians(random.uniform(-35, 35) + (90 if i % 2 else 0))
+            ux, uy = math.cos(r), math.sin(r)
+            half = config.ULT_CHAIN_RADIUS * 0.9
+            self.crosses.append([self.time, tx - ux * half, ty - uy * half, tx + ux * half, ty + uy * half])
+            self.cross_chains += 1
+        if self.hits_done == 0:                                       # 첫 방출: 블러 + 공간 굴절 (주인공과 맞은 적 자리마다 번진다)
             self.release_blur = True
-            effects.spawn_blur(*p.center, self.color, p, centers=[e.center for e in alive[:6]])
-            self._nova(*p.center, duration=0.35)
+            effects.spawn_blur(cx, cy, self.color, p, centers=[e.center for e in alive[:6]])
+            import options
+            if not options.reduce_flash:
+                import camera
+                import postfx
+                postfx.pulse(*camera.to_screen(cx, cy), strength=0.8, life=0.45)
+            self._nova(cx, cy, duration=0.35)
             effects.add_trauma(0.5)
         for e in alive:
             e.hold(0.35)
@@ -4098,23 +4312,37 @@ class ChainUlt(Ultimate):
         effects.add_trauma(0.25)
         self.hits_done += 1
 
-    def _pull(self, f):
-        """맞은 적을 주인공 양옆으로 끌어당긴다 (f = 남은 거리 중 이번 프레임에 움직일 몫)."""
+    def _catch(self):
+        """회오리 시작: 고리가 둘레의 적을 낚아챈다 (한 몫). 끌어당길 자리를 정한다."""
         p = self.weapon.owner
-        if self.stops is None:
-            self.stops = {}
-            first, more = config.ULT_CHAIN_RING
-            alive = [e for e in self.targets if e.alive and getattr(e, 'pullable', True)]
-            for side in (1, -1):
-                group = sorted([e for e in alive if (e.x >= p.x) == (side > 0)], key=lambda e: abs(e.x - p.x))
-                for i, e in enumerate(group):
-                    self.stops[id(e)] = (e, side * (first + more * i))
-            if self.stops:
-                assets.play_new('ult_chain_pull', 'chain_clash')
+        alive = [e for e in self.targets if e.alive]
+        for e in alive:
+            e.hold(0.4)
+            self._deal(e, 1.0 / config.ULT_HITS)
+        self.hits_done += 1
+        self.stops = {}
+        first, more = config.ULT_CHAIN_RING
+        pull = [e for e in alive if e.alive and getattr(e, 'pullable', True)]
+        for side in (1, -1):
+            group = sorted([e for e in pull if (e.x >= p.x) == (side > 0)], key=lambda e: abs(e.x - p.x))
+            for i, e in enumerate(group):
+                self.stops[id(e)] = (e, side * (first + more * i))
+        assets.play_new('ult_chain_pull', 'chain_clash')
+        effects.spawn_ring(*p.center, self.color, radius_max=config.ULT_CHAIN_RADIUS, life=0.3)
+        effects.add_trauma(0.4)
+
+    def _pull(self, f):
+        """맞은 적을 주인공 양옆으로 끌어당긴다 (f = 남은 거리 중 이번 프레임에 움직일 몫). 끌려오는 적 뒤에 궤적."""
+        p = self.weapon.owner
         for e, off in self.stops.values():
             if e.alive:
+                x0, y0 = e.center
                 e.pull_step((p.x + off - e.x) * f)
                 e.hold(0.3)
+                x1, y1 = e.center
+                if abs(x1 - x0) > 6:
+                    game_world.add_object(ChainTrail(x0, y0, x1, y1, color=self.color, width=12, life=0.14),
+                                          game_world.LAYER_EFFECT)
 
     def _final(self):
         p = self.weapon.owner
@@ -4135,23 +4363,57 @@ class ChainUlt(Ultimate):
         self.hits_done += 1
         self.end_at = self.time + 0.2
 
+    def _hands(self):
+        p = self.weapon.owner
+        cx, cy = p.center
+        return (cx - 12, cy + 10), (cx + 12, cy + 10)
+
     def draw(self):
         p = self.weapon.owner
         cx, cy = p.center
+        if self.stage == 'release':                                   # 양손 해방: 두 손에서 풀린 사슬이 몸 곁에서 반대로 돈다
+            k = min(1.0, self.time / config.ULT_CHAIN_RELEASE)
+            for hand, (hx, hy) in zip((-1, 1), self._hands()):
+                pts = [(hx, hy)]
+                for i in range(1, 9):
+                    f = i / 8
+                    a = math.radians(90 + hand * (k * 540 + f * 70))
+                    r = (40 + 150 * k) * f
+                    pts.append((hx + hand * math.cos(a) * r, hy + math.sin(a) * r))
+                draw_chain(pts, self.color, age=self.time, flow=1, link=10, light=True)
         life = config.ULT_CHAIN_SPOKE_LIFE
-        for born, deg, hand in self.spokes:                          # 사방으로 뻗었다 돌아오는 갈래
+        for born, deg, hand in self.spokes:                          # 원형 난사: 휘감기듯 휜 갈래가 뻗었다 돌아온다
             u = (self.time - born) / life
             ext = (u / 0.4) if u < 0.4 else max(0.0, 1.0 - (u - 0.4) / 0.6)
             ext = 1.0 - (1.0 - min(1.0, ext)) ** 2
             if ext <= 0.05:
                 continue
             hx, hy = cx + hand * 12, cy + 10
-            r = math.radians(deg)
-            ux, uy = math.cos(r), math.sin(r)
-            tx, ty = hx + ux * config.ULT_CHAIN_RADIUS * ext, hy + uy * config.ULT_CHAIN_RADIUS * ext
-            draw_chain([(hx, hy), (tx, ty)], self.color, age=self.time, flow=1, link=16, light=False, core_step=6)
-            draw_hook(tx, ty, ux, uy, self.color)
-        if self.stops is not None and self.hits_done < config.ULT_HITS:   # 끌어당기는 중: 주인공과 적 사이 팽팽한 사슬
+            pts = [(hx, hy)]
+            for i in range(1, 7):
+                f = i / 6
+                r = math.radians(deg + hand * 22 * f * (1.0 - ext * 0.6))
+                d = config.ULT_CHAIN_RADIUS * ext * f
+                pts.append((hx + math.cos(r) * d, hy + math.sin(r) * d))
+            draw_chain(pts, self.color, age=self.time, flow=1, link=16, light=False, core_step=6)
+            (ox, oy), (tx, ty) = pts[-2], pts[-1]
+            draw_hook(tx, ty, tx - ox, ty - oy, self.color)
+        for born, x0, y0, x1, y1 in self.crosses:                    # 공간을 가로지르는 큰 사슬: 가운데에서 양끝으로 뻗는다
+            u = min(1.0, (self.time - born) / 0.08)
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            a = (mx + (x0 - mx) * u, my + (y0 - my) * u)
+            b = (mx + (x1 - mx) * u, my + (y1 - my) * u)
+            draw_chain([a, b], ULT_DEEP['chain'], age=self.time, flow=1, shake=2.0, link=12, light=True, core_step=4)
+        if self.stage == 'vortex':                                    # 회오리: 사슬 고리 세 토막이 돌며 조여 든다
+            rad = self.vortex_radius()
+            spin = (self.time - self.vortex_at) * 900
+            for j in range(3):
+                pts = []
+                for i in range(9):
+                    a = math.radians(spin + j * 120 + i * 11)
+                    pts.append((cx + math.cos(a) * rad, cy + math.sin(a) * rad * 0.55))
+                draw_chain(pts, self.color, age=self.time, flow=-1, link=14, light=True, core_step=4)
+        if self.stops is not None and self.stage in ('vortex', 'bind'):   # 끌어당기는 중: 주인공과 적 사이 팽팽한 사슬
             for e, _off in self.stops.values():
                 if e.alive:
                     draw_chain([(cx, cy), e.center], self.color, age=self.time, flow=-1, shake=2.5, light=False)

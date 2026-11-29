@@ -392,6 +392,18 @@ def orb_absorb(rng, v):
     return out + 0.15 * bubbles(rng, sec, 3, 0.05, 0.08, 1500, 3500, 0.008)
 
 
+@sound('orb_swoop', 'reward', -27.0, 0.28, ref=REWARD_REF + ' (자주 나므로 아주 작게, 묶음마다 한 번)',
+       note='H8 게이지 구슬이 멈칫했다가 주인공에게 빨려 들기 시작: 가속하는 슈웅 (첫 구슬이 닿는 0.2초 근처가 꼭대기)')
+def orb_swoop(rng, v):
+    """빨려 드는 바람(띠 잡음 900 -> 5.5kHz, 0.2초에 꼭대기, 가까워질수록 커지고 높아진다) + 아주 작게 따라 오르는
+    헤이즈 음(음계 2번째 -> 6번째, 구슬 빛). 끝은 짧게 사라져 묶음의 마지막에 나는 orb_absorb(유리 틱)에 자리를 비켜 준다."""
+    sec = 0.28
+    air = whoosh(rng, sec, 900, 5500, peak=0.72, q=2.2, start=0.4, end_f=4200, color='white')
+    hum = rise_hum(rng, sec, note(1), note(5), shimmer=0.2)
+    hum = hum * D.env_points(sec, [(0, 0), (0.18, 1), (0.21, 0.6), (sec, 0)])
+    return nz(air) + 0.18 * nz(hum)
+
+
 def _streak(rng, k):
     """연속 처치 k단계: 처치 퍽 + 음계가 k만큼 올라간 벨 화음. 단계마다 높고 두껍다."""
     sec = 0.40 + 0.04 * k

@@ -570,6 +570,21 @@
    ],
    "synth": "code"
   },
+  "orb_swoop": {
+   "group": "reward",
+   "target": -27.0,
+   "length": 0.28,
+   "variants": 1,
+   "room": "room",
+   "situation": "H8 게이지 구슬이 멈칫했다가 주인공에게 빨려 들기 시작: 가속하는 슈웅 (첫 구슬이 닿는 0.2초 근처가 꼭대기)",
+   "design": "빨려 드는 바람(띠 잡음 900 -> 5.5kHz, 0.2초에 꼭대기, 가까워질수록 커지고 높아진다) + 아주 작게 따라 오르는\n    헤이즈 음(음계 2번째 -> 6번째, 구슬 빛). 끝은 짧게 사라져 묶음의 마지막에 나는 orb_absorb(유리 틱)에 자리를 비켜 준다.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리) (자주 나므로 아주 작게, 묶음마다 한 번)",
+   "origin": "v5",
+   "files": [
+    "orb_swoop"
+   ],
+   "synth": "code"
+  },
   "kill_streak_1": {
    "group": "enemy",
    "target": -11.0,
@@ -3194,7 +3209,8 @@
    "absorb_4",
    "absorb_5",
    "absorb_done",
-   "orb_absorb"
+   "orb_absorb",
+   "orb_swoop"
   ],
   "big": [
    "kill_last",

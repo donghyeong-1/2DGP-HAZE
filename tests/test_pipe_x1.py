@@ -58,18 +58,18 @@ def _execution(wid):
 
 
 def test_pipe_execution_has_no_horizontal_lines():
+    """H1 (11/29 사용자 "내가 삭제하라는 건 긴 파랑 줄이 아니라 ... 흰색 줄 여러개랑 주인공 잔상들임"): 화면을 가르는 긴 가로 빛줄기와
+    대시 궤적은 되돌렸다(tests/test_h1_dash3.py). 여기서는 블러의 짧은 흰 속도선과 잔상이 없는 것만 본다."""
     p, w, ghosts = _execution('pipe')
     cuts = w.of('DashExecution')
     assert cuts, '처형이 나가지 않았다'
-    assert all(not c.lines for c in cuts), '화면을 가르는 가로 빛줄기를 그리면 안 된다'
+    assert all(not c.speed_lines for c in cuts), '블러의 흰 가로 속도선을 그리면 안 된다'
     blurs = w.of('BlurSmear')
     assert blurs, '블러는 남는다'
     for b in blurs:
         assert b.lines == [] and b.vlines == [], '블러의 가로 속도선(가는 선 여러 개)은 없다'
         assert b.player is None
     assert any(b.victims for b in blurs), '맞은 적의 번짐은 남는다'
-    for name in SPEED_LINES:
-        assert w.of(name) == [], f'처형 동안 {name}이(가) 보이면 안 된다'
     assert ghosts and max(ghosts) == 0, '주인공 잔상도 없다'
 
 

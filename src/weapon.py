@@ -2150,7 +2150,8 @@ class Bullet:
         if best is None:
             return False
         ox, oy = best.center
-        self.dx, self.dy = (ox - ex) / best_d, (oy - ey) / best_d
+        if best_d > 1e-6:                                # F2 1-12: 같은 자리에 겹친 적이면 날던 방향 그대로 (0으로 나누지 않는다)
+            self.dx, self.dy = (ox - ex) / best_d, (oy - ey) / best_d
         self.x, self.y = ex, ey
         self.travel = 0.0
         self.reach = best_d + 120

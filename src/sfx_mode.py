@@ -131,7 +131,18 @@ LISTEN_NAMES = {'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4'
 def listen_order(name):
     """V로 돌아가며 들을 묶음 (S3): 게임이 쓰는 묶음부터, 그 소리의 파일이 앞 묶음과 다른 것만.
     S4: 합성 v4 -> 녹음 v3 -> S2판 -> 예전 (예: 메뉴 소리는 넷, 발소리는 v4·v3 둘).
-    S6: 파일 내용이 앞 묶음과 같으면 건너뛴다 (v1의 일부는 v4 파일을 그대로 쓴다: 같은 소리를 두 번 듣지 않게)."""
+    S6: 파일 내용이 앞 묶음과 같으면 건너뛴다 (v1의 일부는 v4 파일을 그대로 쓴다: 같은 소리를 두 번 듣지 않게).
+    F2 2-2: 파일을 읽어 비교하므로 (게임 묶음, 소리)마다 한 번만 계산해 둔다 (화면이 매 프레임 부른다)."""
+    cache_key = (config.SFX_SET, name)
+    if cache_key not in _order_cache:
+        _order_cache[cache_key] = _listen_order(name)
+    return list(_order_cache[cache_key])
+
+
+_order_cache = {}
+
+
+def _listen_order(name):
     order, seen = [], set()
     for s in (config.SFX_SET,) + tuple(x for x in LISTEN_SETS if x != config.SFX_SET):
         p = assets.sfx_path(name, s)
@@ -303,8 +314,9 @@ def draw():
             kit.text(PANEL_X + PANEL_W - 34, cy, text, color, small=True, right=True)
     if len(names) > VISIBLE:
         kit.text(PANEL_X + PANEL_W - 10, TOP_Y - VISIBLE * ROW_STEP + 14, f'{row + 1}/{len(names)}', kit.FAINT, small=True, right=True)
-    if listen_label():
-        kit.text(PANEL_X + PANEL_W, H - 150, listen_label(), (255, 230, 150), small=True, right=True)
+    listen_text = listen_label()                                      # F2 2-2: 한 프레임에 한 번만
+    if listen_text:
+        kit.text(PANEL_X + PANEL_W, H - 150, listen_text, (255, 230, 150), small=True, right=True)
     kit.footer(FOOTER)
     update_canvas()
 
@@ -328,8 +340,9 @@ def _draw_mist():
     mm.terminal([('TOWER SURVEILLANCE // AUDIO CHECK', mm.PH)])
     mm.title(PANEL_X, H - 150, '효과음 듣기')
     kit.text(PANEL_X + 2, H - 192, f'표시 {done}/{total} · 다시 만들기 {bad}', mm.PH_SOFT, small=True)
-    if listen_label():
-        kit.text(PANEL_X + PANEL_W, H - 192, listen_label(), mm.PH if listening() != 'v2' else mm.PH_SOFT, small=True, right=True)
+    listen_text = listen_label()                                      # F2 2-2: 한 프레임에 한 번만
+    if listen_text:
+        kit.text(PANEL_X + PANEL_W, H - 192, listen_text, mm.PH if listening() != 'v2' else mm.PH_SOFT, small=True, right=True)
     kit.text(PANEL_X + PANEL_W // 2, H - 220, f'<  {label}  ({cat + 1}/{len(groups)})  >', mm.PH, center=True)
     for j, name in enumerate(shown):
         i = first + j

@@ -43,6 +43,9 @@ MARGIN = 28
 # 왼쪽 위: 체력
 HP_X, HP_Y, HP_W, HP_H = MARGIN + 44, H - 64, 380, 24      # 속(막대) 자리. 틀 그림 uc_hp_frame은 사방 2px 더 크다
 DASH_Y = HP_Y - 32
+# W-D (2026-11-29 사용자 "대시 슬롯 UI 크기가 너무 작음"): mist의 대시 칸은 44x26(예전 28x18). 칸 간격 50, 아래 변은 DASH_Y - 4
+# (체력 막대 틀과 6px, 아래 충전 줄과 아이템 줄 판 사이에 여유). 옛 스킨은 예전 그림·자리 그대로 (34, DASH_Y)
+DASH_STEP_MIST, DASH_DROP_MIST = 50, 4
 ITEM_Y = DASH_Y - 76
 HINT_TOP = ITEM_Y - 24                   # 처음 안내 카드의 위 가장자리 (tutorial이 쓴다)
 # 가운데 위: 게이지
@@ -100,6 +103,11 @@ def toast_y(player, stunned=None):
 def is_hub(stage):
     """mist 은신처: 전투 HUD(게이지·미니맵·조각)를 빼고 헤이즈 결정을 보인다 (U1-2)."""
     return kit.is_mist() and getattr(stage, 'name', '') == 'hideout'
+
+
+def dash_slot_layout(mist):
+    """대시 칸 줄의 (칸 간격, 칸 왼쪽 아래 y). mist는 W-D의 큰 칸(44x26), 옛 스킨은 예전 그대로."""
+    return (DASH_STEP_MIST, DASH_Y - DASH_DROP_MIST) if mist else (34, DASH_Y)
 
 
 def ghost_step(ghost, ratio, dt, held=0.0):
@@ -304,13 +312,14 @@ class GameUI:
                 assets.draw_rect_color(HP_X - 2, HP_Y + oy, HP_W + 4, 2, (255, 90, 90))
         hp_text = f'{int(p.hp)} / {p.max_hp}'                              # 숫자는 막대 안 오른쪽 (게이지와 겹치지 않게)
         kit.text(HP_X + HP_W - 12, HP_Y + 12, hp_text, WHITE, small=True, right=True)
+        step, dash_y = dash_slot_layout(mist)
         for i in range(p.dash_max):                                          # 대시 칸 (충전 중인 칸은 차오른다)
-            x = HP_X + i * 34
-            kit.hud_icon('uc_dash_on' if i < p.dash_slots else 'uc_dash_off', x, DASH_Y)
+            x = HP_X + i * step
+            w, _h = kit.hud_icon('uc_dash_on' if i < p.dash_slots else 'uc_dash_off', x, dash_y)
             if i == p.dash_slots and p.dash_slots < p.dash_max:
                 import mutations
                 k = min(1.0, p.dash_charge / max(0.01, mutations.dash_recharge_time(p)))
-                assets.draw_rect_color(x + 2, DASH_Y - 6, int(24 * k) // 2 * 2, 2, WHITE if kit.is_plate() else TEAL)   # 대시는 헤이즈가 아니다
+                assets.draw_rect_color(x + 2, dash_y - 6, int((w - 4) * k) // 2 * 2, 2, WHITE if kit.is_plate() else TEAL)   # 대시는 헤이즈가 아니다
         self._draw_potions()
         self._draw_items()
 

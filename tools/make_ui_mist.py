@@ -458,8 +458,13 @@ def hud_fills():
     return made
 
 
+DASH_MARK = (22, 13)        # 대시 칸 크기 (도트). 화면은 2배 = 44x26 (src/ui.py의 dash_slot_layout이 이 크기에 맞춘 간격·높이)
+
+
 def hud_marks():
-    """작은 표시: 대시 칸(켜짐·꺼짐), 철파이프 콤보 칸(켜짐·꺼짐·마무리), E 강화 단계 점 자리. 철판 것과 크기가 같다."""
+    """작은 표시: 대시 칸(켜짐·꺼짐), 철파이프 콤보 칸(켜짐·꺼짐·마무리), E 강화 단계 점 자리. 콤보·점은 철판 것과 크기가 같다.
+    대시 칸은 W-D(2026-11-29 사용자 "대시 슬롯 UI 크기가 너무 작음")에서 14x9 -> 22x13 도트(화면 44x26, 넓이 약 2.3배)로 새로 그렸다
+    (정수 확대가 아니라 같은 2px 도트로: 테두리는 HUD의 다른 판처럼 도트 1칸, 꺾쇠는 작은 화면에서도 읽히게 도트 2칸 굵기)."""
     made = []
     line, dim, hot = HUD_TONES['line'], HUD_TONES['dim'], HUD_TONES['hot']
     well = (9, 12, 21)
@@ -470,12 +475,14 @@ def hud_marks():
         a[1:-1, 1:-1] = _rgba(inside)
         return a
 
-    for on in (True, False):                     # 대시 칸 14x9 도트: 가는 테두리 + 겹친 꺾쇠 둘(>>)
-        a = box(14, 9, hot if on else dim, well)
+    for on in (True, False):                     # 대시 칸 22x13 도트 (W-D): 가는 테두리 + 겹친 꺾쇠 둘(>>), 꺾쇠 높이 7·굵기 2도트
+        a = box(DASH_MARK[0], DASH_MARK[1], hot if on else dim, well)
         chev = hot if on else dim
-        for ox in (4, 8):
-            for dy, dx in ((-2, 0), (-1, 1), (0, 2), (1, 1), (2, 0)):
-                a[4 + dy, ox + dx] = _rgba(chev)
+        mid = DASH_MARK[1] // 2
+        for ox in (6, 11):
+            for dy in range(-3, 4):
+                dx = 3 - abs(dy)
+                a[mid + dy, ox + dx:ox + dx + 2] = _rgba(chev)
         made.append(save2(a, f'um_dash_{"on" if on else "off"}.png'))
     # 콤보 칸 11x11 도트: 켜짐 = 밝은 회백 속, 꺼짐 = 어두운 속 + 흐린 테두리, 마무리 = 빨강 속 (철판과 같은 뜻)
     for name, edge, inside in (('on', INK, hot), ('off', dim, well), ('fin', INK, (226, 58, 72))):

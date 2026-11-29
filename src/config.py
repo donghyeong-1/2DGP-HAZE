@@ -779,3 +779,16 @@ ENEMY_SPREAD_SPEED = 260.0            # 겹쳐 선 적이 서로 밀려나는 �
 EASY_DAMAGE_MULT = 0.6        # 받는 피해 배율 (적·투사체·장치·가시·오버로드). 반올림하되 1 아래로는 내리지 않는다
 EASY_GAUGE_LOSS_MULT = 0.6    # 피격·적 기술·시간 경과·보스 지형으로 줄어드는 게이지 배율
 EASY_GAUGE_LOSS_REASONS = ('damaged', 'decay', 'band')    # haze_gauge.add의 reason 중 완화하는 것
+
+# ----- W-D 철파이프 연출 정리 (2026-11-29 사용자 요청, docs/opus/TASKS.md 'W-D') -----
+# 철파이프만 바뀐다. 다른 무기의 처형·궁극기는 그대로다.
+PIPE_EXEC_GHOSTS = False          # 대시 공격 3타(표식 처형): 블러는 두고 주인공 잔상(블러의 주인공 번짐·대시 청록 잔상)은 그리지 않는다
+PIPE_ENH2_BLUR = True             # E 강화 2단계 철파이프 공격(평타·점프·대시)이 맞으면 블러(BlurSmear) 한 번. 헛스윙은 없다
+PIPE_ENH2_BLUR_LIFE = 0.3         # 그 블러의 길이(초). 큰 마무리(처형·궁극기)는 0.4. 촬영 1차 0.22·적 번짐 없음은 거의 안 보였다
+PIPE_ENH2_BLUR_REACH = 360        # 그 블러가 가로로 번지는 반폭(px). 큰 마무리는 620
+PIPE_ULT_GHOSTS = False           # 궁극기 '안개 난무': 순간이동 자리의 주인공 잔상, 시전·마무리 블러의 주인공 번짐
+PIPE_ULT_STREAKS = False          # 궁극기: 순간이동마다 긋던 파란 짧은 궤적(DashStreak). 사용자가 지우라고 했다
+PIPE_ULT_PATH = True              # 궁극기: 지나간 길을 파란 선 하나로 잇는다 (끄면 선 없이)
+PIPE_ULT_PATH_COLOR = (40, 190, 255)   # 경로 선 색 (궁극기 마무리의 진한 파랑 ULT_DEEP['pipe']와 같다)
+PIPE_ULT_PATH_GROW = 0.05         # 새 구간이 앞으로 뻗어 나가는 시간(초)
+PIPE_ULT_PATH_FADE = 0.45         # 궁극기가 끝난 뒤 선이 가늘어지고 끊어지며 사라지는 시간(초)

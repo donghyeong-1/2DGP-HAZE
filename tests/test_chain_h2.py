@@ -47,14 +47,15 @@ def _charge(gaps, style=None):
 
 
 def test_ground_charge_is_not_a_circle_swing_any_more():
-    p, (front, far, back) = _charge([150, OLD_CHARGE_RADIUS + 200, -150])
+    # H4 (11/29): 기본 차징은 양옆 펼침 'spread'(뒤도 맞는다, tests/test_chain_h4.py). H2의 serpent는 STYLE로 남아 이 규칙을 지킨다
+    p, (front, far, back) = _charge([150, OLD_CHARGE_RADIUS + 200, -150], style='serpent')
     assert lost(front) > 0 and lost(far) > 0                              # 원보다 먼 앞의 적까지 (중장거리)
     assert lost(back) == 0                                                # 뒤는 맞지 않는다 (몸 둘레 원이 아니다)
 
 
 def test_ground_charge_is_the_chosen_chain_move():
+    # H2에서 고른 serpent는 H4(11/29 사용자 "양옆으로 사슬을 펼쳐서 ...")부터 기본값이 아니다 ('spread'). STYLE로 고르면 그대로 나간다
     import weapon
-    assert config.CHARGE_CHAIN_STYLE == 'serpent'
     config.CHARGE_CHAIN_STYLE = 'serpent'
     room, p = ca._world('chain', gauge=35)
     p.attack_held = True

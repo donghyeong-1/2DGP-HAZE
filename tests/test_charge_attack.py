@@ -186,21 +186,23 @@ def test_every_weapon_has_its_own_ground_charge_attack_stronger_than_a_basic_hit
         _run(1)                                                        # 평타 없이 바로 누르고 있기부터 (누르는 순간의 평타와 섞지 않는다)
         _run(frames(config.CHARGE_DELAY + config.CHARGE_TIME) + 2)
         assert p.weapon.last_kind == 'charge', (wid, p.weapon.last_kind)
-        _run(40)
+        _run(90)                                                       # H4: 사슬은 펼침 -> 끌기 -> 속박 -> 회오리·조임까지 약 1초
         dealt = e.max_hp - e.hp
         assert dealt > _basic(p.weapon) * 1.4, (wid, dealt)
 
 
-def test_chain_charge_reaches_far_ahead_but_not_behind():
+def test_chain_charge_reaches_far_both_ways():
     # H2 (2026-11-29 사용자 "사슬 차징 공격시 파이프 원형 공격이 나가는데 다른 공격이 나가도록"): 몸 둘레 원형 휘두르기(뒤도 맞음)를
-    # 땅을 기는 사슬로 바꿨다 (tests/test_chain_h2.py)
+    # 땅을 기는 사슬로 바꿨다 (tests/test_chain_h2.py). H4 (같은 날 사용자 "양옆으로 사슬을 펼쳐서 주변으로 끌어오고 ..."):
+    # 기본 차징은 양옆 펼침이라 앞·뒤 모두 멀리까지 닿는다 (tests/test_chain_h4.py)
     room, p = _world('chain')
+    p.x = 700.0                                                    # 양옆으로 펼칠 땅이 있게 (test_01 왼쪽 벽 60)
     front = _enemy(room, p, 150)
     far = _enemy(room, p, 450)
-    back = _enemy(room, p, -150)
+    back = _enemy(room, p, -420)
     p.attack_held = True
     _run(frames(config.CHARGE_DELAY + config.CHARGE_TIME) + 60)
-    assert front.hp < front.max_hp and far.hp < far.max_hp and back.hp == back.max_hp
+    assert front.hp < front.max_hp and far.hp < far.max_hp and back.hp < back.max_hp
 
 
 def test_pistol_charge_is_one_piercing_shot():

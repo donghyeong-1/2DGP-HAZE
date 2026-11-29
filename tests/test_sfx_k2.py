@@ -163,7 +163,9 @@ def test_chain_third_hit_cinch_serpent_and_quake_have_their_own_sounds():
     _no_k2(b)
     assert any(n.startswith('chain_latch') for n in b), b
 
-    a, b = _both(lambda: h2._charge([150, 300]))
+    style = config.CHARGE_CHAIN_STYLE
+    a, b = _both(lambda: h2._charge([150, 300], style='serpent'))        # H4부터 기본값은 spread (serpent는 STYLE로 남음)
+    config.CHARGE_CHAIN_STYLE = style
     assert a.index('chain_serpent') < a.index('chain_bite') < a.index('chain_squeeze'), a   # 내리꽂아 기고 -> 물고 -> 조인다
     _no_k2(b)
     assert 'chain_throw_enhanced' in b and 'chain_clash' in b, b

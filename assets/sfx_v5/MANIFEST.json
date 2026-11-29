@@ -2600,6 +2600,36 @@
    ],
    "synth": "code"
   },
+  "chain_spread": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.46,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 지상 차징 spread: 발밑 땅에 내리꽂혀 두 줄이 양옆으로 0.31초 펼쳐짐(ChainSpread, 1800px/s·사거리 560)",
+   "design": "내리꽂는 쇠 탁(앞소리 + 쿵 + 짤랑) -> 사슬이 풀리는 좌르륵(고리 짤랑이 빽빽하게 이어지다 성기게) + 두 줄이 바닥을 긁으며\n    멀어지는 소리(긁힘 둘, 음이 조금 다르고 멀어질수록 어둡고 작게) -> 0.31초 두 끝이 멈추는 작은 탁 둘(엇갈려).",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실이 양쪽으로 풀려 나감), 하데스(무거운 쇠가 바닥을 끈다)",
+   "origin": "v5",
+   "files": [
+    "chain_spread"
+   ],
+   "synth": "code"
+  },
+  "chain_reel_in": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.36,
+   "variants": 1,
+   "room": "room",
+   "situation": "spread 두 줄이 팽팽해져 걸린 적을 주인공 앞까지 끌어옴(ChainSpread pull, 2400px/s·최대 0.26초)",
+   "design": "팽팽해지는 철컹(앞소리 + 쇠 울림 1.3배 + 쿵) -> 0.02~0.26초 빠르게 감겨 드는 좌르륵(고리 짤랑이 점점 빽빽하고 높게) +\n    끌려오는 긁힘(가까워질수록 밝게) -> 다 끌려와 고리가 몰리는 짧은 짤랑.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실로 묶어 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_reel_in"
+   ],
+   "synth": "code"
+  },
   "chain_quake": {
    "group": "chain",
    "target": -10.0,
@@ -3337,6 +3367,8 @@
    "chain_serpent",
    "chain_bite",
    "chain_squeeze",
+   "chain_spread",
+   "chain_reel_in",
    "chain_quake",
    "exec_chain_wrap",
    "exec_chain_cinch",

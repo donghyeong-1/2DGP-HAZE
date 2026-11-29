@@ -2288,3 +2288,30 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 - 사용자가 본 장면 그대로(재현 못 함). 위 셋 가운데 무엇이었는지 모른다. 또 생기면 화살표가 가리키는 곳을 보면 원인이 좁혀진다.
 - 구출이 실제 창에서 일어나는 모습(테스트로만 확인, 평소 판에서는 일어나지 않았다). 사람 손 플레이.
 - 덧붙임(구역 무관): 오른쪽 아래 무기 칸과 오른쪽 위 미니맵이 불투명해서 그 밑의 적이 가려진다(`Y1_zones_enemies.png`의 간수). 위쪽 띠는 이번에 화살표로 덮었고, 아래쪽 무기 칸은 그대로 두었다.
+
+## F2 코드 검토 반영: 방·게이지·숫자·효과음 듣기 (2026-11-29, Orca 작업 에이전트 Claude Code)
+검토 `docs/project/code_review_1129.md`(Gemini 4 Neon High)의 1-2, 1-5, 1-7, 1-9, 1-10, 1-12, 2-2. 사용자 결정 "높음·중간 모두 (권장)". 항목마다 실제 코드로 먼저 확인하고, 재현 테스트를 먼저 써서 실패를 본 뒤 고쳤다. 새 테스트는 `tests/test_review_1129_f2.py` 14개(고치기 전 14개 모두 실패).
+
+| 항목 | 판정 | 고친 곳 | 테스트 |
+|---|---|---|---|
+| 1-2 E 강화가 구슬 흡수로 오버로드를 터뜨린 뒤 비용을 또 뺌 | 맞음(96% + 날아오는 6%에서 E: 오버로드 → 30% → -25% → 7%, 단계 +1) | `haze_gauge.use_enhance`: 날아오는 양을 판정 없이 값에 합치고(`_flush_into_value`) 비용을 빼 **한 번에** 판정. 그래도 오버로드·사망이면 단계를 올리지 않고 False(비용을 또 빼지 않는다). 오버로드 횟수 `overloads`를 센다 | `test_enhance_burns_incoming_orbs_instead_of_overloading`, `test_enhance_that_still_overloads_gives_no_level` |
+| 1-5 `drama._merged` 리셋 누락·세계 밖 숫자 재사용 | 맞음 | `drama.reset`이 `_merged`를 비움, `damage_number`는 그 숫자가 `LAYER_EFFECT`에 있을 때만 합친다 | `test_merged_number_is_not_reused_after_it_left_the_world` |
+| 1-7 `Stage.update`의 1/60 고정 | 맞음(보상 대기·물결 예고·구출·도전방·보스 보상·문 막힘 안내 모두) | `Stage.update(dt=1/60)`, `_tick_pending_reward`·`_rescue_lost`·`_advance_wave`도 dt. `play_mode`는 **슬로 모션이 걸린 게임 시간**(세계와 같은 dt)을 넘긴다 | `test_reward_wait_is_in_seconds_not_frames`(30/60/120Hz 같은 초), `test_lost_enemy_rescue_is_in_seconds`, `test_play_mode_passes_slowed_game_time_to_the_stage` |
+| 1-9 보상 대기가 철파이프 자세만 봄 | 맞음(`punch_left`, 사슬 `ChainSwing`, `charge_dive`, `FallingWreck`, `WallBreak` 누락). '진행 중인 궁극기'는 **이미 기다림**(궁극기 본체가 `LAYER_EFFECT`에 있고 `is_ultimate`로 잡힌다) | `_reward_held`에 `punch_left`·`charge_dive`, `HOLD_NAMES`에 `ChainSwing`·`WallBreak`, `FallingWreck.holds_reward`(세계에서 빠질 때까지) | `test_reward_waits_for_punch_motion_of_other_weapons`, `test_reward_waits_for_plunge_chain_swing_wreck_and_wall_break` |
+| 1-10 `drain`이 floor 아래로 | 맞음(값 10, 날아오는 15, floor 5, drain 8 → 값 2). 단 검토의 'FADE 진입'은 틀림: floor 5%와 그 위 10%도 이미 페이드(1~19%)다 | 값만으로 모자란 몫은 날아오는 구슬에서 먼저 당겨 온다(`_pull_pending`, 오래된 구슬부터, 마지막은 일부). 태운 양은 그대로 | `test_drain_never_goes_below_floor_while_orbs_fly`, 기존 `test_gauge_orbs.test_spending_gauge_pulls_in_orbs_first`를 고침(아래) |
+| 1-12 연습장 구슬 나이·`_source`·망령 높이·0 나누기 | 넷 다 맞음 | `play_mode`: 은신처·연습장에서도 `gauge.age_orbs(dt)`(새, 구슬 나이만). `gauge_orbs.reset()`(새)을 `Stage.enter_room`이 부름. `_rescue_lost`는 망령이면 `WRAITH_RISE`. `Bullet._chain_to_next`는 겹친 적이면 날던 방향 그대로 | `test_practice_still_ages_lost_orbs`, `test_room_change_forgets_orb_source`, `test_wraith_rescue_uses_wraith_rise`, `test_ricochet_chain_to_overlapping_enemy_does_not_divide_by_zero` |
+| 2-2 효과음 듣기가 매 프레임 WAV를 읽음 | 맞음 | `listen_order`를 (게임 묶음, 소리)마다 한 번 계산해 둔다(`_order_cache`), `draw`·`_draw_mist`는 `listen_label()`을 한 번만 | `test_listen_order_reads_files_once_per_sound` |
+
+### 정한 것과 이유
+- **1-2 어느 쪽인가**: 둘 다. E 강화의 뜻(DECISIONS 요약: "E 강화 -25%(30% 이상일 때만)", 게이지를 태워 오버로드를 피한다)대로 날아오는 양을 먼저 합치고 비용을 뺀 **값 하나로** 판정한다. 비용을 내고도 한계를 넘으면 오버로드가 나는데, 그때는 값이 30%로 돌아가므로 강화 단계를 주지 않고 비용도 다시 빼지 않는다.
+- **1-7 어느 시계인가**: 게임 시간(느려진 시간). 사용자 요청 "완전히 적이 죽은 후 증강 선택"의 기준은 죽는 연출이고, 쓰러진 몸·두 동강 같은 연출은 세계와 같은 느려진 시간으로 돈다. 그래서 보상 대기도 같은 시계로 잰다. 60Hz·슬로 모션 없음에서는 예전과 같다(1/60). 슬로 모션 동안은 보상 틈(`reward_gap`)이 원래 멈춰 있었으므로(`slow_left`), 바뀌는 것은 상한 `REWARD_MAX_WAIT`·도전방 시간·구출 시간이 슬로 모션 동안 같이 느려지는 것뿐이다.
+- **기존 테스트 고침**: `test_gauge_orbs.test_spending_gauge_pulls_in_orbs_first`는 '무기가 호출 전 값과의 차로 태운 양을 잰다'를 확인했는데, 이것이 바로 값이 floor 아래로 가는 동작이었다. `drain`을 부르는 무기는 지금 없다(11/29 W-A 건틀릿이 게이지를 쓰지 않는다, `config.GAUNTLET_FLOOR` 주석). 그래서 '날아오는 몫까지 합쳐 5를 태웠다 + 값은 floor 이상'으로 바꿨다.
+
+### 확인한 것
+- 새 테스트 14개(고치기 전 14개 실패 → 통과), 전체 1245개 통과(`python tests/run_all.py`, 파일 122개).
+- 손맛·연출·수치(피해·시간 상수)는 바꾸지 않았다. 60Hz에서 슬로 모션이 없으면 방 타이머는 예전과 같은 값으로 흐른다.
+
+### 확인하지 못한 것
+- 실제 창(120Hz 모니터, 슬로 모션 중 보상 창 뜨는 시점)은 보지 않았다. 테스트로만.
+- 효과음 듣기 방의 화면(글자 한 줄)은 창으로 보지 않았다. 캐시는 게임 묶음(`config.SFX_SET`)이 바뀌면 따로 계산된다. 실행 중에 소리 파일을 새로 굽는 경우(도구로 다시 만들기)는 게임을 다시 켜야 순서가 바뀐다.
+- 같은 대상의 합쳐 오르는 숫자를 세계 목록에서 찾는 비용(`in` 검사): 사슬 궁극기 다단 히트마다 한 번. 측정은 안 했다.

@@ -259,6 +259,10 @@ class FallingWreck(TileBody):
         self.time = 0.0
         self.landed = None
 
+    def holds_reward(self):
+        """F2 1-9: 떨어져 바닥에서 터질 때까지(세계에서 빠질 때까지) 방 보상(증강 창)을 기다린다 (src/stage.py)."""
+        return True
+
     def update(self, dt):
         self.time += dt
         if self.landed is None:

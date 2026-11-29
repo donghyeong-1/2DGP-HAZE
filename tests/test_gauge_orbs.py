@@ -141,14 +141,15 @@ def test_lost_orbs_arrive_by_age():
 
 
 def test_spending_gauge_pulls_in_orbs_first():
-    """방금 때려 번 만큼을 바로 쓸 수 있다. 건틀릿 충전(drain)은 날아오는 몫까지 태우고(값이 그만큼 줄어든다),
-    E 강화는 쓰는 순간 날아오는 구슬을 먼저 흡수한다."""
+    """방금 때려 번 만큼을 바로 쓸 수 있다. 건틀릿 충전(drain)은 날아오는 몫까지 태우고(값만으로 모자란 몫은 구슬에서 당겨 온다:
+    값은 floor 아래로 가지 않는다, F2 1-10), E 강화는 쓰는 순간 날아오는 구슬을 먼저 합친다."""
     g = gauge_at(config.GAUNTLET_FLOOR + 1)
     Sink(g)
     g.add(6, 'hit')
-    before = g.value
+    total = g.value + g.pending_total
     g.drain(5)                                                    # 구슬이 없었다면 1만 태울 수 있다
-    assert abs((before - g.value) - 5) < 1e-9                     # 무기는 호출 전 값과의 차로 태운 양을 잰다
+    assert abs((total - (g.value + g.pending_total)) - 5) < 1e-9  # 날아오는 몫까지 쳐서 5를 태웠다
+    assert g.value >= config.GAUNTLET_FLOOR - 1e-9                # 값 자체는 floor 아래로 가지 않는다
     g.flush()
     assert abs(g.value - (config.GAUNTLET_FLOOR + 2)) < 1e-9
     g = gauge_at(g.enhance_min - 2)

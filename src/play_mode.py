@@ -236,7 +236,7 @@ def update():
     clear_notice = max(0.0, clear_notice - dt)
     message_time = max(0.0, message_time - dt)
     game_world.update(dt)
-    stage.update()
+    stage.update(dt)                             # F2 1-7: 세계와 같은 게임 시간 (보상 대기는 느려진 죽는 연출에 맞춘다)
     room = stage.room
     assets.play_music(music_for(stage))
     camera.update(player, room, dt)
@@ -244,6 +244,8 @@ def update():
         clear_notice = 0.0  # 새 방에 들어오면 이전 방의 클리어 안내를 지운다
     if stage.name not in ('hideout', 'practice'):  # 은신처·연습장에서는 게이지가 줄지 않는다 (안전한 곳)
         player.gauge.tick(dt, room.is_high_haze)
+    else:
+        player.gauge.age_orbs(dt)                  # F2 1-12: 그래도 사라진 구슬의 양은 늦어도 ORB_MAX_AGE 뒤에 들어온다
     player.tick_run_clock(dt, stage.name)        # 판 기록의 시간 (은신처 제외)
     import drama
     drama.tick(dt, player)                       # 구간 번쩍임이 줄고, 체력이 낮거나 위험 구간이면 심장이 뛴다

@@ -94,6 +94,7 @@ def reset():
     _flash[:] = [(0, 0, 0), 0.0, 0.0]
     _beat[0] = 0.0
     _recent.clear()
+    _merged.clear()                                   # F2 1-5: 지난 판·방의 합치는 숫자를 들고 있지 않는다
     style.clear()
     _streak[:] = [0, -99.0]
 
@@ -233,7 +234,8 @@ def damage_number(target, damage, player):
     key = id(target)
     if style.get('merge'):                                # X2: 여러 번 맞아도 숫자 하나가 합쳐 오른다
         n = _merged.get(key)
-        if n is not None and n.time < NUMBER_LIFE * 0.8:
+        if (n is not None and n.time < NUMBER_LIFE * 0.8
+                and n in game_world.world[game_world.LAYER_EFFECT]):   # F2 1-5: 방 전환 등으로 세계에서 빠진 숫자는 다시 쓰지 않는다
             n.add(damage, style.get('big'))
             return
         top = target.y + getattr(target, 'hb_h', 100) + 12

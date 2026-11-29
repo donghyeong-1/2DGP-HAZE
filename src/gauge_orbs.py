@@ -19,6 +19,12 @@ TRAIL = 4               # 꼬리 점 수
 TRAIL_COLOR = (90, 235, 220)
 
 
+def reset():
+    """방·모드를 옮겼다: 앞 방의 적을 잊는다 (F2 1-12, 지워진 적을 붙잡고 있지 않게)."""
+    global _source
+    _source = None
+
+
 def note_source(enemy):
     """적이 피해를 받았다: 곧 이어질 타격·처치 게이지의 구슬은 이 적에게서 나온다."""
     global _source

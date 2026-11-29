@@ -43,6 +43,7 @@ class HazeGauge:
         self.orb_spawner = None
         self.pending = {}          # 구슬 id -> [양, reason, 지난 시간]
         self._orb_id = 0
+        self.overloads = 0         # 오버로드가 난 횟수 (E 강화가 오버로드로 끝났는지 알려고, F2 1-2)
 
     # ----- 구간 판정 -----
     def _zone_of(self, value):
@@ -102,6 +103,7 @@ class HazeGauge:
             return
         zone = self._zone_of(self.value)
         if zone == OVERLOAD:
+            self.overloads += 1
             self._set_zone(OVERLOAD)
             self._emit('overload')
             self.stun_timer = config.OVERLOAD_STUN
@@ -152,6 +154,27 @@ class HazeGauge:
             for f in self.change_listeners:
                 f(amount, reason)
 
+    def _pull_pending(self, need):
+        """날아오는 구슬에서 need만큼을 판정 없이 값으로 당겨 온다 (오래된 구슬부터, 마지막 것은 일부만).
+        다 들어간 구슬은 장부에서 빠지고(그 구슬이 닿아도 아무 일 없다), 일부만 빠진 구슬은 남은 양을 그대로 가져온다."""
+        for orb_id in sorted(self.pending):
+            if need <= 1e-9:
+                break
+            entry = self.pending[orb_id]
+            take = min(need, entry[0])
+            entry[0] -= take
+            need -= take
+            self.value += take
+            for f in self.change_listeners:
+                f(take, entry[1])
+            if entry[0] <= 1e-9:
+                del self.pending[orb_id]
+
+    def age_orbs(self, dt):
+        """구슬 나이만 센다 (게이지가 줄지 않는 은신처·연습장에서도 사라진 구슬의 양이 들어오게, F2 1-12)."""
+        if self.pending and self.zone != DEAD:
+            self._age_pending(dt)
+
     def _age_pending(self, dt):
         late = []
         for orb_id, entry in self.pending.items():
@@ -174,10 +197,13 @@ class HazeGauge:
 
     def drain(self, amount, floor=config.GAUNTLET_FLOOR):
         """건틀릿 충전용 감소. floor 아래로는 내려가지 않는다."""
-        room = self.value + self.pending_total - floor   # W-E: 날아오는 구슬 몫까지 태울 수 있다 (값은 지금 줄고 구슬이 닿으면 찬다.
-        #                                                      당겨 오지는 않는다: 무기가 호출 전 값과의 차로 태운 양을 잰다)
+        room = self.value + self.pending_total - floor   # W-E: 날아오는 구슬 몫까지 태울 수 있다
         if room > 0:
-            self.add(-min(amount, room), 'drain')
+            take = min(amount, room)
+            short = take - (self.value - floor)          # F2 1-10: 값만으로는 floor 아래가 되는 몫은 날아오는 구슬에서 먼저 당겨 온다
+            if short > 1e-9:
+                self._pull_pending(short)
+            self.add(-take, 'drain')
 
     # ----- 시간 경과 -----
     def tick(self, dt, high_haze=False):
@@ -224,11 +250,16 @@ class HazeGauge:
         self.enhance_level = 0
 
     def use_enhance(self):
-        """E: 게이지 enhance_cost를 내고 강화 단계를 하나 쌓는다. 준비 시간은 처음부터 다시 잰다."""
+        """E: 게이지 enhance_cost를 내고 강화 단계를 하나 쌓는다. 준비 시간은 처음부터 다시 잰다.
+        F2 1-2: 날아오는 구슬의 양은 판정 없이 값에 합친 뒤 비용을 빼고 한 번에 판정한다 (E는 게이지를 태워 오버로드를 피하는 것.
+        구슬을 하나씩 흡수하면 비용을 내기 전에 오버로드가 터졌다). 그래도 오버로드가 나거나 0이 되면 강화하지 않는다."""
         if not self.can_enhance():
             return False
-        self.flush()                               # W-E: 쓰기 전에 날아오는 구슬을 먼저 흡수한다
+        self._flush_into_value()
+        before = self.overloads
         self.add(-self.cost, 'enhance')
+        if self.zone == DEAD or self.overloads != before:
+            return False
         self.enhance_level += 1
         self.enhance_timer = config.ENHANCE_TIME * self.enhance_time_mult
         return True

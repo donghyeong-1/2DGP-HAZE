@@ -361,6 +361,8 @@ class Stage:
         self.leave_pending()                             # W-E: 기다리던 방 보상은 방을 떠나기 전에 준다
         if self.player is not None and getattr(self.player, 'gauge', None) is not None:
             self.player.gauge.flush()                    # W-E: 날아오던 게이지 구슬의 양도 (구슬은 방과 함께 지워진다)
+        import gauge_orbs
+        gauge_orbs.reset()                               # F2 1-12: 앞 방의 적을 구슬이 나오는 자리로 붙잡고 있지 않는다
         info = self.layout[coord]
         self.coord = coord
         if self.choose_lane(coord):                      # v8 갈림길: 이 길을 골랐다
@@ -604,7 +606,7 @@ class Stage:
             else:
                 self.waves.append(wave)
 
-    def _advance_wave(self):
+    def _advance_wave(self, dt=1 / 60):
         """지금 물결을 다 쓰러뜨렸다: 다음 물결의 자리에 예고를 띄우고, WAVE_WARN 뒤에 내보낸다."""
         if self.wave_timer is None:
             self.wave_timer = config.WAVE_WARN
@@ -613,7 +615,7 @@ class Stage:
                 effects.spawn('surge', e.x, e.y, duration=0.36)
                 effects.spawn_bloom(e.x, e.y + 40, (255, 96, 96), big=True, life=config.WAVE_WARN, strength=0.8)
             return
-        self.wave_timer -= 1 / 60
+        self.wave_timer -= dt
         if self.wave_timer > 0:
             return
         self.wave_timer = None
@@ -667,7 +669,7 @@ class Stage:
         import room as room_module
         return r.tile_at_world(e.x, e.y + getattr(e, 'hb_h', 0) / 2) == room_module.SOLID
 
-    def _rescue_lost(self):
+    def _rescue_lost(self, dt=1 / 60):
         """잠긴 방에서 살아 있는 적(보스 제외)이 방 밖·벽 속에 LOST_RESCUE_TIME 넘게 있으면 가장 가까운 스폰 자리로 옮긴다.
         잠깐 나갔다 오는 것(띄우기·날아감)은 건드리지 않는다. 사용자: '남은 적 N은 남았는데 화면에 적이 없다(문이 안 열림)'."""
         for e in game_world.world[game_world.LAYER_ENEMY]:
@@ -676,7 +678,7 @@ class Stage:
             if not self._lost(e):
                 e.lost_time = 0.0
                 continue
-            e.lost_time = getattr(e, 'lost_time', 0.0) + 1 / 60
+            e.lost_time = getattr(e, 'lost_time', 0.0) + dt
             if e.lost_time <= config.LOST_RESCUE_TIME:
                 continue
             spots = list(self.room.enemy_spawns) or [(self.room.spawn[0], self.room.spawn[1], None)]
@@ -685,7 +687,8 @@ class Stage:
             x, y, _k = min(spots, key=lambda s: (s[0] - cx) ** 2 + (s[1] - cy) ** 2)
             if getattr(e, 'FLOATS', False) and not getattr(e, 'WALL_MOUNTED', False):
                 import enemy_kinds
-                y += enemy_kinds.headroom(e.kind, x, y, self.room, enemy_kinds.DRONE_RISE) if e.kind in config.ENEMY_STATS else 0
+                rise = enemy_kinds.WRAITH_RISE if e.kind == 'wraith' else enemy_kinds.DRONE_RISE   # F2 1-12: 스폰 때와 같은 높이
+                y += enemy_kinds.headroom(e.kind, x, y, self.room, rise) if e.kind in config.ENEMY_STATS else 0
             e.x, e.y, e.vx, e.vy = float(x), float(y), 0.0, 0.0
             e.lost_time = 0.0
             effects.spawn('puff', e.x, e.y + 20, duration=0.3)
@@ -764,24 +767,25 @@ class Stage:
             self.on_message(text)
 
     # ----- 매 프레임 -----
-    def update(self):
-        """클리어 판정, 출입구 이동, 진열대 상호작용. play_mode가 world 갱신 뒤에 부른다."""
+    def update(self, dt=1 / 60):
+        """클리어 판정, 출입구 이동, 진열대 상호작용. play_mode가 world 갱신 뒤에 부른다.
+        dt는 세계와 같은 게임 시간(슬로 모션이 걸린 시간)이다 (F2 1-7: 예전에는 1/60 고정이라 주사율·슬로 모션과 어긋났다)."""
         p = self.player
         if p.interact_pressed:
             p.interact_pressed = False
             self.interact()
-        self.block_left = max(0.0, self.block_left - 1 / 60)
+        self.block_left = max(0.0, self.block_left - dt)
         self._summon_heart()
         ch = self.challenge
         if ch is not None and self.room.locked and ch['left'] > 0:      # v8 도전방: 시간이 간다
-            ch['left'] -= 1 / 60
+            ch['left'] -= dt
             if ch['left'] <= 0:
                 ch['left'] = 0.0
                 self._say('도전 실패 · 보상은 그대로입니다')
         if self.room.locked:
-            self._rescue_lost()                    # Y1: 방 밖·벽 속에 갇힌 적을 안으로 (남은 적은 있는데 찾을 수 없는 방이 없게)
+            self._rescue_lost(dt)                  # Y1: 방 밖·벽 속에 갇힌 적을 안으로 (남은 적은 있는데 찾을 수 없는 방이 없게)
         if self.room.locked and self.enemy_count() == 0 and (self.waves or self.wave_timer is not None):
-            self._advance_wave()                   # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
+            self._advance_wave(dt)                 # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
         elif self.room.locked and self.enemy_count() == 0:
             self.room.locked = False
             before = self.gold_rooms_left()
@@ -812,12 +816,12 @@ class Stage:
             if before > 0 and self.gold_rooms_left() == 0 and any(self.type_of(c) == 'gold' for c in self.layout):
                 self._say('모든 전투방을 클리어했습니다. 황금방이 열렸습니다')
             self._update_door_texts()
-        self._tick_pending_reward()
+        self._tick_pending_reward(dt)
         if self.type_of(self.coord) in END_TYPES and self.coord in self.cleared and not self.finished:
-            self.finish_timer += 1 / 60
+            self.finish_timer += dt
             if self.end_reward and self.finish_timer >= config.BOSS_REWARD_DELAY and p is not None:
                 held = self._reward_held() and self.finish_timer < config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT
-                self.reward_gap = 0.0 if held else self.reward_gap + 1 / 60
+                self.reward_gap = 0.0 if held else self.reward_gap + dt
                 if not held and (self.reward_gap >= config.REWARD_GAP
                                  or self.finish_timer >= config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT):
                     kind, self.end_reward = self.end_reward, None
@@ -845,13 +849,16 @@ class Stage:
                 self.enter_room(target, OPPOSITE[direction])
 
     # ----- W-E 방 보상 타이밍 (2026-11-29 사용자: "완전히 적이 죽은 후 증강 선택이 나오도록") -----
-    HOLD_NAMES = {'CutHalves', 'Shatter', 'FinisherCut', 'ExecDim', 'ImpactFrame'}   # 이것이 화면에 있는 동안은 기다린다 (weapon·impact_frame의 연출)
+    HOLD_NAMES = {'CutHalves', 'Shatter', 'FinisherCut', 'ExecDim', 'ImpactFrame',   # 이것이 화면에 있는 동안은 기다린다 (weapon·impact_frame의 연출)
+                  'ChainSwing', 'WallBreak'}   # F2 1-9: 사슬 휘두르기, 건틀릿 궁극기 벽 붕괴 (궁극기 본체는 is_ultimate, 드론 잔해는 holds_reward)
 
     def _reward_held(self):
         """마지막 적의 죽는 연출이나 주인공의 공격 동작이 아직 이어지는가: 쓰러진 몸(Corpse)이 흩어지기 전, 두 동강·조각·처형·
         임팩트 프레임·궁극기, 공격 자세·궁극기 시전 자세, 슬로 모션, 실루엣 컷인, 보스 막타 줌."""
         p = self.player
-        if p is not None and (p.swing_left > 0 or getattr(p, 'ult_pose_left', 0.0) > 0):
+        if p is not None and (p.swing_left > 0 or getattr(p, 'ult_pose_left', 0.0) > 0
+                              or getattr(p, 'punch_left', 0.0) > 0                  # F2 1-9: 쌍권총·건틀릿·사슬의 공격 자세
+                              or getattr(p, 'charge_dive', None) is not None):     # 점프 차징 내려찍기로 떨어지는 중
             return True
         if effects.slow_left > 0:
             return True
@@ -867,15 +874,15 @@ class Stage:
                     return True
         return False
 
-    def _tick_pending_reward(self):
+    def _tick_pending_reward(self, dt=1 / 60):
         """기다리던 방 보상: 연출이 모두 끝난 뒤 REWARD_GAP초가 지나면 준다. 늦어도 방 정리 뒤 REWARD_MAX_WAIT초."""
         if self.pending_reward is None:
             return
-        self.reward_wait += 1 / 60
+        self.reward_wait += dt
         if self._reward_held() and self.reward_wait < config.REWARD_MAX_WAIT:
             self.reward_gap = 0.0
             return
-        self.reward_gap += 1 / 60
+        self.reward_gap += dt
         if self.reward_gap >= config.REWARD_GAP or self.reward_wait >= config.REWARD_MAX_WAIT:
             self.leave_pending()
 

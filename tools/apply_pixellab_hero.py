@@ -74,6 +74,10 @@ SETS = {
     'hero6_chain_upfwd': (_f('v3_chain_ground', [3]), 'none'),
     'hero6_chain_downfwd': (_f('v3_chain_ground', [4]), 'none'),
     'hero6_chain_air': (_f('v3_chain_air', [0, 1, 2]), 'air'),          # 공중 앞·앞 위·아래
+    # G1 (2026-11-29 사용자 "무기 변경에 따른 무기에 맞는 에셋으로 변경이 안됨"): 대기·멈춤에 쓰는 무기별 선 자세 한 장.
+    # 무기별 대기·달리기·점프·대시 그림이 따로 없어 무기 기준 그림(v3, 몸은 base96 그대로)을 쓴다. 쌍권총은 hero6_pistol을 같이 쓴다
+    'hero6_gauntlet_stand': ([('base_gauntlets.png', None)], 'none'),
+    'hero6_chain_stand': ([('base_chain.png', None)], 'none'),
     # 궁극기 시전 자세 (2026-11-25, pixminimax, 첫 장 = base_chain. 사슬 궁극기가 끝까지 쓴다): 낮게 웅크려 모음 -> 두 팔을 벌려 해방.
     # 4~6번은 섬광·고리가 그려져 뺐다 (shots/pixellab_test/v3_ult.png)
     'hero6_ult': (_f('v3_ult', [2, 8]), 'none'),

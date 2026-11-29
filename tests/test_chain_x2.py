@@ -155,7 +155,7 @@ def test_ultimate_stages_release_volley_vortex_bind():
         if u.stage == 'vortex':
             radii.append(u.vortex_radius())
     tu.run_out_ultimate(each=each)
-    assert stages[:4] == ['release', 'volley', 'vortex', 'bind'], stages
+    assert stages[:5] == ['release', 'volley', 'vortex', 'gather', 'bind'], stages
     assert radii and radii[0] > radii[-1] + 150                          # 회오리 고리가 조여 든다
     assert u.release_blur and u.cross_chains >= 2                        # 첫 방출 블러, 공간을 가로지르는 큰 사슬
     assert abs(a.x - p.x) < 200 and abs(b.x - p.x) < 200
@@ -181,6 +181,51 @@ def test_ultimate_name_floats_clear_of_the_volley():
              if type(o).__name__ == 'FloatText' and getattr(o, 'text', '') == u.name]
     assert names and names[0].y0 > p.y + config.PLAYER_HB_H + 200        # 이펙트(주인공 둘레)와 겹치지 않게 높이
     assert effects is not None
+
+
+# ----- G1 (2026-11-29 사용자 "사슬들을 펼칠 때 블러 효과 한번, 당길 때 땅 주인공 쪽으로 사슬 다 당겨서 몸쪽에 사슬 다 올 때
+# 블러 또 한번") -----
+def test_ultimate_blurs_once_on_release_and_once_when_every_chain_is_reeled_in():
+    import effects
+    import test_ultimate as tu
+    room, p, (a, b), u = tu.cast('chain', [430, -430])
+    calls = []
+    original = effects.spawn_blur
+
+    def record(*args, **kw):
+        if tu.ultimates():
+            calls.append(dict(stage=u.stage, reel=u.reel_progress(), victims=len(kw.get('victims') or []),
+                              near=max(abs(a.x - p.x), abs(b.x - p.x))))
+        return original(*args, **kw)
+    effects.spawn_blur = record
+    try:
+        tu.run_out_ultimate()
+    finally:
+        effects.spawn_blur = original
+    release = [c for c in calls if c['stage'] == 'volley']
+    gather = [c for c in calls if c['stage'] == 'gather']
+    assert len(release) == 1, calls                                      # 사슬을 펼치는 첫 방출에 한 번
+    assert len(gather) == 1, calls                                       # 사슬이 다 감겨 몸에 닿은 순간 한 번 더
+    assert gather[0]['reel'] >= 1.0                                      # 다 감긴 뒤
+    assert gather[0]['victims'] == 2 and gather[0]['near'] < 200         # 끌려온 적들도 번진다 (주인공 곁까지 끌려온 뒤)
+    assert u.release_blur and u.gather_blur
+
+
+def test_ultimate_reels_chains_along_the_ground_into_the_body():
+    import test_ultimate as tu
+    room, p, (a,), u = tu.cast('chain', [430])
+    tips = []
+
+    def each():
+        if u.stage == 'vortex':
+            reels = u.reel_points()
+            assert reels                                                 # 양쪽 땅을 따라 감겨 오는 사슬
+            for pts in reels:
+                assert all(abs(y - (p.y + config.ULT_CHAIN_REEL_LIFT)) < 1 for _x, y in pts[1:])   # 손에서 내려와 땅을 따라 깔린다
+            free = reels[:2 * config.ULT_CHAIN_REELS]                    # 앞은 적 없이도 깔리는 땅 사슬 (뒤는 끌려오는 적마다 한 줄)
+            tips.append(max(abs(pts[-1][0] - p.x) for pts in free))
+    tu.run_out_ultimate(each=each)
+    assert tips[0] > 200 and tips[-1] <= config.ULT_CHAIN_REEL_BODY + 1   # 멀리서 몸까지 감겨 들어온다
 
 
 if __name__ == '__main__':

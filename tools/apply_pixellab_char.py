@@ -48,7 +48,8 @@ CHARS = {
             'hurt': (_f('hurt', [0, 1]), 'none'),
             'death': (_f('death', [2, 5, 7]), 'none'),             # 무릎 -> 쓰러짐 -> 누움
         },
-        'skin': {'enemy_guard': 'idle', 'enemy_guard_walk': 'walk', 'enemy_guard_swing': 'swing',
+        # 'enemy_guard_idle'은 게임이 쓰는 정지 그림 이름(config 'sprite'). 빠져 있어 서 있을 때 예전 그림이 나왔다 (G2 11/29)
+        'skin': {'enemy_guard': 'idle', 'enemy_guard_idle': 'idle', 'enemy_guard_walk': 'walk', 'enemy_guard_swing': 'swing',
                  'enemy_guard_heavy': 'heavy', 'enemy_guard_bash': 'bash', 'enemy_guard_hurt': 'hurt',
                  'enemy_guard_death': 'death'},
     },

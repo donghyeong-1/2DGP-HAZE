@@ -333,6 +333,12 @@ def _apply_shake(layer):
     if layer == game_world.LAYER_UI:
         import postfx
         postfx.end()                               # 세계 층까지만 왜곡한다: UI는 화면에 그대로
+        if player is not None:                     # X4: 머리 위 차징 바는 세계 층 맨 위(이펙트 다음, UI 아래)에 카메라 좌표로
+            import charge
+            sx, sy = effects.shake_offset()
+            cx, cy = camera.offset()
+            assets.draw_offset = (cx + sx, cy + sy)
+            charge.draw(player)
     if layer < game_world.LAYER_UI:
         sx, sy = effects.shake_offset()
         cx, cy = camera.offset()

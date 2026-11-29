@@ -790,6 +790,9 @@ class Player(TileBody):
         self.hang_left = max(0.0, self.hang_left - dt)
         if state.gravity and self.hang_left <= 0:                    # v7 '체공': 공중에서 맞힌 직후 잠깐 떨어지지 않는다
             self.vy = max(self.vy - config.GRAVITY * dt, -config.MAX_FALL_SPEED)
+            cap = charge.air_fall_cap(self)                          # X4: 공중에서 차징을 모으는 동안은 천천히 떨어진다
+            if cap is not None:
+                self.vy = max(self.vy, cap)
         self.move_with_tiles(dt)
         self._check_spikes()
         self.states[self.state].check()
@@ -1119,8 +1122,7 @@ class Player(TileBody):
             if self.absorb_glow > 0:                    # v7 흡수: 입자가 닿으면 몸이 청록·흰 빛으로 번쩍
                 k = self.absorb_glow / effects.ABSORB_GLOW
                 sprites.draw_silhouette(name, n, x, self.y, self.draw_face(), (190, 255, 245), 0.6 * k)
-        if self.state != 'DEAD':
-            charge.draw(self)                           # W-A: 머리 위 차징 게이지
+        # 머리 위 차징 게이지는 play_mode의 층 훅이 세계 층 맨 위에서 그린다 (X4: 여기서 그리면 이펙트에 가렸다)
         if config.DEBUG:
             self._draw_debug()
 

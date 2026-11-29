@@ -159,6 +159,13 @@ SKIN_PAIRS = (
     ('n09_chain_air', 'hero6_chain_air'),
     # G1 (2026-11-29): 건틀릿·사슬을 든 선 자세 (대기·멈춤). 무기별 바꾸기 표는 player.WEAPON_SKIN
     ('n09_gauntlet_stand', 'hero6_gauntlet_stand'), ('n09_chain_stand', 'hero6_chain_stand'),
+    # G3 (2026-11-29): 무기별 동작 (PixelLab, 첫 장 = 무기 기준 그림). 무기별 바꾸기 표는 player.WEAPON_SKIN
+    ('n09_pistol_idle', 'hero6_pistol_idle'), ('n09_pistol_jump', 'hero6_pistol_jump'), ('n09_pistol_dash', 'hero6_pistol_dash'),
+    ('n09_pistol_hurt', 'hero6_pistol_hurt'), ('n09_pistol_death', 'hero6_pistol_death'),
+    ('n09_gauntlet_idle', 'hero6_gauntlet_idle'), ('n09_gauntlet_run', 'hero6_gauntlet_run'), ('n09_gauntlet_jump', 'hero6_gauntlet_jump'),
+    ('n09_gauntlet_dash', 'hero6_gauntlet_dash'), ('n09_gauntlet_hurt', 'hero6_gauntlet_hurt'), ('n09_gauntlet_death', 'hero6_gauntlet_death'),
+    ('n09_chain_idle', 'hero6_chain_idle'), ('n09_chain_run', 'hero6_chain_run'), ('n09_chain_jump', 'hero6_chain_jump'),
+    ('n09_chain_dash', 'hero6_chain_dash'), ('n09_chain_hurt', 'hero6_chain_hurt'), ('n09_chain_death', 'hero6_chain_death'),
     # 2026-11-25: 남아 있던 옛 그림 두 세트도 새 그림으로 (궁극기 시전 자세, 맨손 자세)
     ('n09_ult', 'hero6_ult'), ('n09_punch', 'hero6_punch'),
 )

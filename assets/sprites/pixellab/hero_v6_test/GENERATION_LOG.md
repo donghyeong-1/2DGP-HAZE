@@ -247,3 +247,35 @@ around his front hand ... no effects, no trails".
 - 확인: `shots/pixellab_test/v3_ult.png`, 실제 창 `shots/review/hero_ult_ingame.png`.
 - 맨손 자세 `n09_punch`(거의 안 나옴)는 새로 만들지 않고 건틀릿 그림(`v3_gauntlet_ground` 0·0·1·2)을 `hero6_punch`로 다시 썼다.
 
+
+## G3 무기별 몸 동작 (2026-11-29, Orca 작업 에이전트 Claude Code)
+사용자 결정: "있는 그림 + PixelLab으로 새로 (권장)". 잔액 534.7 -> 494.6 (**40.1회**).
+- 대기 숨쉬기 3 (pixminimax 1 x 3) / 뼈대 추정 11장 x 0.1 = 1.1 / 달리기 2 (3 x 2) / 점프 3 (3 x 3) / 대시 3 (2 x 3) / 피격+죽음 3 (3 x 3) / 죽음 다시 3 (2 x 3).
+- 첫 장 = 무기 기준 그림 `base_gauntlets.png`·`base_chain.png`·`base_pistols.png`(upload, 96x96, side/east). 결과는 모두 base96 24색으로 잠긴다(`tools/apply_pixellab_hero.py`).
+
+### 방법
+- **대기**: `animate_image_pixminimax`, first = last = 무기 기준 그림, 8장, seed 5 (idle96과 같은 방법). 설명:
+  "idle breathing loop: chest rises and falls gently, shoulders lift slightly, the scarf tails sway softly. Feet stay planted, <무기 문장>.
+  Keep exact same design: <무기 생김새>, spiky white hair, scarf wrapped around neck with cyan flame ends, side-view face with one cyan glowing eye,
+  never turn the face toward the camera, do not redraw or restyle, no effects" (쌍권총은 + "no muzzle flash").
+- **달리기·점프·대시·피격·죽음**: 철파이프 그림(run96 8장, jump96 0·2·4·5, dash96 2·3, hurt96 0·1, death96 2·4·7)의 뼈대를 `estimate_skeleton`으로 얻어
+  (`raw/g3_kp/pipe_src_raw.py`, 달리기는 기존 `v3_kp/pistol_src.json`), `raw/g3_kp/gen_g3.py`가 **무기 든 팔만** 바꾼다: 건틀릿·사슬은 앞팔을 기준 그림의
+  어깨 기준 위치로 고정(달리기는 ±0.015 흔들림), 쌍권총은 두 팔을 앞으로 겨눔(피격·죽음은 파이프 팔 그대로). z는 앞 0·뒤 -4로 맞춤.
+  -> `animate_with_skeleton_v3`(keypoints 직접, side/east). description = "young man with spiky white hair and a side-view face with one cyan glowing eye,
+  dark charcoal jacket and pants, grey scarf wrapped around his neck with long tails ending in cyan flames, <무기>, no effects, no trails".
+  <무기>: "wearing a large armored haze gauntlet with glowing teal lines on his front fist" / "holding a glowing teal haze chain wrapped around his front hand
+  and hanging down" / "holding two compact sci-fi pistols with glowing teal lines pointed forward". action: run(seed 5) / jump(5) /
+  "lunge forward in a low wide stance, head up"(9) / "gets hit and staggers back, then collapses backward onto the ground"(9).
+
+| 폴더 | 장 | 평가 | 게임 세트 (번호) |
+|---|---|---|---|
+| `raw/g3_gauntlet_idle/`·`g3_chain_idle/`·`g3_pistol_idle/` (8+1) | 9 | **좋음**. 파이프 대기처럼 목도리만 흔들리고 무기 그대로 | `hero6_<무기>_idle` (1~8) |
+| `raw/g3_gauntlet_run/`·`g3_chain_run/` | 8 | **좋음**. 파이프 달리기와 같은 다리, 주먹·사슬이 매 장 앞아래 | `hero6_<무기>_run` (0~7) |
+| `raw/g3_gauntlet_jump/`·`g3_chain_jump/` | 4 | 보통. 1번(상승)에 파이프 뼈대의 치켜든 뒷팔이 머리 위 주먹처럼 그려짐 -> 적용 도구 `FLOAT_CUT`이 머리 위 줄을 지움(건틀릿은 머리선에 작은 점이 남음) | `hero6_<무기>_jump` (0~3) |
+| `raw/g3_pistol_jump/` | 4 | 보통. 겨눈 채 뜀. 3번(낙하)은 파이프처럼 웅크림, 목도리 조각이 조금 흩어짐 | `hero6_pistol_jump` (0~3), G1의 `hero6_pistol_air` 한 장 대신 |
+| `raw/g3_*_dash/` | 3 | **좋음**. 낮은 돌진. 쌍권총 0번은 총구 섬광이 그려져 뺌 | 건틀릿·사슬 0·1, 쌍권총 1·2 |
+| `raw/g3_*_hurt_death/` | 5 | 피격 0·1 **좋음**(쌍권총은 총이 거의 안 보임). **죽음 2~4는 버림**: 누운 마지막 장의 얼굴이 뭉개짐 | `hero6_<무기>_hurt` (0·1) |
+| `raw/g3_*_death/` | 3 | **좋음**. 같은 뼈대, seed 5, "head always in side profile ... collapses backward and ends lying flat on his back, eyes closed". 누운 장이 깔끔 | `hero6_<무기>_death` (0~2) |
+
+확인 시트 `shots/pixellab_test/g3_*.png`(첫 줄이 파이프 원본, 3배), 적용 결과 `g3_applied.png`. 실제 창 비교판 `shots/review/G3_weapon_art_a~d.png`.
+만들지 않은 것: 출발·멈춤·방향 전환(우선순위 7). 출발은 각 무기 달리기 1·2번, 멈춤·전환은 무기 기준 선 자세로 대신(섞여도 어색하지 않음).

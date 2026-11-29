@@ -78,6 +78,27 @@ SETS = {
     # 무기별 대기·달리기·점프·대시 그림이 따로 없어 무기 기준 그림(v3, 몸은 base96 그대로)을 쓴다. 쌍권총은 hero6_pistol을 같이 쓴다
     'hero6_gauntlet_stand': ([('base_gauntlets.png', None)], 'none'),
     'hero6_chain_stand': ([('base_chain.png', None)], 'none'),
+    # G3 (2026-11-29 사용자 "있는 그림 + PixelLab으로 새로"): 무기별 동작. 첫 장 = 그 무기의 기준 그림(base_*), 몸은 base96 그대로.
+    # 대기 숨쉬기는 pixminimax first=last (0번 = 8번 = 기준 그림이라 1~8), 나머지는 skeleton v3 (raw/g3_kp/, GENERATION_LOG G3 절)
+    'hero6_gauntlet_idle': (_f('g3_gauntlet_idle', range(1, 9)), 'hair'),
+    'hero6_chain_idle': (_f('g3_chain_idle', range(1, 9)), 'hair'),
+    'hero6_pistol_idle': (_f('g3_pistol_idle', range(1, 9)), 'hair'),     # 겨눈 채 숨쉬기 (G1의 겨눈 선 자세 그대로)
+    # 철파이프 동작(run96·jump96·dash96·hurt96·death96)의 추정 뼈대에서 무기를 든 팔만 바꿨다 (raw/g3_kp/gen_g3.py). 번호·맞추기도 파이프 세트와 같게
+    'hero6_gauntlet_run': (_f('g3_gauntlet_run', range(8)), 'hair'),
+    'hero6_chain_run': (_f('g3_chain_run', range(8)), 'hair'),
+    'hero6_gauntlet_jump': (_f('g3_gauntlet_jump', range(4)), 'air'),     # 도약·상승·정점·낙하 (파이프 jump96 0·2·4·5)
+    'hero6_chain_jump': (_f('g3_chain_jump', range(4)), 'air'),
+    'hero6_pistol_jump': (_f('g3_pistol_jump', range(4)), 'air'),         # 앞으로 겨눈 채 (G1의 공중 겨눔 한 장 대신)
+    'hero6_gauntlet_dash': (_f('g3_gauntlet_dash', [0, 1]), 'none'),
+    'hero6_chain_dash': (_f('g3_chain_dash', [0, 1]), 'none'),
+    'hero6_pistol_dash': (_f('g3_pistol_dash', [1, 2]), 'none'),          # 0번은 총구 섬광이 그려져 뺐다
+    'hero6_gauntlet_hurt': (_f('g3_gauntlet_hurt_death', [0, 1]), 'none'),
+    'hero6_chain_hurt': (_f('g3_chain_hurt_death', [0, 1]), 'none'),
+    'hero6_pistol_hurt': (_f('g3_pistol_hurt_death', [0, 1]), 'none'),
+    # 죽음: g3_*_hurt_death의 2~4번은 누운 마지막 장 얼굴이 뭉개져 다시 만들었다 (같은 뼈대, seed 5, 'head always in side profile')
+    'hero6_gauntlet_death': (_f('g3_gauntlet_death', range(3)), 'none'),
+    'hero6_chain_death': (_f('g3_chain_death', range(3)), 'none'),
+    'hero6_pistol_death': (_f('g3_pistol_death', range(3)), 'none'),
     # 궁극기 시전 자세 (2026-11-25, pixminimax, 첫 장 = base_chain. 사슬 궁극기가 끝까지 쓴다): 낮게 웅크려 모음 -> 두 팔을 벌려 해방.
     # 4~6번은 섬광·고리가 그려져 뺐다 (shots/pixellab_test/v3_ult.png)
     'hero6_ult': (_f('v3_ult', [2, 8]), 'none'),
@@ -164,6 +185,20 @@ GREY_CUT = {'hero6_gauntlet_downfwd': {0: 34},  # 세트 -> {번호: 원본 x}: 
 
 # 세트 -> {세트 안 번호(0부터): 자를 원본 x}. 섬광이 그려진 장만 (raw/v3_pistol_run의 2·4·6번, 4번은 총열이 짧아 80)
 FLASH_CUT = {'hero6_pistol_run': {2: 82, 4: 80, 6: 82}}
+
+
+# G3: 세트 -> 번호(0부터) 모음. 머리 위에 떨어져 떠 있는 덩어리를 지운다 (파이프 점프 뼈대의 치켜든 뒷팔이 머리 위 주먹처럼 그려졌다)
+FLOAT_CUT = {'hero6_gauntlet_jump': {1}, 'hero6_chain_jump': {1}}
+
+
+def remove_floating_above_head(a):
+    """머리 꼭대기(흰 머리 맨 윗줄)보다 2줄 이상 위의 픽셀을 모두 지운다. 떠 있는 주먹이 머리 외곽선에 붙어 있어 덩어리로는 못 떼었다."""
+    ref = head_ref(a)
+    if ref is None:
+        return a
+    out = a.copy()
+    out[:max(0, ref[0] - 1)] = 0
+    return out
 
 
 HEAD_LIGHT = 140          # 흰 머리·옆얼굴로 보는 밝기 (RGB 최솟값)
@@ -273,6 +308,8 @@ def main():
         frames = [restore_eye(lock_palette(remove_loose_grey(remove_white_arcs(load(src, n))), pal), eye) for src, n in frames_src]
         if name in GREY_CUT:
             frames = [remove_grey_behind(f, GREY_CUT[name][i]) if i in GREY_CUT[name] else f for i, f in enumerate(frames)]
+        if name in FLOAT_CUT:
+            frames = [remove_floating_above_head(f) if i in FLOAT_CUT[name] else f for i, f in enumerate(frames)]
         if name in FLASH_CUT:
             frames = [remove_muzzle_flash(f, FLASH_CUT[name][i]) if i in FLASH_CUT[name] else f for i, f in enumerate(frames)]
         hx = [hair_x(f) for f in frames]

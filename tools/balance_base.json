@@ -7,7 +7,7 @@
   "hp_lost": 12.0,
   "gauge_end": 48.0,
   "gauge_min": 30.0,
-  "gauge_max": 48.0,
+  "gauge_max": 37.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -21,11 +21,10 @@
   "hp_lost": 0.0,
   "gauge_end": 52.1,
   "gauge_min": 30.0,
-  "gauge_max": 53.0,
+  "gauge_max": 42.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "slum/pistol/stand": {
@@ -34,13 +33,12 @@
   "dead": 0.0,
   "ttk": 3.0,
   "hp_lost": 0.0,
-  "gauge_end": 50.4,
+  "gauge_end": 50.3,
   "gauge_min": 30.0,
-  "gauge_max": 51.0,
+  "gauge_max": 42.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "slum/pistol/dodge": {
@@ -49,24 +47,23 @@
   "dead": 0.0,
   "ttk": 3.0,
   "hp_lost": 0.0,
-  "gauge_end": 50.4,
+  "gauge_end": 50.3,
   "gauge_min": 30.0,
-  "gauge_max": 51.0,
+  "gauge_max": 42.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "slum/gauntlet/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.6,
+  "ttk": 2.5,
   "hp_lost": 12.0,
   "gauge_end": 48.0,
   "gauge_min": 30.0,
-  "gauge_max": 48.0,
+  "gauge_max": 37.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -76,26 +73,25 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.3,
+  "ttk": 2.8,
   "hp_lost": 0.0,
-  "gauge_end": 52.1,
+  "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 53.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "slum/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.9,
+  "ttk": 3.3,
   "hp_lost": 0.0,
-  "gauge_end": 46.0,
+  "gauge_end": 54.1,
   "gauge_min": 30.0,
-  "gauge_max": 46.0,
+  "gauge_max": 44.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -105,11 +101,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.9,
+  "ttk": 3.3,
   "hp_lost": 0.0,
-  "gauge_end": 46.0,
+  "gauge_end": 54.1,
   "gauge_min": 30.0,
-  "gauge_max": 46.0,
+  "gauge_max": 44.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -123,7 +119,7 @@
   "hp_lost": 13.0,
   "gauge_end": 43.5,
   "gauge_min": 25.0,
-  "gauge_max": 45.0,
+  "gauge_max": 31.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -137,7 +133,7 @@
   "hp_lost": 11.0,
   "gauge_end": 43.2,
   "gauge_min": 24.0,
-  "gauge_max": 44.0,
+  "gauge_max": 30.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -151,7 +147,7 @@
   "hp_lost": 0.0,
   "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_max": 35.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -165,7 +161,7 @@
   "hp_lost": 0.0,
   "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_max": 35.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -175,11 +171,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.5,
-  "hp_lost": 13.0,
-  "gauge_end": 43.5,
+  "ttk": 2.4,
+  "hp_lost": 10.0,
+  "gauge_end": 45.0,
   "gauge_min": 25.0,
-  "gauge_max": 45.0,
+  "gauge_max": 31.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -189,11 +185,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.0,
-  "hp_lost": 11.0,
-  "gauge_end": 43.2,
+  "ttk": 3.7,
+  "hp_lost": 10.0,
+  "gauge_end": 44.0,
   "gauge_min": 24.0,
-  "gauge_max": 44.0,
+  "gauge_max": 30.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -203,11 +199,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.7,
-  "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "ttk": 2.7,
+  "hp_lost": 10.0,
+  "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -217,9 +213,9 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.2,
-  "hp_lost": 10.0,
-  "gauge_end": 36.0,
+  "ttk": 3.9,
+  "hp_lost": 12.0,
+  "gauge_end": 42.8,
   "gauge_min": 25.0,
   "gauge_max": 36.0,
   "overloads": 0.0,
@@ -234,8 +230,8 @@
   "ttk": 2.0,
   "hp_lost": 9.0,
   "gauge_end": 45.0,
-  "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_min": 28.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -249,7 +245,7 @@
   "hp_lost": 0.0,
   "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 47.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -259,30 +255,28 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 8.4,
-  "hp_lost": 29.7,
-  "gauge_end": 27.3,
-  "gauge_min": 14.0,
-  "gauge_max": 35.0,
+  "ttk": 2.0,
+  "hp_lost": 0.0,
+  "gauge_end": 46.0,
+  "gauge_min": 30.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.88,
-   "FADE": 0.12
+   "NORMAL": 1.0
   }
  },
  "hound/pistol/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 5.8,
-  "hp_lost": 6.3,
-  "gauge_end": 46.8,
-  "gauge_min": 29.0,
-  "gauge_max": 51.0,
+  "ttk": 2.0,
+  "hp_lost": 0.0,
+  "gauge_end": 46.0,
+  "gauge_min": 30.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "hound/gauntlet/stand": {
@@ -293,7 +287,7 @@
   "hp_lost": 9.0,
   "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_max": 34.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -307,7 +301,7 @@
   "hp_lost": 0.0,
   "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 47.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -317,11 +311,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.5,
-  "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "ttk": 2.2,
+  "hp_lost": 3.6,
+  "gauge_end": 47.4,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -331,11 +325,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.5,
+  "ttk": 2.3,
   "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "gauge_end": 49.2,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -349,157 +343,154 @@
   "hp_lost": 22.0,
   "gauge_end": 59.0,
   "gauge_min": 30.0,
-  "gauge_max": 59.0,
+  "gauge_max": 48.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "guard/pipe/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.3,
+  "ttk": 4.8,
   "hp_lost": 0.0,
-  "gauge_end": 62.0,
+  "gauge_end": 64.0,
   "gauge_min": 30.0,
-  "gauge_max": 62.0,
+  "gauge_max": 53.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.98,
-   "AWAKE": 0.02
+   "NORMAL": 0.93,
+   "AWAKE": 0.07
   }
  },
  "guard/pistol/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.6,
+  "ttk": 5.3,
   "hp_lost": 0.0,
   "gauge_end": 59.0,
   "gauge_min": 30.0,
-  "gauge_max": 59.0,
+  "gauge_max": 49.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.96,
-   "AWAKE": 0.04
+   "NORMAL": 1.0
   }
  },
  "guard/pistol/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.6,
+  "ttk": 5.3,
   "hp_lost": 0.0,
   "gauge_end": 59.0,
   "gauge_min": 30.0,
-  "gauge_max": 59.0,
+  "gauge_max": 49.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.96,
-   "AWAKE": 0.04
+   "NORMAL": 1.0
   }
  },
  "guard/gauntlet/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.4,
+  "ttk": 4.2,
   "hp_lost": 22.0,
   "gauge_end": 59.0,
   "gauge_min": 30.0,
-  "gauge_max": 59.0,
+  "gauge_max": 48.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "guard/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.3,
+  "ttk": 4.6,
   "hp_lost": 0.0,
-  "gauge_end": 62.0,
+  "gauge_end": 64.0,
   "gauge_min": 30.0,
-  "gauge_max": 62.0,
+  "gauge_max": 53.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.98,
-   "AWAKE": 0.02
+   "NORMAL": 0.94,
+   "AWAKE": 0.06
   }
  },
  "guard/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.2,
+  "ttk": 4.9,
   "hp_lost": 0.0,
-  "gauge_end": 49.0,
+  "gauge_end": 62.0,
   "gauge_min": 30.0,
-  "gauge_max": 49.0,
+  "gauge_max": 51.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0
+   "NORMAL": 0.96,
+   "AWAKE": 0.04
   }
  },
  "guard/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.2,
+  "ttk": 4.9,
   "hp_lost": 0.0,
-  "gauge_end": 49.0,
+  "gauge_end": 62.0,
   "gauge_min": 30.0,
-  "gauge_max": 49.0,
+  "gauge_max": 51.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0
+   "NORMAL": 0.96,
+   "AWAKE": 0.04
   }
  },
  "group/pipe/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 5.5,
-  "hp_lost": 27.8,
-  "gauge_end": 87.3,
-  "gauge_min": 30.0,
-  "gauge_max": 98.0,
+  "ttk": 5.6,
+  "hp_lost": 30.6,
+  "gauge_end": 85.9,
+  "gauge_min": 28.0,
+  "gauge_max": 90.0,
   "overloads": 0.1,
   "zones": {
-   "NORMAL": 0.55,
-   "AWAKE": 0.44,
-   "CRITICAL": 0.01
+   "NORMAL": 0.61,
+   "AWAKE": 0.39,
+   "CRITICAL": 0.0
   }
  },
  "group/pipe/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.9,
-  "hp_lost": 20.0,
-  "gauge_end": 81.6,
+  "ttk": 7.5,
+  "hp_lost": 16.0,
+  "gauge_end": 93.1,
   "gauge_min": 30.0,
-  "gauge_max": 97.0,
-  "overloads": 0.2,
+  "gauge_max": 86.0,
+  "overloads": 0.0,
   "zones": {
-   "AWAKE": 0.53,
-   "NORMAL": 0.46,
-   "CRITICAL": 0.01
+   "AWAKE": 0.54,
+   "NORMAL": 0.46
   }
  },
  "group/pistol/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 10.3,
-  "hp_lost": 28.0,
-  "gauge_end": 78.4,
+  "ttk": 6.7,
+  "hp_lost": 11.0,
+  "gauge_end": 88.8,
   "gauge_min": 30.0,
-  "gauge_max": 89.0,
+  "gauge_max": 85.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 0.6,
@@ -510,76 +501,77 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 8.5,
-  "hp_lost": 11.7,
-  "gauge_end": 91.2,
+  "ttk": 6.8,
+  "hp_lost": 11.0,
+  "gauge_end": 88.8,
   "gauge_min": 30.0,
-  "gauge_max": 97.0,
+  "gauge_max": 84.0,
   "overloads": 0.0,
   "zones": {
-   "AWAKE": 0.58,
-   "NORMAL": 0.42,
-   "CRITICAL": 0.01
+   "NORMAL": 0.59,
+   "AWAKE": 0.41
   }
  },
  "group/gauntlet/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 8.1,
-  "hp_lost": 33.2,
-  "gauge_end": 63.2,
+  "ttk": 5.0,
+  "hp_lost": 27.6,
+  "gauge_end": 87.4,
   "gauge_min": 30.0,
-  "gauge_max": 83.5,
-  "overloads": 0.0,
+  "gauge_max": 85.0,
+  "overloads": 0.1,
   "zones": {
-   "NORMAL": 0.58,
-   "AWAKE": 0.42
+   "NORMAL": 0.66,
+   "AWAKE": 0.34
   }
  },
  "group/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 9.1,
-  "hp_lost": 20.0,
-  "gauge_end": 64.0,
-  "gauge_min": 24.8,
-  "gauge_max": 80.8,
+  "ttk": 6.2,
+  "hp_lost": 15.2,
+  "gauge_end": 92.4,
+  "gauge_min": 30.0,
+  "gauge_max": 86.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.57,
-   "AWAKE": 0.43
+   "NORMAL": 0.55,
+   "AWAKE": 0.45
   }
  },
  "group/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 7.4,
-  "hp_lost": 13.0,
-  "gauge_end": 75.7,
+  "ttk": 6.4,
+  "hp_lost": 20.5,
+  "gauge_end": 89.0,
   "gauge_min": 30.0,
-  "gauge_max": 78.0,
-  "overloads": 0.0,
+  "gauge_max": 90.0,
+  "overloads": 0.1,
   "zones": {
-   "NORMAL": 0.51,
-   "AWAKE": 0.49
+   "AWAKE": 0.5,
+   "NORMAL": 0.5,
+   "CRITICAL": 0.0
   }
  },
  "group/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 7.7,
-  "hp_lost": 13.0,
-  "gauge_end": 75.5,
+  "ttk": 7.0,
+  "hp_lost": 19.0,
+  "gauge_end": 82.4,
   "gauge_min": 30.0,
-  "gauge_max": 78.0,
-  "overloads": 0.0,
+  "gauge_max": 90.0,
+  "overloads": 0.2,
   "zones": {
-   "AWAKE": 0.5,
-   "NORMAL": 0.5
+   "AWAKE": 0.52,
+   "NORMAL": 0.47,
+   "CRITICAL": 0.0
   }
  },
  "rat/pipe/stand": {
@@ -590,11 +582,11 @@
   "hp_lost": 0.0,
   "gauge_end": 63.3,
   "gauge_min": 30.0,
-  "gauge_max": 66.0,
+  "gauge_max": 52.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.83,
-   "AWAKE": 0.17
+   "NORMAL": 0.96,
+   "AWAKE": 0.04
   }
  },
  "rat/pipe/dodge": {
@@ -605,67 +597,67 @@
   "hp_lost": 0.0,
   "gauge_end": 63.3,
   "gauge_min": 30.0,
-  "gauge_max": 66.0,
+  "gauge_max": 52.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.8,
-   "AWAKE": 0.2
+   "NORMAL": 0.94,
+   "AWAKE": 0.06
   }
  },
  "rat/pistol/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.8,
-  "hp_lost": 6.5,
-  "gauge_end": 55.7,
+  "ttk": 2.1,
+  "hp_lost": 0.0,
+  "gauge_end": 63.0,
   "gauge_min": 30.0,
-  "gauge_max": 63.0,
+  "gauge_max": 53.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.96,
-   "AWAKE": 0.04
+   "NORMAL": 0.94,
+   "AWAKE": 0.06
   }
  },
  "rat/pistol/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.6,
+  "ttk": 2.1,
   "hp_lost": 0.0,
-  "gauge_end": 62.9,
+  "gauge_end": 63.0,
   "gauge_min": 30.0,
-  "gauge_max": 63.0,
+  "gauge_max": 53.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.87,
-   "AWAKE": 0.13
+   "NORMAL": 0.94,
+   "AWAKE": 0.06
   }
  },
  "rat/gauntlet/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.1,
-  "hp_lost": 0.0,
-  "gauge_end": 63.3,
+  "ttk": 1.8,
+  "hp_lost": 2.5,
+  "gauge_end": 65.0,
   "gauge_min": 30.0,
-  "gauge_max": 66.0,
+  "gauge_max": 58.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.83,
-   "AWAKE": 0.17
+   "NORMAL": 0.88,
+   "AWAKE": 0.12
   }
  },
  "rat/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.2,
+  "ttk": 2.1,
   "hp_lost": 0.0,
-  "gauge_end": 63.3,
+  "gauge_end": 67.8,
   "gauge_min": 30.0,
-  "gauge_max": 66.0,
+  "gauge_max": 58.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 0.8,
@@ -676,30 +668,30 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.8,
+  "ttk": 1.3,
   "hp_lost": 0.0,
-  "gauge_end": 60.0,
+  "gauge_end": 71.7,
   "gauge_min": 30.0,
-  "gauge_max": 60.0,
+  "gauge_max": 61.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.73,
-   "AWAKE": 0.27
+   "NORMAL": 0.97,
+   "AWAKE": 0.03
   }
  },
  "rat/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.8,
+  "ttk": 1.3,
   "hp_lost": 0.0,
-  "gauge_end": 60.0,
+  "gauge_end": 71.7,
   "gauge_min": 30.0,
-  "gauge_max": 60.0,
+  "gauge_max": 61.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.73,
-   "AWAKE": 0.27
+   "NORMAL": 0.97,
+   "AWAKE": 0.03
   }
  },
  "shaman/pipe/stand": {
@@ -709,114 +701,113 @@
   "ttk": 4.7,
   "hp_lost": 12.4,
   "gauge_end": 84.9,
-  "gauge_min": 28.0,
-  "gauge_max": 89.0,
+  "gauge_min": 25.0,
+  "gauge_max": 73.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.73,
-   "AWAKE": 0.27
+   "NORMAL": 0.79,
+   "AWAKE": 0.21
   }
  },
  "shaman/pipe/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.5,
-  "hp_lost": 17.0,
-  "gauge_end": 80.3,
-  "gauge_min": 28.0,
-  "gauge_max": 86.0,
-  "overloads": 0.0,
-  "zones": {
-   "NORMAL": 0.69,
-   "AWAKE": 0.31
-  }
- },
- "shaman/pistol/stand": {
-  "n": 10,
-  "win": 1.0,
-  "dead": 0.0,
-  "ttk": 5.9,
-  "hp_lost": 19.0,
-  "gauge_end": 72.8,
-  "gauge_min": 30.0,
-  "gauge_max": 77.0,
-  "overloads": 0.0,
-  "zones": {
-   "NORMAL": 0.68,
-   "AWAKE": 0.32
-  }
- },
- "shaman/pistol/dodge": {
-  "n": 10,
-  "win": 1.0,
-  "dead": 0.0,
-  "ttk": 5.9,
-  "hp_lost": 19.0,
-  "gauge_end": 72.8,
-  "gauge_min": 30.0,
-  "gauge_max": 77.0,
-  "overloads": 0.0,
-  "zones": {
-   "NORMAL": 0.68,
-   "AWAKE": 0.32
-  }
- },
- "shaman/gauntlet/stand": {
-  "n": 10,
-  "win": 1.0,
-  "dead": 0.0,
-  "ttk": 9.9,
-  "hp_lost": 30.4,
-  "gauge_end": 52.8,
-  "gauge_min": 19.0,
-  "gauge_max": 62.0,
-  "overloads": 0.0,
-  "zones": {
-   "NORMAL": 0.79,
-   "AWAKE": 0.19,
-   "FADE": 0.02
-  }
- },
- "shaman/gauntlet/dodge": {
-  "n": 10,
-  "win": 1.0,
-  "dead": 0.0,
-  "ttk": 9.7,
-  "hp_lost": 25.0,
-  "gauge_end": 60.0,
-  "gauge_min": 20.5,
-  "gauge_max": 73.3,
+  "ttk": 6.7,
+  "hp_lost": 18.0,
+  "gauge_end": 80.2,
+  "gauge_min": 25.0,
+  "gauge_max": 74.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 0.74,
    "AWAKE": 0.26
   }
  },
+ "shaman/pistol/stand": {
+  "n": 10,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 6.8,
+  "hp_lost": 19.0,
+  "gauge_end": 74.6,
+  "gauge_min": 30.0,
+  "gauge_max": 66.0,
+  "overloads": 0.0,
+  "zones": {
+   "NORMAL": 0.84,
+   "AWAKE": 0.16
+  }
+ },
+ "shaman/pistol/dodge": {
+  "n": 10,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 7.1,
+  "hp_lost": 20.0,
+  "gauge_end": 74.9,
+  "gauge_min": 30.0,
+  "gauge_max": 72.0,
+  "overloads": 0.0,
+  "zones": {
+   "NORMAL": 0.81,
+   "AWAKE": 0.19
+  }
+ },
+ "shaman/gauntlet/stand": {
+  "n": 10,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 4.2,
+  "hp_lost": 11.6,
+  "gauge_end": 86.3,
+  "gauge_min": 25.0,
+  "gauge_max": 69.0,
+  "overloads": 0.0,
+  "zones": {
+   "NORMAL": 0.82,
+   "AWAKE": 0.18
+  }
+ },
+ "shaman/gauntlet/dodge": {
+  "n": 10,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 5.6,
+  "hp_lost": 16.2,
+  "gauge_end": 80.4,
+  "gauge_min": 25.0,
+  "gauge_max": 69.0,
+  "overloads": 0.0,
+  "zones": {
+   "NORMAL": 0.81,
+   "AWAKE": 0.19
+  }
+ },
  "shaman/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.1,
-  "hp_lost": 20.0,
-  "gauge_end": 60.3,
-  "gauge_min": 29.0,
-  "gauge_max": 61.0,
+  "ttk": 5.5,
+  "hp_lost": 17.0,
+  "gauge_end": 81.7,
+  "gauge_min": 28.0,
+  "gauge_max": 78.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.83,
-   "AWAKE": 0.17
+   "NORMAL": 0.82,
+   "AWAKE": 0.18
   }
  },
  "shaman/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.3,
-  "hp_lost": 19.0,
-  "gauge_end": 60.5,
-  "gauge_min": 29.0,
-  "gauge_max": 65.0,
+  "ttk": 5.5,
+  "hp_lost": 17.0,
+  "gauge_end": 81.7,
+  "gauge_min": 28.0,
+  "gauge_max": 78.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 0.82,
@@ -831,7 +822,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -845,7 +836,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -859,7 +850,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 34.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -873,7 +864,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 34.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -883,11 +874,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 0.9,
+  "ttk": 0.8,
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -897,11 +888,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 0.9,
+  "ttk": 0.8,
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -911,11 +902,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.2,
+  "ttk": 1.4,
   "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -925,11 +916,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.2,
+  "ttk": 1.4,
   "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -943,11 +934,10 @@
   "hp_lost": 16.0,
   "gauge_end": 56.0,
   "gauge_min": 30.0,
-  "gauge_max": 56.0,
+  "gauge_max": 43.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "knight/pipe/dodge": {
@@ -958,26 +948,24 @@
   "hp_lost": 16.0,
   "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "knight/pistol/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.9,
+  "ttk": 4.5,
   "hp_lost": 0.0,
   "gauge_end": 55.0,
   "gauge_min": 30.0,
-  "gauge_max": 55.0,
+  "gauge_max": 45.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "knight/pistol/dodge": {
@@ -988,26 +976,24 @@
   "hp_lost": 0.0,
   "gauge_end": 56.3,
   "gauge_min": 30.0,
-  "gauge_max": 57.0,
+  "gauge_max": 47.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "knight/gauntlet/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.1,
+  "ttk": 3.5,
   "hp_lost": 16.0,
-  "gauge_end": 56.0,
+  "gauge_end": 59.0,
   "gauge_min": 30.0,
-  "gauge_max": 56.0,
+  "gauge_max": 48.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "knight/gauntlet/dodge": {
@@ -1016,24 +1002,23 @@
   "dead": 0.0,
   "ttk": 3.7,
   "hp_lost": 16.0,
-  "gauge_end": 50.0,
+  "gauge_end": 56.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 42.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 1.0,
-   "AWAKE": 0.0
+   "NORMAL": 1.0
   }
  },
  "knight/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 3.5,
-  "hp_lost": 0.0,
-  "gauge_end": 49.0,
+  "ttk": 4.6,
+  "hp_lost": 16.0,
+  "gauge_end": 58.0,
   "gauge_min": 30.0,
-  "gauge_max": 49.0,
+  "gauge_max": 47.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1043,11 +1028,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 4.3,
-  "hp_lost": 0.0,
-  "gauge_end": 49.0,
+  "ttk": 4.9,
+  "hp_lost": 16.0,
+  "gauge_end": 54.0,
   "gauge_min": 30.0,
-  "gauge_max": 49.0,
+  "gauge_max": 44.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1061,11 +1046,10 @@
   "hp_lost": 0.0,
   "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "wraith/pipe/dodge": {
@@ -1076,11 +1060,10 @@
   "hp_lost": 0.0,
   "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "wraith/pistol/stand": {
@@ -1091,7 +1074,7 @@
   "hp_lost": 0.0,
   "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 47.0,
+  "gauge_max": 37.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1105,7 +1088,7 @@
   "hp_lost": 0.0,
   "gauge_end": 47.0,
   "gauge_min": 30.0,
-  "gauge_max": 47.0,
+  "gauge_max": 37.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1115,41 +1098,39 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.8,
+  "ttk": 1.7,
   "hp_lost": 0.0,
   "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "wraith/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.8,
+  "ttk": 1.7,
   "hp_lost": 0.0,
   "gauge_end": 50.0,
   "gauge_min": 30.0,
-  "gauge_max": 50.0,
+  "gauge_max": 36.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.99,
-   "AWAKE": 0.01
+   "NORMAL": 1.0
   }
  },
  "wraith/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.1,
+  "ttk": 2.2,
   "hp_lost": 0.0,
-  "gauge_end": 44.0,
+  "gauge_end": 49.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1159,11 +1140,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.1,
+  "ttk": 2.2,
   "hp_lost": 0.0,
-  "gauge_end": 44.0,
+  "gauge_end": 49.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1177,7 +1158,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1191,7 +1172,7 @@
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1201,11 +1182,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.2,
+  "ttk": 1.8,
   "hp_lost": 0.0,
   "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_max": 35.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1215,11 +1196,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 2.2,
+  "ttk": 1.8,
   "hp_lost": 0.0,
   "gauge_end": 45.0,
   "gauge_min": 30.0,
-  "gauge_max": 45.0,
+  "gauge_max": 35.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1229,11 +1210,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.7,
+  "ttk": 2.0,
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1243,11 +1224,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.7,
+  "ttk": 2.0,
   "hp_lost": 0.0,
   "gauge_end": 44.0,
   "gauge_min": 30.0,
-  "gauge_max": 44.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1257,11 +1238,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.6,
+  "ttk": 2.2,
   "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "gauge_end": 49.0,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1271,11 +1252,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 1.6,
+  "ttk": 2.2,
   "hp_lost": 0.0,
-  "gauge_end": 42.0,
+  "gauge_end": 49.0,
   "gauge_min": 30.0,
-  "gauge_max": 42.0,
+  "gauge_max": 39.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1313,11 +1294,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 5.0,
-  "hp_lost": 22.0,
-  "gauge_end": 30.0,
-  "gauge_min": 29.0,
-  "gauge_max": 30.0,
+  "ttk": 2.8,
+  "hp_lost": 0.0,
+  "gauge_end": 33.0,
+  "gauge_min": 30.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1327,11 +1308,11 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 5.0,
+  "ttk": 2.8,
   "hp_lost": 0.0,
-  "gauge_end": 34.0,
-  "gauge_min": 29.0,
-  "gauge_max": 34.0,
+  "gauge_end": 33.0,
+  "gauge_min": 30.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1371,9 +1352,9 @@
   "dead": 0.0,
   "ttk": 2.4,
   "hp_lost": 0.0,
-  "gauge_end": 32.0,
+  "gauge_end": 33.0,
   "gauge_min": 30.0,
-  "gauge_max": 32.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1385,9 +1366,9 @@
   "dead": 0.0,
   "ttk": 2.4,
   "hp_lost": 0.0,
-  "gauge_end": 32.0,
+  "gauge_end": 33.0,
   "gauge_min": 30.0,
-  "gauge_max": 32.0,
+  "gauge_max": 33.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 1.0
@@ -1397,50 +1378,48 @@
   "n": 10,
   "win": 0.9,
   "dead": 0.1,
-  "ttk": 10.7,
-  "hp_lost": 67.6,
-  "gauge_end": 49.0,
+  "ttk": 10.8,
+  "hp_lost": 66.8,
+  "gauge_end": 54.2,
   "gauge_min": 10.0,
-  "gauge_max": 94.0,
-  "overloads": 0.6,
+  "gauge_max": 87.0,
+  "overloads": 0.5,
   "zones": {
-   "NORMAL": 0.51,
-   "AWAKE": 0.31,
-   "FADE": 0.18,
-   "CRITICAL": 0.0
+   "NORMAL": 0.5,
+   "AWAKE": 0.28,
+   "FADE": 0.22
   }
  },
  "boss/pipe/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 13.0,
-  "hp_lost": 50.4,
-  "gauge_end": 37.6,
+  "ttk": 13.4,
+  "hp_lost": 48.8,
+  "gauge_end": 34.3,
   "gauge_min": 29.0,
-  "gauge_max": 99.0,
-  "overloads": 0.9,
+  "gauge_max": 96.0,
+  "overloads": 1.0,
   "zones": {
-   "NORMAL": 0.54,
-   "AWAKE": 0.44,
-   "CRITICAL": 0.03
+   "NORMAL": 0.55,
+   "AWAKE": 0.41,
+   "CRITICAL": 0.04
   }
  },
  "boss/pistol/stand": {
   "n": 10,
-  "win": 0.5,
-  "dead": 0.5,
-  "ttk": 12.4,
-  "hp_lost": 67.8,
-  "gauge_end": 36.2,
+  "win": 0.4,
+  "dead": 0.6,
+  "ttk": 16.5,
+  "hp_lost": 73.0,
+  "gauge_end": 38.9,
   "gauge_min": 0.0,
-  "gauge_max": 92.0,
-  "overloads": 0.2,
+  "gauge_max": 82.0,
+  "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.68,
-   "AWAKE": 0.16,
-   "FADE": 0.15,
-   "CRITICAL": 0.0,
+   "NORMAL": 0.62,
+   "FADE": 0.3,
+   "AWAKE": 0.08,
    "DEAD": 0.0
   }
  },
@@ -1448,114 +1427,115 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 9.8,
-  "hp_lost": 32.6,
-  "gauge_end": 48.2,
-  "gauge_min": 25.0,
-  "gauge_max": 99.0,
+  "ttk": 12.1,
+  "hp_lost": 39.2,
+  "gauge_end": 48.7,
+  "gauge_min": 16.0,
+  "gauge_max": 98.0,
   "overloads": 0.8,
   "zones": {
-   "NORMAL": 0.64,
-   "AWAKE": 0.3,
-   "CRITICAL": 0.06
+   "NORMAL": 0.6,
+   "AWAKE": 0.34,
+   "CRITICAL": 0.05,
+   "FADE": 0.01
   }
  },
  "boss/gauntlet/stand": {
   "n": 10,
-  "win": 0.2,
-  "dead": 0.8,
-  "ttk": 14.4,
-  "hp_lost": 96.2,
-  "gauge_end": 41.5,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 10.2,
+  "hp_lost": 60.2,
+  "gauge_end": 48.8,
   "gauge_min": 10.0,
-  "gauge_max": 64.8,
-  "overloads": 0.0,
+  "gauge_max": 95.0,
+  "overloads": 0.7,
   "zones": {
-   "NORMAL": 0.78,
-   "FADE": 0.15,
-   "AWAKE": 0.07
+   "NORMAL": 0.46,
+   "AWAKE": 0.31,
+   "FADE": 0.21,
+   "CRITICAL": 0.02
   }
  },
  "boss/gauntlet/dodge": {
   "n": 10,
-  "win": 0.9,
-  "dead": 0.1,
-  "ttk": 24.0,
-  "hp_lost": 65.8,
-  "gauge_end": 44.8,
-  "gauge_min": 0.0,
-  "gauge_max": 68.2,
-  "overloads": 0.0,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 11.9,
+  "hp_lost": 55.8,
+  "gauge_end": 41.2,
+  "gauge_min": 29.0,
+  "gauge_max": 97.0,
+  "overloads": 0.9,
   "zones": {
-   "NORMAL": 0.84,
-   "AWAKE": 0.15,
-   "FADE": 0.01,
-   "DEAD": 0.0
+   "NORMAL": 0.57,
+   "AWAKE": 0.41,
+   "CRITICAL": 0.02
   }
  },
  "boss/chain/stand": {
   "n": 10,
   "win": 0.5,
   "dead": 0.5,
-  "ttk": 11.0,
-  "hp_lost": 59.6,
-  "gauge_end": 17.8,
-  "gauge_min": 0.0,
-  "gauge_max": 68.0,
-  "overloads": 0.0,
+  "ttk": 14.6,
+  "hp_lost": 87.6,
+  "gauge_end": 49.2,
+  "gauge_min": 9.0,
+  "gauge_max": 96.0,
+  "overloads": 0.1,
   "zones": {
-   "FADE": 0.53,
-   "NORMAL": 0.45,
-   "AWAKE": 0.02,
-   "DEAD": 0.0
+   "NORMAL": 0.69,
+   "FADE": 0.16,
+   "AWAKE": 0.14,
+   "CRITICAL": 0.0
   }
  },
  "boss/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 13.3,
-  "hp_lost": 20.6,
-  "gauge_end": 62.0,
-  "gauge_min": 15.0,
-  "gauge_max": 89.0,
-  "overloads": 0.0,
+  "ttk": 15.2,
+  "hp_lost": 53.8,
+  "gauge_end": 42.0,
+  "gauge_min": 24.0,
+  "gauge_max": 97.0,
+  "overloads": 0.9,
   "zones": {
-   "NORMAL": 0.81,
-   "AWAKE": 0.16,
-   "FADE": 0.03
+   "NORMAL": 0.48,
+   "AWAKE": 0.47,
+   "CRITICAL": 0.06
   }
  },
  "ark/pipe/stand": {
   "n": 10,
   "win": 0.9,
   "dead": 0.1,
-  "ttk": 14.2,
-  "hp_lost": 72.0,
-  "gauge_end": 68.9,
-  "gauge_min": 10.7,
+  "ttk": 15.1,
+  "hp_lost": 79.2,
+  "gauge_end": 68.1,
+  "gauge_min": 5.1,
   "gauge_max": 100.0,
-  "overloads": 1.3,
+  "overloads": 1.2,
   "zones": {
-   "NORMAL": 0.56,
-   "AWAKE": 0.37,
-   "CRITICAL": 0.06,
-   "FADE": 0.01
+   "NORMAL": 0.6,
+   "AWAKE": 0.33,
+   "CRITICAL": 0.04,
+   "FADE": 0.03
   }
  },
  "ark/pipe/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 18.4,
-  "hp_lost": 56.4,
-  "gauge_end": 57.7,
-  "gauge_min": 29.0,
-  "gauge_max": 99.0,
+  "ttk": 20.2,
+  "hp_lost": 59.6,
+  "gauge_end": 61.0,
+  "gauge_min": 22.2,
+  "gauge_max": 100.0,
   "overloads": 1.5,
   "zones": {
-   "AWAKE": 0.48,
-   "NORMAL": 0.47,
+   "NORMAL": 0.5,
+   "AWAKE": 0.46,
    "CRITICAL": 0.05
   }
  },
@@ -1563,115 +1543,116 @@
   "n": 10,
   "win": 0.4,
   "dead": 0.6,
-  "ttk": 14.3,
-  "hp_lost": 89.0,
-  "gauge_end": 51.1,
-  "gauge_min": 15.0,
-  "gauge_max": 100.0,
-  "overloads": 1.0,
+  "ttk": 16.7,
+  "hp_lost": 92.8,
+  "gauge_end": 42.5,
+  "gauge_min": 0.0,
+  "gauge_max": 99.0,
+  "overloads": 1.4,
   "zones": {
-   "NORMAL": 0.64,
-   "AWAKE": 0.31,
-   "CRITICAL": 0.04,
-   "FADE": 0.01
+   "NORMAL": 0.55,
+   "AWAKE": 0.34,
+   "CRITICAL": 0.07,
+   "FADE": 0.04,
+   "DEAD": 0.0
   }
  },
  "ark/pistol/dodge": {
   "n": 10,
-  "win": 0.9,
-  "dead": 0.1,
-  "ttk": 16.3,
-  "hp_lost": 61.4,
-  "gauge_end": 60.2,
-  "gauge_min": 24.2,
-  "gauge_max": 99.8,
-  "overloads": 1.6,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 18.4,
+  "hp_lost": 52.2,
+  "gauge_end": 75.7,
+  "gauge_min": 18.5,
+  "gauge_max": 99.4,
+  "overloads": 1.1,
   "zones": {
-   "NORMAL": 0.51,
-   "AWAKE": 0.42,
-   "CRITICAL": 0.07
+   "NORMAL": 0.5,
+   "AWAKE": 0.43,
+   "CRITICAL": 0.07,
+   "FADE": 0.0
   }
  },
  "ark/gauntlet/stand": {
   "n": 10,
-  "win": 0.8,
-  "dead": 0.2,
-  "ttk": 26.1,
-  "hp_lost": 82.6,
-  "gauge_end": 57.4,
-  "gauge_min": 1.0,
-  "gauge_max": 99.5,
-  "overloads": 0.2,
+  "win": 0.9,
+  "dead": 0.1,
+  "ttk": 13.8,
+  "hp_lost": 75.0,
+  "gauge_end": 61.7,
+  "gauge_min": 22.5,
+  "gauge_max": 99.9,
+  "overloads": 1.6,
   "zones": {
-   "NORMAL": 0.49,
-   "AWAKE": 0.48,
-   "FADE": 0.03,
-   "CRITICAL": 0.0
+   "NORMAL": 0.59,
+   "AWAKE": 0.34,
+   "CRITICAL": 0.07
   }
  },
  "ark/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 39.7,
-  "hp_lost": 55.8,
-  "gauge_end": 52.2,
-  "gauge_min": 10.1,
-  "gauge_max": 91.6,
-  "overloads": 0.0,
+  "ttk": 18.8,
+  "hp_lost": 63.2,
+  "gauge_end": 57.8,
+  "gauge_min": 12.0,
+  "gauge_max": 99.7,
+  "overloads": 1.5,
   "zones": {
-   "NORMAL": 0.74,
-   "AWAKE": 0.25,
-   "FADE": 0.01,
-   "CRITICAL": 0.0
+   "NORMAL": 0.52,
+   "AWAKE": 0.41,
+   "CRITICAL": 0.06,
+   "FADE": 0.01
   }
  },
  "ark/chain/stand": {
   "n": 10,
-  "win": 0.9,
-  "dead": 0.1,
-  "ttk": 16.9,
-  "hp_lost": 71.8,
-  "gauge_end": 67.4,
-  "gauge_min": 10.0,
-  "gauge_max": 98.0,
-  "overloads": 0.6,
+  "win": 0.2,
+  "dead": 0.8,
+  "ttk": 21.0,
+  "hp_lost": 99.2,
+  "gauge_end": 43.0,
+  "gauge_min": 12.2,
+  "gauge_max": 100.0,
+  "overloads": 1.7,
   "zones": {
-   "NORMAL": 0.53,
-   "AWAKE": 0.44,
-   "FADE": 0.02,
-   "CRITICAL": 0.01
+   "NORMAL": 0.51,
+   "AWAKE": 0.42,
+   "CRITICAL": 0.08,
+   "FADE": 0.0
   }
  },
  "ark/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 22.3,
-  "hp_lost": 37.0,
-  "gauge_end": 71.2,
-  "gauge_min": 23.0,
-  "gauge_max": 99.9,
-  "overloads": 0.2,
+  "ttk": 25.5,
+  "hp_lost": 71.6,
+  "gauge_end": 62.9,
+  "gauge_min": 20.0,
+  "gauge_max": 99.8,
+  "overloads": 1.7,
   "zones": {
-   "AWAKE": 0.65,
-   "NORMAL": 0.35,
-   "CRITICAL": 0.01
+   "AWAKE": 0.49,
+   "NORMAL": 0.44,
+   "CRITICAL": 0.07
   }
  },
  "gatekeeper/pipe/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.7,
-  "hp_lost": 64.0,
-  "gauge_end": 37.5,
-  "gauge_min": 28.0,
-  "gauge_max": 99.0,
+  "ttk": 8.3,
+  "hp_lost": 74.8,
+  "gauge_end": 38.5,
+  "gauge_min": 25.0,
+  "gauge_max": 98.0,
   "overloads": 1.0,
   "zones": {
-   "NORMAL": 0.63,
-   "AWAKE": 0.36,
+   "NORMAL": 0.7,
+   "AWAKE": 0.29,
    "CRITICAL": 0.01
   }
  },
@@ -1679,27 +1660,27 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 9.7,
-  "hp_lost": 57.2,
-  "gauge_end": 52.8,
-  "gauge_min": 28.0,
-  "gauge_max": 98.0,
-  "overloads": 0.9,
+  "ttk": 8.6,
+  "hp_lost": 40.0,
+  "gauge_end": 55.6,
+  "gauge_min": 25.0,
+  "gauge_max": 99.0,
+  "overloads": 0.7,
   "zones": {
-   "NORMAL": 0.59,
-   "AWAKE": 0.41,
-   "CRITICAL": 0.01
+   "NORMAL": 0.49,
+   "AWAKE": 0.49,
+   "CRITICAL": 0.02
   }
  },
  "gatekeeper/pistol/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 7.2,
+  "ttk": 8.7,
   "hp_lost": 20.0,
   "gauge_end": 86.0,
-  "gauge_min": 29.0,
-  "gauge_max": 86.0,
+  "gauge_min": 28.0,
+  "gauge_max": 74.0,
   "overloads": 0.0,
   "zones": {
    "NORMAL": 0.68,
@@ -1710,76 +1691,77 @@
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 7.4,
+  "ttk": 9.1,
   "hp_lost": 20.0,
-  "gauge_end": 87.4,
-  "gauge_min": 29.0,
-  "gauge_max": 94.0,
+  "gauge_end": 88.6,
+  "gauge_min": 28.0,
+  "gauge_max": 82.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.68,
-   "AWAKE": 0.32,
-   "CRITICAL": 0.0
+   "NORMAL": 0.66,
+   "AWAKE": 0.34
   }
  },
  "gatekeeper/gauntlet/stand": {
   "n": 10,
-  "win": 0.1,
-  "dead": 0.9,
-  "ttk": 12.2,
-  "hp_lost": 96.8,
-  "gauge_end": 50.3,
-  "gauge_min": 28.0,
-  "gauge_max": 77.8,
+  "win": 1.0,
+  "dead": 0.0,
+  "ttk": 6.8,
+  "hp_lost": 28.0,
+  "gauge_end": 94.1,
+  "gauge_min": 25.0,
+  "gauge_max": 84.0,
   "overloads": 0.0,
   "zones": {
-   "NORMAL": 0.53,
-   "AWAKE": 0.47
+   "NORMAL": 0.61,
+   "AWAKE": 0.39
   }
  },
  "gatekeeper/gauntlet/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 20.7,
-  "hp_lost": 27.0,
-  "gauge_end": 61.3,
-  "gauge_min": 25.8,
-  "gauge_max": 68.7,
-  "overloads": 0.0,
+  "ttk": 7.7,
+  "hp_lost": 35.2,
+  "gauge_end": 56.2,
+  "gauge_min": 25.0,
+  "gauge_max": 88.0,
+  "overloads": 0.7,
   "zones": {
-   "NORMAL": 0.74,
-   "AWAKE": 0.26
+   "NORMAL": 0.51,
+   "AWAKE": 0.49
   }
  },
  "gatekeeper/chain/stand": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 6.9,
-  "hp_lost": 44.0,
-  "gauge_end": 63.0,
-  "gauge_min": 27.0,
-  "gauge_max": 63.0,
-  "overloads": 0.0,
+  "ttk": 8.9,
+  "hp_lost": 64.0,
+  "gauge_end": 35.9,
+  "gauge_min": 28.0,
+  "gauge_max": 91.0,
+  "overloads": 1.0,
   "zones": {
-   "NORMAL": 0.68,
-   "AWAKE": 0.32
+   "NORMAL": 0.51,
+   "AWAKE": 0.41,
+   "CRITICAL": 0.07
   }
  },
  "gatekeeper/chain/dodge": {
   "n": 10,
   "win": 1.0,
   "dead": 0.0,
-  "ttk": 8.9,
-  "hp_lost": 22.0,
-  "gauge_end": 58.5,
+  "ttk": 10.6,
+  "hp_lost": 28.0,
+  "gauge_end": 71.3,
   "gauge_min": 27.0,
-  "gauge_max": 65.0,
-  "overloads": 0.0,
+  "gauge_max": 90.0,
+  "overloads": 0.4,
   "zones": {
-   "NORMAL": 0.96,
-   "AWAKE": 0.04
+   "NORMAL": 0.55,
+   "AWAKE": 0.44,
+   "CRITICAL": 0.01
   }
  }
 }

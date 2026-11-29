@@ -511,9 +511,15 @@ class FinisherCut:
     CLEAR = ('TintFx', 'Bloom', 'SheetEffect', 'SlashMark', 'ImpactBurst', 'ImpactRing', 'DashStreak', 'PathSlash', 'BlurSmear',
              'ExtraHits', 'BodyGhost', 'LightPillar')
 
-    def __init__(self, x, y, color, player, enemy=None, start=0.0, slow=(0.42, 0.12), clear=True, victims=(), ghosts=True):
+    SPEED_LINES = ('DashStreak', 'PathSlash', 'ScreenLine')
+
+    def __init__(self, x, y, color, player, enemy=None, start=0.0, slow=(0.42, 0.12), clear=True, victims=(), ghosts=True,
+                 lines=True):
         self.ex, self.ey, self.color, self.player, self.enemy = x, y, color, player, enemy
         self.ghosts = ghosts                     # 끝의 블러가 주인공도 양옆으로 번지게 하는가 (W-D: 철파이프 처형·궁극기는 False)
+        # 화면을 가르는 가로 빛줄기·검은 띠, 끝 블러의 흰 가로 속도선, 대시 궤적을 그리는가
+        # (X1: 철파이프 처형·궁극기는 False. 11/29 사용자 "대시 3타시 파랑색 줄 가는 선 여러개 ... 삭제")
+        self.lines = lines
         # 맞은 적 {id: [적, (그림, 발 x, 발 y, 보는 쪽), (가운데 x, y)]}: 폭발이 적마다 터지고, 끝의 블러가 이들도 번지게 한다
         self.victims = {}
         near = sorted(victims, key=lambda v: abs(v.x - x))[:self.MAX_VICTIMS]      # 많으면 가운데에서 가까운 적부터
@@ -536,6 +542,10 @@ class FinisherCut:
             self.fresh = False
         else:
             self.rt += dt / max(0.05, effects.time_scale())
+        if not self.lines:                                             # X1: 가로 속도선(대시 궤적 등)은 연출 내내 걷어 낸다
+            for o in list(game_world.world[game_world.LAYER_EFFECT]):
+                if type(o).__name__ in self.SPEED_LINES:
+                    game_world.remove_object(o)
         if self.clear and self.rt < 0.45:                              # 연출 동안은 다른 타격 이펙트를 걷어 낸다 (느려진 시간에 남아 그림을 덮는다)
             layer = game_world.world[game_world.LAYER_EFFECT]
             for o in list(layer):
@@ -567,7 +577,7 @@ class FinisherCut:
             self.step = 3
             effects.spawn_blur(self.ex, self.ey, self.deep, self.player if self.ghosts else None,
                                victims=[v[1] for v in self.victims.values()],
-                               centers=[v[2] for v in self.victims.values()])
+                               centers=[v[2] for v in self.victims.values()], lines=self.lines)
         if self.rt >= self.END:
             game_world.remove_object(self)
 
@@ -628,8 +638,8 @@ class FinisherCut:
             a = 1.0 if rt < 0.42 else 1.0 - (rt - 0.42) / 0.1
             sprites.draw_silhouette(*p._body_frame(), p.x, p.y, p.draw_face(), white, a)
         # 가운데 폭발은 구운 시트 fin-burst 한 장이 흐른다 (haze-fx 스킬로 제작: 가시 -> 작은 원반 -> 큰 별 -> 진한 원반 -> 고리 -> 토막)
-        # 화면 전체를 가르는 빛줄기와 검은 띠만 여기서 그린다
-        for ey in self._rows():
+        # 화면 전체를 가르는 빛줄기와 검은 띠만 여기서 그린다 (X1: lines가 꺼지면 그리지 않는다)
+        for ey in (self._rows() if self.lines else ()):
             if rt < 0.173:                                             # 첫 일격의 흰 빛줄기 (위아래 색 가장자리)
                 self._glow_row(ey, self.color, 0.5)
                 self._band(ey, 22, self.color)
@@ -665,10 +675,14 @@ class DashExecution(FinisherCut):
         p = weapon.owner
         # W-D (11/29 사용자 "대시 공격 3타시 ... 주인공 잔상을 없애서 깔끔하게"): 철파이프는 블러만 두고 주인공 잔상을 뺀다
         ghosts = config.PIPE_EXEC_GHOSTS or weapon.weapon_id != 'pipe'
-        super().__init__(*enemy.center, effects.zone_glow(p), p, enemy, ghosts=ghosts)
+        # X1 (11/29 사용자 "대시 3타시 파랑색 줄 가는 선 여러개 나오는 거 삭제"): 가로 빛줄기·속도선·대시 궤적도 뺀다
+        lines = config.PIPE_EXEC_LINES or weapon.weapon_id != 'pipe'
+        super().__init__(*enemy.center, effects.zone_glow(p), p, enemy, ghosts=ghosts, lines=lines)
         self.weapon = weapon
         if not ghosts:
             p.afterimages.clear()
+        if not lines:
+            p.clean_dash = p.dash_count          # 이 대시는 남은 동안 잔상도, 끝날 때 붉은 궤적(DashStreak)도 남기지 않는다 (player.Dash)
         assets.play_sound('swing_critical')
 
     def update(self, dt):
@@ -3760,15 +3774,20 @@ class Ultimate:
         self._cast_fx(p)
 
     def _cast_fx(self, p):
-        """시전 순간의 연출 (X3: 쌍권총은 자기 것을 쓴다). 공통: 흔들림 + 블러 + 푸른 어둠 + 광역 폭발."""
+        """시전 순간의 연출 (X3: 쌍권총은 자기 것을 쓴다). 공통: 흔들림 + 블러 + 푸른 어둠 + 광역 폭발.
+        X1: 블러의 가는 속도선은 무기마다(_lines, 철파이프는 없음)."""
         effects.add_trauma(0.6)
-        effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None)   # 시전 순간에도 블러
+        effects.spawn_blur(*p.center, self.color, p if self._ghosts() else None, lines=self._lines())   # 시전 순간에도 블러
         game_world.add_object(ExecDim(color=(6, 8, 26), strength=config.ULT_DIM * 2, life=0.7), game_world.LAYER_TILES)
         self._nova(*p.center, duration=0.4)
 
     # ----- 공통 도구 -----
     def _ghosts(self):
         """블러가 주인공을 번지게 하고 순간이동 자리에 잔상을 남기는가 (W-D: 철파이프는 config.PIPE_ULT_GHOSTS)."""
+        return True
+
+    def _lines(self):
+        """블러의 흰 가로 속도선과 마무리의 화면 가로 빛줄기를 그리는가 (X1: 철파이프는 config.PIPE_ULT_LINES)."""
         return True
 
     def _nova(self, x, y, duration=0.55):
@@ -3813,7 +3832,8 @@ class Ultimate:
         self._nova(cx, cy)
         # 11/24 사용자: 처형과 같은 마무리 연출 (예고 초승달 없이 첫 일격부터). 빛기둥·큰 고리·별 섬광은 이것으로 대신한다
         game_world.add_object(FinisherCut(cx, cy, ULT_DEEP[self.weapon.weapon_id], self.weapon.owner, start=FinisherCut.T1, slow=(0.36, 0.2),
-                                          victims=list(self.struck.values()), ghosts=self._ghosts()), game_world.LAYER_EFFECT)
+                                          victims=list(self.struck.values()), ghosts=self._ghosts(), lines=self._lines()),
+                              game_world.LAYER_EFFECT)
         assets.play_sound(f'ult_final_{self.weapon.weapon_id}')
 
     def _in_reach(self, radius, sight=True):
@@ -3850,12 +3870,19 @@ class Ultimate:
 
 class PipeUlt(Ultimate):
     """철파이프 '안개 난무': 둘레 적들 사이를 순간이동하며 벤다. 한 번 벨 때마다 걸린 적 모두에게 베기가 들어가고,
-    마지막에 제자리로 돌아오며 한꺼번에 터진다."""
+    마지막에 제자리로 돌아오며 한꺼번에 터진다.
+    X1 (11/29 사용자 "원래 있던 위치로부터 적들 위치로 이동할 때 경로를 파랑색 빛으로 다 연결해서 더 화려하게",
+    참고 docs/reference/X1_pipe_ult.md): 시전 자리에 빛 표식을 남기고(잔영) -> 순간이동할 때마다 그 구간이 빛줄기로
+    쏘아지듯 번쩍 그어지고 빛으로 남는다(땅·공중을 번갈아 꺾인다) -> 제자리로 돌아오면 경로 전체가 한꺼번에 강하게
+    빛났다가 끊어지며 사라진다. 잔상·가로 속도선은 없다."""
     BLINK = 0.085
-    path = None                  # W-D: 지나간 길을 잇는 파란 선 (PipeUltPath). config.PIPE_ULT_PATH가 꺼지면 None
+    path = None                  # 지나간 길을 잇는 빛줄기 (PipeUltPath). config.PIPE_ULT_PATH가 꺼지면 None
 
     def _ghosts(self):
         return config.PIPE_ULT_GHOSTS            # W-D (11/29 사용자 "잔상효과 ... 삭제한다")
+
+    def _lines(self):
+        return config.PIPE_ULT_LINES             # X1: 블러의 가로 속도선·마무리의 화면 가로 빛줄기 없음
 
     def _start(self):
         p = self.weapon.owner
@@ -3863,9 +3890,10 @@ class PipeUlt(Ultimate):
         self.targets = self._in_reach(config.ULT_FLURRY_RADIUS)[:config.ULT_FLURRY_TARGETS]
         self.home = (p.x, p.y)
         self.prev = p.center
-        if config.PIPE_ULT_PATH:                  # W-D (11/29 사용자 "공격 이동 경로를 파랑색 선으로 쭉 연결"): 시전 자리에서 시작
+        if config.PIPE_ULT_PATH:                  # 시전 자리에서 시작 (W-D 선 -> X1 빛줄기)
             self.path = PipeUltPath(p.center)
-            game_world.add_object(self.path, game_world.LAYER_TILES)   # 타일 바로 위, 적·주인공 뒤에 깔린다
+            # 이펙트 층 맨 아래: 마무리의 어둠(타일 층)에 덮이지 않고, 불꽃·폭발은 그 위에 그린다
+            game_world.world[game_world.LAYER_EFFECT].insert(0, self.path)
 
     def _free(self, x, y):
         """그 자리에 주인공 몸이 벽에 끼지 않고 설 수 있나."""
@@ -3892,9 +3920,20 @@ class PipeUlt(Ultimate):
                                       game_world.LAYER_EFFECT)
             if self.path is not None:
                 self.path.add(*p.center)
-                self.path.finish()                                     # 이제 가늘어지며 사라진다
+                self.path.finish()                                     # 돌아오는 구간이 그어지면 경로 전체가 한꺼번에 빛난다
             p.vx = p.vy = 0.0
             self._end()
+
+    def _spot(self, e, side, air):
+        """적 e 옆 순간이동 자리 (벽에 끼지 않는 쪽). air면 적 머리 위 공중 (X1: 경로가 한 줄로 겹치지 않고 꺾인다)."""
+        lift = config.PIPE_ULT_AIR_LIFT[(self.hits_done // 2) % len(config.PIPE_ULT_AIR_LIFT)] if air else 0
+        for up in ((lift, 0) if lift else (0,)):
+            for off in (80, 120, 40):                                  # 바로 옆이 벽·턱이면 조금 더 멀리·가까이
+                for s in (side, -side):
+                    tx, ty = e.x + s * off, e.y + up
+                    if self._free(tx, ty):
+                        return tx, ty
+        return None
 
     def _blink(self):
         p = self.weapon.owner
@@ -3904,13 +3943,11 @@ class PipeUlt(Ultimate):
         if alive:
             e = alive[i % len(alive)]
             side = 1 if self.prev[0] <= e.x else -1                    # 적을 꿰뚫고 반대편에 선다
-            for s in (side, -side):
-                tx = e.x + s * 80
-                if self._free(tx, e.y):
-                    if self._ghosts():
-                        p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
-                    p.x, p.y = tx, e.y
-                    break
+            spot = self._spot(e, side, air=i % 2 == 1 and not last)    # 땅 -> 공중 -> 땅 ... (마지막 일격은 땅에서)
+            if spot is not None:
+                if self._ghosts():
+                    p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
+                p.x, p.y = spot
             cx, cy = p.center
             if config.PIPE_ULT_STREAKS:                                # 파란 짧은 궤적: W-D에서 뺐다 (DashStreak 모양은 그대로)
                 game_world.add_object(DashStreak((*self.prev, cx, cy), life=0.4, width=18, color=self.color),
@@ -3918,7 +3955,10 @@ class PipeUlt(Ultimate):
             if self.path is not None:
                 self.path.add(cx, cy)
             self.prev = (cx, cy)
-            p.start_dash_cut()
+            if p.y - e.y > 40:
+                p.start_plunge_pose()                                  # 공중에서는 내려찍는 자세
+            else:
+                p.start_dash_cut()
         for e in alive:
             ex, ey = e.center
             self._deal(e, 1.0 / config.ULT_HITS, last)
@@ -3937,17 +3977,26 @@ class PipeUlt(Ultimate):
 
 
 class PipeUltPath:
-    """철파이프 궁극기 '안개 난무'가 지나간 길 (W-D, 2026-11-29 사용자 "궁극기 사용시 공격 이동 경로를 파랑색 선으로 쭉 연결").
-    시전 자리 -> 순간이동한 자리들 -> 제자리를 잇는 꺾은선 하나. 구운 둥근 점('dots' 시트, effects.draw_dot)을 촘촘히 늘어놓아
-    그린다(실행 중 사각형 없음, 2px 격자). 새 구간은 PIPE_ULT_PATH_GROW초에 앞으로 뻗고, 갓 그은 구간은 굵고 흰 심이 있다가
-    가늘어진다. 궁극기가 끝나면(finish) PIPE_ULT_PATH_FADE초 동안 더 가늘어지고 군데군데 끊어지며 사라진다(점무늬 디더 없음)."""
-    FRESH, MID = 0.05, 0.30          # 구간 나이: FRESH까지 굵은 점(흰 심), MID까지 중간, 그 뒤 가는 점 (촬영 2차: 굵은 띠가 길면 선이 아니라 막대로 보인다)
+    """철파이프 궁극기 '안개 난무'가 지나간 길을 잇는 파란 빛줄기 (W-D 가는 선 -> X1, 2026-11-29 사용자 두 번째 지적
+    "경로를 파랑색 빛으로 다 연결해서 더 화려하게". 참고: docs/reference/X1_pipe_ult.md).
+    시전 자리 -> 순간이동한 자리들 -> 제자리를 잇는 꺾은선. 단계:
+      1. 시전 자리에 빛 표식(잔영)이 남아 마무리까지 깜빡인다.
+      2. 순간이동마다 새 구간이 GROW초에 쏘아지듯 뻗고(머리에 흰 빛), FRESH초 동안 가장 굵고 흰 심 -> MID까지 중간 ->
+         그 뒤 빛줄기로 남는다(살짝 일렁인다). 도착한 자리마다 작은 별빛.
+      3. 마무리(finish): 돌아오는 구간이 그어진 순간 경로 전체가 SURGE초 동안 가장 굵게 한꺼번에 빛나고 자리마다 큰 별빛 ->
+         FADE초 동안 가늘어지며 군데군데 끊어져 사라진다(점무늬 디더 없음).
+    그림은 구운 둥근 점('dots' 시트, effects.draw_dot), 번지는 빛('light/bloom_256.png'), 별빛 시트('flare-s'·'flare')만
+    쓴다(실행 중 사각형 없음, 2px 격자). 시간은 실제 시간으로 흐른다(마무리의 느린 시간에도 늘어지지 않게)."""
+    FRESH, MID = 0.10, 0.30          # 구간 나이(초): FRESH까지 가장 굵은 빛, MID까지 흰 심, 그 뒤 남는 빛줄기 (촬영 1차: 0.07초는 불꽃에 묻혔다)
+    DOT_W = (6, 10, 14, 20)          # dots 시트 크기 0~3의 지름(px)
 
     def __init__(self, start):
-        self.color = tuple(config.PIPE_ULT_PATH_COLOR)
+        self.color = tuple(config.PIPE_ULT_PATH_COLOR)                 # 몸통: 진한 파랑
+        self.glow = tuple(config.PIPE_ULT_PATH_GLOW)                   # 번지는 빛: 밝은 하늘색
         self.points = [(tuple(start), 0.0)]          # [((x, y), 생긴 시각)]
         self.t = 0.0
         self.done_at = None
+        self.surge_at = None
 
     def add(self, x, y):
         self.points.append(((x, y), self.t))
@@ -3955,37 +4004,98 @@ class PipeUltPath:
     def finish(self):
         if self.done_at is None:
             self.done_at = self.t
+            self.surge_at = self.t + config.PIPE_ULT_PATH_GROW         # 돌아오는 구간이 다 그어진 순간 한꺼번에
 
     def update(self, dt):
-        self.t += dt
-        if self.done_at is not None and self.t - self.done_at >= config.PIPE_ULT_PATH_FADE:
+        self.t += dt / max(0.05, effects.time_scale())                # 실제 시간
+        if self.surge_at is not None and self.t - self.surge_at >= config.PIPE_ULT_PATH_SURGE + config.PIPE_ULT_PATH_FADE:
             game_world.remove_object(self)
 
+    @classmethod
+    def width_at(cls, age, surging):
+        """빛줄기 굵기(px): 갓 그은 구간이면 생긴 지 age초, surging이면 마무리 번쩍임이 시작된 지 age초."""
+        if surging:
+            return 28 if age < config.PIPE_ULT_PATH_SURGE else 14
+        return 20 if age < cls.FRESH else 14
+
+    # ----- 그리기 -----
+    def _phase(self):
+        """(마무리 번쩍임 중인가, 사라짐 0~1)."""
+        if self.surge_at is None or self.t < self.surge_at:
+            return False, 0.0
+        a = self.t - self.surge_at
+        if a < config.PIPE_ULT_PATH_SURGE:
+            return True, 0.0
+        return False, min(1.0, (a - config.PIPE_ULT_PATH_SURGE) / config.PIPE_ULT_PATH_FADE)
+
+    @staticmethod
+    def _bloom(x, y, color, alpha):
+        import options
+        if alpha <= 0.01:
+            return
+        img = assets.image('light/bloom_256.png')
+        img.opacify(min(1.0, alpha) * (0.5 if options.reduce_flash else 1.0))
+        assets.draw_image_added(img, int(x) // 2 * 2 - img.w // 2, int(y) // 2 * 2 - img.h // 2, color=color, times=1)
+        img.opacify(1.0)
+
+    def _segment(self, i, x0, y0, x1, y1, width, grow, fade, glow_a, hot):
+        full = math.hypot(x1 - x0, y1 - y0)
+        if full < 2:
+            return
+        dx, dy = (x1 - x0) / full, (y1 - y0) / full
+        length = full * grow
+        for s_ in range(0, int(length) + 1, 44):                       # 번지는 빛 (빛 층): 줄기를 따라 촘촘히 (촬영 2차: 84px는 구슬처럼 뭉쳤다)
+            self._bloom(x0 + dx * s_, y0 + dy * s_, self.glow, glow_a * 0.6)
+        size = max(0, sum(1 for w in self.DOT_W if w <= width) - 1)
+        step = 2 if size <= 1 else 4
+        rows = (0,) if width <= 20 else (-4, 0, 4)                     # 가장 굵을 때는 세 줄을 겹친다
+        nx, ny = -dy, dx
+        n = int(length // step)
+        for j in range(n + 1):
+            if fade > 0 and ((j * 37 + i * 101) % 97) / 97.0 < fade:      # 끊어지며 사라진다 (고정된 순서로 빠진다)
+                continue
+            x, y = x0 + dx * j * step, y0 + dy * j * step
+            for r in rows:
+                effects.draw_dot(x + nx * r, y + ny * r, self.color, size, glow=False)
+            if hot and j % 2 == 0:                                      # 흰 심 (굵을 때만)
+                effects.draw_dot(x, y, (255, 255, 255), 1 if width >= 20 else 0, glow=False)
+        if grow < 1.0:                                                  # 뻗어 나가는 머리: 흰 빛
+            hx, hy = x0 + dx * length, y0 + dy * length
+            self._bloom(hx, hy, (255, 255, 255), 0.8)
+            effects.draw_dot(hx, hy, (255, 255, 255), 3, glow=True)
+
     def draw(self):
-        fade = 0.0 if self.done_at is None else min(1.0, (self.t - self.done_at) / config.PIPE_ULT_PATH_FADE)
+        surging, fade = self._phase()
+        grow_t = config.PIPE_ULT_PATH_GROW
+        if not surging and fade == 0.0:                                 # 시전 자리의 빛 표식 (잔영): 마무리까지 깜빡인다
+            (sx, sy), _ = self.points[0]
+            pulse = 0.5 + 0.5 * math.sin(self.t * 40)
+            self._bloom(sx, sy, self.glow, 0.45 + 0.35 * pulse)
+            effects.draw_dot(sx, sy, self.color, 3, glow=True)
+            effects.draw_dot(sx, sy, (255, 255, 255), 1 + int(pulse > 0.5), glow=False)
         for i in range(1, len(self.points)):
             (x0, y0), _ = self.points[i - 1]
             (x1, y1), born = self.points[i]
             age = self.t - born
-            grow = min(1.0, age / config.PIPE_ULT_PATH_GROW) if config.PIPE_ULT_PATH_GROW > 0 else 1.0
-            length = math.hypot(x1 - x0, y1 - y0) * grow
-            if length < 2:
-                continue
-            size = 2 if age < self.FRESH else 1 if age < self.MID else 0
-            if fade > 0.5:
-                size = 0
+            grow = min(1.0, age / grow_t) if grow_t > 0 else 1.0
+            if surging:
+                width = self.width_at(self.t - self.surge_at, True)
+                glow_a, hot = 0.85, True
             elif fade > 0:
-                size = min(size, 1)
-            step = 2                                                    # 2px마다 (듬성하면 구슬 꿴 무늬가 된다: 촬영 1차)
-            dx, dy = (x1 - x0), (y1 - y0)
-            full = math.hypot(dx, dy)
-            dx, dy = dx / full, dy / full
-            n = int(length // step)
-            for j in range(n + 1):
-                if fade > 0 and ((j * 37 + i * 101) % 97) / 97.0 < fade:    # 끊어지며 사라진다 (고정된 순서로 빠진다)
-                    continue
-                s_ = j * step
-                effects.draw_dot(x0 + dx * s_, y0 + dy * s_, self.color, size, glow=(j % 12 == 0))   # 빛은 24px마다
+                width = 14 if fade < 0.3 else 10 if fade < 0.6 else 6
+                glow_a, hot = 0.4 * (1.0 - fade), False
+            else:
+                width = self.width_at(age, False)
+                shimmer = 0.06 * math.sin(self.t * 34 + i * 1.7)
+                glow_a = (0.8 if age < self.FRESH else 0.5 if age < self.MID else 0.34) + shimmer
+                hot = age < self.MID
+            self._segment(i, x0, y0, x1, y1, width, grow, fade, glow_a, hot)
+        for i, ((x, y), born) in enumerate(self.points):                # 자리마다 별빛: 도착할 때 작게, 마무리에 크게
+            if surging:
+                k = (self.t - self.surge_at) / config.PIPE_ULT_PATH_SURGE
+                effects.draw_tint_sheet('flare', x, y, min(0.999, k), self.color, 0, 2)
+            elif i and fade == 0.0 and 0 <= self.t - born < 0.2:
+                effects.draw_tint_sheet('flare-s', x, y, min(0.999, (self.t - born) / 0.2), self.color)
 
 
 class PistolUlt(Ultimate):

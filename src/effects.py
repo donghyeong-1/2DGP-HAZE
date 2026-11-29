@@ -691,7 +691,7 @@ class BlurSmear:
     """블러 느낌 (사용자 요청: 처형·궁극기): 가로로 길게 번지는 빛 띠 여러 겹 + 흰 속도선 + 주인공 잔상이 양옆으로 번졌다 모인다.
     화면을 읽어 흐리는 것이 아니라 빛 층을 가로로 늘어놓아 만든다 (pico2d에는 흐림 효과가 없다)."""
 
-    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None):
+    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None, lines=True):
         fixed = life is not None                  # W-D: 길이를 준 블러(철파이프 강화 2단계)는 적이 있어도 늘리지 않는다
         life = 0.32 if life is None else life
         self.x, self.y, self.color, self.player, self.life, self.reach = x, y, color, player, life, reach
@@ -703,6 +703,8 @@ class BlurSmear:
             self.life = max(self.life, 0.4)       # 적까지 번질 때는 조금 더 길게 보여 준다
         self.time = 0.0
         self.lines = [(random.uniform(-reach, reach), random.uniform(-150, 150), random.uniform(60, 260)) for _ in range(26)]
+        if not lines:                             # X1: 철파이프 처형·궁극기는 가로 속도선(가는 선 여러 개) 없이 빛 띠와 번짐만
+            self.lines, self.vlines = [], []
 
     def update(self, dt):
         self.time += dt
@@ -749,9 +751,12 @@ class BlurSmear:
                                             max(0.0, 0.6 - 0.13 * i) * min(1.0, k * 1.6))
 
 
-def spawn_blur(x, y, color, player=None, victims=None, centers=None, life=None, reach=None):
-    """블러 한 번. life·reach를 주면 그 길이·반폭으로 (W-D 철파이프 강화 2단계 명중: 짧고 좁게). 없으면 예전 값."""
+def spawn_blur(x, y, color, player=None, victims=None, centers=None, life=None, reach=None, lines=True):
+    """블러 한 번. life·reach를 주면 그 길이·반폭으로 (W-D 철파이프 강화 2단계 명중: 짧고 좁게). 없으면 예전 값.
+    lines=False면 흰 가로 속도선 없이 (X1 철파이프 처형·궁극기)."""
     extra = {k: v for k, v in (('life', life), ('reach', reach)) if v is not None}
+    if not lines:
+        extra['lines'] = False
     game_world.add_object(BlurSmear(x, y, color, player, victims=victims, centers=centers, **extra), game_world.LAYER_EFFECT)
 
 

@@ -953,3 +953,10 @@ PIPE_ULT_PATH = True              # 궁극기: 지나간 길을 파란 선 하�
 PIPE_ULT_PATH_COLOR = (40, 190, 255)   # 경로 선 색 (궁극기 마무리의 진한 파랑 ULT_DEEP['pipe']와 같다)
 PIPE_ULT_PATH_GROW = 0.05         # 새 구간이 앞으로 뻗어 나가는 시간(초)
 PIPE_ULT_PATH_FADE = 0.45         # 궁극기가 끝난 뒤 선이 가늘어지고 끊어지며 사라지는 시간(초)
+
+# ----- X1 철파이프 다시 (2026-11-29 사용자 두 번째 지적, docs/opus/TASKS.md 'X1', 참고 docs/reference/X1_pipe_ult.md) -----
+PIPE_EXEC_LINES = False           # 대시 3타(표식 처형): 화면을 가르는 가로 빛줄기·블러의 흰 가로 속도선·대시 궤적을 그리지 않는다 (블러 빛 띠·적 번짐은 남김)
+PIPE_ULT_LINES = False            # 궁극기: 시전·마무리 블러의 가로 속도선, 마무리의 화면 가로 빛줄기를 그리지 않는다 (경로 빛줄기가 주인공)
+PIPE_ULT_AIR_LIFT = (150, 240)    # 궁극기: 홀수 번째 순간이동은 적 발 위 이 높이(px)의 공중으로, 번갈아 (경로가 땅·공중으로 꺾여 한 줄로 겹치지 않는다)
+PIPE_ULT_PATH_GLOW = (150, 235, 255)   # 경로 빛줄기의 번지는 빛 색 (궁극기 색 ULT_COLORS['pipe']와 같다)
+PIPE_ULT_PATH_SURGE = 0.18        # 마무리: 경로 전체가 한꺼번에 가장 굵게 빛나는 시간(초, 실제 시간)

@@ -2614,3 +2614,30 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 1. 점프 채찍 사거리: 예전 270 그대로 뒀다. 지상 1·2타(360)와 맞추려면 `CHAIN_AIR_REACH`(수치라 balance-sim 비교 필요).
 2. 방향은 조준 그대로(끊지 않음)로 했다. 8방향으로 끊고 싶으면 말해 주기.
 3. 땅에 튕기는 높이(`CHAIN_AIR_BOUNCE` 46px)와, '딱'에 채찍 소리(W-F `whip`)를 붙일지(Y2 정할 것 2와 같음).
+
+## K1 철파이프 궁극기 마무리를 대시 3타(H1)와 같은 기준으로 (2026-11-29, Orca 작업 에이전트 Claude Code)
+사용자의 말 (그대로):
+> 현재 철파이프 궁극기 마무리 대시 3타처럼 해주고
+
+기준(H1, 사용자가 "맞아"로 확인): 화면을 가르는 긴 파란 가로 줄(FinisherCut band)은 나온다. 짧고 가는 흰 가로줄 여러 개(블러 속도선 `BlurSmear.lines`·`vlines`)와
+주인공 잔상(순간이동 잔상, 블러의 주인공 번짐)은 나오지 않는다. 블러(맞은 적 번짐)·화면 색 번짐, X1의 경로 빛줄기(`PipeUltPath`)는 그대로.
+
+### 바꾼 것 (`config.py` X1 블록에 `PIPE_ULT_BAND = True` 한 줄, `src/weapon.py` `Ultimate`·`PipeUlt`)
+- X1의 `PIPE_ULT_LINES = False`는 긴 band와 흰 속도선을 함께 껐다. 처형(H1)처럼 둘을 나눴다: `Ultimate._band()`(따로 정하지 않으면 `_lines()`를 따름)가
+  마무리 `FinisherCut`의 `lines`(band)를, `_lines()`가 `speed_lines`(끝 블러의 흰 속도선)를 정한다. 철파이프는 `_band() = PIPE_ULT_BAND`(True), `_lines() = PIPE_ULT_LINES`(False 그대로).
+- 시전 블러는 그대로 속도선 없음, 주인공 잔상·번짐은 W-D `PIPE_ULT_GHOSTS = False` 그대로. 다른 무기의 공통 마무리는 예전과 같다(`_band`가 `_lines`를 따라 True).
+- 피해·판정·시간·소리는 그대로(`play_sound` 줄은 건드리지 않음).
+
+### 확인한 것
+- 테스트 먼저 `tests/test_pipe_k1.py` 4개(처음 2개 실패 확인 -> 통과): 철파이프 궁극기 마무리 FinisherCut이 band 켜짐·속도선 꺼짐·주인공 번짐 꺼짐, 첫 일격(rt 0.15)에 band를 실제로 그음,
+  궁극기 동안 흰 속도선(BlurSmear lines·vlines, DashStreak·PathSlash·ScreenLine)·순간이동 잔상·블러 주인공 번짐 없음, 맞은 적 번짐과 경로 빛줄기는 남음, 사슬(공통 마무리)은 그대로.
+  `tests/test_pipe_x1.py`의 "궁극기 FinisherCut은 lines 없음" 한 줄을 새 규칙(speed_lines 없음)으로 고쳤다. 전체 `tests/run_all.py` 통과.
+- 실제 창(모니터 2, 설정·저장 임시 폴더, 연습장, 시드 7, 적 셋 h1_shots.shoot_ult와 같은 자리, 마무리 0.15초 전부터 0.05초 간격 20장): `shots/review/K1_pipe_ult_finish.png`
+  (왼쪽 전 = 이 작업 직전 커밋 `0e3a623`을 임시 worktree에서, 오른쪽 후). 차이는 긴 줄뿐: +0.00·+0.10 화면을 가르는 흰 심 + 파란 가장자리(첫·둘째 일격),
+  +0.15~+0.25 가는 색 줄·검은 선, +0.30~+0.50 가는 흰 선이 스러짐. 흰 짧은 속도선과 청록 주인공 번짐은 전·후 모두 없다. 다시 찍기: `python tools/k1_shots.py shoot --tag after --display 2` -> `pair`.
+
+### 확인하지 못한 것
+실제 속도의 느낌(연속 프레임으로만 봤다), 소리(바꾸지 않음), 적이 여러 층에 있는 방(줄이 높이마다 최대 셋). 사용자 사진은 적마다 28 피해였는데 이번 장면은 게이지 90에서 시전해 42가 찍힌다(게이지 구간 배율 차이, 연출과는 무관).
+
+### 정할 것
+1. 시전 순간 블러에는 긴 줄이 원래 없다(band는 마무리 FinisherCut에만). 시전에도 원한다면 따로.

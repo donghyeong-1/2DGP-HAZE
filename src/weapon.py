@@ -4922,8 +4922,13 @@ class Ultimate:
         return True
 
     def _lines(self):
-        """블러의 흰 가로 속도선과 마무리의 화면 가로 빛줄기를 그리는가 (X1: 철파이프는 config.PIPE_ULT_LINES)."""
+        """블러의 흰 가로 속도선을 그리는가 (X1: 철파이프는 config.PIPE_ULT_LINES)."""
         return True
+
+    def _band(self):
+        """마무리의 화면을 가르는 긴 가로 빛줄기(FinisherCut band)를 그리는가. 따로 정하지 않으면 _lines를 따른다
+        (K1: 철파이프는 config.PIPE_ULT_BAND로 대시 3타 H1처럼 긴 줄만 되돌린다)."""
+        return self._lines()
 
     def _nova(self, x, y, duration=0.55):
         effects.spawn(self.nova_name, x, y, duration=duration)
@@ -4967,7 +4972,8 @@ class Ultimate:
         self._nova(cx, cy)
         # 11/24 사용자: 처형과 같은 마무리 연출 (예고 초승달 없이 첫 일격부터). 빛기둥·큰 고리·별 섬광은 이것으로 대신한다
         game_world.add_object(FinisherCut(cx, cy, ULT_DEEP[self.weapon.weapon_id], self.weapon.owner, start=FinisherCut.T1, slow=(0.36, 0.2),
-                                          victims=list(self.struck.values()), ghosts=self._ghosts(), lines=self._lines()),
+                                          victims=list(self.struck.values()), ghosts=self._ghosts(), lines=self._band(),
+                                          speed_lines=self._lines()),
                               game_world.LAYER_EFFECT)
         assets.play_sound(f'ult_final_{self.weapon.weapon_id}')
 
@@ -5020,7 +5026,10 @@ class PipeUlt(Ultimate):
         return config.PIPE_ULT_GHOSTS            # W-D (11/29 사용자 "잔상효과 ... 삭제한다")
 
     def _lines(self):
-        return config.PIPE_ULT_LINES             # X1: 블러의 가로 속도선·마무리의 화면 가로 빛줄기 없음
+        return config.PIPE_ULT_LINES             # X1: 블러의 흰 가로 속도선 없음
+
+    def _band(self):
+        return config.PIPE_ULT_BAND              # K1 (11/29 사용자 "철파이프 궁극기 마무리 대시 3타처럼"): 긴 가로 빛줄기는 그린다
 
     def _start(self):
         p = self.weapon.owner

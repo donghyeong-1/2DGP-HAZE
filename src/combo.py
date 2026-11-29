@@ -304,6 +304,7 @@ def _strike_pistol(p, w):
     ax, ay = p.aim_vector()
     p.lunge_vx = (-1 if ax >= 0 else 1) * config.SWAP_PISTOL_HOP
     mx, my = p.pistol_muzzle()
+    ax, ay = w.aim_from(mx, my)                                       # W-C: 총구에서 조준점으로
     base = math.atan2(ay, ax)
     damage = w._damage(config.SWAP_PISTOL_MULT) * _boost[0]
     for k in (-1, 0, 1):

@@ -488,7 +488,14 @@ class GameUI:
         p = self.player
         x, y = p.mouse_screen if p.mouse_screen is not None else camera.to_screen(p.mouse_x, p.mouse_y)
         x, y = int(x), int(y)
-        kit.icon('uc_reticle_ready' if p.weapon.ready else 'uc_reticle_wait', x - 28, y - 28)
+        w = p.weapon
+        reloading = getattr(w, 'reloading', False)
+        kit.icon('uc_reticle_ready' if w.ready and not reloading else 'uc_reticle_wait', x - 28, y - 28)
+        if reloading:                                    # W-C: 쌍권총 장전 막대 (조준점 아래, 눈을 떼지 않고 보이게)
+            assets.draw_rect_color(x - 26, y - 42, 52, 6, (13, 18, 31), 0.8)
+            fw = int(48 * w.reload_ratio) // 2 * 2
+            if fw > 0:
+                assets.draw_rect_color(x - 24, y - 40, fw, 2, (150, 250, 238))
 
     # ----- 오른쪽 위: 미니맵 + 칩 -----
     def _draw_minimap(self):

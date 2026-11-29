@@ -17,7 +17,7 @@ import mist_menu as mm
 import keybinds
 
 W, H = config.SCREEN_W, config.SCREEN_H
-ROW_STEP = 56                 # v7: 동작 11개(물약 추가)가 화면에 들어가게 (예전 60)
+ROW_STEP = 52                 # W-C: 동작 12개(장전 추가)가 화면에 들어가게 (v7 56, 예전 60)
 N = len(keybinds.IDS)
 PANEL_W, PANEL_H = 1180, 290 + ROW_STEP * N
 PANEL_X, PANEL_Y = (W - PANEL_W) // 2, (H - PANEL_H) // 2 - 10

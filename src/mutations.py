@@ -198,6 +198,7 @@ MUTATIONS = {
     'dshot_auto': {'family': 'pistol_dash', 'name': '질주 사격', 'desc': '대시하는 동안 자동으로 쏩니다'},
     'dshot_after': {'family': 'pistol_dash', 'name': '여세', 'desc': f'대시 직후 {DSHOT_AFTER[0]}초 동안 연사 속도 2배'},
     'dshot_load': {'family': 'pistol_dash', 'name': '장전 회피', 'desc': '완벽 회피에 성공하면 다음 한 발을 게이지 없이 강화합니다'},
+    'dshot_reload': {'family': 'pistol_dash', 'name': '대시 장전', 'desc': '대시하면 쌍권총 장전이 바로 끝납니다'},   # W-C 2026-11-29
     'dshot_evo': {'family': 'pistol_dash', 'tier': 'evo', 'ready': True, 'name': '탄막 회피',
                   'desc': f'대시가 끝난 자리에서 {DSHOT_RING[0]}방향으로 탄막을 쏩니다'},
     # v7 건틀릿 갈래
@@ -573,8 +574,10 @@ def on_dash_end(player):
 
 
 def on_just_dash(player):
-    """저스트 대시: '장전 회피'면 쌍권총의 다음 한 발이 강화탄."""
+    """저스트 대시: 쌍권총 장전이 바로 끝난다(W-C 기본 규칙). '장전 회피'면 쌍권총의 다음 한 발이 강화탄."""
     w = getattr(player, 'weapon', None)
+    if getattr(w, 'weapon_id', None) == 'pistol':
+        w.finish_reload('장전')
     if has(player, 'dshot_load') and getattr(w, 'weapon_id', None) == 'pistol':
         w.loaded = True
         effects.float_text(player.center[0], player.center[1] + 130, '장전!', FAMILIES['pistol_dash']['color'], life=0.7)

@@ -594,7 +594,36 @@ def draw_row(u):
     # 늘 떠 있는 글은 무기 이름(든 칸 위, 든 칸을 따라간다)과 '강화' 꼬리표뿐. 공격 설명 줄은 이름 바로 아래(든 칸 윗변과의 틈)에 잠깐만
     name_dy, level = _row_hint_state(u)
     kit.text(hx, top + name_dy, w.name, WHITE, small=True)
+    lx, ly, _lw, lh = spots[0]
+    draw_ammo(w, lx - 16, ly + lh // 2)                    # W-C: 쌍권총 탄창 (무기 칸 줄 왼쪽, 오른쪽 맞춤. 이름 줄은 '강화' 꼬리표와 겹친다)
     _row_hint(u, hx, top + ROW_HINT_DY, tag_x - 18, level)      # 꼬리표 글자와 붙어 보이지 않게 18px 띄운다
+
+
+AMMO_ON = (150, 250, 238)      # 남은 탄 (쌍권총 민트)
+AMMO_OFF = (48, 56, 72)        # 쓴 탄 자리 (재충전 막대의 빈 칸과 같은 색)
+AMMO_LOW = 3                   # 이만큼 남으면 칸이 흰색으로 (곧 장전)
+
+
+def draw_ammo(w, right, y):
+    """W-C 쌍권총 탄창 (2026-11-29): 무기 칸 줄 왼쪽에 탄 14칸(4x12, 2px 간격, 오른쪽 끝 = right). 장전 중이면 칸 자리에
+    차오르는 막대와 그 왼쪽 '장전'. 쌍권총이 아니면 아무것도 그리지 않는다. y = 칸 줄 가운데."""
+    if getattr(w, 'weapon_id', None) != 'pistol' or not hasattr(w, 'ammo'):
+        return
+    n = config.PISTOL_MAG
+    span = n * 6 - 2
+    x = _even(right - span)
+    mid = _even(y)
+    assets.draw_rect_color(x - 6, mid - 12, span + 12, 24, kit.HUD_WELL, 0.7)    # 반투명 바탕 (어두운 방에서도 읽히게)
+    if w.reloading:
+        assets.draw_rect_color(x, mid - 2, span, 4, AMMO_OFF)
+        fw = _even(span * w.reload_ratio)
+        if fw > 0:
+            assets.draw_rect_color(x, mid - 2, fw, 4, AMMO_ON)
+        kit.text(x - 12, mid, '장전', AMMO_ON, small=True, right=True)
+        return
+    color = WHITE if w.ammo <= AMMO_LOW else AMMO_ON
+    for i in range(n):                                     # 오른쪽부터 쓴다 (남은 탄이 칸 쪽에 붙어 있다)
+        assets.draw_rect_color(x + i * 6, mid - 6, 4, 12, color if n - 1 - i < w.ammo else AMMO_OFF)
 
 
 DRAW = {'a': draw_a, 'b': draw_b, 'c': draw_c, 'd': draw_d, 'da': draw_da, 'row': draw_row}

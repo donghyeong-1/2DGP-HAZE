@@ -2176,6 +2176,55 @@ def _muzzle_create(o):
     return M()
 
 
+# W-C (2026-11-29) 쌍권총 궁극기 '일제 사격'의 에너지 기 탄: 울퉁불퉁하게 일렁이는 민트 기운 덩이(흰 심) -> 뒤로 굵게 끌리는 기운 꼬리
+# (가장자리가 물결치며 가늘어진다) + 꼬리를 따라 감기는 두 가닥 기류 + 머리 둘레에서 튀는 알갱이. 기준점 = 머리
+def _ki_draw(p, ph, R, o):
+    dx, dy = _dir(o)
+    nx, ny = -dy, dx
+    L, Wd = o['length'], o['width']
+    wob = math.sin(TAU * ph)
+    p.glow(0, 0, Wd * 2.6 + 6, R[2], 150)                        # 머리 둘레 바탕 빛
+    p.glow_line(-dx * L * 0.15, -dy * L * 0.15, -dx * L * 0.9, -dy * L * 0.9, Wd * 1.5 + 3, R[2], 80)
+    steps = 32
+    for i in range(steps):                                       # 기운 꼬리: 마디마다 반지름이 물결치며 줄어드는 덩이를 겹친다
+        u = i / steps
+        r = Wd * 1.05 * (1.0 - u) ** 0.9 * (1.0 + 0.16 * math.sin(TAU * (2 * ph - 3 * u)) * u)
+        if r < 0.9:
+            continue
+        cx, cy = -dx * L * u, -dy * L * u
+        side = math.sin(TAU * (ph + 1.5 * u)) * Wd * 0.18 * u
+        cx, cy = cx + nx * side, cy + ny * side
+        p.blob(cx, cy, r + 1.4, R[0] if u > 0.6 else R[1], seed=u * 3 + ph, rough=0.14)   # 진한 테
+    p.blob(0, 0, Wd * 1.05 + 1.6 + 0.4 * wob, R[1], seed=ph + 0.2, rough=0.18)   # 머리의 진한 테 (꼬리 안쪽보다 먼저: 이음매에 어두운 호가 생기지 않게)
+    for i in range(steps):
+        u = i / steps
+        r = Wd * 1.05 * (1.0 - u) ** 0.9 * (1.0 + 0.16 * math.sin(TAU * (2 * ph - 3 * u)) * u)
+        if r < 1.2:
+            continue
+        side = math.sin(TAU * (ph + 1.5 * u)) * Wd * 0.18 * u
+        p.blob(-dx * L * u + nx * side, -dy * L * u + ny * side, r - 0.6, R[1] if u > 0.45 else R[2], seed=u * 3 + ph + 0.3, rough=0.12)
+    for i in range(steps):                                       # 안쪽 밝은 줄기
+        u = i / steps
+        r = Wd * 0.55 * (1.0 - u) ** 1.2
+        if r < 0.7:
+            continue
+        p.disc(-dx * L * u * 0.8, -dy * L * u * 0.8, r, R[3])
+    for k in (1, -1):                                            # 꼬리를 감는 두 가닥 기류 (흰 점선)
+        for i in range(10):
+            u = (i / 10 + ph) % 1.0
+            along = L * (0.15 + 0.75 * u)
+            off = k * Wd * (0.9 - 0.5 * u) * math.sin(TAU * (u * 1.5 + ph))
+            p.px(-dx * along + nx * off, -dy * along + ny * off, WHITE if u < 0.4 else R[3])
+    p.blob(0, 0, Wd * 1.05 + 0.4 * wob, R[2], seed=ph, rough=0.16)
+    p.blob(dx * 0.6, dy * 0.6, Wd * 0.72, R[3], seed=ph + 0.5, rough=0.14)
+    p.disc(dx * 1.0, dy * 1.0, Wd * 0.42, WHITE)
+    p.glow(0, 0, Wd * 1.2, R[3], 110 + 30 * wob)
+    for i in range(4):                                           # 머리 둘레에서 튀는 알갱이 (한 주기에 1/4바퀴)
+        a = TAU * (ph + i) / 4
+        r = Wd * 1.6 + 1.2 * math.sin(TAU * (ph * 2 + i / 4))
+        p.px(math.cos(a) * r, math.sin(a) * r, WHITE if i % 2 == 0 else R[3])
+
+
 # 이름 -> (meta, create, 반복인가). 방향 변형 32줄
 DIR_SHEETS = {
     'bullet': (dict(size=[72, 72], origin=[36, 36], duration=4 / 30, fps=30,
@@ -2184,6 +2233,8 @@ DIR_SHEETS = {
                         options=dict(ramp='violet', seed=42, period=4 / 30, length=41, width=5.6)), _periodic(_bullet_draw), True),
     'bullet-s': (dict(size=[44, 44], origin=[22, 22], duration=4 / 30, fps=30,
                       options=dict(ramp='haze', seed=43, period=4 / 30, length=14, width=2.0)), _periodic(_bullet_draw), True),
+    'bullet-ki': (dict(size=[136, 136], origin=[68, 68], duration=4 / 30, fps=30,
+                       options=dict(ramp='mint', seed=46, period=4 / 30, length=58, width=8.0)), _periodic(_ki_draw), True),
     'muzzle': (dict(size=[72, 72], origin=[36, 36], duration=0.1, fps=30, options=dict(ramp='haze', seed=44, life=0.1)), _muzzle_create, False),
     'muzzle-big': (dict(size=[104, 104], origin=[52, 52], duration=0.1, fps=30, options=dict(ramp='violet', seed=45, life=0.1, k=1.5)),
                    _muzzle_create, False),

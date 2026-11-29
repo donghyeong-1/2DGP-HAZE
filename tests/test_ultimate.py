@@ -211,15 +211,16 @@ def test_finale_bursts_on_every_enemy_that_was_hit_not_between_them():
         assert any(abs(sx - e.center[0]) < 60 for sx, _ in spots), (spots, e.center)
 
 
-def test_pistol_lockon_shoots_every_enemy_in_sight_and_lets_you_move():
-    room, p, (a, b, far), u = cast('pistol', [150, -700, 1250], player_x=1300.0)
+def test_pistol_volley_sprays_where_you_aim_and_stays_in_place():
+    """W-C(2026-11-29) 사용자: 제자리에서 마우스 방향으로 난사 (예전 '록온 난사'는 보이는 적 모두를 조준하고 움직일 수 있었다).
+    자세한 것은 tests/test_pistol_wc.py."""
+    room, p, (a, b, behind), u = cast('pistol', [150, 600, -700], player_x=1300.0)
     x0 = p.x
-    p.right = True                                                       # 쏘는 동안 걸어간다
+    p.right = True                                                       # 걸으려 해도 제자리
     run_out_ultimate()
-    assert a.hp < a.max_hp and b.hp < b.max_hp                           # 보이는 적은 앞뒤 모두 조준
-    assert far.hp == far.max_hp                                          # 너무 먼 적은 아니다
-    assert abs((b.max_hp - b.hp) - budget(p)) < 1e-3
-    assert abs(p.x - x0) > 60                                            # 묶이지 않는다
+    assert abs((a.max_hp - a.hp) - budget(p)) < 1e-3 and abs((b.max_hp - b.hp) - budget(p)) < 1e-3   # 겨눈 줄 위의 적
+    assert behind.hp == behind.max_hp                                    # 등 뒤는 아니다
+    assert abs(p.x - x0) < 4                                             # 묶여 있다
 
 
 def test_gauntlet_meteor_carries_enemies_along_and_bursts_at_the_end():

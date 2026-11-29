@@ -34,6 +34,7 @@ def pad_controls():
         ('LB', '무기 교체 (교체하는 순간 교체기)'),
         ('Y', '말 걸기·줍기·구매'),
         (input_device.PAD_LABELS['potion'], '물약 마시기 (체력 회복)'),
+        ('R스틱 누르기', '장전 (쌍권총)'),
     ]
 
 
@@ -56,6 +57,7 @@ def controls():
         (f'{k("swap")}  {k("weapon1")}  {k("weapon2")}', '무기 교체 (교체하는 순간 교체기)'),
         (k('interact'), '말 걸기·줍기·구매'),
         (k('potion'), '물약 마시기 (체력 회복)'),
+        (k('reload'), '장전 (쌍권총)'),
     ]
 
 

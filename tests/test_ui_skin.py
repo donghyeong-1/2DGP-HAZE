@@ -698,10 +698,10 @@ def _other_logs(skin_name):
 # mist cards_augment·cards_curse = 증강 카드 진행 칸 up_step_off -> um_step_off/on(묶음 3. 전 c56ed617c57c2389·f791b2981770fab9),
 # mist 0_flash·2_flash = 번쩍이는 프레임에 머리글 첫 줄을 그리지 않음(묶음 1. 전 c11c65208d8510e7·683ccfdbc9a80c9c).
 # 평소·줄기·잔광 프레임(0_None·0_bolt·0_glow·0_dark 등)과 옛 스킨의 타이틀은 그대로
-MENU_DIGEST = {
-    'plate': {'pause_0': '3a7adcc2cb177ae0', 'pause_build_2': '706591185f320235', 'pause_ask': 'ac3d7b2aca3ef322', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'keys_0': '85f5508d571bc559', 'keys_listen': 'bca825bb1d9f4747', 'keys_buttons': '8bda51343f1afe66', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
-    'plate_code': {'pause_0': '1ea14262c6f07cfd', 'pause_build_2': '56fb50d25fed5cee', 'pause_ask': '89feb0a901922810', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'keys_0': 'c2666fbf7292c6e5', 'keys_listen': '2da226e898213d44', 'keys_buttons': 'b5c9cbd7001ffda5', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
-    'crystal': {'pause_0': 'd1a97bcf8fbaee1d', 'pause_build_2': '39793beeefa30d40', 'pause_ask': '7db77125d2deef6c', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'keys_0': '43aed813c19294b1', 'keys_listen': 'c0bb98803a8d37db', 'keys_buttons': '0f60bc50a509ea9c', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
+MENU_DIGEST = {      # W-C(2026-11-29): 일시정지 조작표·키 설정에 '장전' 한 줄이 늘어 pause_*·keys_* 값을 다시 쟀다
+    'plate': {'pause_0': '93cbe4da8314a1a6', 'pause_build_2': '1d1a76f1825e5d88', 'pause_ask': '12f543ed1439848d', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'keys_0': '0f4478b29fc9fb6f', 'keys_listen': '4124bf2212136146', 'keys_buttons': 'f99671737a4b934b', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
+    'plate_code': {'pause_0': '6e3568cc56e4d463', 'pause_build_2': '9d1cfdcc76aa6002', 'pause_ask': 'a3546435bf40b79a', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'keys_0': '324742909a41c6a4', 'keys_listen': '28fdc3c78726ca53', 'keys_buttons': 'cd00c3abef4bb4db', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
+    'crystal': {'pause_0': 'a06a30569258b768', 'pause_build_2': '4c2f7090888d3f98', 'pause_ask': 'b005becf58e09a05', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'keys_0': 'f2ca6bb8b35105cb', 'keys_listen': '41219d201dd7977b', 'keys_buttons': '6e6a902d708691f9', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
 }
 OTHER_DIGEST = {
     'mist': {'npc_mechanic': '36c64caa73dd7b01', 'npc_keeper': '4403ee234fef16ee', 'npc_armory': '968fa2c2210cb7c4', 'npc_archivist': '58361502e50533c1', 'practice': '0959cb55ced9d876', 'sfx': '28653647e3ffb732', 'cards_augment': '3da451f159297ebc', 'cards_form': '5d1f396d9b756037', 'cards_curse': 'e3f25c236caf0183'},
@@ -946,9 +946,9 @@ S1_DIGEST = {
     'crystal': {'npc_mech_buy': '900e6781baf62817', 'npc_mech_no': '4c760b5cc9629a7a', 'npc_keeper_shut': 'e0198921b8567125', 'npc_keeper_open': '82dc1320094aa4f0', 'npc_archivist': 'd9a62504c21bbba7', 'npc_archivist_last': 'a6561641232f9dcc', 'npc_armory_first': 'db08a46a8785814f', 'npc_armory_second': '78c1966cca357d0c', 'npc_back': 'c786854c9b5207e0', 'practice': 'ee791d71529e7aaa', 'practice_gauge': '1c9f9aa90505585d', 'sfx': 'd0e2801e95720bf9', 'sfx_marked': '059e12e7ce668bb3', 'boss_lines': '483a93bf8c0527e7', 'boss_typing': '076b56e29120a179', 'ped_shop': 'a194a09ca4051aba', 'ped_gold': '7dfed109d9900764', 'ped_rift': '5519909755419551', 'ped_gone': 'b549e69d11b10558'},
 }
 # 이미 끝난 화면의 mist 기록 (S1 전, 50fe67f). 설정(options_*)은 묶음 5로 바뀌므로 뺀다
-MIST_DONE_DIGEST = {
-    'pause_0': 'c909b5ac2529364b', 'pause_build_2': '589f69d74ed45a67', 'pause_ask': '2655e1c8ff2c502a',
-    'keys_0': 'b44b597ad20c63dc', 'keys_listen': '42a3e9d4960cc1df', 'keys_buttons': 'f8a8e1e10811752c',
+MIST_DONE_DIGEST = {      # W-C(2026-11-29): 장전 줄(일시정지·키 설정)과 쌍권총 탄창 칸(HUD)으로 pause_*·keys_*·hud_* 값을 다시 쟀다
+    'pause_0': '2e6c072a11b0ca9a', 'pause_build_2': 'd0c39c932c60a19c', 'pause_ask': '5f8ada99e9498571',
+    'keys_0': '6106e59560854026', 'keys_listen': 'f7c6a17d7a9ac4be', 'keys_buttons': '814a8185d28a97ca',
     'ending_dead_choose': '9b644f1cc7af2a1a', 'ending_dead': '12ef159e411d165d', 'ending_clear': 'f10f4ce355a6fb13',
     'credits_0': 'c7ea34876ff69204', 'credits_mid': '2845c7de02c8c345',   # A1(11/27): Codex 둘째 줄·Gemini 줄 (A1 전 cb6be0f8e9e980d7, I1 전 e877d54422d17aa2, Q1 전 67cc436ab00bde72)
     # H2(11/27)이 mist HUD 다섯 장면을 바꿨다: 위험·페이드 맥박이 바깥 띠 대신 게이지 테두리(critical·fade_items_curse),
@@ -962,8 +962,8 @@ MIST_DONE_DIGEST = {
     # W6(11/27): 기본 그림 'mix'(결정·무기 칸 틀 PixelLab)와 이름 자리 손질로 다시 바뀌었다 (W6 전: normal f0f62e71a80383f5, critical 401cad53cd7ce33a, fade_items_curse 545badf1b23d2033, enhanced 09fc099fa437c13e, boss 7d9bbe677ca8d9b1)
     # R2(11/27): 기본 그림 'mix'의 E 마름모 테두리를 세로로 긴 마름모(um_wp_row_socket_mix_*, 가운데 x = cx-1, 결정과 같은 축)로, credits_mid = 크레딧 문구
     # (R2 전: normal 4686e809587db610, critical 834c88ae5ec2a70f, fade_items_curse 218265a74db90ef2, enhanced 922fbb1129555a59, boss 29c828bbbb8a8b77, credits_mid 0079b3bc44f0a3ff)
-    'hud_normal': '022318b8b83d2c43', 'hud_critical': '46d9fe4d9a5cbf88', 'hud_fade_items_curse': '9394e6cf546291be',
-    'hud_enhanced': '63a75d99890e63b6', 'hud_boss': 'a98ffc002a626cd6', 'room_reward': 'a24a0f1ce3f66cfd', 'hint': 'dbe7a284f9ac069a',
+    'hud_normal': '99a637f9655e0ff6', 'hud_critical': '326c94a254e8f17f', 'hud_fade_items_curse': '9394e6cf546291be',
+    'hud_enhanced': '63a75d99890e63b6', 'hud_boss': '34edbb3753a35cd5', 'room_reward': 'a24a0f1ce3f66cfd', 'hint': 'dbe7a284f9ac069a',
 }
 # 무기·E 패널 'flat'일 때의 mist HUD 다섯 장면 (W3 전 기본값. W3부터 기본값 'da'라 MIST_DONE_DIGEST의 hud_*는 da 값)
 FLAT_MIST_HUD_DIGEST = {
@@ -2408,7 +2408,7 @@ def test_w5_combo_marks_sit_inside_the_held_slot():
             x, y, w, h = _w5_slot_rect(p)
             r = _w5_draw(u)
             marks = [bx for row, bx in _row_boxes(r) if (row[0] == 'draw_image' and 'um_wp_row_combo_' in row[1])
-                     or (row[0] == 'draw_rect_color' and row[1] >= x + w // 2 and row[4] > 6)]
+                     or (row[0] == 'draw_rect_color' and row[1] >= x + w // 2 and row[4] > 6 and row[2] < y + h)]   # W-C: 칸 위 이름 줄의 탄창 칸은 뺀다
             assert marks, (wid, held)
             for (l, b, rt, t) in marks:
                 assert x + 2 <= l and rt <= x + w - 2 and y + 2 <= b and t <= y + h - 2, (wid, held, (l, b, rt, t), (x, y, w, h))
@@ -2449,17 +2449,17 @@ def test_w5_hint_line_does_not_overlap_the_tag_socket_or_slots():
 # config.HUD_WEAPON_ART = 'code'(기본, 코드로 구운 그림) / 'px'(PixelLab 부품 um_wpx_*, 없는 것은 코드 그림). 배치·크기·동작은 같다.
 # W5 뒤(3e5b528)의 'row' 그리기 기록 (열다섯 상태). 'code'이면 그대로여야 한다
 # W6(11/27): 이름이 평소 칸 바로 위·설명 줄이 뜰 때만 올라가도록 row 배치를 손봐 'code' 기록도 바뀌었다 (W5 끝 값은 git 3e5b528의 이 줄)
-ROW_DIGEST = {
+ROW_DIGEST = {      # W-C(2026-11-29): 쌍권총을 든 two_* 상태에 탄창 칸이 더해져 다시 쟀다
     'one_low': '04dc6074ef387329',
     'one_ready': '6ff47bf18bb4caab',
     'one_on1': '9f3c6e0a1285dcf9',
     'one_on2': '1cfefbee87bacb9d',
     'one_on3': '8dc11d1e5a734bd1',
-    'two_low': '7cb0228b3b8356a6',
-    'two_ready': '999e19ff2b6c3adc',
-    'two_on1': 'dab716669d6e3be6',
-    'two_on2': '20272f6e7c83c91f',
-    'two_on3': 'fee0cfb5fe0c0dbd',
+    'two_low': '423029184ad78519',
+    'two_ready': 'db1be4b047100859',
+    'two_on1': '55b58bc1ccf1b605',
+    'two_on2': '3b978ee612e502ad',
+    'two_on3': 'af0623c77c3e9e57',
     'empty_low': '4004778e1f5b2a74',
     'empty_ready': 'adde10a173eaeb68',
     'empty_on1': '6017decf7eefed81',

@@ -779,3 +779,32 @@ ENEMY_SPREAD_SPEED = 260.0            # 겹쳐 선 적이 서로 밀려나는 �
 EASY_DAMAGE_MULT = 0.6        # 받는 피해 배율 (적·투사체·장치·가시·오버로드). 반올림하되 1 아래로는 내리지 않는다
 EASY_GAUGE_LOSS_MULT = 0.6    # 피격·적 기술·시간 경과·보스 지형으로 줄어드는 게이지 배율
 EASY_GAUGE_LOSS_REASONS = ('damaged', 'decay', 'band')    # haze_gauge.add의 reason 중 완화하는 것
+
+# ----- W-C 쌍권총 개편 (2026-11-29 사용자 요청: 조준·장전·타격감·2차 강화·궁극기, docs/opus/TASKS.md 'W-C') -----
+PISTOL_AIM_MIN = 48           # 조준점이 총구에서 이보다 가까우면(또는 몸 뒤쪽이면) 총구->조준점 대신 몸->조준점 방향으로 쏜다 (방향이 튀지 않게)
+PISTOL_MAG = 14               # 탄창: 방아쇠 한 번(구간 부채꼴 여러 발 포함) = 한 발
+PISTOL_RELOAD = 0.9           # 장전 시간(초). 다 쓰면 저절로, 장전 키(기본 R)로 언제든. 저스트 대시면 바로 끝난다
+PISTOL_KICK = 3.0             # 한 발마다 카메라 킥(px): 쏜 반대쪽으로 화면이 살짝 밀렸다 돌아온다
+PISTOL_BODY_KICK = 2          # 한 발마다 몸 그림이 쏜 반대쪽으로 밀리는 거리(화면 px, 2px 격자)
+PISTOL_BODY_KICK_TIME = 0.05  # 몸 반동이 남는 시간(초)
+PISTOL_SHOT_SHAKE = 0.04      # 한 발마다 흔들림 (아주 작게: 자주 쏘는 무기)
+# 강화 2단계 '관통 일섬': 화면 끝까지 매우 빠르게 꿰뚫는 한 발 (2단계 파편은 처음 맞힌 자리에서 그대로)
+PISTOL_RAIL_SPEED = 12000.0   # px/s (한 프레임 200px: 사이의 적은 쪼개 걸음으로 잰다)
+PISTOL_RAIL_RANGE = 2200.0    # 화면 너비(1920)보다 길게
+PISTOL_RAIL_SHAKE = 0.45      # 쏠 때 흔들림 (trauma)
+PISTOL_RAIL_KICK = 14         # 쏠 때 카메라 킥(px, 쏜 반대쪽)
+PISTOL_RAIL_BLUR = (0.22, 300)  # 총구 블러 (BlurSmear 수명 초, 가로 번짐 px)
+PISTOL_RAIL_PULSE = 0.45      # 총구 공간 굴절 (postfx.pulse 세기). 번쩍임 줄이기면 블러·굴절 모두 없다
+# 궁극기 '일제 사격' v3: 제자리에서 마우스 쪽으로 난사하는 에너지 기 탄. 적 하나가 받는 피해 합은 다른 궁극기와 같다
+PISTOL_ULT_SHOTS = 16         # 쏘는 수 (두 총 번갈아)
+PISTOL_ULT_INTERVAL = 0.068   # 한 발 간격(초). 16발 = 약 1.1초 (ULT_INVULN 1.3초 안)
+PISTOL_ULT_LEAD = 0.1         # 시전 뒤 첫 발까지
+PISTOL_ULT_SPREAD = 3.0       # 흩어지는 각도(도, 양옆)
+PISTOL_ULT_SPEED = 3600.0     # 기 탄 속도
+PISTOL_ULT_RANGE = 1500.0
+PISTOL_ULT_HB = 44            # 기 탄 판정 상자 한 변 (굵은 탄)
+PISTOL_ULT_GAP = 0.18         # 적 하나에 피해가 들어가는 최소 간격(초): 다섯 번의 피해가 난사(약 1.1초) 전체에 퍼진다
+PISTOL_ULT_BLUR = (0.12, 150)  # 쏠 때마다 총구 블러 (가볍게: 수명 초, 가로 번짐 px)
+PISTOL_ULT_PULSE_EVERY = 4    # 이 발마다 한 번 작은 공간 굴절 (매 발이면 화면이 계속 일렁인다)
+PISTOL_ULT_PULSE = 0.2
+PISTOL_RELOAD_SOUNDS = ('ui_move', 'ui_select')   # 장전 시작·끝 소리: 아직 전용 소리가 없어 메뉴 소리를 빌린다 (W-F에서 바꿀 것)

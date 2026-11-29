@@ -53,6 +53,7 @@
 - 합성 증강 빈도는 쟀다(11/25 augment_sim, 11/26 자세히: `docs/project/balance.md` '증강이 열리는 빈도'). 갈래를 챙겨 끝까지 깨면 49%가 합성을 보지만 짝이 정해진 6종이 합쳐 3%였다 -> 11/26 카드 뽑기를 손봐 focus 10%, 카드의 '합성 짝' 안내를 따르면 약 50%. 실제 플레이에서 체감이 어떤지는 아직 모른다.
 - 음악·효과음을 직접 들어 본 평가가 없다. 효과음 기본은 11/29 S6에 2차 발표 소리(v1)로 바꿨다(11/18 파일 그대로, 나머지는 코드 합성).
 - PixelLab 체험판 생성물의 이용 조건.
+- (사용자) W-C 쌍권총(11/29): 장전 0.9초·14발 그대로인지(보스전이 15~33% 길어짐), 장전 생략 해석(기본 저스트 대시·증강 아무 대시), **W-A 차징 한 발이 탄을 쓰는지·장전 중 차징 가능한지**, E 강화 한 발·궁극기는 탄을 안 씀, 관통 일섬의 파편 유지, 패드 장전 버튼(R스틱), 장전 소리(W-F). 비교판 `shots/review/wc-pistols_*.png`.
 
 ## 작업 로그
 - 2026-11-01 [Claude] 로그라이크로 용어 통일, 한 줄 소개 갱신, 기획서·PPT·결정 문서 불일치 수정, 최종 재생성 / AGENTS.md, docs/*, tools/*
@@ -467,3 +468,4 @@
 2026-11-29 [Claude Code] E1 ElevenLabs 효과음 프롬프트 모음(사용자 "맞는 프롬포트들을 알려줘", 시험용, 게임에는 넣지 않음): 121종을 영어 프롬프트 105개로, 먼저 해 볼 20개·공식 설정·크레딧·다듬는 법·무료 플랜 출처 표기 초안 / docs/elevenlabs/PROMPTS.md, docs/elevenlabs/prompts.csv
 2026-11-29 [Claude Code] S5 배경음악 v3: 8곡을 코드로 작곡·합성(외부 음원 없음, 헤이즈 동기·종 음색 공통, 빈틈 없는 반복, 결정적), MUSIC_SET v3/v2·크레딧 묶음별·빌드에 고른 묶음만, 테스트 7개(먼저), 실제 창 곡 전환·위치 기억·반복 확인, 비교판 S5_* / tools/(make_music_v3.py, music_v3/, music_v3_review.py, music_v3_window_check.py, build_exe.py), assets/music_v3/, src/(assets, config, credits_mode).py, tests/(test_music_v3, test_music_v2, test_options, test_build).py, docs/*
 2026-11-29 [Claude Code] S6 효과음 v1(2차 발표 소리) 기본: 11/18 효과음 21개(b2d216c)를 바이트 그대로 + 바뀐 이름 69 + Kenney 이전 합성(e64650d) 56 + v4 34로 sfx_v1 180개, SFX_SET v1, v1에서 타격·휘두르기 한 소리, V 다섯 묶음, 테스트 / tools/make_sfx_v1.py, assets/sfx_v1/, src/config.py, src/assets.py, src/weapon.py, src/sfx_mode.py, src/credits_mode.py, tools/build_exe.py, tests/test_sfx_v1.py, tests/test_sfx*.py, docs/*
+2026-11-29 [Claude Code] W-C 쌍권총 개편(Orca 작업): 조준 버그(총구→조준점), 탄창 14발·자동 장전 0.9초·장전 키 R/패드 R스틱·저스트 대시와 증강 '대시 장전'으로 장전 생략, 매 발 카메라 킥·몸 반동·탄피, 강화 2단계 관통 일섬(블러·굴절·빛줄기), 궁극기 일제 사격 v3(제자리 난사·에너지 기 탄 bullet-ki), HUD 탄창 칸·조준점 장전 막대 / src/weapon.py config.py player.py mutations.py keybinds.py keys_mode.py gamepad.py input_device.py pause_mode.py forms.py combo.py ui.py weapon_panel.py, tools/make_fx2.py, assets/effects/bullet-ki.*, tests/test_pistol_wc.py 외 테스트 4, docs

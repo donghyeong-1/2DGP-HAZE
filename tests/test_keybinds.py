@@ -38,13 +38,14 @@ def test_defaults_match_old_controls():
 
 
 def test_bind_moves_key_and_swaps_conflicts():
+    # W-C(2026-11-29): R은 장전 키가 되어 빈 키 T로 시험한다
     keybinds.reset()
-    assert keybinds.bind('enhance', 0, sdl2.SDLK_r)
-    assert keybinds.action_for(sdl2.SDLK_r) == 'enhance'
+    assert keybinds.bind('enhance', 0, sdl2.SDLK_t)
+    assert keybinds.action_for(sdl2.SDLK_t) == 'enhance'
     assert keybinds.action_for(sdl2.SDLK_e) is None                  # 예전 키는 더 이상 아무것도 안 한다
     assert keybinds.bind('enhance', 0, sdl2.SDLK_f)                    # F는 상호작용이 쓰고 있다 -> 맞바꾼다
     assert keybinds.action_for(sdl2.SDLK_f) == 'enhance'
-    assert keybinds.action_for(sdl2.SDLK_r) == 'interact'
+    assert keybinds.action_for(sdl2.SDLK_t) == 'interact'
     assert keybinds.bind('dash', 1, sdl2.SDLK_SPACE)                   # 점프의 기본 칸 키를 대시 보조로 -> 점프가 빈 키를 받는다
     assert keybinds.action_for(sdl2.SDLK_SPACE) == 'dash'
     assert keybinds.keys('jump')[0] is not None                        # 기본 칸은 비지 않는다

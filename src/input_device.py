@@ -17,7 +17,8 @@ _pad_prev = set()
 
 # 동작 -> 패드 버튼 이름 (keybinds.label이 패드일 때 쓴다). 물약은 십자 위 (S2-1, 11/27 사용자 결정)
 PAD_LABELS = {'left': '←', 'right': '→', 'down': '↓', 'jump': 'A', 'dash': 'B', 'attack': 'X', 'enhance': 'RB',
-              'swap': 'LB', 'weapon1': 'LB', 'weapon2': 'LB', 'interact': 'Y', 'potion': '십자↑'}
+              'swap': 'LB', 'weapon1': 'LB', 'weapon2': 'LB', 'interact': 'Y', 'potion': '십자↑',
+              'reload': 'R스틱'}   # W-C: 오른쪽 스틱 누르기
 # 메뉴 아래 키 안내: 키보드 글자 -> 패드 버튼. 여기에 없는 키(O·H·Q·G·Backspace 등 키보드 전용)는 패드일 때 안내에서 뺀다
 MENU_KEYS = {'W S': '↑↓', 'A D': '←→', 'Enter': 'A', 'Space': 'A', 'Esc': 'B', '아무 키': 'A'}
 

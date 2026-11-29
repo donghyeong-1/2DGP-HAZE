@@ -524,6 +524,7 @@ class Enemy(TileBody):
         self.trap_cool = config.ENEMY_TRAP_COOL
         side = self._safe_side()
         effects.spawn('puff', self.x, self.y + 10, duration=0.3)
+        assets.play_new('enemy_trap_spike')                   # W-F: 가시에 찔림 (재질 소리와 겹친다. 예전 묶음은 재질 소리만)
         if self.trap_damage(config.ENEMY_SPIKE_DAMAGE):
             return
         self.vy = config.ENEMY_SPIKE_BOUNCE                   # 찔려 튕겨 오르며 가시 밖(가까운 쪽)으로 밀려난다

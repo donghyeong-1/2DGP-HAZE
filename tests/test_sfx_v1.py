@@ -200,10 +200,10 @@ def test_v1_swing_makes_the_one_zone_sound_of_1118():
 def test_sfx_room_v_cycles_v1_first():
     import sfx_mode
     sfx_mode.listen = None
-    assert sfx_mode.LISTEN_SETS == ('v1', 'v4', 'v3', 'v3s2', 'v2')
+    assert sfx_mode.LISTEN_SETS == ('v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')        # W-F: 참고 v5가 맨 앞 (게임 묶음 다음)
     assert sfx_mode.LISTEN_NAMES['v1'] == '2차 발표 소리'
-    assert sfx_mode.listen_order('ui_move') == ['v1', 'v4', 'v3', 'v3s2', 'v2']
-    assert sfx_mode.listen_order('impact_pipe') == ['v1', 'v4', 'v3', 'v2']
+    assert sfx_mode.listen_order('ui_move') == ['v1', 'v4', 'v3', 'v3s2', 'v2']    # 메뉴 소리는 v5가 v4 설계 그대로라 v4 자리에서
+    assert sfx_mode.listen_order('impact_pipe') == ['v1', 'v5', 'v4', 'v3', 'v2']
     assert sfx_mode.mark_key() == 'marks_v1'
 
 

@@ -7,6 +7,8 @@ A/D 종류, W/S 소리, Enter·Space 듣기, G 좋음, B 바꿔, X 표시 지우
 S2-2 (11/27): 효과음 v3(config.SFX_SET). V로 듣는 묶음을 새 것 <-> 예전 것(v2)으로 바꿔 같은 소리를 번갈아 들어 본다.
 S4 (11/29): 기본은 코드 합성 v4. V는 합성 v4 -> 녹음 v3 -> S2 소리 -> 예전 소리.
 S6 (11/29): 기본은 2차 발표 소리 v1. V는 v1 -> v4 -> v3 -> S2 -> 예전.
+W-F (11/29): 참고 게임의 문법으로 새로 합성한 v5('참고 v5')를 V 순서 맨 앞에 넣는다(게임이 쓰는 묶음 다음 첫째).
+무기 개편의 새 사건 소리(v5에만 있는 이름)도 목록에 보인다: 지금 묶음에 그 파일이 없으면 v5로 들려준다.
 표시는 게임이 쓰는 묶음(config.SFX_SET)의 것으로 남는다: v2는 'marks', 그 밖은 'marks_<묶음>'.
 """
 import json
@@ -32,7 +34,9 @@ PATH = os.path.join(os.path.dirname(assets.ASSET_DIR), 'sfx_review.json')     # 
 GROUPS = [('swing', '휘두르기'), ('impact', '타격'), ('hit', '맞는 소리'), ('shot', '총'), ('throw', '던지기'), ('chain', '사슬'),
           ('ult', '궁극기'), ('enhance', '강화'), ('overload', '오버로드'), ('kill', '연속 처치'), ('absorb', '흡수'),
           ('dash', '대시'), ('jump', '점프'), ('land', '착지'), ('windup', '적 예고'), ('ark', '아크'), ('amb', '환경'),
-          ('warn', '경고'), ('ui', '메뉴'), ('potion', '물약'), ('step', '발소리')]
+          ('warn', '경고'), ('ui', '메뉴'), ('potion', '물약'), ('step', '발소리'),
+          ('charge', '차징'), ('punch', '주먹'), ('gauntlet', '건틀릿'), ('pistol', '쌍권총'), ('pipe', '철파이프'),
+          ('orb', '게이지 구슬'), ('enemy', '적')]             # W-F: v5 새 사건 소리
 OTHER = '기타'
 MARKS = {'good': ('좋음', (150, 240, 170)), 'bad': ('다시 만들기', (255, 130, 130))}
 cat = 0
@@ -47,7 +51,7 @@ def catalog():
     """[(종류 이름, [소리 이름...])]: assets/sfx의 wav를 파일 이름 첫 낱말로 묶는다. 빈 종류는 뺀다."""
     global _catalog
     if _catalog is None:
-        names = assets.sfx_names()                         # S2-2: 예전 묶음 + 새 묶음의 이름
+        names = sorted(set(assets.sfx_names()) | set(assets.sfx_names('v5')))   # S2-2: 지금 묶음의 이름 + W-F v5 새 소리
         labels = dict(GROUPS)
         buckets = {label: [] for _, label in GROUPS}
         buckets[OTHER] = []
@@ -120,8 +124,8 @@ def listening():
     return listen or config.SFX_SET
 
 
-LISTEN_SETS = ('v1', 'v4', 'v3', 'v3s2', 'v2')   # S6: 2차 발표 소리 v1 -> 코드 합성 v4 -> 녹음 v3 -> S2판 -> 예전
-LISTEN_NAMES = {'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
+LISTEN_SETS = ('v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # W-F: 참고 v5 -> 2차 발표 소리 v1 -> 합성 v4 -> 녹음 v3 -> S2판 -> 예전
+LISTEN_NAMES = {'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
 
 
 def listen_order(name):
@@ -135,6 +139,8 @@ def listen_order(name):
             continue
         with open(p, 'rb') as f:
             key = f.read()
+        if s == 'v5' and v5_origin(name) == 'v4':                   # W-F: v4 설계를 물려받은 소리는 v4 자리에서 듣는다
+            continue
         if key not in seen:
             seen.add(key)
             order.append(s)
@@ -152,10 +158,18 @@ def toggle_listen(name=None):
     return listening()
 
 
+def heard_set(name):
+    """이 소리를 지금 어느 묶음으로 들려주나: 듣는 묶음에 파일이 없으면(W-F v5에만 있는 새 소리) 있는 첫 묶음."""
+    s = listening()
+    if assets.sfx_path(name, s):
+        return s
+    return listen_order(name)[0]
+
+
 def play(name):
     """그 파일 그대로 들려준다 (게임 중의 변형 고르기 없이). 크기는 설정의 효과음 크기 x 게임에서와 같은 소리별 균형
     (S2-2: 예전과 새 것을 같은 조건으로 비교하려고. 예전 묶음은 파일마다 SFX_GAIN, v3는 SFX_V3_LEVEL, v4는 SFX_V4_LEVEL)."""
-    s = listening()
+    s = heard_set(name)
     wav = assets.sound(name, s)
     if wav is not None:
         import options
@@ -167,11 +181,29 @@ def listen_label():
     """화면 한 줄: 지금 듣는 묶음 (게임이 v2만 쓰면 빈 글)."""
     if config.SFX_SET == 'v2':
         return ''
-    s = listening()
+    s = heard_set(current())
     label = '지금 듣는 소리: ' + LISTEN_NAMES.get(s, s)
     if s == 'v1' and assets.v1_origin(current()) == 'v4':          # S6: 11/18에 없던 소리라 v4 파일을 그대로 쓴다
         label += ' (그때 없던 소리: v4와 같음)'
+    if s == 'v5' and not assets.has_own(current(), config.SFX_SET):  # W-F: 무기 개편의 새 사건, 게임 묶음에는 제 소리가 없다
+        label += ' (새 사건, v5에만)'
+    elif s == 'v5' and v5_origin(current()) == 'v4':
+        label += ' (v4 설계 그대로)'
     return label
+
+
+_v5_manifest = {}
+
+
+def v5_origin(name):
+    """W-F v5 파일의 출처 (assets/sfx_v5/MANIFEST.json): 'v5'(새로 설계) / 'v4'(v4 설계 그대로)."""
+    if not _v5_manifest:
+        try:
+            with open(os.path.join(assets.ASSET_DIR, config.SFX_DIRS['v5'], 'MANIFEST.json'), encoding='utf-8') as f:
+                _v5_manifest.update(json.load(f)['sounds'])
+        except (OSError, ValueError, KeyError):
+            _v5_manifest['?'] = {}
+    return _v5_manifest.get(name, {}).get('origin')
 
 
 

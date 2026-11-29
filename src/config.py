@@ -724,11 +724,12 @@ SFX_VOLUME = 64            # 0~128
 # 기본 'v1' = 2차 발표(11/18) 때의 소리(assets/sfx_v1, tools/make_sfx_v1.py가 git 기록에서 바이트 그대로 꺼냈다).
 # 그때 없던 사건은 Kenney 이전 코드 합성 판, 그것도 없으면 v4. 모두 코드 합성이다. 'v4'로 바꾸면 S4 묶음으로 돌아간다.
 SFX_SET = 'v1'
-SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4'}
+SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4', 'v5': 'sfx_v5'}
 # 묶음마다 찾는 폴더 순서 (앞에 없으면 뒤). 'v3s2' = S2판 메뉴·착지 소리(S3에서 바꾸기 전)를 남긴 묶음, 그 밖은 v3와 같다
 # 'v4'는 제 폴더만 본다: 빠진 소리가 녹음으로 채워지면 안 된다(모든 이름이 v4에 있다, tests/test_sfx_v4.py)
 # 'v1'도 제 폴더만 본다 (모든 이름이 sfx_v1 안에 있다, tests/test_sfx_v1.py)
-SFX_CHAIN = {'v1': ('sfx_v1',), 'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',)}
+SFX_CHAIN = {'v1': ('sfx_v1',), 'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',),
+             'v5': ('sfx_v5',)}   # W-F: v5도 제 폴더만 본다 (모든 이름이 sfx_v5 안에 있다, tests/test_sfx_v5.py)
 # 묶음에 그 이름이 없을 때 대신 쓰는 소리: 예전 묶음의 물약 = 강화 소리, S3 메뉴 소리 이름 = 예전에 메뉴에 빌려 쓰던 소리
 # (v4에는 모두 제 소리가 있어 쓰이지 않는다. 예전 묶음 v2에서만)
 SFX_FALLBACK = {'potion': 'enhance', 'ui_value': 'pickup', 'ui_start': 'pickup', 'ui_title_move': 'swing_fade'}
@@ -751,6 +752,14 @@ SFX_GAIN_V1 = {'impact_pipe': 0.75, 'impact_knife': 0.7, 'impact_gauntlet': 0.8,
                'throw_fade': 0.7, 'throw_awake': 0.8, 'chain_throw_fade': 0.75, 'chain_throw_awake': 0.8, 'heartbeat': 0.75,
                'zone_awake': 0.85, 'kill_last': 1.1,
                'amb_drip': 0.45, 'amb_steam': 0.35, 'amb_wind': 0.45, 'amb_forge': 0.4}
+# ----- W-F 효과음 v5 (2026-11-29, 사용자 "메이플스토리, 스컬, 하데스, 실크송의 효과음을 참고하여 ... 비슷하게 제작해서
+# 다시 효과음들을 가지고 온다"): 참고 게임의 소리 짜임(글 자료, docs/sfx_reference.md)을 따라 코드로 합성한 묶음
+# (assets/sfx_v5, tools/make_sfx_v5.py). 기본 묶음은 v1 그대로 두고 효과음 듣기의 V로 비교한다. 쓰려면 SFX_SET = 'v5'.
+# 무기 개편(W-A~W-E)의 새 사건은 v5에만 제 소리가 있다(assets.play_new): 다른 묶음에서는 예전에 빌리던 소리(없던 곳은 조용히) 그대로.
+SFX_GAIN_V5 = {}                         # v5도 종류별 목표 크기(v4와 같은 표)를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
+SFX_V5_LEVEL = 1.4                       # v5 파일 전체 배율 (v4와 같다: V로 비교할 때 크기가 같다)
+SFX_VARIANTS_NEW = ('punch_1', 'punch_2', 'chain_swing_1', 'chain_swing_2', 'pistol_shell', 'orb_absorb',
+                    'gauntlet_burst', 'ult_gauntlet_crash')   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

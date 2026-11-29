@@ -213,6 +213,8 @@ class Vent:
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
             if e.alive and id(e) not in self.hit and self.column(e.x, e.y):
                 self.hit.add(id(e))
+                if hasattr(e, 'trap_damage') and not getattr(e, 'BOSS', False):
+                    assets.play_new('enemy_trap_vent')                # W-F: 적이 증기에 데임 (예전 묶음은 재질 소리만)
                 if hasattr(e, 'trap_damage') and e.trap_damage(config.ENEMY_VENT_DAMAGE):   # W-E: 적도 다친다 (보스 제외)
                     continue
                 combo.launch(e, config.VENT_LAUNCH)          # 적은 떠오른다 (보스는 뜨지 않는다)
@@ -290,6 +292,7 @@ class Laser:
                     and not getattr(e, 'BOSS', False) and self.touches(e.x, e.center[1])):
                 self.enemy_cool[id(e)] = config.LASER_COOL
                 effects.spawn_bloom(e.x, e.center[1], (255, 110, 110), big=False, life=0.2, strength=0.8)
+                assets.play_new('enemy_trap_laser')                   # W-F: 적이 레이저에 닿음 (예전 묶음은 재질 소리만)
                 e.trap_damage(config.ENEMY_LASER_DAMAGE)
 
     def draw(self):

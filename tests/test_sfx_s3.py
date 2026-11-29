@@ -127,8 +127,8 @@ def test_sfx_room_v_cycles_new_s2_old_for_menu_sounds():
         config.SFX_SET = 'v3'
         order = sfx_mode.listen_order('ui_move')
         assert order == ['v3', 'v1', 'v4', 'v3s2', 'v2'], order            # S6: v1(2차 발표 소리)이 맨 앞 묶음
-        assert sfx_mode.listen_order('impact_pipe') == ['v3', 'v1', 'v4', 'v2']  # S2판이 따로 없는 소리
-        assert sfx_mode.listen_order('step') == ['v3', 'v1']               # 예전에 없던 소리 (v1 발소리는 v4 파일 그대로라 v4는 건너뛴다)
+        assert sfx_mode.listen_order('impact_pipe') == ['v3', 'v5', 'v1', 'v4', 'v2']  # S2판이 따로 없는 소리 (W-F: v5가 v1 앞)
+        assert sfx_mode.listen_order('step') == ['v3', 'v5', 'v1']         # 예전에 없던 소리 (v1 발소리는 v4 파일 그대로라 v4는 건너뛴다)
     finally:
         config.SFX_SET = old
 

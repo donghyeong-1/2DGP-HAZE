@@ -322,6 +322,9 @@ CHAIN_LASH_TILT = (16.0, -16.0)             # 1타 위 -> 앞, 2타 아래 -> �
 CHAIN_LASH_BACK = 0.4                       # 되감긴 끝의 길이 (사거리 x)
 CHAIN_AIR_LASH = True                       # 점프 평타도 채찍 (False면 X2의 공중 크게 휘두르기)
 CHAIN_AIR_TILT = 22.0                       # 점프 채찍: 위에서 조준선으로
+# H3 (2026-11-29 사용자 "사슬 점프 평타 마우스 위치로 공격(대각 아래, 아래)추가"): 점프 채찍은 조준 벡터 그대로 뻗는다(8방향으로 끊지 않음).
+# 아래로 쳐서 땅에 닿으면 땅까지만 뻗고 끝이 땅 윗면에서 '딱' 튕겨 오른다: (튕겨 오르는 높이 px, 걸리는 몫 0~1)
+CHAIN_AIR_BOUNCE = (46.0, 0.34)
 # 궁극기 사슬 빛 (쌍권총 '기탄 포격'처럼 빛 층 + 어두운 바탕): 심지(작은 빛 점) 간격·번짐(큰 빛) 간격(px)과 세기
 ULT_CHAIN_LIGHT_CORE = (14, 0.55)
 ULT_CHAIN_LIGHT_HALO = (46, 0.30)
@@ -356,7 +359,8 @@ CHARGE_CHAIN_STYLE = 'serpent'              # 'serpent' 땅을 기는 사슬 / '
 # 땅 위의 적을 물어(bite) 묶고, 멈추면 hold초 뒤 묶인 적을 한꺼번에 조이며(squeeze) 주인공 쪽으로 drag px 끌어온다. 벽·낭떠러지에서 멈춘다.
 # 피해 합 bite + squeeze = 예전 차징(CHARGE_CHAIN mult 2.0)과 같다. 땅에서 높이 뜬 적은 닿지 않는다(바닥에서 high px 위까지).
 CHARGE_SERPENT = dict(bite=0.6, squeeze=1.4, reach=560.0, speed=1300.0, hold=0.10, drag=110.0, high=90.0,
-                      wiggle=(22.0, 110.0), squeeze_time=0.22, back_speed=2600.0)
+                      wiggle=(22.0, 110.0), squeeze_time=0.22, back_speed=2600.0,
+                      lift=12.0)   # H3: 땅을 기는 사슬을 바닥선에서 lift px 위에 (꿈틀거림은 위로만, 고리·갈고리가 묻히지 않게)
 # harpoon: 조준 쪽으로 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다 (E 강화 일격 '관통 갈고리'와 거의 같아 고르지 않음)
 CHARGE_HARPOON = dict(mult=2.0, reach=1.6)
 # cross: 사슬 두 줄을 X자로 교차해 앞을 두 번 후려친다 (줄마다 mult, 한 적이 최대 4번)

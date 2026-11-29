@@ -1015,6 +1015,8 @@ class Player(TileBody):
             if done >= 0.45:
                 return 'n09_gauntlet', 3                          # 회수
             return self._gauntlet_punch()
+        if not self.on_ground and 'n09_chain_air' in sprites.SKIN:  # H3: 공중에서는 공중 그림만 (땅에 선 돌리기·당기기 자세가 끼지 않게)
+            return ('n09_chain_air', 2) if done < 0.25 else self._chain_throw()   # 팔을 들어 감았다 -> 조준 쪽(앞·위·아래)으로
         if done < 0.25:
             return 'n09_chain', 1                                 # 돌리기
         return self._chain_throw() if done < 0.75 else ('n09_chain', 3)

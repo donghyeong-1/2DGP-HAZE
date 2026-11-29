@@ -95,7 +95,7 @@ def test_chain_air_hits_harder():
     room, p = world('chain')
     airborne(p)
     p.request_attack()
-    assert p.weapon.swing.kind == 'air'
+    assert p.weapon.swing.kind == ('lash' if config.CHAIN_AIR_LASH else 'air')    # Y2: 점프 평타도 채찍
     assert abs(p.weapon.swing.damage - ground * config.CHAIN_AIR_MULT) < 1e-6
 
 

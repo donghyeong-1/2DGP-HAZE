@@ -63,8 +63,8 @@ def test_three_swings_follow_three_different_paths():
     room, p, _ = setup([])
     s1, s2, s3 = swing_once(p), swing_once(p), swing_once(p)
     assert (s1.step, s2.step, s3.step) == (1, 2, 3)
-    assert (s1.start, s1.end) != (s2.start, s2.end)                      # 1·2타는 다른 궤적 (X2: 앞 채찍 -> 내려찍기)
-    assert abs(s1.sweep) >= 90 and abs(s2.sweep) >= 90                   # 넓게 휘두른다 (일자가 아니다)
+    assert (s1.start, s1.end) != (s2.start, s2.end)                      # 1·2타는 다른 궤적 (Y2: 위 -> 앞 채찍, 아래 -> 앞 채찍)
+    assert s1.kind == s2.kind == 'lash'                                  # Y2: 1·2타는 앞으로 뻗는 채찍 (tests/test_chain_y2.py)
     assert abs(s3.sweep) >= 300                                          # 3타는 몸 둘레를 크게 돈다
     assert s3.reach > 0 and s1.reach > config.PIPE_REACH * 1.6           # 철파이프보다 확실히 길다
 
@@ -79,8 +79,8 @@ def test_a_swing_hits_far_beyond_the_pipe_and_not_beyond_its_reach():
 def test_the_first_swing_comes_down():
     room, p, _ = setup([])
     s1 = swing_once(p)
-    assert s1.start > 0 > s1.end                                         # 1타: 조준선 위에서 아래로 후려친다
-    # 2타(내려찍기)·3타(회오리, 던지지 않음)는 tests/test_chain_x2.py (X2 2026-11-29가 W-B의 올려침·갈고리를 대체)
+    assert s1.start > 0 >= s1.end                                        # 1타: 조준선 위에서 앞으로 (Y2: 채찍, 조준선에서 멈춘다)
+    # 2타·3타는 tests/test_chain_y2.py (Y2 채찍)·tests/test_chain_x2.py (3타 회오리)
 
 
 def test_swing_damage_stays_at_the_old_chain_level():
@@ -113,7 +113,7 @@ def test_air_swing_is_one_big_swing_that_hits_harder():
     e.y = p.y
     assert p.request_attack()
     sw = p.weapon.swing
-    assert sw.kind == 'air' and abs(sw.sweep) >= 240
+    assert sw.kind == ('lash' if config.CHAIN_AIR_LASH else 'air')       # Y2: 점프 평타도 앞으로 뻗는 채찍
     tc.step(30)
     assert lost(e) > 0
     assert abs(sw.damage - ground * config.CHAIN_AIR_MULT) < 1e-6

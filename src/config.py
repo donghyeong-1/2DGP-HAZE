@@ -370,7 +370,12 @@ CHARGE_SERPENT = dict(bite=0.6, squeeze=1.4, reach=560.0, speed=1300.0, hold=0.1
 # 한 적 피해 합 bite + bind + whirl + snap = 2.0 = 예전 차징(CHARGE_CHAIN mult)과 같다.
 CHARGE_SPREAD = dict(bite=0.3, bind=0.2, whirl=0.5, snap=1.0, reach=560.0, speed=1800.0, hold=0.05,
                      pull_speed=2400.0, pull_time=0.26, pull_gap=40.0, bind_time=0.14, stun=0.7,
-                     high=90.0, wiggle=(18.0, 110.0), back_speed=3000.0, lift=12.0)
+                     high=90.0, wiggle=(18.0, 110.0), back_speed=3000.0, lift=12.0,
+                     # H7 (2026-11-29 사용자 "사슬 차징 시 땅으로 사슬날리지 말고 공중으로 날려"): path 'air'면 두 줄이 땅을 기지 않고
+                     # 손(가슴 높이)에서 양옆 공중으로 날아간다. 길은 끝으로 갈수록 rise px까지 살짝 위로 휘고, 날아가는 동안 위아래로
+                     # sway (폭 px, 물결 길이 px)만큼 출렁인다(판정은 출렁임 없는 길). 판정은 길 둘레 width px 안에 몸이 닿는 적
+                     # (공중에 뜬 적·나는 적, 땅의 작은 적까지). 벽·천장·공중의 단단한 칸에서 멈춘다. 'ground'는 H4의 땅 길.
+                     path='air', rise=24.0, width=54.0, sway=(10.0, 150.0))
 # harpoon: 조준 쪽으로 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다 (E 강화 일격 '관통 갈고리'와 거의 같아 고르지 않음)
 CHARGE_HARPOON = dict(mult=2.0, reach=1.6)
 # cross: 사슬 두 줄을 X자로 교차해 앞을 두 번 후려친다 (줄마다 mult, 한 적이 최대 4번)

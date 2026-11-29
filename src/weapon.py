@@ -4490,6 +4490,176 @@ class ChainSpreadArm(ChainSerpent):
             self.head = max(0.0, self.head - self.spec['back_speed'] * dt)
 
 
+class ChainSpreadAirArm:
+    """H7 (2026-11-29 사용자 "사슬 차징 시 땅으로 사슬날리지 말고 공중으로 날려") 양옆 펼침(ChainSpread)의 사슬 한 줄, 공중 길
+    (CHARGE_SPREAD path 'air'). 손(가슴 높이)에서 옆으로 공중을 가르며 날아간다: 길은 끝으로 갈수록 rise px까지 살짝 위로 휘고
+    (path), 끝 갈고리가 앞장서고 마디(채찍과 같은 큰 고리)가 뒤따르며 위아래로 출렁인다(sway, 그림만). 판정은 출렁임 없는 길 둘레
+    width px(위아래, 가로는 끝에서 14px) 안에 몸이 닿는 적(공중에 뜬 적·나는 적, 땅의 작은 적도 몸 높이에) - 물기는 ChainSpread.catch가 한다(두 줄이 한 적을 두 번
+    물지 않게). 벽·천장·공중의 단단한 칸에서 멈춘다. 끌어오는 동안(squeeze)은 손에서 걸린 적 몸까지 팽팽한 줄로 같이 감겨 돌아온다.
+    단계와 이름(stage·head·bound·follow·draw)은 땅 길 ChainSpreadArm과 같다. 세계에 따로 넣지 않는다 - ChainSpread가 갱신하고 그린다.
+    그림은 사슬 그림(draw_chain, chain_link 시트)·갈고리(draw_hook)·빛 층만 - 실행 중 사각형 없음."""
+
+    coil_points = ChainSerpent.coil_points                 # 묶는 고리는 serpent와 같은 그림 (e.rect 둘레, 땅과 무관)
+    STEP = 16.0                                            # 한 번에 나아가는 거리 (벽을 건너뛰지 않게)
+
+    def __init__(self, spread, side, reach):
+        self.spread, self.weapon = spread, spread.weapon
+        self.side, self.reach = side, reach
+        self.spec = config.CHARGE_SPREAD
+        p = self.weapon.owner
+        self.floor = p.y
+        self.x0, self.y0 = self.hand()                     # 날아가기 시작한 자리 (길은 여기서 잰다)
+        self.head = 0.0                                    # 길을 따라 끝(갈고리)까지 가로 거리 (px)
+        self.head_max = 0.0                                # 가장 멀리 날아갔던 거리 (테스트·촬영)
+        self.stage = 'crawl'                               # 이름은 땅 길과 같다 (crawl = 날아가는 중)
+        self.t = 0.0
+        self.age = 0.0
+        self.bound = []
+        self.bound_at = {}
+        self.squeezed = False
+        self.hit_wall = False                              # 벽·천장에 막혀 멈췄는가
+        self.trail = []                                    # 끝이 지나온 자리 (꼬리 빛)
+        self.glow = effects.zone_glow(p)
+
+    def hand(self):
+        p = self.weapon.owner
+        cx, cy = p.center
+        return cx + self.side * 12, cy + 8
+
+    def path(self, d):
+        """손에서 가로 d px 떨어진 길 위의 점 (출렁임 없음): 끝으로 갈수록 rise px까지 살짝 위로 휜다."""
+        f = min(1.0, d / max(1.0, self.reach))
+        return self.x0 + self.side * d, self.y0 + self.spec['rise'] * (2 * f - f * f)
+
+    def _solid(self, x, y):
+        room = self.weapon.owner.room
+        return room is not None and room.tile_at_world(x, y) == SOLID_TILE
+
+    def _blocked_at(self, x, y):
+        """이 자리에서 더 못 가는가: 길 점과 앞 8px, 출렁임 폭(위아래)까지 단단한 칸이 있으면 막힌다 (고리가 벽·천장에 묻히지 않게)."""
+        amp = self.spec['sway'][0] + 2
+        ahead = x + self.side * 8
+        return any(self._solid(px, py) for px in (x, ahead) for py in (y, y + amp, y - amp))
+
+    def _crawl(self, dt):
+        step = self.spec['speed'] * dt
+        stop = False
+        while step > 0:
+            d = min(self.STEP, step, self.reach - self.head)
+            if d <= 0:
+                stop = True
+                break
+            x, y = self.path(self.head + d)
+            if self._blocked_at(x, y):
+                stop = self.hit_wall = True
+                break
+            self.head += d
+            step -= d
+            self.trail = (self.trail + [(x, y)])[-8:]
+            self._bite_at(x, y)
+        if stop or self.head >= self.reach - 0.5:
+            self._enter('hold')
+            tx, ty = self.path(self.head)
+            if self.hit_wall:                              # 벽에 부딪힌 끝: 작은 불꽃
+                effects.spawn_impact(tx, ty, -self.side, 0, 4, CHAIN_HI)
+            effects.spawn_bloom(tx, ty, self.glow, life=0.1, strength=0.5)
+
+    def _bite_at(self, x, y):
+        self.head_max = max(self.head_max, self.head)
+        room = self.weapon.owner.room
+        reach = self.spec['width']
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not e.alive or self.spread.has(e):
+                continue
+            left, bottom, right, top = e.rect()
+            cx, cy = min(max(x, left), right), min(max(y, bottom), top)   # 몸에서 사슬 끝에 가장 가까운 자리
+            if abs(x - cx) > 14 or abs(y - cy) > reach:
+                continue                                   # 두께는 위아래로만 (끝 갈고리 너머로는 늘지 않는다)
+            if room is not None and room.line_blocked(x, y, cx, cy, step=8):
+                continue                                   # 벽 너머는 닿지 않는다
+            self.spread.catch(e, self, (cx, cy))
+
+    def follow(self, dt):
+        """끌어오는 동안: 끝은 이 줄에 묶인 적 중 가장 먼 적까지 (적이 끌려오면 사슬도 줄어든다). 없으면 감아 들인다."""
+        far = [abs(e.x - self.x0) for e in self.bound if e.alive]
+        if far:
+            self.head = min(self.head, max(far))
+        else:
+            self.head = max(0.0, self.head - self.spec['back_speed'] * dt)
+
+    def anchor(self):
+        """팽팽하게 당기는 동안 사슬 끝이 붙는 자리: 이 줄에 묶인 적 중 가장 먼 적의 몸 가운데. 없으면 None."""
+        live = [e for e in self.bound if e.alive]
+        if self.stage != 'squeeze' or not live:
+            return None
+        e = max(live, key=lambda o: abs(o.x - self.x0))
+        return e.center
+
+    def _enter(self, stage):
+        self.stage, self.t = stage, 0.0
+
+    # ----- 그리기 -----
+    def points(self):
+        """손 -> 공중 길을 따라 끝까지. 날아가는 동안은 끝 쪽일수록 크게 위아래로 출렁이고(손 쪽은 거의 곧게), 끌어오는 동안은
+        손에서 걸린 적 몸까지 팽팽하게 펴진다(출렁임이 0.06초에 잦아든다). 단단한 칸에 들어가는 출렁임은 길 점으로 되돌린다."""
+        hx, hy = self.hand()
+        room = self.weapon.owner.room
+        amp, wave = self.spec['sway']
+        to = self.anchor()
+        if to is not None:                                 # 팽팽한 줄: 손 -> 걸린 적
+            tx, ty = to
+            length = math.hypot(tx - hx, ty - hy)
+            n = max(1, int(length // self.STEP))
+            k = max(0.0, 1.0 - self.t / 0.06)
+            pts = [(hx, hy)]
+            for i in range(1, n + 1):
+                f = i / n
+                wob = amp * k * math.sin(f * math.pi) * math.sin(self.age * 40)
+                pts.append((hx + (tx - hx) * f, hy + (ty - hy) * f + wob))
+            return pts
+        if self.stage == 'back':
+            amp *= 0.4
+        start = self.path(0.0)
+        pts = [] if room is not None and room.line_blocked(hx, hy, start[0], start[1], step=6) else [(hx, hy)]
+        n = max(1, int(self.head // self.STEP))
+        for i in range(1, n + 1):
+            d = self.head * i / n
+            x, y = self.path(d)
+            f = d / max(1.0, self.head)
+            wob = amp * f * math.sin((self.head - d) / wave * 2 * math.pi - self.age * 16)
+            if not self._solid(x, y + wob):
+                y += wob
+            pts.append((x, y))
+        if len(pts) < 2:
+            pts.append(start)
+        return pts
+
+    def draw(self):
+        pts = self.points()
+        taut = self.anchor() is not None
+        strength = 0.8 if taut else 0.5
+        if self.stage == 'crawl' and len(self.trail) > 2:  # 날아가는 끝의 꼬리 빛
+            draw_light_tail(self.trail, self.glow, 0.7)
+        draw_chain_light(pts, self.glow, strength, core=False, tip=False)
+        draw_chain(pts, self.glow, age=self.age, flow=-1 if self.stage in ('squeeze', 'back') else 1,
+                   shake=1.6 if taut else 0.0, link=15, light=False, big=True)   # 채찍과 같은 큰 고리
+        (ox, oy), (tx, ty) = pts[-2], pts[-1]
+        if not taut and self.head > 4:
+            draw_hook(tx, ty, tx - ox, ty - oy, self.glow)    # 끝 갈고리가 앞장선다 (걸려 당길 때는 고리가 몸을 감는다)
+        draw_chain_light(pts, self.glow, strength, halo=False, tip=not taut)
+        if self.stage == 'back':
+            return
+        for e in self.bound:                               # 묶는 고리 (serpent와 같은 그림)
+            if not e.alive:
+                continue
+            since = self.age - self.bound_at.get(id(e), self.age)
+            coils = 1 + min(2, int(since / 0.06))
+            for j in range(coils):
+                cp = self.coil_points(e, j, 3)
+                draw_chain_light(cp, self.glow, 1.0 if self.squeezed else 0.5, core=False, tip=False, halo_gap=40)
+                draw_chain(cp, self.glow, age=self.age, flow=-1, shake=2.0 if self.squeezed else 0.0, link=10, light=False)
+
+
 class ChainSpread:
     """사슬 지상 차징 'spread' (H4, 2026-11-29 사용자 "사슬 차징 공격을 양옆으로 사슬을 펼쳐서 주변으로 끌어오고 속박 후 맞은 적이
     있다면 평타3타 회전베기를 바로 공격하는 걸로하자"). 단계:
@@ -4507,7 +4677,9 @@ class ChainSpread:
         self.weapon = weapon
         self.spec = config.CHARGE_SPREAD
         self.bite, self.bind_damage = bite, bind
-        self.arms = [ChainSpreadArm(self, -1, reach), ChainSpreadArm(self, 1, reach)]
+        self.air = self.spec.get('path', 'ground') == 'air'   # H7: 공중 길 (ChainSpreadAirArm), 'ground'면 H4의 땅 길
+        arm = ChainSpreadAirArm if self.air else ChainSpreadArm
+        self.arms = [arm(self, -1, reach), arm(self, 1, reach)]
         self.floor = self.arms[0].floor
         self.caught = []                                   # 걸린 적 (걸린 차례)
         self.stage = 'spread'
@@ -4517,18 +4689,24 @@ class ChainSpread:
         self.fx = weapon._fx(False)
         self.glow = effects.zone_glow(weapon.owner)
         self.over = False
-        effects.spawn_bloom(weapon.owner.x, self.floor + 10, self.glow, life=0.14, strength=0.7)
+        if self.air:                                       # 양손에서 공중으로 풀려 나간다
+            for a in self.arms:
+                effects.spawn_bloom(a.x0, a.y0, self.glow, life=0.14, strength=0.7)
+        else:
+            effects.spawn_bloom(weapon.owner.x, self.floor + 10, self.glow, life=0.14, strength=0.7)
 
     # ----- 걸기 -----
     def has(self, e):
         return any(o is e for o in self.caught)
 
-    def catch(self, e, arm):
+    def catch(self, e, arm, at=None):
+        """arm이 적 e를 물었다. at = 물린 자리 (공중 길은 사슬이 몸에 닿은 자리, 땅 길은 발밑)."""
         w = self.weapon
         arm.bound_at[id(e)] = arm.age
         self.caught.append(e)
-        effects.spawn_impact(e.x, self.floor + 20, 0, 1, 5, CHAIN_HI)
-        effects.spawn_bloom(e.x, self.floor + 16, self.glow, life=0.12, strength=0.7)
+        ix, iy = at if at is not None else (e.x, self.floor + 18)
+        effects.spawn_impact(ix, iy + 2, 0, 1, 5, CHAIN_HI)
+        effects.spawn_bloom(ix, iy - 2, self.glow, life=0.12, strength=0.7)
         killed = w._hit(e, self.bite, config.GAIN_HIT, self.fx, big=False, shake=0.8, stop=0.4, extra=False)
         if len(self.caught) == 1:
             assets.play_new('chain_bite', 'chain_clash')                 # K2 물기 (예전 묶음은 사슬 부딪힘)

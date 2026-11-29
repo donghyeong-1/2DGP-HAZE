@@ -3264,7 +3264,7 @@ class Chain(Pipe):
         p.vy = max(p.vy, config.CHAIN_AIR_HOP)                      # 살짝 떠오르며 휘두른다
         if config.CHAIN_AIR_LASH:                                   # Y2: 점프 평타도 조준 쪽으로 뻗는 채찍 ('3타만 원')
             self.swing = ChainSwing(self, ax, ay, config.CHAIN_AIR_TILT, 0.0, config.CHAIN_LASH_TIME[0], reach, damage,
-                                    step=0, kind='lash')
+                                    step=0, kind='lash', air=True)           # H3: 마우스 방향 그대로 (아래·대각 아래도)
         else:
             self.swing = ChainSwing(self, ax, ay, start, end, config.CHAIN_AIR_TIME, reach, damage, step=0, kind='air')
         game_world.add_object(self.swing, game_world.LAYER_EFFECT)
@@ -3680,6 +3680,9 @@ class ChainHook:
         draw_hook(tx, ty, tx - ox, ty - oy, glow)
 
 
+SOLID_TILE = '#'                                   # 방 타일 문자: 벽·바닥 (room.SOLID와 같다)
+
+
 class ChainSwing:
     """사슬 휘두르기 하나 (W-B, X2 2026-11-29): 손에서 뻗은 사슬이 조준 방향 기준 start -> end 도를 time초 동안 돈다.
     각도는 +가 위로 돈 쪽(왼쪽을 보면 거울). 지나간 자리(그 사이를 4도마다 나눈 직선, 반폭 CHAIN_SWING_HALF)에 닿은 적을
@@ -3691,8 +3694,11 @@ class ChainSwing:
     조준선에서 start도 비낀 쪽에서 조준선으로 모이며 손에서 쭉 뻗고(판정 = 뻗는 선), 끝이 CHAIN_LASH_CRACK 시점마다 '딱' 튕긴 뒤
     (번쩍임) 되감긴다. 사슬은 처음에 비낀 쪽으로 불룩한 고리가 끝으로 밀려 나가며 펴지고, 튕길 때 끝이 꺾였다가, 되감길 때 처진다."""
 
-    def __init__(self, weapon, ax, ay, start, end, time, reach, damage, step=1, kind='ground', then=None):
+    def __init__(self, weapon, ax, ay, start, end, time, reach, damage, step=1, kind='ground', then=None, air=False):
         self.weapon, self.step, self.kind, self.then = weapon, step, kind, then
+        self.air = air and kind == 'lash'              # H3: 점프 평타 채찍 - 조준 그대로(아래·대각 아래도), 땅 윗면에서 튕긴다
+        self.ground_hit = None                         # H3: 끝이 땅에 닿은 자리 (땅 윗면, 없으면 None)
+        self.reach_used = None                         # H3: '딱'에서 판정한 선의 길이 (땅에 닿으면 땅까지)
         self.side = 1 if ax >= 0 else -1
         self.aim = math.degrees(math.atan2(ay, ax))
         self.start, self.end = start, end
@@ -3830,13 +3836,83 @@ class ChainSwing:
         k = min(1.0, self.t / self.total)
         x, y = self.lash_points(k)[-1] if self.lash else self.tip(deg, reach)
         r = math.radians(deg)
+        up = False
         if self.lash:
-            self._line_hits(deg, max(reach, self.reach))
+            length = max(reach, self.reach)
+            if self.air:                                   # H3: 땅을 뚫고 치지 않는다 - 땅에 닿으면 끝이 땅 윗면에서 '딱' 튕긴다
+                d, spot = self.ground_ray()
+                if spot is not None and d <= length:
+                    length, self.ground_hit, up = d, spot, True
+                    x, y = spot
+                    effects.spawn('dust-land', int(x), int(y), flip=self.side < 0, duration=0.3)
+            self.reach_used = length
+            self._line_hits(deg, length)
             effects.spawn_ring(x, y, CHAIN_HI, radius_max=config.CHAIN_LASH_SHOCK, life=0.16)
         effects.spawn_flare(x, y, self.glow, small=True)
         effects.spawn_bloom(x, y, CHAIN_PULSE, life=0.1, strength=0.8)
-        effects.spawn_impact(x, y, math.cos(r), math.sin(r), 4, CHAIN_HI)
+        if up:                                             # 땅에서 튀는 불꽃은 위로
+            effects.spawn_impact(x, y, self.side * 0.35, 1.0, 5, CHAIN_HI)
+        else:
+            effects.spawn_impact(x, y, math.cos(r), math.sin(r), 4, CHAIN_HI)
         effects.add_trauma(config.SHAKE_HIT * 0.35)
+
+    def ground_ray(self):
+        """H3: 손에서 조준 방향으로 땅(벽·바닥, 위에서 내려칠 때는 얇은 바닥 '='도)에 닿기까지의 거리와 그 자리(땅 윗면).
+        사거리(더 뻗기 포함) 안에 땅이 없으면 (거리, None)."""
+        room = self.weapon.owner.room
+        far = self.reach * config.CHAIN_LASH_OVER[0] + 4
+        if room is None:
+            return far, None
+        hx, hy = self.hand()
+        r = math.radians(self.aim)
+        dx, dy = math.cos(r), math.sin(r)
+        d = 0.0
+        while d <= far:
+            x, y = hx + dx * d, hy + dy * d
+            if self._ground_at(room, x, y, dy, hy):
+                row = room.row_of(y)
+                top = room.tile_top(row)
+                if room.tile_at(room.col_of(x), row - 1) not in (SOLID_TILE, ) and abs(top - y) <= 14:
+                    return d, (x, top)                     # 윗면에 닿았다
+                return d, (x, y)                           # 벽 옆면 (그 자리에서 튕긴다)
+            d += 4.0
+        return far, None
+
+    @staticmethod
+    def _ground_at(room, x, y, dy, hy):
+        ch = room.tile_at_world(x, y)
+        if ch == SOLID_TILE:
+            return True
+        if ch == '=' and dy < 0:                           # 얇은 바닥은 위에서 내려칠 때만, 윗면 근처에서만
+            top = room.tile_top(room.row_of(y))
+            return hy > top and top - y <= 14
+        return False
+
+    def _keep_out_of_ground(self, pts):
+        """H3 (공중 채찍): 점이 땅 속에 들어가면 앞 점에서 그 점까지 땅 경계 바로 앞(땅 윗면 위)으로 당긴다.
+        그 뒤의 점은 당긴 자리에서 이어진다 - 사슬이 땅에 닿은 자리에서 쌓이며, 마디가 땅을 뚫지 않는다."""
+        room = self.weapon.owner.room
+        if room is None:
+            return pts
+        out = [pts[0]]
+        shift = (0.0, 0.0)
+        hy = pts[0][1]
+        for (x, y) in pts[1:]:
+            x, y = x - shift[0], y - shift[1]
+            ox, oy = out[-1]
+            if self._ground_at(room, x, y, -1.0, hy) or room.line_blocked(ox, oy, x, y, step=4):
+                length = math.hypot(x - ox, y - oy) or 1.0
+                s = 0.0
+                while s + 2.0 <= length:                   # 경계 바로 앞까지
+                    nx, ny = ox + (x - ox) * (s + 2.0) / length, oy + (y - oy) * (s + 2.0) / length
+                    if self._ground_at(room, nx, ny, -1.0, hy) or room.tile_at_world(nx, ny) == SOLID_TILE:
+                        break
+                    s += 2.0
+                nx, ny = ox + (x - ox) * s / length, oy + (y - oy) * s / length
+                shift = (shift[0] + x - nx, shift[1] + y - ny)
+                x, y = nx, ny
+            out.append((x, y))
+        return out
 
     def _line_hits(self, deg, length):
         """손에서 deg 방향으로 length만큼 곧은 선(반폭 CHAIN_SWING_HALF)에 닿은 적을 친다 (벽 너머 제외, 한 번씩)."""
@@ -3934,6 +4010,23 @@ class ChainSwing:
         seg = self.radius(k) / n
         back = self._recoil_from()
         sag = max(0.0, (k - back) / max(0.01, 1.0 - back)) * 0.14 * self.reach   # 되감길 때 처짐 (화면 아래로)
+        if self.air:                                                             # H3: 공중 채찍은 조준 그대로 (발바닥 높이에 눌리지 않는다)
+            ground, spot = self.ground_ray()
+            if spot is not None:                                                 # 땅까지만 뻗고, 닿은 뒤 끝이 땅에서 튕겨 오른다
+                seg = min(seg, ground / n)
+            bounce = 0.0
+            if spot is not None and k > self.crack_at[0]:
+                u = min(1.0, (k - self.crack_at[0]) / config.CHAIN_AIR_BOUNCE[1])
+                bounce = config.CHAIN_AIR_BOUNCE[0] * math.sin(math.pi * u) * (1.0 - 0.35 * u)
+            pts = [(hx, hy)]
+            x, y = hx, hy
+            for i in range(1, n + 1):
+                f = i / n
+                r = math.radians(base + self.side * self.curl(f - 0.5 / n, k))
+                x += math.cos(r) * seg
+                y += math.sin(r) * seg
+                pts.append((x, y - sag * math.sin(math.pi * f) + bounce * f ** 2.2))
+            return self._keep_out_of_ground(pts)
         floor = self.weapon.owner.y + 6
         pts = [(hx, hy)]
         x, y = hx, hy
@@ -3997,7 +4090,7 @@ class ChainSerpent:
         self.spec = spec
         p = weapon.owner
         self.floor = p.y                                   # 기어가는 바닥 (차징은 땅에서만 나간다)
-        self.x0 = p.x + side * 26                          # 사슬이 땅에 닿는 자리
+        self.x0 = self._touchdown(p.x, side)               # 사슬이 땅에 닿는 자리 (H3: 발 앞 땅 윗면 위, 낭떠러지·턱 너머가 아니게)
         self.head = 0.0                                    # 땅에 닿은 자리에서 머리까지 (px)
         self.stage = 'crawl'
         self.t = 0.0                                       # 단계 안 시간
@@ -4011,17 +4104,54 @@ class ChainSerpent:
         self.over = False
         effects.spawn('dust-land', self.x0, self.floor, flip=side < 0, duration=0.3)
 
+    # ----- 땅 (H3, 2026-11-29 사용자 "사슬 차징 공격 사슬 땅 아래로 기어가지 않도록 하자") -----
+    def _walkable(self, x):
+        """x 자리가 기어갈 수 있는 땅 윗면인가: 바로 아래가 땅(벽·바닥 '#' 또는 얇은 바닥 '=')이고, 바닥선 위 칸이 벽·턱이 아니다."""
+        room = self.weapon.owner.room
+        if room is None:
+            return True
+        return (room.tile_at_world(x, self.floor - 8) in (SOLID_TILE, '=') and
+                room.tile_at_world(x, self.floor + 8) != SOLID_TILE and
+                room.tile_at_world(x, self.floor + 40) != SOLID_TILE)
+
+    def _touchdown(self, px, side):
+        """사슬이 처음 땅에 닿는 자리: 발 앞 26px. 그 사이에 낭떠러지·턱이 있으면 그 앞 마지막 땅 (H2는 따지지 않아 낭떠러지 너머
+        허공이나 턱 속에 닿았다)."""
+        x = px
+        for _ in range(6):                                  # 몸이 땅 끝에 반쯤 걸쳐 있으면 땅 쪽으로 (몸 반폭 안)
+            if self._walkable(x):
+                break
+            x -= side * 4
+        else:
+            return px
+        best = x
+        while abs(x - px) < 26:
+            x += side * 2
+            if not self._walkable(x):
+                break
+            best = x
+        return best
+
+    def _hand_blocked(self):
+        """손에서 땅에 닿은 자리까지의 줄이 땅·벽을 뚫는가 (주인공이 낭떠러지로 떨어지거나 벽 너머로 갔다)."""
+        room = self.weapon.owner.room
+        if room is None:
+            return False
+        hx, hy = self.hand()
+        return room.line_blocked(hx, hy, self.x0, self.floor + self.spec['lift'], step=6)
+
     # ----- 갱신 -----
     def update(self, dt):
         if self.over:
             return
         self.age += dt
         self.t += dt
+        p = self.weapon.owner
+        if self.stage != 'back' and (p.y < self.floor - 30 or self._hand_blocked()):
+            self._enter('back')                             # H3: 땅을 뚫고 손까지 잇지 않는다 - 떨어지면 사슬을 거둔다
         getattr(self, '_' + self.stage)(dt)
 
     def _crawl(self, dt):
-        p = self.weapon.owner
-        room = p.room
         step = self.spec['speed'] * dt
         stop = False
         while step > 0 and not stop:                        # 한 번에 16px씩 (벽·낭떠러지를 건너뛰지 않게)
@@ -4030,9 +4160,8 @@ class ChainSerpent:
                 stop = True
                 break
             x = self.x0 + self.side * (self.head + d)
-            if room is not None and (room.tile_at_world(x, self.floor + 20) == '#' or
-                                     room.tile_at_world(x, self.floor - 12) != '#'):
-                stop = True                                 # 벽에 닿거나 바닥이 끝났다
+            if not self._walkable(x):
+                stop = True                                 # 벽·턱에 닿거나 바닥이 끝났다 (H3: 얇은 바닥 위도 긴다)
                 break
             self.head += d
             step -= d
@@ -4126,22 +4255,29 @@ class ChainSerpent:
         game_world.remove_object(self)
 
     # ----- 그리기 -----
-    def points(self):
-        """손 -> 땅에 닿은 자리 -> 바닥을 따라 머리까지 (꿈틀거림: 머리 쪽일수록 크게, 조이면 팽팽하게 펴진다)."""
+    def hand(self):
         p = self.weapon.owner
         cx, cy = p.center
-        hx, hy = cx + self.side * 12, cy + 8
-        y0 = self.floor + config.ULT_CHAIN_REEL_LIFT + 6
+        return cx + self.side * 12, cy + 8
+
+    def points(self):
+        """손 -> 땅에 닿은 자리 -> 바닥을 따라 머리까지 (꿈틀거림: 머리 쪽일수록 크게, 조이면 팽팽하게 펴진다).
+        H3: 땅을 따라가는 점은 모두 바닥선에서 lift px 위이고 꿈틀거림은 위로만 (고리·갈고리가 바닥에 묻히지 않게).
+        손에서 땅까지의 줄이 땅·벽을 뚫으면(거두는 중 주인공이 떨어졌다) 손 쪽 줄은 그리지 않는다."""
+        y0 = self.floor + self.spec['lift']
         amp, wave = self.spec['wiggle']
         if self.stage in ('squeeze', 'back'):
             amp *= max(0.0, 1.0 - self.t / 0.06) if self.stage == 'squeeze' else 0.0
-        pts = [(hx, hy), (self.x0, y0)]
+        pts = [] if self._hand_blocked() else [self.hand()]
+        pts.append((self.x0, y0))
         n = max(1, int(self.head // 16))
         for i in range(1, n + 1):
             d = self.head * i / n
             f = d / max(1.0, self.head)
             wob = amp * f * math.sin((self.head - d) / wave * 2 * math.pi - self.age * 18)
-            pts.append((self.x0 + self.side * d, y0 + max(-6.0, wob)))
+            pts.append((self.x0 + self.side * d, y0 + max(0.0, wob)))
+        if len(pts) < 2:
+            pts.append((self.x0, y0))
         return pts
 
     def coil_points(self, e, j, coils):

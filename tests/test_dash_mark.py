@@ -89,7 +89,7 @@ def test_three_marks_execute_and_reset():
     assert e.dash_marks == 2
     before = e.hp
     _dash_attack(p, 1, frames=3)
-    assert any(type(o).__name__ == 'DashExecution' for o in game_world.world[game_world.LAYER_EFFECT])
+    assert any('DashExecution' in (c.__name__ for c in type(o).__mro__) for o in game_world.world[game_world.LAYER_EFFECT])
     tc.run_frames(40)
     assert e.dash_marks == 0
     assert before - e.hp >= config.DASH_EXEC_DAMAGE * 0.9                # 처형 일격 (+ 세 번째 베기)
@@ -155,7 +155,7 @@ def test_execution_uses_a_real_picture_even_when_the_enemy_has_no_motion_frame()
     _dash_attack(p, 1)
     _dash_attack(p, -1)
     _dash_attack(p, 1, frames=3)
-    ex = next(o for o in game_world.world[game_world.LAYER_EFFECT] if type(o).__name__ == 'DashExecution')
+    ex = next(o for o in game_world.world[game_world.LAYER_EFFECT] if 'DashExecution' in (c.__name__ for c in type(o).__mro__))
     for _ in range(3):
         tc.run_frames(1)
         name, n = ex.frame

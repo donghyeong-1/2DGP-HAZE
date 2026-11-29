@@ -351,7 +351,7 @@ def dash_mark(weapon, enemy, killed):
     enemy.mark_tag.pop = 0.12
     if enemy.dash_marks >= config.DASH_MARKS:
         enemy.dash_marks = 0
-        game_world.add_object(DashExecution(weapon, enemy), game_world.LAYER_EFFECT)
+        game_world.add_object(weapon.dash_execution(enemy), game_world.LAYER_EFFECT)   # Y3: 무기마다 다른 처형
 
 
 class MarkTag:
@@ -671,13 +671,13 @@ class DashExecution(FinisherCut):
     """표식 3개 처형: FinisherCut 연출을 처음(예고 초승달)부터. 둘째 일격에서 피해가 들어가고, 쓰러지면 두 동강.
     색은 그 순간 주인공의 게이지 구간·강화 단계 색 (11/24 사용자: 색만 게이지에 맞게)."""
 
-    def __init__(self, weapon, enemy):
+    def __init__(self, weapon, enemy, color=None):
         p = weapon.owner
         # W-D (11/29 사용자 "대시 공격 3타시 ... 주인공 잔상을 없애서 깔끔하게"): 철파이프는 블러만 두고 주인공 잔상을 뺀다
         ghosts = config.PIPE_EXEC_GHOSTS or weapon.weapon_id != 'pipe'
         # X1 (11/29 사용자 "대시 3타시 파랑색 줄 가는 선 여러개 나오는 거 삭제"): 가로 빛줄기·속도선·대시 궤적도 뺀다
         lines = config.PIPE_EXEC_LINES or weapon.weapon_id != 'pipe'
-        super().__init__(*enemy.center, effects.zone_glow(p), p, enemy, ghosts=ghosts, lines=lines)
+        super().__init__(*enemy.center, color or effects.zone_glow(p), p, enemy, ghosts=ghosts, lines=lines)
         self.weapon = weapon
         if not ghosts:
             p.afterimages.clear()
@@ -713,6 +713,130 @@ class DashExecution(FinisherCut):
                 game_world.add_object(CutHalves(self.frame, *self.efoot, self.eface, side), game_world.LAYER_EFFECT)
         effects.float_text(self.ex, self.ey + 150, '처형!', self.color, big=True, life=0.7)
         assets.play_sound('impact_enh2')
+
+
+# ----- Y3 (2026-11-29 사용자 "각 무기 별로 찍기( 공중 차징 공격)과 대시 평타 3타효과를 변경하자") 무기마다 다른 처형 -----
+# 흐름·시간(예고 -> 0.14 첫 일격 -> 0.24 둘째 일격에서 피해 -> 블러)과 피해는 DashExecution 그대로, 그림만 무기마다 다르다.
+# 연출 동안 FinisherCut이 다른 이펙트(시트 포함)를 걷어 내므로 무기 그림은 이 객체가 실제 시간(rt)으로 직접 그린다.
+class PipeExecution(DashExecution):
+    """철파이프: X1이 정리한 처형(가로 빛줄기·속도선 없음, 초승달 -> 원반 -> 블러)을 회백·청으로, 둘째 일격에 무거운 금속 섬광
+    (흰 별 + 회청 방사선) + 짧은 정지."""
+
+    def __init__(self, weapon, enemy):
+        super().__init__(weapon, enemy, color=config.Y3_EXEC_COLORS['pipe'])
+        self.clang = None                       # 둘째 일격의 시각 (rt)
+
+    def on_hit(self):
+        super().on_hit()
+        self.clang = self.rt
+        if config.Y3_PIPE_EXEC_STOP > 0:
+            effects.request_hit_stop(config.Y3_PIPE_EXEC_STOP)
+        assets.play_sound('impact_pipe_heavy')
+
+    def draw(self):
+        super().draw()
+        if self.clang is None:
+            return
+        k = (self.rt - self.clang) / config.Y3_PIPE_EXEC_CLANG
+        if 0 <= k < 1:
+            side = 1 if self.player.x <= self.ex else -1
+            effects.draw_tint_sheet('flare', self.ex, self.ey, k, (220, 232, 255), scale=2)
+            effects.draw_tint_sheet('impact-rays-big', self.ex, self.ey, k, self.color, 0 if side > 0 else 4)   # 친 쪽으로 긴 방사선
+
+
+def _exec_silhouettes(ex):
+    """처형 동안: 맞은 적은 검은 실루엣(0.14~0.34), 주인공은 흰 실루엣(~0.52). FinisherCut.draw와 같은 그림."""
+    rt, p = ex.rt, ex.player
+    if ex.T1 <= rt < 0.34:
+        for v, (frame, vx, vy, face), _ in ex.victims.values():
+            if v.alive:
+                sprites.draw_silhouette(*frame, vx, vy, face, (10, 6, 12), 0.9)
+    if rt < 0.52:
+        a = 1.0 if rt < 0.42 else 1.0 - (rt - 0.42) / 0.1
+        sprites.draw_silhouette(*p._body_frame(), p.x, p.y, p.draw_face(), (255, 255, 255), a)
+
+
+class PistolExecution(DashExecution):
+    """쌍권총: 예고 동안 지나치며 쏜 탄 자국(민트 기운 씨앗, X3 기탄 포격과 같은 그림)이 적 몸에 차례로 박히고 ->
+    둘째 일격에 한꺼번에 터진다(씨앗마다 작은 민트 폭발, 조금씩 엇갈려) -> 기탄 포격 마무리와 같은 민트 광역 폭발.
+    초승달·원반(fin-burst)은 쓰지 않는다."""
+    END = 1.12
+
+    def __init__(self, weapon, enemy):
+        super().__init__(weapon, enemy, color=config.Y3_EXEC_COLORS['pistol'])
+        rng = random.Random(id(enemy) & 0xffff)
+        n = config.Y3_PISTOL_EXEC_SEEDS
+        left, bottom, right, top = enemy.rect()
+        w, h = right - left, top - bottom
+        cx, cy = enemy.center
+        # 적 몸 위 자리 (가운데 기준 비율): 박힌 순서대로 위아래를 오간다
+        self.seeds = [((rng.uniform(-0.55, 0.55) * w), (0.45 - 0.9 * ((i * 3) % n) / max(1, n - 1)) * h * 0.85) for i in range(n)]
+        self.anchor = (cx, cy)
+
+    def _spot(self, i):
+        e = self.enemy
+        cx, cy = e.center if e.alive else self.anchor
+        if e.alive:
+            self.anchor = (cx, cy)
+        dx, dy = self.seeds[i]
+        return int(cx + dx) // 2 * 2, int(cy + dy) // 2 * 2
+
+    def draw(self):
+        rt = self.rt
+        _exec_silhouettes(self)
+        n = len(self.seeds)
+        gap = config.Y3_PISTOL_EXEC_POP_GAP
+        for i in range(n):
+            born = self.T2 * i / n                                     # 예고 동안 차례로 박힌다
+            pop = self.T2 + i * gap                                    # 둘째 일격에 거의 한꺼번에 터진다
+            sx, sy = self._spot(i)
+            if born <= rt < pop:
+                effects.draw_dot(sx, sy, self.color, 3)                # 박힌 자리 빛 (주인공 실루엣 위에서도 보이게)
+                effects.draw_loop('ki-seed', sx, sy, rt + i * 0.1)
+                if rt - born < 0.05:                                   # 막 박힌 순간 흰 점 (총알이 닿음)
+                    effects.draw_dot(sx, sy, (255, 255, 255), 3)
+            elif rt >= pop:
+                k = (rt - pop) / 0.5
+                if k < 1:
+                    effects.draw_sheet_at('seed-pop', sx, sy, k)
+        k = (rt - self.T2 - n * gap - 0.08) / 0.66                     # 씨앗이 다 터진 뒤 마무리 민트 폭발 (기탄 포격 끝과 같다)
+        if 0 <= k < 1:
+            effects.draw_sheet_at('ult-nova-pistol', *self.anchor, k)
+
+
+class GauntletExecution(DashExecution):
+    """건틀릿: 예고 동안 주황 충격 고리가 세 번 박동하며 좁혀 들고 -> 둘째 일격에 돌진 어퍼컷: 적 발밑에서 주황 불기둥이 비스듬히 치솟고
+    적이 떠오른다(combo.launch, 보스는 뜨지 않는다). 초승달·원반(fin-burst)은 쓰지 않는다 (X4 궁극기 색 계열)."""
+    END = 0.86
+
+    def __init__(self, weapon, enemy):
+        super().__init__(weapon, enemy, color=config.Y3_EXEC_COLORS['gauntlet'])
+        self.foot = (enemy.x, enemy.y)
+        self.side = 1 if weapon.owner.x <= enemy.x else -1
+
+    def on_hit(self):
+        super().on_hit()
+        e = self.enemy
+        self.foot = (e.x, e.y)
+        if e.alive:
+            import combo
+            combo.launch(e, config.Y3_GAUNTLET_EXEC_LAUNCH)
+        effects.add_kick(0, 1, 10)
+
+    def draw(self):
+        rt = self.rt
+        _exec_silhouettes(self)
+        pulses = config.Y3_GAUNTLET_EXEC_PULSES
+        for i in range(pulses):                                        # 박동: 큰 고리 -> 작은 고리로 좁혀 든다
+            t0 = self.T2 * i / pulses
+            k = (rt - t0) / 0.18
+            if 0 <= k < 1 and rt < self.T2 + 0.05:
+                name = ('shock-ring-l', 'shock-ring-m', 'shock-ring-s')[min(2, i)]
+                effects.draw_tint_sheet(name, self.ex, self.ey, k, self.color, scale=2)
+        if rt >= self.T2:
+            k = (rt - self.T2) / 0.5
+            if k < 1:
+                effects.draw_sheet_at('exec-uppercut', self.foot[0] + self.side * 10, self.foot[1], k)
 
 
 class ExecDim:
@@ -1082,14 +1206,31 @@ class Pipe:
         for e in self._targets(lambda e: self._within(e, x, cy, radius), origin=(x, cy)):
             self._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.4, stop=1.4, extra=False)
             hit.append(e)
-        effects.spawn('quake-blast', x, y, duration=0.4)
-        effects.ground_slam(x, y, power=1.5, color=color)
-        effects.spawn_ring(x, cy, color, radius_max=int(radius * 1.2), life=0.24)
-        effects.spawn_bloom(x, cy, color, big=True, life=0.2, strength=0.9)
+        self._plunge_fx(x, y, cy, radius, color)
         effects.add_trauma(config.SHAKE_FINISHER)
         assets.play_new('charge_land', 'swing_critical')    # W-F: 점프 차징 착지 (예전 묶음은 위험 구간 휘두르기 소리)
         p.swing_left = min(p.swing_left, p.swing_total * 0.35)
         return hit
+
+    def _plunge_fx(self, x, y, cy, radius, color):
+        """점프 차징 착지의 그림 (Y3: 무기마다 다르다. 판정·피해는 charge_land). 철파이프는 앞뒤로 갈라지는 바닥 균열·튀는 돌 조각·
+        먼지 파도(plunge-pipe, 회백·청), 그 밖의 무기(사슬)는 예전 공통 그림(바닥 충격·고리)."""
+        if self.weapon_id == 'pipe':
+            effects.spawn('plunge-pipe', x, y)
+            effects.spawn_bloom(x, cy, config.Y3_EXEC_COLORS['pipe'], big=True, life=0.2, strength=0.8)
+            effects.add_kick(0, -1, 8)                                  # 내려친 쪽으로 화면이 눌린다
+            return
+        effects.spawn('quake-blast', x, y, duration=0.4)
+        effects.ground_slam(x, y, power=1.5, color=color)
+        effects.spawn_ring(x, cy, color, radius_max=int(radius * 1.2), life=0.24)
+        effects.spawn_bloom(x, cy, color, big=True, life=0.2, strength=0.9)
+
+    def dive_tick(self, t, dt):
+        """점프 차징으로 떨어지는 동안 매 프레임 (charge._tick_dive). 기본은 아무것도 안 한다 (쌍권총은 아래로 난사 연출)."""
+
+    def dash_execution(self, enemy):
+        """대시 표식 3개 처형 객체 (dash_mark가 부른다). Y3: 철파이프는 금속 섬광, 쌍권총·건틀릿은 각자 덮어쓴다, 그 밖(사슬)은 공통."""
+        return PipeExecution(self, enemy) if self.weapon_id == 'pipe' else DashExecution(self, enemy)
 
     def charge_attack(self):
         """철파이프 지상 차징: 두 손으로 들어 크게 내려치는 일격 (2단계 내려찍기 그림 재사용). 앞 부채꼴을 넓게, 바닥 충격."""
@@ -1820,6 +1961,40 @@ class Pistols(Pipe):
         assets.play_new('charge_pistol', drama.pistol_sound(p.gauge.zone, True))   # W-F: 차징 한 발 (예전 묶음은 큰 한 발)
         self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
 
+    def _plunge_fx(self, x, y, cy, radius, color):
+        """Y3 쌍권총 찍기 착지 그림: 위쪽 반원에 둘러 터지는 총구 섬광 고리(민트) + 튀는 탄피 + 바닥에 눕는 민트 띠 (plunge-pistol).
+        바닥 충격·고리(공통 그림)는 쓰지 않는다. 사방 탄은 charge_land가 쏜다."""
+        effects.spawn('plunge-pistol', x, y)
+        effects.spawn_bloom(x, cy, config.Y3_EXEC_COLORS['pistol'], big=True, life=0.18, strength=0.8)
+
+    def charge_plunge(self):
+        """점프 차징 내려찍기 (공통 동작) + Y3: 떨어지기 시작하는 순간 두 총으로 아래를 한 묶음 난사 (연출만, 판정 없음)."""
+        super().charge_plunge()
+        for i in range(config.Y3_PISTOL_DIVE_VOLLEY):
+            self._dive_shot(i, -0.32 + 0.64 * i / max(1, config.Y3_PISTOL_DIVE_VOLLEY - 1))
+
+    def _dive_shot(self, k, spread):
+        p = self.owner
+        side = 1 if k % 2 else -1
+        mx, my = p.x + side * 14, p.y + 18
+        dx = spread + random.uniform(-0.04, 0.04)
+        d, room = 0.0, p.room                                         # 바닥(벽 칸)까지만 날아간다
+        while d < 700 and (room is None or room.tile_at_world(mx + dx * d, my - d) != '#'):
+            d += 12.0
+        life = max(0.02, d / config.PISTOL_SPEED)
+        game_world.add_object(Tracer(mx, my, dx * config.PISTOL_SPEED, -config.PISTOL_SPEED, life), game_world.LAYER_EFFECT)
+        game_world.add_object(MuzzleFlash(mx, my, dx, -1.0), game_world.LAYER_EFFECT)
+
+    def dive_tick(self, t, dt):
+        """Y3 쌍권총 찍기: 떨어지는 동안 두 총으로 아래를 번갈아 난사한다 (판정 없는 탄 줄기 + 총구 섬광, 연출만)."""
+        gap = config.Y3_PISTOL_DIVE_SHOT
+        if int(t / gap) != int((t - dt) / gap):
+            k = int(t / gap)
+            self._dive_shot(k, (1 if k % 2 else -1) * 0.12)
+
+    def dash_execution(self, enemy):
+        return PistolExecution(self, enemy)
+
     def charge_land(self, x, y):
         """쌍권총 점프 차징 착지: 둘레 충격 + 사방으로 탄 (CHARGE_PLUNGE['pistol']['shots'])."""
         hit = super().charge_land(x, y)
@@ -2337,6 +2512,9 @@ class Gauntlet(Pipe):
         """건틀릿 지상 차징 (사용자 지정): 앞으로 돌진하며 치는 주먹 = 완충 돌진 강타. 게이지를 쓰지 않는다."""
         self._start_rush(1.0, False, self._size(False), config.GAUNTLET_RUSH_MAX, sound='charge_gauntlet')
 
+    def dash_execution(self, enemy):
+        return GauntletExecution(self, enemy)
+
     def charge_plunge(self):
         """건틀릿 점프 차징: 곧장 아래로 내리꽂기 (완충 피해, 착지 충격 반지름 크게). 이동은 돌진 코드를 그대로 쓴다."""
         p = self.owner
@@ -2485,12 +2663,20 @@ class Gauntlet(Pipe):
         self.rush = None
         if r.get('plunge'):                                            # W-F: 점프 차징 착지 (예전 묶음은 조용히)
             assets.play_new('charge_land', borrow=False)
+            # Y3: 주먹을 내리꽂은 자리에서 주황 충격파 기둥이 솟고 바닥이 들린다 (plunge-gauntlet). 바닥 충격·폭발·고리(공통 그림)는 뺀다
+            effects.spawn('plunge-gauntlet', p.x, p.y)
+            effects.spawn_bloom(p.x, p.y + 60, config.Y3_EXEC_COLORS['gauntlet'], big=True, life=0.22, strength=1.0)
+            effects.add_kick(0, -1, 10)
+            self._impact_burst(p.x, p.y + config.PLAYER_HB_H / 2, r['damage'], r, exclude=set(), mult=1.0, fx_shown=False)
+            p.punch_left = p.punch_total * 0.5
+            return
         effects.ground_slam(p.x, p.y, power=0.9 + 0.3 * r['size'], color=r['fx']['damage_color'])
         self._impact_burst(p.x, p.y + config.PLAYER_HB_H / 2, r['damage'], r, exclude=set(), mult=1.0)
         p.punch_left = p.punch_total * 0.5
 
-    def _impact_burst(self, x, y, damage, r, exclude, mult=None):
-        """부딪힌 자리의 충격: 둘레 적에게 약한 피해, 빛·고리·방사선·흔들림. 강화 2단계면 양옆으로 충격파가 퍼진다."""
+    def _impact_burst(self, x, y, damage, r, exclude, mult=None, fx_shown=True):
+        """부딪힌 자리의 충격: 둘레 적에게 약한 피해, 빛·고리·방사선·흔들림. 강화 2단계면 양옆으로 충격파가 퍼진다.
+        fx_shown=False(Y3 점프 차징 착지)면 폭발·고리·바닥 충격 그림은 부르는 쪽이 따로 그린다 (피해·흔들림·충격파는 그대로)."""
         p = self.owner
         size, enhanced, fx = r['size'], r['enhanced'], r['fx']
         color = fx['damage_color']
@@ -2500,16 +2686,17 @@ class Gauntlet(Pipe):
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
             if e.alive and id(e) not in exclude and Pipe._within(e, x, y, radius):
                 self._hit(e, damage * mult, config.GAIN_HIT, fx, big=mult >= 1.0, shake=0.5, stop=0.4, extra=False)
-        effects.spawn('haze-blast', x, y - 40, duration=0.35)
         assets.play_new('gauntlet_burst')                              # W-F: 부딪힌 자리의 헤이즈 폭발 (예전 묶음은 조용히)
-        effects.spawn_ring(x, y, color, radius_max=int(radius * 1.3), life=0.22)
-        effects.spawn_ring(x, y, (255, 255, 255), radius_max=int(radius * 0.7), life=0.14)
-        effects.spawn_bloom(x, y, color, big=True, life=0.22, strength=1.0)
-        effects.spawn_impact(x, y, r['dx'], r['dy'], 14, color, big=True)
+        if fx_shown:
+            effects.spawn('haze-blast', x, y - 40, duration=0.35)
+            effects.spawn_ring(x, y, color, radius_max=int(radius * 1.3), life=0.22)
+            effects.spawn_ring(x, y, (255, 255, 255), radius_max=int(radius * 0.7), life=0.14)
+            effects.spawn_bloom(x, y, color, big=True, life=0.22, strength=1.0)
+            effects.spawn_impact(x, y, r['dx'], r['dy'], 14, color, big=True)
         effects.add_trauma(0.3 + 0.2 * size)
         if r['full'] or size >= 1.5:
             effects.request_flash(0.035)
-        if p.on_ground:
+        if p.on_ground and fx_shown:
             effects.ground_slam(x, p.y, power=0.5 + 0.3 * size, color=color)
         if enhanced and self.level >= 2:                 # 2단계: 부딪힌 자리에서 양옆으로 땅을 타는 충격파
             for side in (-1, 1):

@@ -269,7 +269,7 @@ CHAIN_ANCHOR_MULT = 1.5      # 끌려오지 않는 적(보스)에게는 갈고�
 # 3타 회오리(던지지 않는다: 몸 둘레를 한 바퀴 반 돌려 감은 뒤 조임). W-B의 '2타 올려침·3타 갈고리'를 대체한다
 CHAIN_SWING_PATH = ((60.0, -40.0), (165.0, -55.0), (110.0, -430.0))
 CHAIN_SWING_TIME = (0.14, 0.20, 0.42)       # 휘두르는 시간(초)
-CHAIN_SWING_REACH = (300.0, 300.0, 300.0)   # 손에서 사슬 끝까지(px). 철파이프 150. 구간 사거리 배율(CHAIN_ZONE)이 곱해진다
+CHAIN_SWING_REACH = (360.0, 360.0, 300.0)   # 손에서 사슬 끝까지(px). 철파이프 150. 구간 사거리 배율(CHAIN_ZONE)이 곱해진다. H2: 1·2타 300 -> 360 (+20%)
 CHAIN_SWING_MULT = (0.7, 0.7, 0.5)          # 피해 배율 (CHAIN_DAMAGE x). 3타는 감길 때 한 번, 다 돈 뒤 조임이 따로 친다
 CHAIN_SWING_COOLDOWN = (0.36, 0.42, 0.0)    # 다음 휘두르기까지 (3타는 조임이 끝난 뒤 CHAIN_SNAP_COOLDOWN)
 CHAIN_SWING_HALF = 20                       # 사슬 줄 판정 반폭(px)
@@ -318,8 +318,7 @@ ULT_CHAIN_NAME_LIFT = 300                   # 기술 이름 글자를 주인공 
 # 평타 1·2타(와 점프 평타) = 앞으로 뻗는 채찍: 조준선에서 CHAIN_LASH_TILT도 비낀 쪽에서 조준선으로 모이며 쭉 뻗고(판정은 뻗는 선),
 # 끝이 CHAIN_LASH_CRACK 시점(0~1)에 '딱' 튕긴 뒤 되감긴다. 피해·사거리·쿨다운은 X2 그대로 (CHAIN_SWING_MULT·REACH·COOLDOWN)
 CHAIN_LASH_TILT = (16.0, -16.0)             # 1타 위 -> 앞, 2타 아래 -> 앞 (도, 조준 기준 +가 위)
-CHAIN_LASH_TIME = (0.22, 0.28)              # 뻗고 튕기고 되감는 데 걸리는 시간(초). 쿨다운(0.36·0.42)보다 짧다
-CHAIN_LASH_CRACK = ((0.48,), (0.40, 0.66))  # 끝이 튕기는 시점 (1타 한 번, 2타 두 번)
+# (CHAIN_LASH_TIME·CHAIN_LASH_CRACK은 H2 블록에서 다시 정한다. Y2: (0.22, 0.28), ((0.48,), (0.40, 0.66)))
 CHAIN_LASH_BACK = 0.4                       # 되감긴 끝의 길이 (사거리 x)
 CHAIN_AIR_LASH = True                       # 점프 평타도 채찍 (False면 X2의 공중 크게 휘두르기)
 CHAIN_AIR_TILT = 22.0                       # 점프 채찍: 위에서 조준선으로
@@ -336,6 +335,32 @@ CHAIN_QUAKE_CRACKS = 8
 CHAIN_QUAKE_TIME = 0.55                     # 갈라져 뻗고 -> 머물고 -> 땅으로 꺼지는 시간(초)
 # 대시 3타(표식 처형) = 사슬이 적을 휘감아(고리 CHAIN_EXEC_COILS개가 조여 듦) 조이는 마무리. 피해는 처형 그대로
 CHAIN_EXEC_COILS = 4
+# ----- H2 사슬 (2026-11-29 사용자: "사슬 차징 공격시 파이프 원형 공격이 나가는데 다른 공격이 나가도록" /
+# "일반공격 1, 2타 범위를 조금더 늘리고, 뭔가 더 채찍처럼 나갈 수는 없나?") -----
+# 평타 1·2타 채찍의 모양: 사슬을 CHAIN_LASH_SEGS 마디로 나누고, 마디마다 '감긴 각도(WIND) -> 조준선'으로 눕는 때를 손에서 끝으로
+# 늦춘다(시간차 = 파동이 손에서 끝으로 전해진다). 끝 마디가 가장 늦게(첫 '딱' 시점), 가장 빠르게 눕는다. 판정은 '딱'의 순간에만 선을 따라.
+CHAIN_LASH_TIME = (0.26, 0.30)              # 감고 -> 파동 -> '딱' -> 더 뻗음 -> 되감기 (초). 쿨다운(0.36·0.42)보다 짧아 연타 속도는 그대로
+CHAIN_LASH_CRACK = ((0.40,), (0.36, 0.68))  # '딱' 시점 (1타 한 번, 2타는 되튀는 두 번째 파동이 끝에서 한 번 더)
+CHAIN_LASH_WIND = (150.0, -135.0)           # 1타는 머리 위 뒤로 감겼다 앞으로, 2타는 아래 뒤로 감겼다 앞으로 (도, 조준 기준 +가 위)
+CHAIN_LASH_SEGS = 14                        # 그리기·모양 계산 마디 수
+CHAIN_LASH_FIRE0 = 0.06                     # 손 쪽 마디가 눕기를 마치는 때 (0~1). 끝 마디는 '딱' 시점에
+CHAIN_LASH_TURN = 0.12                      # 마디 하나가 감긴 각도에서 조준선까지 눕는 데 걸리는 몫 (0~1)
+CHAIN_LASH_OVER = (1.07, 14.0)              # 펴진 뒤 더 뻗는 길이 배율, 끝이 반대쪽으로 넘어가는 각도(도) -> 되튐
+CHAIN_LASH_RIPPLE = 30.0                    # 2타 두 번째 파동의 휨(도)
+CHAIN_LASH_RECOIL = 70.0                    # 되감길 때 끝이 감긴 쪽으로 말려 드는 각도(도)
+CHAIN_LASH_GHOSTS = 6                       # 끝 잔상 수 (끝이 지나온 자리에 옅은 빛)
+CHAIN_LASH_SHOCK = 46                       # '딱' 순간 끝의 작은 충격파 반지름(px)
+# 지상 차징: 후보 셋을 실제 창에서 찍어 보고 'serpent'를 골랐다 (이유는 docs/opus/TASKS.md H2). 나머지는 비교용으로 남긴다.
+CHARGE_CHAIN_STYLE = 'serpent'              # 'serpent' 땅을 기는 사슬 / 'harpoon' 작살 / 'cross' X자 교차 난타 / 'circle' H2 전 원형 휘두르기
+# serpent: 손에서 땅으로 내리꽂힌 사슬이 바닥을 따라 뱀처럼 꿈틀대며 앞으로 기어가(speed, 사거리 reach x 사슬 사거리 배율) 지나는
+# 땅 위의 적을 물어(bite) 묶고, 멈추면 hold초 뒤 묶인 적을 한꺼번에 조이며(squeeze) 주인공 쪽으로 drag px 끌어온다. 벽·낭떠러지에서 멈춘다.
+# 피해 합 bite + squeeze = 예전 차징(CHARGE_CHAIN mult 2.0)과 같다. 땅에서 높이 뜬 적은 닿지 않는다(바닥에서 high px 위까지).
+CHARGE_SERPENT = dict(bite=0.6, squeeze=1.4, reach=560.0, speed=1300.0, hold=0.10, drag=110.0, high=90.0,
+                      wiggle=(22.0, 110.0), squeeze_time=0.22, back_speed=2600.0)
+# harpoon: 조준 쪽으로 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다 (E 강화 일격 '관통 갈고리'와 거의 같아 고르지 않음)
+CHARGE_HARPOON = dict(mult=2.0, reach=1.6)
+# cross: 사슬 두 줄을 X자로 교차해 앞을 두 번 후려친다 (줄마다 mult, 한 적이 최대 4번)
+CHARGE_CROSS = dict(mult=0.5, reach=340.0, angle=40.0, time=0.12, gap=0.16)
 PIPE_REACH = 150            # 몸 중심에서 닿는 거리(px)
 PIPE_ARC_DEG = 65           # 조준 방향 기준 좌우 각도(도). 적 중심이 이 부채꼴 안이면 맞는다
 PIPE_COOLDOWN = (0.30, 0.30, 0.55)  # 1·2·3타 뒤 다음 공격까지 (3타 뒤는 길게)
@@ -921,7 +946,7 @@ CHARGE_PLUNGE = {'pipe': dict(mult=2.6, radius=230),              # 철파이프
 # 무기별 지상 차징 공격 (철파이프·쌍권총·사슬은 사용자가 정하지 않았다: 무기 성격대로 하나씩, 단순하게)
 CHARGE_PIPE = dict(mult=3.0, reach=1.5)       # 철파이프: 크게 내려치는 일격 (앞 부채꼴, 사거리 x1.5, 바닥 충격)
 CHARGE_PISTOL = dict(mult=6.0, recoil=700.0)  # 쌍권총: 두 총을 모은 관통 한 발 (반동)
-CHARGE_CHAIN = dict(mult=2.0, radius=230)     # 사슬: 몸 둘레를 한 바퀴 휘두르기 (뒤도 맞는다)
+CHARGE_CHAIN = dict(mult=2.0, radius=230)     # 사슬: H2 전 몸 둘레 한 바퀴 휘두르기(CHARGE_CHAIN_STYLE 'circle'). mult는 H2 차징 피해 합의 상한
 CHARGE_COOLDOWN = 0.45        # 차징 공격 뒤 다음 공격까지(초). 건틀릿 돌진은 GAUNTLET_COOLDOWN
 # ----- W-A 건틀릿 (2026-11-29 사용자: "기본공격은 그냥 주먹, 차징공격은 앞으로 돌진, 게이지 소모 안 하는 걸로") -----
 GAUNTLET_PUNCH_MULT = (0.45, 0.45, 0.8)       # 주먹 1·2·3타 피해 (GAUNTLET_DAMAGE x)

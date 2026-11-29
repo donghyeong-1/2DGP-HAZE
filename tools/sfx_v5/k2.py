@@ -167,6 +167,43 @@ def chain_squeeze(rng, v):
     return out + 0.5 * nz(rattle(rng, sec, 12, 0.95, 0.011, spread=0.06, decay=0.7))
 
 
+# ======================= 사슬: 지상 차징 spread (H4, 2026-11-29) =======================
+@sound('chain_spread', 'chain', -12.0, 0.46, ref=CHAIN_REF + ', 실크송(실이 양쪽으로 풀려 나감), 하데스(무거운 쇠가 바닥을 끈다)',
+       note='사슬 지상 차징 spread: 발밑 땅에 내리꽂혀 두 줄이 양옆으로 0.31초 펼쳐짐(ChainSpread, 1800px/s·사거리 560)')
+def chain_spread(rng, v):
+    """내리꽂는 쇠 탁(앞소리 + 쿵 + 짤랑) -> 사슬이 풀리는 좌르륵(고리 짤랑이 빽빽하게 이어지다 성기게) + 두 줄이 바닥을 긁으며
+    멀어지는 소리(긁힘 둘, 음이 조금 다르고 멀어질수록 어둡고 작게) -> 0.31초 두 끝이 멈추는 작은 탁 둘(엇갈려)."""
+    sec = 0.46
+    out = crack(rng, sec, 1300, 8500, 0.002, 2100, 0.45)
+    out += 0.65 * sub(sec, 150, 55, 0.045, 2.0)
+    out += 0.55 * nz(rattle(rng, sec, 22, 1.0, 0.010, spread=0.28, decay=1.6, start=0.01))   # 풀려 나가는 고리
+    t = D.tvec(sec)
+    run = 0.31
+    for lo, hi, g in ((1700, 800, 0.6), (1450, 650, 0.5)):                # 왼쪽·오른쪽 두 줄 (음을 조금 다르게)
+        env = np.clip((t - 0.015) / 0.03, 0, 1) * np.clip((run + 0.03 - t) / 0.06, 0, 1) * np.exp(-t / 0.35)
+        out += g * scrape(rng, sec, lo, hi, 1.0, env)
+    for a, k in ((run - 0.01, 0.95), (run + 0.012, 0.85)):               # 두 끝이 멈춘다
+        D.place(out, nz(thump(0.08, 200, 90, 0.015)) + 0.6 * nz(rattle(rng, 0.08, 3, k, 0.01, spread=0.02)), a, 0.35)
+    return out
+
+
+@sound('chain_reel_in', 'chain', -11.0, 0.36, ref=CHAIN_REF + ', 실크송(실로 묶어 당김)',
+       note='spread 두 줄이 팽팽해져 걸린 적을 주인공 앞까지 끌어옴(ChainSpread pull, 2400px/s·최대 0.26초)')
+def chain_reel_in(rng, v):
+    """팽팽해지는 철컹(앞소리 + 쇠 울림 1.3배 + 쿵) -> 0.02~0.26초 빠르게 감겨 드는 좌르륵(고리 짤랑이 점점 빽빽하고 높게) +
+    끌려오는 긁힘(가까워질수록 밝게) -> 다 끌려와 고리가 몰리는 짧은 짤랑."""
+    sec = 0.36
+    out = crack(rng, sec, 1200, 8000, 0.002, 1900, 0.5)
+    out += 0.7 * nz(pipe_ring(rng, sec, 1.3, 0.07, 1.0)) + 0.5 * sub(sec, 130, 50, 0.04, 2.0)
+    for i in range(18):                                                   # 감겨 드는 고리: 간격이 좁아지고 음이 오른다
+        u = (i / 17) ** 0.8
+        D.place(out, link_clink(rng, 0.04, 0.85 + 0.35 * u, 0.007), 0.02 + 0.24 * u, 0.25 + 0.15 * u)
+    t = D.tvec(sec)
+    env = np.clip(t / 0.02, 0, 1) * np.clip((0.27 - t) / 0.04, 0, 1)
+    out += 0.45 * scrape(rng, sec, 700, 1800, 0.8, env)
+    return out + 0.4 * nz(rattle(rng, sec, 8, 1.05, 0.01, spread=0.04, start=0.26, decay=0.6))
+
+
 # ======================= 사슬: 찍기 균열 사슬 (Y2 ChainQuake) =======================
 @sound('chain_quake', 'chain', -10.0, 0.60, room='hall', ref=CHAIN_REF + ', 하데스(땅을 찍으면 둘레가 갈라진다)',
        note='사슬 점프 차징 착지: 박힌 사슬이 땅을 가르며 여덟 줄로 뻗고(0.12초) 적을 묶었다가 0.34초부터 땅으로 감겨 듦')

@@ -3169,7 +3169,31 @@ class Chain(Pipe):
         if self.combo == 3:                                         # 회오리를 돌리는 동안 '돌림' 자세를 길게
             p.punch_total = p.punch_left = config.CHAIN_SWING_TIME[2] * speed + config.PUNCH_TIME['throw']
 
-    def _finisher_snap(self, swing):
+    def spread_whirl(self, spread):
+        """H4 사슬 지상 차징의 마무리: 걸린 적이 있으면 평타 3타 회오리를 곧바로 (콤보 상태와 무관, 같은 경로·시간·반지름·그림).
+        피해만 차징 몫(CHARGE_SPREAD whirl·snap, 끝 조임에 보스 가산 없음). 콤보는 끝 조임이 비운다(3타와 같다)."""
+        p = self.owner
+        import mutations
+        spec = config.CHARGE_SPREAD
+        ax, ay = p.aim_vector()
+        start, end = config.CHAIN_SWING_PATH[2]
+        mult = self.reach_mult()
+        reach = (config.CHAIN_SPIN_REACH[0] * mult, config.CHAIN_SPIN_REACH[1] * mult)
+        speed = mutations.attack_speed_mult(p)
+        time = config.CHAIN_SWING_TIME[2] * speed
+        snap = self._damage(spec['snap'])
+        self.swing = ChainSwing(self, ax, ay, start, end, time, reach, self._damage(spec['whirl']), step=3,
+                                then=lambda sw: self._finisher_snap(sw, base=snap, anchor=1.0))
+        game_world.add_object(self.swing, game_world.LAYER_EFFECT)
+        self.cooldown = self.cooldown_max = time
+        self.combo_left = 0.0
+        import drama
+        assets.play_new('chain_swing_3', drama.chain_sound(p.gauge.zone, False))   # 3타와 같은 소리
+        p.start_punch('throw')
+        p.punch_total = p.punch_left = time + config.PUNCH_TIME['throw']
+        return self.swing
+
+    def _finisher_snap(self, swing, base=None, anchor=None):
         """3타 조임 (X2): 회오리에 감긴 적을 한 번에 조여 친다. 던지지 않는다. 예전 사슬 한 방의 규칙이 여기로 온다:
         모으기 증강이면 구간별 끌 수(노멀 1·각성 2, '한 마리 더', '꿰뚫기'면 모두)만큼 조준 쪽 앞으로 끌어오고(ChainWrap),
         아니면 x CHAIN_LASH_MULT로 세게 치고 위험 구간이면 그 자리에서 기절. 끌려온 적끼리 충돌·'목줄'·'소용돌이'·묶기는
@@ -3194,7 +3218,9 @@ class Chain(Pipe):
         if mutations.has(p, 'pierce_through'):                       # v7 '꿰뚫기': 조이는 순간 사슬 끝이 조준 쪽으로 꿰뚫고 나가
             wrapped += self._snap_pierce(hx, hy, reach, wrapped)      #   회오리 밖의 적까지 맞힌다 (끌어오는 수는 그대로)
         fx = self._fx(False)
-        base = self._damage(config.CHAIN_SNAP_MULT * (1.0 if pulls else config.CHAIN_LASH_MULT))
+        if base is None:                                             # H4: 차징 회오리는 차징 몫의 피해(base)를 넘겨준다
+            base = self._damage(config.CHAIN_SNAP_MULT * (1.0 if pulls else config.CHAIN_LASH_MULT))
+        anchor = config.CHAIN_ANCHOR_MULT if anchor is None else anchor
         ramp = mutations.PIERCE_RAMP if mutations.has(p, 'pierce_ramp') else 0.0
         reel = ChainWrap(self, swing.side, fx, base)
         reel.stun = stun
@@ -3204,7 +3230,7 @@ class Chain(Pipe):
         assets.play_new('chain_cinch', drama.latch_sound(p.gauge.zone, False))   # K2: 조임 (예전 묶음은 갈고리 물림 소리)
         struck = []
         for i, e in enumerate(wrapped):
-            damage = base * (1.0 + ramp * i) * (1.0 if e.pullable else config.CHAIN_ANCHOR_MULT)
+            damage = base * (1.0 + ramp * i) * (1.0 if e.pullable else anchor)
             ex, ey = e.center
             effects.spawn_bloom(ex, ey, swing.glow, big=True, life=0.16, strength=0.8)
             effects.spawn_ring(ex, ey, swing.glow, radius_max=70, life=0.18)
@@ -3363,6 +3389,16 @@ class Chain(Pipe):
         ax, ay = p.aim_vector()
         p.start_punch('throw')
         import drama
+        if style == 'spread':                                        # H4: 양옆 펼침 -> 끌어옴 -> 속박 -> (걸렸으면) 3타 회오리
+            spec = config.CHARGE_SPREAD
+            assets.play_new('chain_spread', drama.chain_sound(p.gauge.zone, True))
+            self.hook = self.last_charge = ChainSpread(self, spec['reach'] * self.reach_mult(),
+                                                       self._damage(spec['bite']), self._damage(spec['bind']))
+            p.punch_total = p.punch_left = 0.3
+            game_world.add_object(self.hook, game_world.LAYER_EFFECT)
+            effects.add_trauma(config.SHAKE_FINISHER * 0.4)
+            self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
+            return
         assets.play_new('chain_serpent' if style == 'serpent' else 'charge_chain',     # K2: 땅을 기는 사슬 (W-F의 charge_chain은 원형 휘두르기 소리)
                         drama.chain_sound(p.gauge.zone, True))
         if style == 'harpoon':                                       # 작살: 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다
@@ -4098,10 +4134,10 @@ class ChainSerpent:
     그 뒤 사슬이 손으로 감겨 돌아온다. 그림은 사슬 그림(draw_chain, chain_link 시트)과 빛(draw_chain_light)만 쓴다 - 실행 중 사각형 없음.
     단계: crawl -> hold -> squeeze -> back."""
 
-    def __init__(self, weapon, side, reach, bite, squeeze):
+    def __init__(self, weapon, side, reach, bite, squeeze, spec=None):
         self.weapon, self.side = weapon, side
         self.reach, self.bite, self.squeeze_damage = reach, bite, squeeze
-        spec = config.CHARGE_SERPENT
+        spec = spec or config.CHARGE_SERPENT              # H4: 양옆 펼침의 한 줄(ChainSpreadArm)은 CHARGE_SPREAD
         self.spec = spec
         p = weapon.owner
         self.floor = p.y                                   # 기어가는 바닥 (차징은 땅에서만 나간다)
@@ -4189,13 +4225,8 @@ class ChainSerpent:
     def _bite_at(self, x):
         w = self.weapon
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
-            if not e.alive or id(e) in self.bound_at:
+            if not e.alive or id(e) in self.bound_at or not self._touches(e, x):
                 continue
-            left, bottom, right, top = e.rect()
-            if not (left - 14 <= x <= right + 14):
-                continue
-            if bottom > self.floor + self.spec['high'] or top < self.floor - 10:
-                continue                                    # 땅에서 높이 뜬 적은 닿지 않는다
             self.bound_at[id(e)] = self.age
             ex, ey = e.center
             effects.spawn_impact(ex, self.floor + 20, 0, 1, 5, CHAIN_HI)
@@ -4206,6 +4237,13 @@ class ChainSerpent:
             if not killed and e.alive:
                 self.bound.append(e)
                 e.hold(1.0)                                 # 조일 때까지 묶여 있다
+
+    def _touches(self, e, x):
+        """땅을 기는 머리(x)가 적 e에 닿는가: 몸 가로 안(양옆 14px)이고 발이 땅에서 high px 안 (땅에서 높이 뜬 적은 닿지 않는다)."""
+        left, bottom, right, top = e.rect()
+        if not (left - 14 <= x <= right + 14):
+            return False
+        return not (bottom > self.floor + self.spec['high'] or top < self.floor - 10)
 
     def _hold(self, dt):
         for e in self.bound:
@@ -4339,6 +4377,199 @@ class ChainSerpent:
                 cp = self.coil_points(e, j, 3)
                 draw_chain_light(cp, self.glow, 1.0 if self.squeezed else 0.5, core=False, tip=False, halo_gap=40)
                 draw_chain(cp, self.glow, age=self.age, flow=-1, shake=2.0 if self.squeezed else 0.0, link=10, light=False)
+
+
+class ChainSpreadArm(ChainSerpent):
+    """H4 양옆 펼침(ChainSpread)의 사슬 한 줄. 땅 규칙(_walkable·_touchdown, H3)과 그림(points·draw·묶는 고리)은 serpent 그대로,
+    기는 빠르기·높이는 CHARGE_SPREAD. 물기는 ChainSpread가 한다(두 줄이 한 적을 두 번 물지 않게). 단계 crawl -> hold -> squeeze(끌기·속박,
+    팽팽) -> back. 세계에 따로 넣지 않는다 - ChainSpread가 갱신하고 그린다."""
+
+    def __init__(self, spread, side, reach):
+        self.spread = spread
+        super().__init__(spread.weapon, side, reach, 0.0, 0.0, spec=config.CHARGE_SPREAD)
+        self.head_max = 0.0                                # 가장 멀리 펼쳐졌던 길이 (테스트·촬영)
+
+    def _bite_at(self, x):
+        self.head_max = max(self.head_max, self.head)
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if e.alive and not self.spread.has(e) and self._touches(e, x):
+                self.spread.catch(e, self)
+
+    def follow(self, dt):
+        """끌어오는 동안: 머리는 이 줄에 묶인 적 중 가장 먼 적까지 (적이 끌려오면 사슬도 줄어든다). 없으면 감아 들인다."""
+        far = [abs(e.x - self.x0) for e in self.bound if e.alive]
+        if far:
+            self.head = min(self.head, max(far))
+        else:
+            self.head = max(0.0, self.head - self.spec['back_speed'] * dt)
+
+
+class ChainSpread:
+    """사슬 지상 차징 'spread' (H4, 2026-11-29 사용자 "사슬 차징 공격을 양옆으로 사슬을 펼쳐서 주변으로 끌어오고 속박 후 맞은 적이
+    있다면 평타3타 회전베기를 바로 공격하는 걸로하자"). 단계:
+    spread  손에서 발밑 땅으로 내리꽂힌 사슬 두 줄(ChainSpreadArm)이 왼쪽·오른쪽으로 동시에 땅을 따라 펼쳐진다. 지나는 땅 위의 적을
+            물어(bite) 묶는다(그 자리에 경직). 벽·턱·낭떠러지·사거리에서 줄마다 멈춘다.
+    hold    두 줄이 다 멈추면 잠깐 (hold초).
+    pull    묶인 적을 주인공 앞(pull_gap)까지 끌어온다(pull_speed, 최대 pull_time초). 사슬은 팽팽해지고 적을 따라 줄어든다.
+            보스·끌 수 없는 적(pullable False)은 그 자리에서 사슬만 팽팽하다.
+    bind    끌려온 적을 속박: 고리가 몸에 조여 붙어 떨리고(bind 피해, stun초 경직), bind_time초 뒤 사슬이 손으로 돌아가며
+            Chain.spread_whirl = 평타 3타 회오리(+ 끝 조임)가 곧바로 이어진다.
+    back    아무도 걸리지 않았으면 두 줄을 감아 들이고 끝 (회오리 없음, 헛방).
+    주인공이 땅에서 떨어지면(30px 아래) 거둔다. 그림은 serpent와 같은 사슬 그림·빛·구운 시트만 - 실행 중 사각형 없음."""
+
+    def __init__(self, weapon, reach, bite, bind):
+        self.weapon = weapon
+        self.spec = config.CHARGE_SPREAD
+        self.bite, self.bind_damage = bite, bind
+        self.arms = [ChainSpreadArm(self, -1, reach), ChainSpreadArm(self, 1, reach)]
+        self.floor = self.arms[0].floor
+        self.caught = []                                   # 걸린 적 (걸린 차례)
+        self.stage = 'spread'
+        self.t = 0.0
+        self.age = 0.0
+        self.whirled = False                               # 회오리로 이어졌는가 (테스트·촬영)
+        self.fx = weapon._fx(False)
+        self.glow = effects.zone_glow(weapon.owner)
+        self.over = False
+        effects.spawn_bloom(weapon.owner.x, self.floor + 10, self.glow, life=0.14, strength=0.7)
+
+    # ----- 걸기 -----
+    def has(self, e):
+        return any(o is e for o in self.caught)
+
+    def catch(self, e, arm):
+        w = self.weapon
+        arm.bound_at[id(e)] = arm.age
+        self.caught.append(e)
+        effects.spawn_impact(e.x, self.floor + 20, 0, 1, 5, CHAIN_HI)
+        effects.spawn_bloom(e.x, self.floor + 16, self.glow, life=0.12, strength=0.7)
+        killed = w._hit(e, self.bite, config.GAIN_HIT, self.fx, big=False, shake=0.8, stop=0.4, extra=False)
+        if len(self.caught) == 1:
+            assets.play_new('chain_bite', 'chain_clash')                 # K2 물기 (예전 묶음은 사슬 부딪힘)
+        if not killed and e.alive:
+            arm.bound.append(e)
+            e.hold(1.0)                                    # 끌려올 때까지 묶여 있다
+
+    def live(self):
+        return [e for arm in self.arms for e in arm.bound if e.alive]
+
+    # ----- 갱신 -----
+    def update(self, dt):
+        if self.over:
+            return
+        self.age += dt
+        self.t += dt
+        for arm in self.arms:
+            arm.age += dt
+            arm.t += dt
+        p = self.weapon.owner
+        if self.stage != 'back' and p.y < self.floor - 30:
+            self._enter('back')                            # 땅에서 떨어졌다: 거둔다 (회오리 없음)
+        getattr(self, '_' + self.stage)(dt)
+
+    def _spread(self, dt):
+        for arm in self.arms:
+            if arm.stage == 'crawl':
+                arm._crawl(dt)                             # 멈추면 그 줄이 스스로 'hold' (끝에 흙먼지)
+        if all(arm.stage != 'crawl' for arm in self.arms):
+            self._enter('hold')
+
+    def _hold(self, dt):
+        for e in self.live():
+            e.hold(0.4)
+        if self.t < self.spec['hold']:
+            return
+        if not self.caught:
+            self._enter('back')                            # 아무도 안 걸렸다: 회오리 없이 끝 (헛방)
+        elif not self.live():
+            self._whirl()                                  # 걸린 적이 모두 물려 죽었다: 끌 것 없이 곧바로 회오리
+        else:
+            self._enter('pull')
+            for arm in self.arms:
+                arm._enter('squeeze')                      # 팽팽해진다 (꿈틀거림이 펴진다)
+            import drama
+            assets.play_new('chain_reel_in', drama.latch_sound(self.weapon.owner.gauge.zone, False))   # H4 끌어옴
+
+    def _pull(self, dt):
+        p = self.weapon.owner
+        step = self.spec['pull_speed'] * dt
+        moving = False
+        for e in self.live():
+            e.hold(0.4)
+            if not getattr(e, 'pullable', True):
+                continue
+            gap = abs(e.x - p.x) - (p.hb_w / 2 + e.hb_w / 2 + self.spec['pull_gap'])
+            move = min(step, max(0.0, gap))
+            if move <= 0:
+                continue
+            moved = e.pull_step(move if e.x < p.x else -move)
+            if abs(moved) > 0.5:
+                moving = True
+        for arm in self.arms:
+            arm.follow(dt)
+        if (not moving and self.t > 0.03) or self.t >= self.spec['pull_time']:
+            self._enter('bind')
+            self._bind_hit()
+
+    def _bind_hit(self):
+        w = self.weapon
+        import drama
+        assets.play_new('chain_cinch', drama.latch_sound(w.owner.gauge.zone, False))   # 속박: 고리가 한꺼번에 조인다
+        for arm in self.arms:
+            arm.squeezed = True                            # 고리가 몸에 붙어 떨린다 (serpent의 조임 그림)
+        for e in self.live():
+            ex, ey = e.center
+            effects.spawn_bloom(ex, ey, self.glow, big=True, life=0.16, strength=0.8)
+            effects.spawn_ring(ex, ey, self.glow, radius_max=64, life=0.16)
+            killed = w._hit(e, self.bind_damage, config.GAIN_HIT, self.fx, big=False, shake=1.0, stop=0.6, extra=False)
+            if not killed and e.alive:
+                e.hold(self.spec['stun'])
+        effects.add_trauma(config.SHAKE_FINISHER * 0.5)
+
+    def _bind(self, dt):
+        for arm in self.arms:
+            arm.follow(dt)
+        if self.t >= self.spec['bind_time']:
+            self._whirl()
+
+    def _whirl(self):
+        """사슬을 손으로 거두고 평타 3타 회오리를 곧바로 (Chain.spread_whirl)."""
+        self.whirled = True
+        self._finish()
+        self.weapon.spread_whirl(self)
+
+    def _back(self, dt):
+        for arm in self.arms:
+            arm.stage = 'back'
+            arm.head = max(0.0, arm.head - self.spec['back_speed'] * dt)
+        if all(arm.head <= 0.0 for arm in self.arms):
+            self._finish()
+
+    def _finish(self):
+        self.over = True
+        game_world.remove_object(self)
+        w = self.weapon
+        if w.hook is self:
+            w.hook = None
+
+    def _enter(self, stage):
+        self.stage, self.t = stage, 0.0
+
+    @property
+    def phase(self):
+        """주인공 자세가 본다 (Player._weapon_pose): 끌어오고 속박하는 동안은 두 손 '당기기' 자세."""
+        return 'pull' if self.stage in ('pull', 'bind') else 'out'
+
+    def cancel(self):
+        self.over = True
+        game_world.remove_object(self)
+
+    def draw(self):
+        if self.over:
+            return
+        for arm in self.arms:
+            if arm.head > 0.5 or arm.bound:
+                arm.draw()
 
 
 class ChainCross:

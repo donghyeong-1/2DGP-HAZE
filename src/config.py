@@ -354,13 +354,23 @@ CHAIN_LASH_RECOIL = 70.0                    # 되감길 때 끝이 감긴 쪽으
 CHAIN_LASH_GHOSTS = 6                       # 끝 잔상 수 (끝이 지나온 자리에 옅은 빛)
 CHAIN_LASH_SHOCK = 46                       # '딱' 순간 끝의 작은 충격파 반지름(px)
 # 지상 차징: 후보 셋을 실제 창에서 찍어 보고 'serpent'를 골랐다 (이유는 docs/opus/TASKS.md H2). 나머지는 비교용으로 남긴다.
-CHARGE_CHAIN_STYLE = 'serpent'              # 'serpent' 땅을 기는 사슬 / 'harpoon' 작살 / 'cross' X자 교차 난타 / 'circle' H2 전 원형 휘두르기
+# H4 (11/29 사용자 "양옆으로 사슬을 펼쳐서 주변으로 끌어오고 속박 후 맞은 적이 있다면 평타3타 회전베기"): 기본값을 'spread'로.
+CHARGE_CHAIN_STYLE = 'spread'               # 'spread' 양옆 펼침 + 끌기 + 속박 + 3타 회오리 / 'serpent' 땅을 기는 사슬 / 'harpoon' 작살 / 'cross' X자 / 'circle' H2 전 원형
 # serpent: 손에서 땅으로 내리꽂힌 사슬이 바닥을 따라 뱀처럼 꿈틀대며 앞으로 기어가(speed, 사거리 reach x 사슬 사거리 배율) 지나는
 # 땅 위의 적을 물어(bite) 묶고, 멈추면 hold초 뒤 묶인 적을 한꺼번에 조이며(squeeze) 주인공 쪽으로 drag px 끌어온다. 벽·낭떠러지에서 멈춘다.
 # 피해 합 bite + squeeze = 예전 차징(CHARGE_CHAIN mult 2.0)과 같다. 땅에서 높이 뜬 적은 닿지 않는다(바닥에서 high px 위까지).
 CHARGE_SERPENT = dict(bite=0.6, squeeze=1.4, reach=560.0, speed=1300.0, hold=0.10, drag=110.0, high=90.0,
                       wiggle=(22.0, 110.0), squeeze_time=0.22, back_speed=2600.0,
                       lift=12.0)   # H3: 땅을 기는 사슬을 바닥선에서 lift px 위에 (꿈틀거림은 위로만, 고리·갈고리가 묻히지 않게)
+# spread (H4): 손에서 발밑 땅에 내리꽂힌 사슬 두 줄이 왼쪽·오른쪽으로 동시에 땅을 따라 펼쳐진다(speed, 사거리 reach x 사슬 사거리 배율,
+# serpent의 땅 규칙 그대로 - 벽·턱·낭떠러지에서 멈추고 바닥선 lift px 위로만). 지나는 땅 위의 적을 물어(bite) 묶고, 두 줄이 다 멈추면
+# hold초 뒤 묶인 적을 주인공 앞(pull_gap px)까지 pull_speed로 끌어오고(최대 pull_time초, 보스·끌 수 없는 적은 그 자리), 끌려온 적을
+# 속박(bind 피해 + stun초 경직, 고리가 조여 붙음)한 뒤 bind_time초에 평타 3타 회오리(같은 경로·시간·반지름, 감길 때 whirl)와
+# 끝 조임(snap, 보스 가산 없음)이 이어진다. 아무도 안 걸리면 회오리 없이 거둔다(헛방).
+# 한 적 피해 합 bite + bind + whirl + snap = 2.0 = 예전 차징(CHARGE_CHAIN mult)과 같다.
+CHARGE_SPREAD = dict(bite=0.3, bind=0.2, whirl=0.5, snap=1.0, reach=560.0, speed=1800.0, hold=0.05,
+                     pull_speed=2400.0, pull_time=0.26, pull_gap=40.0, bind_time=0.14, stun=0.7,
+                     high=90.0, wiggle=(18.0, 110.0), back_speed=3000.0, lift=12.0)
 # harpoon: 조준 쪽으로 아주 길게 던져 선 위의 적을 모두 꿰고 끌어온다 (E 강화 일격 '관통 갈고리'와 거의 같아 고르지 않음)
 CHARGE_HARPOON = dict(mult=2.0, reach=1.6)
 # cross: 사슬 두 줄을 X자로 교차해 앞을 두 번 후려친다 (줄마다 mult, 한 적이 최대 4번)

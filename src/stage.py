@@ -358,6 +358,8 @@ class Stage:
         """방을 새로 읽고 적·진열대를 세운 뒤 플레이어를 입구에 놓는다. from_dir은 들어온 쪽 문(왼쪽 문으로 들어오면 'L')."""
         import postfx
         postfx.clear()                                   # U1-3: 방을 옮기면 앞 방의 화면 연출(색 번짐·렌즈·줌)을 끈다
+        if self.player is not None and hasattr(self.player, 'on_room_change'):
+            self.player.on_room_change()                 # F1 1-1: 무기·차징 정리 (이펙트 층을 비우기 전에. 사슬·건틀릿이 잠기지 않게)
         self.leave_pending()                             # W-E: 기다리던 방 보상은 방을 떠나기 전에 준다
         if self.player is not None and getattr(self.player, 'gauge', None) is not None:
             self.player.gauge.flush()                    # W-E: 날아오던 게이지 구슬의 양도 (구슬은 방과 함께 지워진다)

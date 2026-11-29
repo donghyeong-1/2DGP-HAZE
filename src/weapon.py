@@ -970,6 +970,19 @@ class Pipe:
     def ready(self):
         return self.cooldown <= 0
 
+    # ----- 내려놓기·방 옮기기 (F1 코드 검토 1-1·1-11) -----
+    def on_put_away(self):
+        """다른 무기로 바꿨다: 이어지는 둘째 타(followup)를 버린다. 남겨 두면 한참 뒤 다시 들 때 입력 없이 내려쳤다.
+        무기마다 덧붙이는 정리(사슬 갈고리·건틀릿 돌진)는 자식 클래스가 이것을 부르고 더한다."""
+        self.followup = None
+
+    def on_room_change(self):
+        """방을 옮긴다 (Player.on_room_change가 이펙트 층을 비우기 전에 든 무기·넣어 둔 무기 모두에 부른다).
+        이펙트와 함께 지워질 동작(휘두르기·갈고리·돌진·형태 동작)을 끊는다."""
+        import forms
+        forms.cancel(self)
+        self.on_put_away()
+
     # ----- 어떤 공격인가 -----
     def current_kind(self):
         p = self.owner
@@ -1948,10 +1961,20 @@ class Pistols(Pipe):
         import mutations
         return mutations.has(self.owner, 'rapid_evo')
 
+    # F1 1-3 (W-C '정할 것' 3, 정해지기 전 기본값): 차징 한 발·점프 차징은 탄 한 발을 쓴다. 장전 중·0발이면 차징이 차지 않는다
+    def charge_wait(self):
+        """지금은 차징을 세지 않는다 (charge.tick): 장전 중이거나 탄이 없다. 누르고 있으면 장전이 끝난 뒤부터 다시 센다."""
+        return self.reloading or self.ammo <= 0
+
+    def charge_ready(self):
+        """가득 찼을 때 지금 내보낼 수 있는가: 쿨다운이 끝났고 장전 중이 아니며 탄이 있다."""
+        return self.ready and not self.charge_wait()
+
     def charge_attack(self):
         """쌍권총 지상 차징: 두 총을 모은 관통 한 발 (강화 큰 한 발의 그림·탄을 쓰고 강화는 쓰지 않는다).
         X3: 총구 -> 조준점 방향 (예전에는 몸 -> 조준점 방향을 총구에서 평행하게 쏘아 조준점보다 위로 지나갔다. W-C 조준 버그와 같은 것)."""
         p = self.owner
+        self._take_round()                               # F1 1-3: 탄 한 발 (charge_ready가 탄이 있을 때만 부른다)
         mx, my = p.pistol_muzzle()
         ax, ay = self.aim_from(mx, my)
         fx = self._fx(False)
@@ -1973,7 +1996,9 @@ class Pistols(Pipe):
         effects.spawn_bloom(x, cy, config.Y3_EXEC_COLORS['pistol'], big=True, life=0.18, strength=0.8)
 
     def charge_plunge(self):
-        """점프 차징 내려찍기 (공통 동작) + Y3: 떨어지기 시작하는 순간 두 총으로 아래를 한 묶음 난사 (연출만, 판정 없음)."""
+        """점프 차징 내려찍기 (공통 동작) + Y3: 떨어지기 시작하는 순간 두 총으로 아래를 한 묶음 난사 (연출만, 판정 없음).
+        F1 1-3: 탄 한 발 (착지의 반원 탄은 그 한 발에 딸린다)."""
+        self._take_round()
         super().charge_plunge()
         for i in range(config.Y3_PISTOL_DIVE_VOLLEY):
             self._dive_shot(i, -0.32 + 0.64 * i / max(1, config.Y3_PISTOL_DIVE_VOLLEY - 1))
@@ -2504,6 +2529,8 @@ class Gauntlet(Pipe):
 
     def update(self, dt):
         super().update(dt)
+        if self.ult_gather and not _owner_ult_alive(self.owner):    # F1 1-1 방어: 모으던 궁극기가 지워졌다(방 전환)
+            self.ult_gather = False
         if self.rush is not None:
             self._update_rush(dt)
             return
@@ -2577,12 +2604,15 @@ class Gauntlet(Pipe):
 
     def on_put_away(self):
         """다른 무기로 바꿨다: 돌진을 끊는다 (돌진 정보가 남으면 다시 들 때 멈추지 않는다). 차징은 charge.tick이 끊는다."""
+        super().on_put_away()
         self.rush = None
         self.ult_gather = False
 
     def _update_rush(self, dt):
         r, p = self.rush, self.owner
         if r.get('ult') is not None:                                 # 궁극기 '유성 돌진': 이동만 여기 것, 판정은 GauntletUlt
+            if r['ult'] not in game_world.world[game_world.LAYER_EFFECT]:   # F1 1-1 방어: 궁극기가 지워졌다(방 전환)
+                self.rush = None
             return
         if p.state in ('HIT', 'DEAD') or p.stunned:
             self.rush = None
@@ -2956,6 +2986,12 @@ class Fling:
         pass
 
 
+def _owner_ult_alive(p):
+    """주인공의 궁극기가 아직 세계에서 돌고 있나 (Player.ult_alive. 시험용 가짜 주인공은 없다고 본다)."""
+    f = getattr(p, 'ult_alive', None)
+    return bool(f()) if f is not None else False
+
+
 def _overlap(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
@@ -3019,15 +3055,26 @@ class Chain(Pipe):
 
     def on_put_away(self):
         import forms
+        super().on_put_away()
         forms.cancel(self)
         if self.swing is not None:
             self.swing.cancel()
             self.swing = None
+        if self.hook is not None:                                   # F1 1-1: 갈고리(쓸어 당기기·조임 포함)도 거둔다
+            game_world.remove_object(self.hook)
+            self.hook = None
 
     def update(self, dt):
         super().update(dt)
         if self.swing is not None and self.swing.over:
             self.swing = None
+        # F1 1-1 방어: 휘두르기·갈고리가 끝나지 못하고 세계에서 지워졌으면(방 전환이 이펙트 층을 비움) 참조를 비운다.
+        #   남으면 ready가 영영 False라 사슬을 다시 칠 수 없었다
+        layer = game_world.world[game_world.LAYER_EFFECT]
+        if self.swing is not None and self.swing not in layer:
+            self.swing = None
+        if self.hook is not None and self.hook not in layer:
+            self.hook = None
 
     def try_attack(self):
         if not self.ready:
@@ -4113,47 +4160,88 @@ def _snap(v):
     return int(round(v)) // 2 * 2
 
 
+class _Rects:
+    """단색 칸을 같은 순서로 빠르게 찍는다 (F1 2-1): assets.draw_rect_color와 같은 그림이지만 흰 칸 그림을 한 번만 찾고,
+    색이 바뀔 때만 색을 입힌다 (칸마다 색 입히기·되돌리기·투명도 두 번씩 하던 SDL 호출을 줄인다). 끝나면 close()로 되돌린다."""
+
+    def __init__(self):
+        self.img = assets.image('placeholder/px_white.png')
+        self.img.opacify(1.0)
+        self.color = None
+
+    def rect(self, left, bottom, w, h, color):
+        if color != self.color:
+            from sdl2 import SDL_SetTextureColorMod
+            SDL_SetTextureColorMod(self.img.texture, *color)
+            self.color = color
+        assets.draw_rect_image(self.img, left, bottom, w, h)
+
+    def close(self):
+        if self.color is not None:
+            from sdl2 import SDL_SetTextureColorMod
+            SDL_SetTextureColorMod(self.img.texture, 255, 255, 255)
+            self.color = None
+
+
+# 사슬 고리 한 장 (tools/make_chain_link.py가 굽는다. 예전에 고리마다 그리던 사각형 4~5개와 같은 칸):
+# (시트 안 왼쪽, 너비, 높이, 고리 가운데에서 왼쪽 아래까지)
+LINK_FLAT = (0, 14, 10, 7, 5)
+LINK_UPRIGHT = (14, 8, 12, 4, 6)
+
+
 def draw_chain(points, glow=CHAIN_CORE, age=0.0, flow=1, shake=0.0, link=10, light=True, core_step=2):
     """점들(손 -> 꺾인 점 -> 끝)을 잇는 사슬. 아래에 빛나는 심줄(흐르는 밝은 마디), 위에 눕힌 고리·세운 고리를 번갈아.
     flow: 밝은 마디가 흐르는 쪽 (+1 끝으로 = 던질 때, -1 손으로 = 당길 때). shake: 팽팽할 때 옆으로 떨리는 정도(px).
-    모두 정수 좌표의 2px 사각형으로 그린다 (회전 없음)."""
+    모두 정수 좌표, 회전 없음. F1 2-1 (그림은 예전과 같은 칸): 고리는 구운 한 장(chain_link)으로 한 번에, 심줄 점은
+    같은 자리에 겹치는 것과 바로 뒤에 그릴 고리에 완전히 덮이는 것을 건너뛴다 (사슬 궁극기 한 프레임 그리기 호출이 수천 번이었다)."""
     segs = list(zip(points, points[1:]))
     total = 0.0
-    for (ox, oy), (ex, ey) in segs:
-        length = math.hypot(ex - ox, ey - oy) or 1.0
-        nx, ny = -(ey - oy) / length, (ex - ox) / length          # 옆 방향 (떨림)
-        steep = abs(ey - oy) > abs(ex - ox)
-        s = 0.0
-        while s <= length:                                        # 심줄
-            k = s / length
-            wob = shake * math.sin(age * 55 + (total + s) * 0.12)
-            x, y = _snap(ox + (ex - ox) * k + nx * wob), _snap(oy + (ey - oy) * k + ny * wob)
-            hot = ((total + s) - flow * age * 700) % 70 < 14
-            assets.draw_rect_color(x - 1, y - 1, 2, 2, CHAIN_PULSE if hot else glow)
-            s += core_step                                        # 궁극기 갈래처럼 많을 때는 성기게 (W-B)
-        i = 0
-        s = link * 0.5
-        while s < length:                                         # 고리
-            k = s / length
-            wob = shake * math.sin(age * 55 + (total + s) * 0.12)
-            x, y = _snap(ox + (ex - ox) * k + nx * wob), _snap(oy + (ey - oy) * k + ny * wob)
-            flat = (i % 2 == 0) != steep
-            w, h = (10, 6) if flat else (4, 8)
-            assets.draw_rect_color(x - w // 2 - 2, y - h // 2 - 2, w + 4, h + 4, CHAIN_INK)
-            assets.draw_rect_color(x - w // 2, y - h // 2, w, h, CHAIN_METAL)
-            if flat:
-                assets.draw_rect_color(x - w // 2 + 2, y - 1, w - 4, 2, CHAIN_INK)        # 고리 구멍
-                assets.draw_rect_color(x - w // 2, y - h // 2, 4, 2, CHAIN_HI)             # 빛 받은 윗변
-            else:
-                assets.draw_rect_color(x - w // 2, y - h // 2, 2, 4, CHAIN_HI)
-            if light and i % 4 == 0:                              # 고리 몇 개마다 부드러운 빛 (빛 층)
-                img = assets.image('light/dot_48.png')
-                img.opacify(0.35)
-                assets.draw_image_added(img, x, y - img.h // 2, color=glow, times=1)
-                img.opacify(1.0)
-            i += 1
-            s += link
-        total += length
+    rects = _Rects()
+    sheet = assets.image('effects/chain_link.png')
+    try:
+        for (ox, oy), (ex, ey) in segs:
+            length = math.hypot(ex - ox, ey - oy) or 1.0
+            nx, ny = -(ey - oy) / length, (ex - ox) / length          # 옆 방향 (떨림)
+            steep = abs(ey - oy) > abs(ex - ox)
+            links = []                                                # 고리 (가운데 x, y, 눕힘?) - 심줄보다 먼저 자리를 센다
+            i = 0
+            s = link * 0.5
+            while s < length:
+                k = s / length
+                wob = shake * math.sin(age * 55 + (total + s) * 0.12)
+                x, y = _snap(ox + (ex - ox) * k + nx * wob), _snap(oy + (ey - oy) * k + ny * wob)
+                links.append((x, y, (i % 2 == 0) != steep))
+                i += 1
+                s += link
+            boxes = [(x - LINK_FLAT[3], y - LINK_FLAT[4], x + LINK_FLAT[3], y + LINK_FLAT[4]) if flat else
+                     (x - LINK_UPRIGHT[3], y - LINK_UPRIGHT[4], x + LINK_UPRIGHT[3], y + LINK_UPRIGHT[4])
+                     for x, y, flat in links]
+            core = {}                                                 # 심줄 점: 자리 -> 색 (같은 자리는 나중 것이 남는다)
+            s = 0.0
+            while s <= length:                                        # 심줄
+                k = s / length
+                wob = shake * math.sin(age * 55 + (total + s) * 0.12)
+                x, y = _snap(ox + (ex - ox) * k + nx * wob), _snap(oy + (ey - oy) * k + ny * wob)
+                hot = ((total + s) - flow * age * 700) % 70 < 14
+                j = int(round((s - link * 0.5) / link))
+                if not any(0 <= q < len(boxes) and boxes[q][0] <= x - 1 and x + 1 <= boxes[q][2]
+                           and boxes[q][1] <= y - 1 and y + 1 <= boxes[q][3] for q in (j - 1, j, j + 1)):
+                    core.pop((x, y), None)
+                    core[(x, y)] = CHAIN_PULSE if hot else glow
+                s += core_step                                        # 궁극기 갈래처럼 많을 때는 성기게 (W-B)
+            for (x, y), color in core.items():
+                rects.rect(x - 1, y - 1, 2, 2, color)
+            for i, (x, y, flat) in enumerate(links):                  # 고리
+                sl, w, h, dx, dy = LINK_FLAT if flat else LINK_UPRIGHT
+                assets.draw_clip(sheet, sl, 0, w, h, x - dx, y - dy)
+                if light and i % 4 == 0:                              # 고리 몇 개마다 부드러운 빛 (빛 층)
+                    img = assets.image('light/dot_48.png')
+                    img.opacify(0.35)
+                    assets.draw_image_added(img, x, y - img.h // 2, color=glow, times=1)
+                    img.opacify(1.0)
+            total += length
+    finally:
+        rects.close()
 
 
 # 작살 갈고리 모양 (2px 칸 단위, 앞 = +x). 가운데 날 + 뒤로 휜 미늘 둘
@@ -4163,7 +4251,8 @@ HOOK_EDGE = {(7, 0), (6, 0), (5, 0)}                             # 날 끝 (흰�
 
 
 def draw_hook(x, y, dx, dy, glow=CHAIN_CORE):
-    """작살 갈고리 머리: 진행 방향 (dx, dy)으로 돌린 칸 모양을 정수 좌표로 찍는다. 검은 테두리 -> 쇠 -> 날 끝 흰색 -> 헤이즈 심."""
+    """작살 갈고리 머리: 진행 방향 (dx, dy)으로 돌린 칸 모양을 정수 좌표로 찍는다. 검은 테두리 -> 쇠 -> 날 끝 흰색 -> 헤이즈 심.
+    F1 2-1: 같은 자리에 겹치는 칸은 한 번만 (테두리는 한 색이라 아무거나, 색 칸은 나중 것이 남으니 마지막 것만)."""
     n = math.hypot(dx, dy) or 1.0
     ux, uy = dx / n, dy / n
     pts = []
@@ -4175,11 +4264,19 @@ def draw_hook(x, y, dx, dy, glow=CHAIN_CORE):
     img.opacify(0.7)
     assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=glow, times=1)
     img.opacify(1.0)
-    for px, py, _ in pts:
-        assets.draw_rect_color(px - 4, py - 4, 8, 8, CHAIN_INK)
-    for px, py, key in pts:
-        color = CHAIN_HI if key in HOOK_EDGE else glow if key[1] == 0 and key[0] < 3 else CHAIN_METAL
-        assets.draw_rect_color(px - 2, py - 2, 4, 4, color)
+    rects = _Rects()
+    try:
+        for px, py in dict.fromkeys((px, py) for px, py, _ in pts):
+            rects.rect(px - 4, py - 4, 8, 8, CHAIN_INK)
+        top = {}
+        for px, py, key in pts:
+            color = CHAIN_HI if key in HOOK_EDGE else glow if key[1] == 0 and key[0] < 3 else CHAIN_METAL
+            top.pop((px, py), None)
+            top[(px, py)] = color
+        for (px, py), color in top.items():
+            rects.rect(px - 2, py - 2, 4, 4, color)
+    finally:
+        rects.close()
 
 
 def draw_chain_line(x0, y0, x1, y1, glow, link=12):
@@ -4208,6 +4305,15 @@ def chain_light_spots(points, core_gap=None, halo_gap=None, skip=0.0):
             next_halo += halo_gap
         walked += length
     return core, halo, points[-1]
+
+
+def _on_screen(pts, margin):
+    """점들을 감싸는 상자가 화면(+margin px)에 걸치는가 (F1 2-1: 화면 밖 사슬은 그리지 않는다)."""
+    ox, oy = assets.draw_offset
+    xs = [x for x, _ in pts]
+    ys = [y for _, y in pts]
+    return (max(xs) + ox >= -margin and min(xs) + ox <= config.SCREEN_W + margin and
+            max(ys) + oy >= -margin and min(ys) + oy <= config.SCREEN_H + margin)
 
 
 def _lighten(color, k):
@@ -4294,6 +4400,7 @@ class Ultimate:
         self.struck = {}
         self.targets = []
         self.started = False
+        p.active_ult = self                                           # F1 1-6: 살아 있는 동안 교체·평타·차징을 막는다 (Player.ult_alive)
         p.invuln_left = max(p.invuln_left, config.ULT_INVULN)
         p.steady_left = max(p.steady_left, config.ULT_INVULN)   # 무적이지만 깜빡이지 않는다
         assets.play_sound('ult_cast')
@@ -4376,6 +4483,9 @@ class Ultimate:
         return [e for _, _, e in sorted(found)]
 
     def _end(self):
+        p = self.weapon.owner
+        if getattr(p, 'active_ult', None) is self:
+            p.active_ult = None
         game_world.remove_object(self)
 
     def update(self, dt):
@@ -4562,7 +4672,8 @@ class PipeUltPath:
             return
         img = assets.image('light/bloom_256.png')
         img.opacify(min(1.0, alpha) * (0.5 if options.reduce_flash else 1.0))
-        assets.draw_image_added(img, int(x) // 2 * 2 - img.w // 2, int(y) // 2 * 2 - img.h // 2, color=color, times=1)
+        # F1 1-4: draw_image는 x를 가로 가운데로 받는다 (예전에는 img.w // 2를 한 번 더 빼 128px 왼쪽에 그렸다). y만 아래 가장자리로
+        assets.draw_image_added(img, int(x) // 2 * 2, int(y) // 2 * 2 - img.h // 2, color=color, times=1)
         img.opacify(1.0)
 
     def _segment(self, i, x0, y0, x1, y1, width, grow, fade, glow_a, hot):
@@ -5522,7 +5633,9 @@ class ChainUlt(Ultimate):
         return (mx + (x0 - mx) * u, my + (y0 - my) * u), (mx + (x1 - mx) * u, my + (y1 - my) * u)
 
     def _lit(self, pts, color, strength=1.0, hook=False, tip=True, **chain):
-        """빛을 입힌 사슬 한 줄: 번짐(아래) -> 쇠고리 -> 갈고리 -> 심지·끝 점(위)."""
+        """빛을 입힌 사슬 한 줄: 번짐(아래) -> 쇠고리 -> 갈고리 -> 심지·끝 점(위). F1 2-1: 화면 밖이면 그리지 않는다."""
+        if not _on_screen(pts, 80):
+            return
         gaps = dict(core_gap=chain.pop('core_gap', None), halo_gap=chain.pop('halo_gap', None), skip=chain.pop('skip', 0.0))
         draw_chain_light(pts, color, strength, core=False, tip=False, **gaps)
         draw_chain(pts, color, age=self.time, **chain)
@@ -5532,6 +5645,8 @@ class ChainUlt(Ultimate):
         draw_chain_light(pts, color, strength, halo=False, tip=tip, **gaps)
 
     def draw(self):
+        if not self.started:                                          # 궁극기 각성 컷인 뒤에는 첫 update보다 그리기가 먼저 온다 (단계가 아직 없다)
+            return
         p = self.weapon.owner
         cx, cy = p.center
         if self.stage == 'release':                                   # 양손 해방: 두 손에서 풀린 사슬이 몸 곁에서 반대로 돈다

@@ -771,7 +771,11 @@ class PistolExecution(DashExecution):
         w, h = right - left, top - bottom
         cx, cy = enemy.center
         # 적 몸 위 자리 (가운데 기준 비율): 박힌 순서대로 위아래를 오간다
-        self.seeds = [((rng.uniform(-0.55, 0.55) * w), (0.45 - 0.9 * ((i * 3) % n) / max(1, n - 1)) * h * 0.85) for i in range(n)]
+        # 가로는 몸 너비를 n칸으로 나눠 칸마다 하나(칸 안에서만 흔든다): 무작위로만 고르면 2px 격자에서 자리가 겹쳤다
+        cols = list(range(n))
+        rng.shuffle(cols)
+        self.seeds = [((-0.55 + 1.1 * (cols[i] + 0.5 + rng.uniform(-0.2, 0.2)) / n) * w,
+                       (0.45 - 0.9 * ((i * 3) % n) / max(1, n - 1)) * h * 0.85) for i in range(n)]
         self.anchor = (cx, cy)
 
     def _spot(self, i):

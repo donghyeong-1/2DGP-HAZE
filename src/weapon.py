@@ -1073,7 +1073,7 @@ class Pipe:
         effects.spawn_ring(x, cy, color, radius_max=int(radius * 1.2), life=0.24)
         effects.spawn_bloom(x, cy, color, big=True, life=0.2, strength=0.9)
         effects.add_trauma(config.SHAKE_FINISHER)
-        assets.play_sound('swing_critical')
+        assets.play_new('charge_land', 'swing_critical')    # W-F: 점프 차징 착지 (예전 묶음은 위험 구간 휘두르기 소리)
         p.swing_left = min(p.swing_left, p.swing_total * 0.35)
         return hit
 
@@ -1087,7 +1087,8 @@ class Pipe:
         p.set_swing_style(3, side)
         p.swing_dir = 's2slam'                           # 두 손 들고 뜸 -> 45도 -> 바닥 타격 (Codex T24)
         p.swing_total = p.swing_left = config.STAGE2_SLAM_POSE
-        self._swing_sound('swing_3', False)
+        if not assets.play_new('charge_pipe', borrow=False):        # W-F: 들어 올리는 소리 (예전 묶음은 3타 휘두르기 그대로)
+            self._swing_sound('swing_3', False)
         self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN + config.STAGE2_SLAM_FRAMES[1]
         self.followup = (config.STAGE2_SLAM_FRAMES[1], lambda: self._charge_smash(side))
 
@@ -1101,6 +1102,7 @@ class Pipe:
         effects.spawn('quake-blast', p.x + side * 150, p.y, duration=0.4)
         effects.ground_slam(p.x + side * 150, p.y, power=1.3, color=fx['damage_color'])
         effects.add_trauma(config.SHAKE_FINISHER * 1.2)
+        assets.play_new('charge_pipe_smash')                         # W-F: 바닥을 내려찍는 쾅 (예전 묶음은 맞을 때 소리뿐)
         damage = self._damage(config.CHARGE_PIPE['mult'])
         scale = config.CHARGE_PIPE['reach'] * self._reach()
         for enemy in self._targets(lambda e: self._in_arc(e, cx, cy, side, -0.3, scale=scale)):
@@ -1120,6 +1122,7 @@ class Pipe:
         snaps = [s for s in (_enemy_snap(e) for e in near) if s]        # 맞은 적이 가로로 번졌다 모인다 (처형 블러와 같은 그림)
         effects.spawn_blur(x, y, config.ENHANCE_LEVEL_COLOR[2], None, victims=snaps, centers=[e.center for e in near],
                            life=config.PIPE_ENH2_BLUR_LIFE, reach=config.PIPE_ENH2_BLUR_REACH)
+        assets.play_new('pipe_enh2_blur')                            # W-F: 블러가 번지는 쉬이익 (예전 묶음은 조용히)
 
     # ----- 기본 공격 (3연타, 강화되면 X자 일격) -----
     def _attack_pipe(self, enhanced):
@@ -1567,7 +1570,7 @@ class Pistols(Pipe):
         if self.reloading or self.ammo >= config.PISTOL_MAG:
             return False
         self.reload_left = config.PISTOL_RELOAD
-        assets.play_sound(config.PISTOL_RELOAD_SOUNDS[0])
+        assets.play_new('pistol_reload', config.PISTOL_RELOAD_SOUNDS[0])    # W-F: 전용 장전 소리 (예전 묶음은 메뉴 소리를 빌린다)
         return True
 
     def finish_reload(self, why=None):
@@ -1575,7 +1578,7 @@ class Pistols(Pipe):
         if self.ammo >= config.PISTOL_MAG and not self.reloading:
             return False
         self.ammo, self.reload_left = config.PISTOL_MAG, 0.0
-        assets.play_sound(config.PISTOL_RELOAD_SOUNDS[1])
+        assets.play_new('pistol_reload_done', config.PISTOL_RELOAD_SOUNDS[1])
         if why:
             p = self.owner
             effects.float_text(p.center[0], p.center[1] + 112, why, (150, 250, 238), life=0.6)
@@ -1637,7 +1640,7 @@ class Pistols(Pipe):
             self.reload_left = max(0.0, self.reload_left - dt)
             if self.reload_left == 0:
                 self.ammo = config.PISTOL_MAG
-                assets.play_sound(config.PISTOL_RELOAD_SOUNDS[1])
+                assets.play_new('pistol_reload_done', config.PISTOL_RELOAD_SOUNDS[1])
         self.kick_left = max(0.0, self.kick_left - dt)
         if p.state == 'DASH':
             if mutations.has(p, 'dshot_reload'):        # 증강 '대시 장전': 아무 대시로도 장전이 바로 끝난다
@@ -1770,7 +1773,10 @@ class Pistols(Pipe):
         if not (enhanced or loaded):                     # 탄피가 총 뒤로 튄다 (W-C: 난사뿐 아니라 매 발)
             game_world.add_object(ShellCasing(mx - ax * 22, my - 4, -(1 if ax >= 0 else -1)), game_world.LAYER_EFFECT)
         import drama
-        assets.play_sound(drama.pistol_sound(p.gauge.zone, enhanced or loaded))
+        if rail:                                                     # W-F: 관통 일섬 전용 소리 (예전 묶음은 큰 한 발 그대로)
+            assets.play_new('shot_rail', drama.pistol_sound(p.gauge.zone, True))
+        else:
+            assets.play_sound(drama.pistol_sound(p.gauge.zone, enhanced or loaded))
         slow = p.gauge.zone in ('FADE', 'DEAD')
         self.cooldown = self.cooldown_max = (config.ENHANCE_STRIKE_COOLDOWN if enhanced or loaded else self._cooldown(slow))
         self._finish(enhanced)
@@ -1796,7 +1802,7 @@ class Pistols(Pipe):
         effects.add_trauma(config.SHAKE_FINISHER * 0.8)
         effects.spawn_bloom(mx, my, BULLET_COLORS[True][2], big=True, life=0.2, strength=0.9)
         import drama
-        assets.play_sound(drama.pistol_sound(p.gauge.zone, True))
+        assets.play_new('charge_pistol', drama.pistol_sound(p.gauge.zone, True))   # W-F: 차징 한 발 (예전 묶음은 큰 한 발)
         self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
 
     def charge_land(self, x, y):
@@ -1809,7 +1815,7 @@ class Pistols(Pipe):
             a = math.pi * i / (n - 1)                     # 바닥 위 반원 (땅속으로 쏘지 않는다)
             game_world.add_object(Bullet(self, x, cy, math.cos(a), math.sin(a), dmg, False, self._fx(False), 1 if i % 2 else -1),
                                   game_world.LAYER_EFFECT)
-        assets.play_sound('shot_critical')
+        assets.play_new('charge_land_pistol', 'shot_critical')      # W-F: 반원 연사 (예전 묶음은 위험 구간 사격 소리)
         return hit
 
 
@@ -2068,6 +2074,7 @@ class ShellCasing:
         self.y += self.vy * dt
         if self.time >= 0.45:
             game_world.remove_object(self)
+            assets.play_new('pistol_shell')                          # W-F: 탄피가 떨어지는 팅 (예전 묶음은 조용히)
 
     def draw(self):
         x, y = int(self.x) // 2 * 2, int(self.y) // 2 * 2
@@ -2216,7 +2223,8 @@ class Gauntlet(Pipe):
         p.start_punch('blast')
         if p.on_ground:
             p.lunge_vx = (1 if ax >= 0 else -1) * config.GAUNTLET_PUNCH_STEP * (1.5 if third else 1.0)
-        self._swing_sound('swing_3' if third else f'swing_{self.combo}', False)
+        if not assets.play_new(f'punch_{self.combo}', borrow=False):    # W-F: 주먹 전용 소리 (예전 묶음은 휘두르기 그대로)
+            self._swing_sound('swing_3' if third else f'swing_{self.combo}', False)
         size = min(1.25, self._size(False))
         fist_x, fist_y = cx + ax * 60 * size, cy + ay * 60 * size
         effects.spawn_bloom(fist_x, fist_y, fx['damage_color'], life=0.1, strength=0.5 if third else 0.3)
@@ -2245,18 +2253,19 @@ class Gauntlet(Pipe):
     # ----- W-A 공통 차징 공격 (2026-11-29) -----
     def charge_attack(self):
         """건틀릿 지상 차징 (사용자 지정): 앞으로 돌진하며 치는 주먹 = 완충 돌진 강타. 게이지를 쓰지 않는다."""
-        self._start_rush(1.0, False, self._size(False), config.GAUNTLET_RUSH_MAX)
+        self._start_rush(1.0, False, self._size(False), config.GAUNTLET_RUSH_MAX, sound='charge_gauntlet')
 
     def charge_plunge(self):
         """건틀릿 점프 차징: 곧장 아래로 내리꽂기 (완충 피해, 착지 충격 반지름 크게). 이동은 돌진 코드를 그대로 쓴다."""
         p = self.owner
         size = max(self._size(False), config.CHARGE_PLUNGE['gauntlet']['size'])
-        self._start_rush(config.CHARGE_PLUNGE['gauntlet']['mult'], False, size, config.GAUNTLET_RUSH_MAX, dive=True, aim=(0.0, -1.0))
+        self._start_rush(config.CHARGE_PLUNGE['gauntlet']['mult'], False, size, config.GAUNTLET_RUSH_MAX, dive=True, aim=(0.0, -1.0),
+                         sound='charge_dive')
         self.rush['left'] = config.CHARGE_PLUNGE_TIME
         self.rush['plunge'] = True
 
     # ----- 돌진 -----
-    def _start_rush(self, ratio, enhanced, size, dist, dive=False, aim=None):
+    def _start_rush(self, ratio, enhanced, size, dist, dive=False, aim=None, sound='gauntlet_rush'):
         import mutations
         p = self.owner
         ax, ay = aim or p.aim_vector()
@@ -2282,8 +2291,8 @@ class Gauntlet(Pipe):
         p.start_punch('blast_down' if dive else 'blast')
         if dy != 0.0:
             p.vy = 0.0
-        assets.play_sound('dash')
-        assets.play_sound('overload_zap' if size >= 1.5 else fx['sound'])
+        # W-F: 돌진 전용 소리 sound (v5). 예전 묶음은 대시 + 구간(큰 충전은 방전) 소리 둘 그대로
+        assets.play_new(sound, 'dash', 'overload_zap' if size >= 1.5 else fx['sound'])
         effects.add_trauma(0.15 + 0.12 * size)
         cx, cy = p.center
         effects.spawn_bloom(cx + dx * 30, cy + dy * 30, fx['damage_color'], life=0.12, strength=0.7)
@@ -2351,7 +2360,7 @@ class Gauntlet(Pipe):
         if wall:
             effects.spawn_impact(cx + r['dx'] * 30, cy + r['dy'] * 30, -r['dx'], -r['dy'], 6, (220, 220, 230))
             effects.add_trauma(config.SHAKE_HIT)
-            assets.play_sound('land')
+            assets.play_new('gauntlet_wall', 'land')                  # W-F: 벽에 막힘 (예전 묶음은 착지 소리)
         else:
             effects.spawn('puff', cx + r['dx'] * 30, cy, duration=0.25)
 
@@ -2392,6 +2401,8 @@ class Gauntlet(Pipe):
         """내리꽂기가 땅에 닿았다: 발밑 둘레를 친다."""
         r, p = self.rush, self.owner
         self.rush = None
+        if r.get('plunge'):                                            # W-F: 점프 차징 착지 (예전 묶음은 조용히)
+            assets.play_new('charge_land', borrow=False)
         effects.ground_slam(p.x, p.y, power=0.9 + 0.3 * r['size'], color=r['fx']['damage_color'])
         self._impact_burst(p.x, p.y + config.PLAYER_HB_H / 2, r['damage'], r, exclude=set(), mult=1.0)
         p.punch_left = p.punch_total * 0.5
@@ -2408,6 +2419,7 @@ class Gauntlet(Pipe):
             if e.alive and id(e) not in exclude and Pipe._within(e, x, y, radius):
                 self._hit(e, damage * mult, config.GAIN_HIT, fx, big=mult >= 1.0, shake=0.5, stop=0.4, extra=False)
         effects.spawn('haze-blast', x, y - 40, duration=0.35)
+        assets.play_new('gauntlet_burst')                              # W-F: 부딪힌 자리의 헤이즈 폭발 (예전 묶음은 조용히)
         effects.spawn_ring(x, y, color, radius_max=int(radius * 1.3), life=0.22)
         effects.spawn_ring(x, y, (255, 255, 255), radius_max=int(radius * 0.7), life=0.14)
         effects.spawn_bloom(x, y, color, big=True, life=0.22, strength=1.0)
@@ -2803,7 +2815,7 @@ class Chain(Pipe):
         self.cooldown = self.cooldown_max = max(config.CHAIN_SWING_COOLDOWN[i], config.CHAIN_SWING_TIME[i]) * speed
         self.combo_left = self.cooldown + config.CHAIN_COMBO_WINDOW
         import drama
-        assets.play_sound(drama.chain_sound(p.gauge.zone, False))
+        assets.play_new(f'chain_swing_{self.combo}', drama.chain_sound(p.gauge.zone, False))   # W-F (예전 묶음은 사슬 던지기 소리)
         p.start_punch('throw')
         if self.combo == 3:                                         # 한 바퀴 돌리는 동안 '돌림' 자세를 길게
             p.punch_total = p.punch_left = config.CHAIN_SWING_TIME[2] * speed + config.PUNCH_TIME['throw']
@@ -2833,7 +2845,7 @@ class Chain(Pipe):
         game_world.add_object(self.swing, game_world.LAYER_EFFECT)
         self.cooldown = self.cooldown_max = config.CHAIN_AIR_COOLDOWN * mutations.attack_speed_mult(p)
         import drama
-        assets.play_sound(drama.chain_sound(p.gauge.zone, False))
+        assets.play_new('chain_swing_air', drama.chain_sound(p.gauge.zone, False))
         p.start_punch('throw')
 
     # ----- 대시 평타: 쓸어 당기기 -----
@@ -2844,7 +2856,7 @@ class Chain(Pipe):
         self.sweep = []
         self.pass_hit = set()
         import drama
-        assets.play_sound(drama.chain_sound(p.gauge.zone, False))
+        assets.play_new('chain_sweep', drama.chain_sound(p.gauge.zone, False))
         p.start_punch('throw')
         self.hook = ChainReel(self, self._sweep_side(), self._fx(False))
         game_world.add_object(self.hook, game_world.LAYER_EFFECT)
@@ -2914,7 +2926,7 @@ class Chain(Pipe):
         effects.spawn(effects.special_sheet('spin')[0], cx, cy, duration=0.3)    # 공중 회전 베기의 원 궤적을 빌린다
         effects.spawn_ring(cx, cy, CHAIN_CORE, radius_max=int(radius * 1.1), life=0.26)
         import drama
-        assets.play_sound(drama.chain_sound(p.gauge.zone, True))
+        assets.play_new('charge_chain', drama.chain_sound(p.gauge.zone, True))       # W-F (예전 묶음은 강화 갈고리 소리)
         for e in self._targets(lambda e: self._within(e, cx, cy, radius)):
             self._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.3, stop=1.3, extra=False)
         effects.add_trauma(config.SHAKE_FINISHER * 0.6)
@@ -2926,6 +2938,7 @@ class Chain(Pipe):
         for e in hit:
             if e.alive and getattr(e, 'pullable', True):
                 e.hold(config.CHARGE_PLUNGE['chain']['stun'])
+        assets.play_new('charge_land_chain')                          # W-F: 사슬이 바닥에 흩어져 묶는 짤랑 (예전 묶음은 조용히)
         effects.spawn_ring(x, y + config.PLAYER_HB_H / 2, CHAIN_CORE, radius_max=int(config.CHARGE_PLUNGE['chain']['radius'] * 1.3),
                            life=0.3)
         return hit
@@ -3326,7 +3339,7 @@ class ChainReel(ChainHook):
         self.tip = self.origin()
         self._end_out()                                  # 묶기(연결 갈래) 뒤 pull, 걸린 적이 없으면 back(바로 끝)
         if self.pulled:
-            assets.play_sound('chain_clash')
+            assets.play_new('chain_reel', 'chain_clash')               # W-F: 감아 당기기 (예전 묶음은 사슬 부딪힘)
             effects.add_trauma(config.SHAKE_HIT * 1.5)
 
     def _update_latch(self, dt):
@@ -3785,7 +3798,7 @@ class PistolUlt(Ultimate):
         effects.add_trauma(0.08)
         w.kick_left, w.kick_dir = config.PISTOL_BODY_KICK_TIME, (1 if dx >= 0 else -1)
         p.start_punch('shoot_big' if self.shots == config.PISTOL_ULT_SHOTS - 1 else 'shoot')
-        assets.play_sound('shot_big' if self.shots % 2 == 0 else 'shot_critical')
+        assets.play_new('ult_ki_shot', 'shot_big' if self.shots % 2 == 0 else 'shot_critical')   # W-F: 기 탄 (예전 묶음은 총소리 둘을 번갈아)
         self.shots += 1
 
     def bolt_hit(self, e):
@@ -3844,7 +3857,7 @@ class GauntletUlt(Ultimate):
         p.motion_lock = max(p.motion_lock, config.ULT_GAUNTLET_GATHER)  # 모으는 동안 제자리에 뜬다
         cx, cy = p.center
         effects.spawn_bloom(cx + dx * 30, cy + dy * 30, self.color, big=True, life=config.ULT_GAUNTLET_GATHER, strength=0.8)
-        assets.play_sound('enhance_3')
+        assets.play_new('ult_gauntlet_gather', 'enhance_3')         # W-F (예전 묶음은 강화 3단계 소리)
 
     def _step(self, dt):
         getattr(self, '_step_' + self.phase)(dt)
@@ -3868,7 +3881,7 @@ class GauntletUlt(Ultimate):
         if self.dy != 0.0:
             p.vy = 0.0
         game_world.add_object(RushTrail(w, self.color, 1.6), game_world.LAYER_EFFECT)
-        assets.play_sound('dash')
+        assets.play_new('ult_gauntlet_rush', 'dash')
         effects.add_trauma(0.35)
         if p.on_ground:
             effects.spawn('dust-land', p.x, p.y, duration=0.3)
@@ -3914,7 +3927,7 @@ class GauntletUlt(Ultimate):
         shares = config.ULT_GAUNTLET_SHARES
         self.done.add(id(e))
         effects.request_hit_stop(config.HIT_STOP * 2)
-        assets.play_sound('impact_gauntlet')
+        assets.play_new('ult_gauntlet_punch', 'impact_gauntlet')
         killed = self._deal(e, shares['punch'], last=True)
         ex, ey = e.center
         effects.spawn('haze-blast', ex, ey - 40, duration=0.45)
@@ -3997,7 +4010,7 @@ class GauntletUlt(Ultimate):
         effects.spawn_impact(cx, cy, self.fly_side, 0, 10, self.color, big=True)
         effects.spawn_ring(cx, cy, self.color, radius_max=140, life=0.2)
         effects.add_trauma(config.SHAKE_HIT * 1.6)
-        assets.play_sound('impact_gauntlet')
+        assets.play_new('ult_gauntlet_crash', 'impact_gauntlet')
         killed = self._deal(o, shares['crash'])
         if killed or not o.alive:
             return
@@ -4019,7 +4032,7 @@ class GauntletUlt(Ultimate):
         effects.spawn_bloom(wx, cy, self.color, big=True, life=0.2, strength=0.9)
         effects.add_trauma(config.SHAKE_FINISHER * 1.2)
         effects.add_kick(self.fly_side, 0, config.KICK_BIG)
-        assets.play_sound('impact_pipe_heavy')
+        assets.play_new('ult_gauntlet_wall', 'impact_pipe_heavy')
         self._deal(e, share, last=True)
         if e.alive:
             e.hold(0.5)
@@ -4081,7 +4094,7 @@ class ChainUlt(Ultimate):
         for e in alive:
             e.hold(0.35)
             self._deal(e, 1.0 / config.ULT_HITS)
-        assets.play_sound('ult_hit')
+        assets.play_new('ult_chain_release' if self.hits_done == 0 else 'ult_chain_volley', 'ult_hit')   # W-F: 첫 방출·난사
         effects.add_trauma(0.25)
         self.hits_done += 1
 
@@ -4097,7 +4110,7 @@ class ChainUlt(Ultimate):
                 for i, e in enumerate(group):
                     self.stops[id(e)] = (e, side * (first + more * i))
             if self.stops:
-                assets.play_sound('chain_clash')
+                assets.play_new('ult_chain_pull', 'chain_clash')
         for e, off in self.stops.values():
             if e.alive:
                 e.pull_step((p.x + off - e.x) * f)

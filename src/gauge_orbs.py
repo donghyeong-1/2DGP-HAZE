@@ -8,6 +8,7 @@
 import math
 import random
 
+import assets
 import config
 import effects
 import game_world
@@ -101,6 +102,7 @@ class GaugeOrb:
             effects.spawn('orb-pop', cx + _rng.uniform(-10, 10), cy + _rng.uniform(-12, 12), duration=0.22)
         if g['left'] <= 0 and g['got'] > 0:                              # 묶음의 마지막: 합계 글자와 몸 빛 (구슬마다 띄우면 겹친다)
             p.absorb_glow = effects.ABSORB_GLOW * 0.4
+            assets.play_new('orb_absorb')                                # W-F: 묶음이 다 들어온 순간 작은 반짝 (예전 묶음은 조용히)
             import drama
             drama.gauge_number(p.x, p.y + config.PLAYER_HB_H + 40, g['got'], (130, 235, 225))
 

@@ -1,0 +1,2712 @@
+{
+ "about": "효과음 v5: 참고 게임의 소리 문법을 따라 코드로 합성 (tools/make_sfx_v5.py, W-F 2026-11-29). origin v4 = v4 설계 그대로",
+ "ceiling_db": -1.25,
+ "rate": 44100,
+ "sounds": {
+  "enemy_hit": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "재질이 없는 적이 맞음(공통)",
+   "design": "앞소리 + 살 몸통 + 작은 쿵.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다)",
+   "origin": "v5",
+   "files": [
+    "enemy_hit",
+    "enemy_hit_v2",
+    "enemy_hit_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_flesh": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "사람(죄수·투척병·무당)이 맞음: 둔한 퍽 + 짧은 짓눌림",
+   "design": "앞소리 + 살 몸통(퍽 35ms + 짓눌림) + 쿵 140->55Hz. 0.20초.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 할로우 나이트 벌레 적(맞으면 짧게 짓눌린다)",
+   "origin": "v5",
+   "files": [
+    "hit_flesh",
+    "hit_flesh_v2",
+    "hit_flesh_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_beast": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.22,
+   "variants": 3,
+   "room": "room",
+   "situation": "사냥개가 맞음: 퍽 + 짧은 깽",
+   "design": "살 몸통 + 짧은 짐승 울음(톱니 420->260Hz 60ms, 모음 '아'->'우').",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 하데스 짐승형 적(맞으면 짧게 깽)",
+   "origin": "v5",
+   "files": [
+    "hit_beast",
+    "hit_beast_v2",
+    "hit_beast_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_small": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.16,
+   "variants": 3,
+   "room": "room",
+   "situation": "쥐 떼가 맞음: 작고 높은 톡 + 찍",
+   "design": "앞소리 밝게 + 작은 퍽(400~2.5kHz 15ms) + 짧은 찍 소리(사인 2.2->1.4kHz 25ms).",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다) (작은 몬스터는 높고 짧게)",
+   "origin": "v5",
+   "files": [
+    "hit_small",
+    "hit_small_v2",
+    "hit_small_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_armor": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.24,
+   "variants": 3,
+   "room": "room",
+   "situation": "간수·문지기(갑옷)가 맞음: 쇠판 쨍 + 둔한 쿵",
+   "design": "앞소리 + 철판 울림(비배음 일곱, 90ms) + 몸 안쪽 둔한 쿵.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 하데스 방패병(쇠가 막는 쨍)",
+   "origin": "v5",
+   "files": [
+    "hit_armor",
+    "hit_armor_v2",
+    "hit_armor_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_mech": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.24,
+   "variants": 3,
+   "room": "room",
+   "situation": "드론·수레(기계)가 맞음: 속 빈 쇠통 덜컹 + 지직",
+   "design": "앞소리 + 속 빈 쇠통 울림(낮은 비배음 셋, 60ms) + 짧은 전기 지직 + 나사 딸깍.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다) (기계형 적: 쇠통 덜컹 + 전기 지직)",
+   "origin": "v5",
+   "files": [
+    "hit_mech",
+    "hit_mech_v2",
+    "hit_mech_v3"
+   ],
+   "synth": "code"
+  },
+  "hit_armor_crystal": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "결정 기사가 맞음: 쇠판 + 결정 쨍",
+   "design": "앞소리 + 철판 울림 + 결정 울림(1.5kHz 유리 모드, 120ms).",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다)",
+   "origin": "v5",
+   "files": [
+    "hit_armor_crystal"
+   ],
+   "synth": "code"
+  },
+  "hit_crystal": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "감시 눈(결정)이 맞음: 유리가 쨍 + 잘게 부서짐",
+   "design": "앞소리 밝게 + 결정 울림(160ms) + 잔 파편(3~8kHz).",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다)",
+   "origin": "v5",
+   "files": [
+    "hit_crystal"
+   ],
+   "synth": "code"
+  },
+  "hit_ethereal": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.28,
+   "variants": 1,
+   "room": "room",
+   "situation": "망령·보호막이 맞음: 속이 빈 숨결 + 흩어지는 방울",
+   "design": "앞소리 작게 + 숨결 쓸기(분홍 잡음 띠 2.5k->700Hz) + 낮은 유령 음(모음 '우' 떨림) + 방울 꼬리.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 할로우 나이트 유령형(숨결 같은 쉬익 + 흩어지는 결)",
+   "origin": "v5",
+   "files": [
+    "hit_ethereal"
+   ],
+   "synth": "code"
+  },
+  "hit_boss_metal": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.32,
+   "variants": 1,
+   "room": "hall",
+   "situation": "크래셔(큰 쇠 기계)가 맞음: 무거운 쇠 쿵 + 긴 쇠 울림",
+   "design": "앞소리 + 낮은 철판 울림(0.7배, 150ms) + 큰 쿵 100->40Hz.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 하데스 큰 적(맞아도 무게가 남는다)",
+   "origin": "v5",
+   "files": [
+    "hit_boss_metal"
+   ],
+   "synth": "code"
+  },
+  "hit_boss_crystal": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.32,
+   "variants": 1,
+   "room": "hall",
+   "situation": "아크(큰 결정)가 맞음: 낮은 결정 쨍 + 쿵",
+   "design": "앞소리 + 낮은 결정 울림(0.6배, 220ms) + 쿵 + 잔 파편.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다)",
+   "origin": "v5",
+   "files": [
+    "hit_boss_crystal"
+   ],
+   "synth": "code"
+  },
+  "hit_organic": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "hall",
+   "situation": "심장(살덩이 보스)이 맞음: 젖고 낮은 퍽 + 끈적임",
+   "design": "앞소리 어둡게 + 낮은 살 몸통(80~700Hz) + 짓눌림 크게 + 끈적한 방울.",
+   "reference": "메이플(몬스터마다 맞음·죽음 소리), 공통 타격 짜임(앞소리는 두고 몸통만 바꾼다), 할로우 나이트 살덩이 보스(젖은 낮은 퍽)",
+   "origin": "v5",
+   "files": [
+    "hit_organic"
+   ],
+   "synth": "code"
+  },
+  "dash": {
+   "group": "move",
+   "target": -16.0,
+   "length": 0.22,
+   "variants": 3,
+   "room": "room",
+   "situation": "대시: 옷자락이 휙 + 압축 바람 + 헤이즈 잔광",
+   "design": "빠른 바람 650->2800Hz(꼭대기 20%) + 옷자락 펄럭임 + 헤이즈 음 A5 한 번 스침.",
+   "reference": "실크송·할로우 나이트(옷자락·천으로 만든 점프·착지 폴리), 하데스 대시(짧고 가벼운 순간 이동 같은 쉭)",
+   "origin": "v5",
+   "files": [
+    "dash",
+    "dash_v2",
+    "dash_v3"
+   ],
+   "synth": "code"
+  },
+  "jump": {
+   "group": "move",
+   "target": -21.0,
+   "length": 0.16,
+   "variants": 3,
+   "room": "room",
+   "situation": "점프: 발로 바닥을 차는 툭 + 옷자락 휙(위로)",
+   "design": "발 구름(사인 110->60Hz 25ms) + 신발 끌림(띠 잡음 6ms) + 옷자락 펄럭임(위로 밝아짐).",
+   "reference": "실크송·할로우 나이트(옷자락·천으로 만든 점프·착지 폴리)",
+   "origin": "v5",
+   "files": [
+    "jump",
+    "jump_v2",
+    "jump_v3"
+   ],
+   "synth": "code"
+  },
+  "double_jump": {
+   "group": "move",
+   "target": -19.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "2단 점프: 공중에서 헤이즈를 터뜨려 한 번 더",
+   "design": "헤이즈 터짐(분홍 잡음 띠 800->3000Hz) + 큰 옷자락 펄럭임 + 오르는 FM 음 A4->E5 + 작은 낮은 폭.",
+   "reference": "실크송·할로우 나이트(옷자락·천으로 만든 점프·착지 폴리), 실크송 호넷(공중에서 한 번 더: 천이 크게 펄럭인다)",
+   "origin": "v5",
+   "files": [
+    "double_jump"
+   ],
+   "synth": "code"
+  },
+  "land": {
+   "group": "move",
+   "target": -21.0,
+   "length": 0.18,
+   "variants": 3,
+   "room": "room",
+   "situation": "착지: 발이 닿는 툭 + 옷자락이 내려앉음",
+   "design": "발 쿵(사인 120->50Hz 35ms) + 밑창 툭(분홍 잡음 250~1400Hz) + 옷자락이 짧게 툭 떨어짐(꼭대기 10%) + 먼지 쉬.",
+   "reference": "실크송·할로우 나이트(옷자락·천으로 만든 점프·착지 폴리)",
+   "origin": "v5",
+   "files": [
+    "land",
+    "land_v2",
+    "land_v3"
+   ],
+   "synth": "code"
+  },
+  "step": {
+   "group": "move",
+   "target": -24.0,
+   "length": 0.13,
+   "variants": 6,
+   "room": "room",
+   "situation": "달리기 발소리(발이 닿는 장마다): 작은 툭 + 모래 사각",
+   "design": "뒤꿈치 툭(사인 140->70Hz 15ms) + 밑창(분홍 잡음 300~1600Hz) + 모래 사각(잔 알갱이 넷) + 옷 스침. 여섯 변주.",
+   "reference": "실크송·할로우 나이트(옷자락·천으로 만든 점프·착지 폴리) (변주가 비슷하되 달라야 한다)",
+   "origin": "v5",
+   "files": [
+    "step",
+    "step_v2",
+    "step_v3",
+    "step_v4",
+    "step_v5",
+    "step_v6"
+   ],
+   "synth": "code"
+  },
+  "hit": {
+   "group": "hurt",
+   "target": -9.5,
+   "length": 0.3,
+   "variants": 3,
+   "room": "room",
+   "situation": "주인공이 맞음: 몸에 박히는 쿵 + 찢김 + 헤이즈가 새는 쉿 + 내려가는 음",
+   "design": "앞소리 + 쿵 130->55Hz(포화) + 중음 퍽 + 찢김(0.5~3kHz) + 30ms 뒤 쉿 + 짧게 내려가는 음(E5->A4, 아픔의 신호).",
+   "reference": "하데스(맞으면 확실히 알아야 한다: 둔한 몸 충격 + 짧은 울림), 메이플(맞음은 짧게)",
+   "origin": "v5",
+   "files": [
+    "hit",
+    "hit_v2",
+    "hit_v3"
+   ],
+   "synth": "code"
+  },
+  "windup_slum": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "죄수(슬럼)·망령 예고(0.45초): 힘을 모으는 신음 \"으읍\" + 옷 스침",
+   "design": "톱니 100->135Hz(오름) -> 모음 '어'->'오' + 숨 + 옷자락. 끝(공격 직전)이 가장 크다.",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리)",
+   "origin": "v5",
+   "files": [
+    "windup_slum"
+   ],
+   "synth": "code"
+  },
+  "windup_thrower": {
+   "group": "windup",
+   "target": -15.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "투척병 예고(0.55초): 고철을 집어 드는 짤그락 + 작은 끙",
+   "design": "쇠 조각 딸깍 아홉(1.1~1.6kHz 판 모드) + 작은 끙(톱니 140Hz '어').",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리)",
+   "origin": "v5",
+   "files": [
+    "windup_thrower"
+   ],
+   "synth": "code"
+  },
+  "windup_hound": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사냥개·쥐 예고(0.28초): 낮은 으르렁 (덤비기 직전)",
+   "design": "톱니 78->100Hz에 거친 떨림 -> 모음 '우'->'아' + 숨, 포화. 예고 시간(0.28초)에 맞춰 0.30초.",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리), 하데스 짐승형(덤비기 직전 낮게 으르렁)",
+   "origin": "v5",
+   "files": [
+    "windup_hound"
+   ],
+   "synth": "code"
+  },
+  "windup_guard": {
+   "group": "windup",
+   "target": -13.0,
+   "length": 0.42,
+   "variants": 1,
+   "room": "room",
+   "situation": "간수·결정 기사·문지기 예고: 갑옷 삐걱 + 철컥(곤봉을 든다)",
+   "design": "가죽·쇠 이음매 삐걱(leather 30Hz) + 갑옷 스침 + 0.32초에 철판 철컥.",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리), 하데스 방패병(무거운 갑옷이 움직이는 소리)",
+   "origin": "v5",
+   "files": [
+    "windup_guard"
+   ],
+   "synth": "code"
+  },
+  "windup_drone": {
+   "group": "windup",
+   "target": -15.0,
+   "length": 0.5,
+   "variants": 1,
+   "room": "room",
+   "situation": "드론·감시 눈 예고: 날갯짓이 빨라지며 충전 윙(음이 오른다)",
+   "design": "종이 날갯짓(초당 30->60번으로 빨라짐 흉내: 두 겹) + FM 음 420->1600Hz로 오름.",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리), 실크송 날벌레(종이 날갯짓) + 충전음",
+   "origin": "v5",
+   "files": [
+    "windup_drone"
+   ],
+   "synth": "code"
+  },
+  "windup_cart": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.8,
+   "variants": 1,
+   "room": "room",
+   "situation": "수레 예고(0.8초): 엔진이 부르릉 회전을 올린다 + 덜컹",
+   "design": "점화 펄스열(초당 16->48번, 낮은 몸통 + 잡음) + 우르릉(갈색 잡음) + 차체 덜컹(쇠 딸깍 여섯).",
+   "reference": "하데스(적마다 다른 예고 음색, 공격 직전으로 갈수록 커진다), 메이플(몬스터 공격 소리) (기계형: 엔진 회전이 오른다)",
+   "origin": "v5",
+   "files": [
+    "windup_cart"
+   ],
+   "synth": "code"
+  },
+  "enemy_die": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "적 처치(연속 처치 소리가 없을 때): 퍽 + 헤이즈가 방울로 흩어짐",
+   "design": "앞소리 + 짧은 쿵 + 퍽 + 흩어지는 바람(2.5k->300Hz) + 위로 휘는 방울 열(헤이즈 조각).",
+   "reference": "메이플(몬스터 쓰러짐 소리), 할로우 나이트(쓰러지면 터지며 흩어진다)",
+   "origin": "v5",
+   "files": [
+    "enemy_die"
+   ],
+   "synth": "code"
+  },
+  "enemy_trap_spike": {
+   "group": "material",
+   "target": -14.0,
+   "length": 0.26,
+   "variants": 1,
+   "room": "room",
+   "situation": "적이 가시를 밟음: 쇠 가시가 찌르는 칙 + 튕겨 오름 (재질 소리와 겹친다)",
+   "design": "앞소리 날카롭게 + 쇠 가시 높은 울림 셋(2.8~5kHz) + 찌르는 짓눌림 + 튕겨 오르는 짧은 바람.",
+   "reference": "하데스(함정이 적도 다치게 한다: 함정마다 제 소리), 메이플(맞는 몬스터 소리와 겹친다)",
+   "origin": "v5",
+   "files": [
+    "enemy_trap_spike"
+   ],
+   "synth": "code"
+  },
+  "enemy_trap_vent": {
+   "group": "material",
+   "target": -14.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "적이 증기에 데임: 뜨거운 쉬익 + 치익(지글)",
+   "design": "증기 쉬익(높은 띠 잡음, 빠르게 솟음) + 데는 지글(잘게 딱딱, 3~7kHz) + 떠오르는 바람.",
+   "reference": "하데스(함정이 적도 다치게 한다: 함정마다 제 소리), 메이플(맞는 몬스터 소리와 겹친다)",
+   "origin": "v5",
+   "files": [
+    "enemy_trap_vent"
+   ],
+   "synth": "code"
+  },
+  "enemy_trap_laser": {
+   "group": "material",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "적이 레이저에 닿음: 지직 타는 소리 + 높은 삐",
+   "design": "전기 지직 + 높은 FM 삐(2.4kHz, 짧게) + 타는 치익.",
+   "reference": "하데스(함정이 적도 다치게 한다: 함정마다 제 소리), 메이플(맞는 몬스터 소리와 겹친다)",
+   "origin": "v5",
+   "files": [
+    "enemy_trap_laser"
+   ],
+   "synth": "code"
+  },
+  "pickup": {
+   "group": "reward",
+   "target": -15.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "줍기·보상(조각·열쇠·문 열림 등): 밝은 두 음 띠링",
+   "design": "FM 벨 두 음(헤이즈 음계 A5 -> E6, 45ms 간격, 위로) + 작은 반짝.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "pickup"
+   ],
+   "synth": "code"
+  },
+  "absorb_1": {
+   "group": "reward",
+   "target": -18.0,
+   "length": 0.14,
+   "variants": 1,
+   "room": "room",
+   "situation": "처치 조각 흡수 1번째: 작은 유리 틱(음계를 올라간다)",
+   "design": "헤이즈 음계 5번째 음의 FM 틱 + 옥타브 위.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_1"
+   ],
+   "synth": "code"
+  },
+  "absorb_2": {
+   "group": "reward",
+   "target": -18.0,
+   "length": 0.14,
+   "variants": 1,
+   "room": "room",
+   "situation": "흡수 2번째",
+   "design": "6번째 음.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_2"
+   ],
+   "synth": "code"
+  },
+  "absorb_3": {
+   "group": "reward",
+   "target": -18.0,
+   "length": 0.14,
+   "variants": 1,
+   "room": "room",
+   "situation": "흡수 3번째",
+   "design": "7번째 음.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_3"
+   ],
+   "synth": "code"
+  },
+  "absorb_4": {
+   "group": "reward",
+   "target": -18.0,
+   "length": 0.14,
+   "variants": 1,
+   "room": "room",
+   "situation": "흡수 4번째",
+   "design": "8번째 음.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_4"
+   ],
+   "synth": "code"
+  },
+  "absorb_5": {
+   "group": "reward",
+   "target": -18.0,
+   "length": 0.14,
+   "variants": 1,
+   "room": "room",
+   "situation": "흡수 5번째(이후 같은 음)",
+   "design": "9번째 음.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_5"
+   ],
+   "synth": "code"
+  },
+  "absorb_done": {
+   "group": "reward",
+   "target": -14.0,
+   "length": 0.45,
+   "variants": 1,
+   "room": "room",
+   "situation": "흡수 끝: 모은 화음이 한 번 울림",
+   "design": "헤이즈 음계 화음 셋(A5·C6·E6)을 FM 벨로 거의 함께 + 빨려 드는 짧은 바람.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리)",
+   "origin": "v5",
+   "files": [
+    "absorb_done"
+   ],
+   "synth": "code"
+  },
+  "orb_absorb": {
+   "group": "reward",
+   "target": -24.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "게이지 구슬이 몸에 닿음(타격 한 번의 구슬 묶음 마지막): 작은 청록 반짝 + 빨려 드는 숨",
+   "design": "짧게 빨려 드는 바람(3k->6kHz, 30ms) + 유리 틱 둘(헤이즈 음계, 변주마다 다른 음) + 아주 작은 방울.",
+   "reference": "메이플(아이템 줍기·레벨 업처럼 짧고 밝은 음: 보상은 귀로 바로 안다), 할로우 나이트(소울을 모으는 맑은 소리) (자주 나므로 아주 작고 짧게)",
+   "origin": "v5",
+   "files": [
+    "orb_absorb",
+    "orb_absorb_v2",
+    "orb_absorb_v3"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_1": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.44,
+   "variants": 1,
+   "room": "room",
+   "situation": "처치 1번째",
+   "design": "처치 퍽 + 벨 한 음(음계 3).",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_1"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_2": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.48,
+   "variants": 1,
+   "room": "room",
+   "situation": "연속 처치 2",
+   "design": "벨 두 음.",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_2"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_3": {
+   "group": "enemy",
+   "target": -10.5,
+   "length": 0.52,
+   "variants": 1,
+   "room": "room",
+   "situation": "연속 처치 3",
+   "design": "벨 두 음, 더 높게.",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_3"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_4": {
+   "group": "enemy",
+   "target": -10.5,
+   "length": 0.56,
+   "variants": 1,
+   "room": "room",
+   "situation": "연속 처치 4",
+   "design": "벨 세 음.",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_4"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_5": {
+   "group": "enemy",
+   "target": -10.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "room",
+   "situation": "연속 처치 5",
+   "design": "벨 세 음, 더 높게.",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_5"
+   ],
+   "synth": "code"
+  },
+  "kill_streak_6": {
+   "group": "enemy",
+   "target": -10.0,
+   "length": 0.64,
+   "variants": 1,
+   "room": "room",
+   "situation": "연속 처치 6 이상",
+   "design": "벨 세 음, 가장 높게.",
+   "reference": "메이플(콤보·처치가 이어질수록 소리가 오른다), 하데스(연속 처치의 쾌감)",
+   "origin": "v5",
+   "files": [
+    "kill_streak_6"
+   ],
+   "synth": "code"
+  },
+  "kill_last": {
+   "group": "big",
+   "target": -9.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "방의 마지막 적: 깊은 일격 + 종소리",
+   "design": "폭발 겹(70->28Hz) + 처치 퍽 + 큰 종(헤이즈 음 A4, 비배음) + 긴 방울 꼬리.",
+   "reference": "하데스(방의 마지막 적: 느려짐과 함께 깊은 일격 + 종)",
+   "origin": "v5",
+   "files": [
+    "kill_last"
+   ],
+   "synth": "code"
+  },
+  "enhance": {
+   "group": "gauge",
+   "target": -12.0,
+   "length": 0.55,
+   "variants": 1,
+   "room": "room",
+   "situation": "기운 차오름(공통: 형태 바꾸기·크래셔 배기 가동): 오름 -> 철컥",
+   "design": "팅 + 오르는 헤이즈 음 + 빨려 드는 바람 -> 0.21초 철컥 + 화음 둘.",
+   "reference": "스컬(바꾸기·각성: 차오르고 잠긴다), 하데스 신의 축복",
+   "origin": "v5",
+   "files": [
+    "enhance"
+   ],
+   "synth": "code"
+  },
+  "enhance_1": {
+   "group": "gauge",
+   "target": -12.0,
+   "length": 0.62,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 1단계 준비",
+   "design": "1단계: 0.21초에 잠김, 화음 둘.",
+   "reference": "스컬(바꾸기·각성), 하데스 신의 축복",
+   "origin": "v5",
+   "files": [
+    "enhance_1"
+   ],
+   "synth": "code"
+  },
+  "enhance_2": {
+   "group": "gauge",
+   "target": -11.0,
+   "length": 0.78,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 2단계 준비(더 길고 높다)",
+   "design": "2단계: 0.26초에 잠김, 화음 셋.",
+   "reference": "스컬(바꾸기·각성), 하데스 신의 축복",
+   "origin": "v5",
+   "files": [
+    "enhance_2"
+   ],
+   "synth": "code"
+  },
+  "enhance_3": {
+   "group": "gauge",
+   "target": -10.0,
+   "length": 0.92,
+   "variants": 1,
+   "room": "hall",
+   "situation": "E 강화 3단계(궁극기 준비)·건틀릿 궁극기 모으기(예전): 가장 크게, 잠길 때 작은 폭발",
+   "design": "3단계: 0.31초에 잠김, 화음 셋 + 폭발 겹.",
+   "reference": "스컬(바꾸기·각성), 하데스 신의 축복",
+   "origin": "v5",
+   "files": [
+    "enhance_3"
+   ],
+   "synth": "code"
+  },
+  "ui_move": {
+   "group": "ui",
+   "target": -21.0,
+   "length": 0.07,
+   "variants": 1,
+   "room": "dry",
+   "situation": "메뉴 줄 이동(가장 자주): 부드러운 톡",
+   "design": "FM 음 620Hz(변조 비 1, 깊이 0.8 -> 빨리 줄어 둥근 소리) 감쇠 18ms + 아주 작은 앞소리.",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_move"
+   ],
+   "synth": "code"
+  },
+  "ui_title_move": {
+   "group": "ui",
+   "target": -22.0,
+   "length": 0.09,
+   "variants": 1,
+   "room": "dry",
+   "situation": "타이틀(감시 단말) 줄 이동: 낮은 단말 틱 + 주사선 지직",
+   "design": "사각에 가까운 FM 음 440Hz 감쇠 22ms + 높은 지직(2ms 딱딱 몇 개, 브라운관 느낌).",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_title_move"
+   ],
+   "synth": "code"
+  },
+  "ui_value": {
+   "group": "ui",
+   "target": -21.0,
+   "length": 0.06,
+   "variants": 1,
+   "room": "dry",
+   "situation": "값 변경(설정·키 설정): 가장 높고 짧은 틱",
+   "design": "FM 음 2.8kHz 감쇠 8ms + 앞소리.",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_value"
+   ],
+   "synth": "code"
+  },
+  "ui_select": {
+   "group": "ui",
+   "target": -18.0,
+   "length": 0.13,
+   "variants": 1,
+   "room": "dry",
+   "situation": "확인: 위로 가는 두 음 (E5 -> B5)",
+   "design": "FM 벨 E5(0초) -> B5(45ms), 각 감쇠 35ms.",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_select"
+   ],
+   "synth": "code"
+  },
+  "ui_start": {
+   "group": "ui",
+   "target": -17.0,
+   "length": 0.15,
+   "variants": 1,
+   "room": "dry",
+   "situation": "타이틀 시작: 낮은 쿵 + 위로 가는 화음 (무게 있는 확인)",
+   "design": "사인 120->60Hz 쿵(40ms) + FM 벨 A4·E5 동시 -> A5(50ms 뒤).",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_start"
+   ],
+   "synth": "code"
+  },
+  "ui_back": {
+   "group": "ui",
+   "target": -20.0,
+   "length": 0.1,
+   "variants": 1,
+   "room": "dry",
+   "situation": "뒤로·닫기: 아래로 가는 두 음 (B4 -> E4)",
+   "design": "FM 음 B4(0초) -> E4(40ms), 감쇠 28ms.",
+   "reference": "v4 그대로 (메뉴: 메이플식 짧고 마른 클릭으로 이미 짜여 있다)",
+   "origin": "v4",
+   "files": [
+    "ui_back"
+   ],
+   "synth": "code"
+  },
+  "amb_drip": {
+   "group": "amb",
+   "target": -24.0,
+   "length": 0.5,
+   "variants": 1,
+   "room": "cave",
+   "situation": "슬럼: 물방울 똑 (동굴 잔향)",
+   "design": "물방울 = 음 높이가 빠르게 오르는 사인(700->1700Hz, 25ms, 거품이 터지는 소리) + 작은 튐 잡음, 큰 젖은 잔향.",
+   "reference": "v4 그대로 (환경음: 실크송식 작은 물방울·증기, 이미 그 결)",
+   "origin": "v4",
+   "files": [
+    "amb_drip"
+   ],
+   "synth": "code"
+  },
+  "amb_steam": {
+   "group": "amb",
+   "target": -24.0,
+   "length": 0.8,
+   "variants": 1,
+   "room": "room",
+   "situation": "공장: 배관에서 새는 증기 쉬이익",
+   "design": "흰 잡음 띠(2.5~9kHz) + 일렁임(13Hz), 앞에 솟고 천천히 줄어듦 + 낮은 쉭(분홍 잡음 400~1500Hz).",
+   "reference": "v4 그대로 (환경음: 실크송식 작은 물방울·증기, 이미 그 결)",
+   "origin": "v4",
+   "files": [
+    "amb_steam"
+   ],
+   "synth": "code"
+  },
+  "amb_wind": {
+   "group": "amb",
+   "target": -24.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "open",
+   "situation": "탑: 높은 곳의 바람 한 줄기(휘잉)",
+   "design": "분홍 잡음 띠 필터(q 4)가 300->700->350Hz로 느리게 쓸림 + 낮은 우우(갈색 잡음 200Hz 아래).",
+   "reference": "v4 그대로 (환경음: 실크송식 작은 물방울·증기, 이미 그 결)",
+   "origin": "v4",
+   "files": [
+    "amb_wind"
+   ],
+   "synth": "code"
+  },
+  "amb_forge": {
+   "group": "amb",
+   "target": -25.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "room",
+   "situation": "은신처: 화로 불이 타닥 + 낮게 타오름",
+   "design": "불티 딱딱(초당 35, 1~6kHz, 크기가 들쭉날쭉) + 불길(갈색 잡음 400Hz 아래 일렁임) + 큰 타닥 둘.",
+   "reference": "v4 그대로 (환경음: 실크송식 작은 물방울·증기, 이미 그 결)",
+   "origin": "v4",
+   "files": [
+    "amb_forge"
+   ],
+   "synth": "code"
+  },
+  "ark_bullet": {
+   "group": "boss",
+   "target": -14.0,
+   "length": 0.25,
+   "variants": 1,
+   "room": "hall",
+   "situation": "아크 탄막(세 발): 에너지 탄 퓽퓽퓽",
+   "design": "FM 음이 1.9k->650Hz로 떨어지는 짧은 퓽 셋(0, 70, 140ms, 조금씩 다른 음) + 탄마다 작은 앞소리.",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_bullet"
+   ],
+   "synth": "code"
+  },
+  "ark_teleport": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.49,
+   "variants": 1,
+   "room": "hall",
+   "situation": "아크 순간이동: 빨려 들었다(뒤집힌 잡음) 훅 터짐",
+   "design": "앞 딸깍 + 빨아들임(띠 잡음 400->4000Hz, 크기가 커지는 뒤집힌 모양 0~0.3초) + 0.3초에 펑(사인 150->45Hz + 파열).",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_teleport"
+   ],
+   "synth": "code"
+  },
+  "ark_roar": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 0.9,
+   "variants": 1,
+   "room": "hall",
+   "situation": "아크 포효(페이즈·등장): 기계 섞인 짐승 울부짖음",
+   "design": "두 목소리(톱니 72Hz·108Hz, 모음 '아'->'오', 거친 떨림) + 포화 3 + 땅울림(갈색 잡음) + 금속성 고리 변조(390Hz 곱하기 조금).",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_roar"
+   ],
+   "synth": "code"
+  },
+  "ark_absorb": {
+   "group": "boss",
+   "target": -10.5,
+   "length": 0.8,
+   "variants": 1,
+   "room": "hall",
+   "situation": "흡수 파동(아크·심장, 게이지 -25): 방의 헤이즈를 빨아들이는 깊은 웅-",
+   "design": "낮은 사인 55Hz가 8Hz로 고동 + 띠 잡음이 3k->250Hz로 빨려 내려감(커지는 모양) + 헤이즈 음 A3이 내려감 + 앞 쿵.",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_absorb"
+   ],
+   "synth": "code"
+  },
+  "ark_burst": {
+   "group": "boss",
+   "target": -10.0,
+   "length": 0.7,
+   "variants": 1,
+   "room": "hall",
+   "situation": "과충전 파동(아크·심장, 게이지 +25): 전기 섞인 폭발",
+   "design": "폭발(땅울림 65->28Hz) + 강한 방전(딱딱 초당 1800) + 결정이 깨지는 높은 울림 + 퍼지는 바람.",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_burst"
+   ],
+   "synth": "code"
+  },
+  "ark_field": {
+   "group": "boss",
+   "target": -12.0,
+   "length": 0.8,
+   "variants": 1,
+   "room": "hall",
+   "situation": "오염 장판(아크·심장): 바닥에 퍼지는 헤이즈가 끓는 쉬이 + 거품",
+   "design": "퍼지는 쉬익(띠 잡음 600~3kHz, 앞 15ms에 솟음) + 거품(오르는 사인 짧게 18개) + 낮은 웅(헤이즈 음 A2).",
+   "reference": "v4 그대로 (보스 아크: 결정 보스의 고유 음색(하데스식 보스 전용 소리))",
+   "origin": "v4",
+   "files": [
+    "ark_field"
+   ],
+   "synth": "code"
+  },
+  "warn_low": {
+   "group": "gauge",
+   "target": -15.0,
+   "length": 0.5,
+   "variants": 1,
+   "room": "room",
+   "situation": "게이지가 페이드로 내려감(다음 물결 예고에도): 낮게 내려가는 두 음, 먹먹",
+   "design": "사인 + 약한 3배음, E4 -> B3 두 음(0, 0.2초), 1.2kHz 저역 통과, 끝에 낮은 웅.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "warn_low"
+   ],
+   "synth": "code"
+  },
+  "warn_high": {
+   "group": "gauge",
+   "target": -14.0,
+   "length": 0.36,
+   "variants": 1,
+   "room": "room",
+   "situation": "위험 구간 진입·폭발 정예의 헤이즈 덩어리: 다급한 높은 삑삑",
+   "design": "FM 삑(1320Hz, 변조 비 1, 깊이 1.5 = 사각파에 가까움) 두 번(0, 0.14초) + 지직 조금.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "warn_high"
+   ],
+   "synth": "code"
+  },
+  "zone_awake": {
+   "group": "gauge",
+   "target": -15.0,
+   "length": 0.55,
+   "variants": 1,
+   "room": "room",
+   "situation": "각성 구간 진입: 기운이 솟는 반짝 화음(오름)",
+   "design": "헤이즈 음계 화음(A4·C5·E5·A5)을 차례로 FM 벨로 + 오르는 바람 + 헤이즈 음이 위로 미끄러짐.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "zone_awake"
+   ],
+   "synth": "code"
+  },
+  "heartbeat": {
+   "group": "gauge",
+   "target": -15.0,
+   "length": 0.42,
+   "variants": 1,
+   "room": "room",
+   "situation": "심장 소리(체력 30% 이하·위험 구간): 쿵-쿵 (두 번째는 작게)",
+   "design": "사인 62->38Hz 쿵 두 번(0, 0.16초, 둘째 0.65배) + 아주 낮은 잡음 질감, 300Hz 저역 통과.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "heartbeat"
+   ],
+   "synth": "code"
+  },
+  "overload": {
+   "group": "big",
+   "target": -7.5,
+   "length": 0.98,
+   "variants": 1,
+   "room": "hall",
+   "situation": "오버로드 폭발(100%) · 크래셔 페이즈 전환·땅 찍기·기둥: 큰 쾅",
+   "design": "폭발(땅울림 사인 150->28Hz 400ms + 중음 파열 + 갈색 잡음 꼬리) + 전기 방전 + 파편 후드득 20개 + 큰 방 잔향.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "overload"
+   ],
+   "synth": "code"
+  },
+  "overload_zap": {
+   "group": "gauge",
+   "target": -10.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "헤이즈 방전(건틀릿 큰 충전 돌진·감전 장치·폭발 효과): 지지직",
+   "design": "낮은 톱니 웅웅(130->70Hz) + 빽빽한 딱딱(초당 2500, 3.5kHz 아래) + 띠 잡음 파열 + 짧은 쿵, 포화.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "overload_zap"
+   ],
+   "synth": "code"
+  },
+  "stun_end": {
+   "group": "gauge",
+   "target": -14.0,
+   "length": 0.25,
+   "variants": 1,
+   "room": "room",
+   "situation": "오버로드 기절에서 깨어남: 머리를 터는 휙 + 맑은 두 음",
+   "design": "짧은 오르는 바람 600->2500Hz + FM 벨 E5->A5.",
+   "reference": "v4 그대로 (게이지 신호: 경고음은 바꾸면 익힌 신호를 다시 배워야 한다)",
+   "origin": "v4",
+   "files": [
+    "stun_end"
+   ],
+   "synth": "code"
+  },
+  "death": {
+   "group": "big",
+   "target": -8.5,
+   "length": 0.98,
+   "variants": 1,
+   "room": "hall",
+   "situation": "주인공 사망: 큰 쿵 -> 헤이즈가 빠져나가며 음이 무너진다",
+   "design": "몸통 100->30Hz(250ms) + 파열 + 음 A3->A1로 무너지는 헤이즈 음(톱니 저역 통과) + 빠져나가는 바람(3k->200Hz) + 큰 방 잔향.",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "death"
+   ],
+   "synth": "code"
+  },
+  "potion": {
+   "group": "move",
+   "target": -14.0,
+   "length": 0.45,
+   "variants": 1,
+   "room": "room",
+   "situation": "물약 마시기: 코르크 퐁 + 꿀꺽 셋 + 회복 음",
+   "design": "코르크(사인 500->1100Hz 15ms + 앞소리) + 꿀꺽(공명 사인 280->520Hz 짧게 셋, 0.07~0.2초) + FM 벨 두 음(E5·A5, 0.24초).",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "potion"
+   ],
+   "synth": "code"
+  },
+  "drone_torch": {
+   "group": "enemy",
+   "target": -14.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "room",
+   "situation": "드론 화염·감시 레이저 장치: 불이 붙는 화륵 + 타오르는 쉬이",
+   "design": "점화(띠 잡음 터짐) + 불길(분홍 잡음 300~2.5kHz, 천천히 일렁임) + 갈색 잡음 우르릉 + 불티 딱딱(초당 60).",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "drone_torch"
+   ],
+   "synth": "code"
+  },
+  "ult_cast": {
+   "group": "boss",
+   "target": -10.0,
+   "length": 0.9,
+   "variants": 1,
+   "room": "hall",
+   "situation": "궁극기 시전: 0.3초 정지 동안 차오름 -> 깨지며 터짐 + 떨어지는 저음 + 쇠 울림",
+   "design": "앞 딸깍 + 0~0.3초 차오름(헤이즈 음 셋 + 빨려 드는 띠 잡음, 커지는 모양) -> 0.3초 깨짐(파열 + 앞소리) +\n    떨어지는 저음(사인 160->30Hz) + 쇠 모드(파이프 0.5배, 길게) + 큰 방 잔향.",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_cast"
+   ],
+   "synth": "code"
+  },
+  "ult_final_pipe": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "철파이프 궁극기 마무리: 큰 폭발 + 길게 우는 쇠파이프",
+   "design": "공통 폭발 + 파이프 막대 모드(0.75배, 감쇠 450ms) + 두 번째 쿵(110->30Hz).",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_final_pipe"
+   ],
+   "synth": "code"
+  },
+  "ult_final_knife": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "(예전 식칼) 궁극기 마무리: 폭발 + 높은 쇳소리",
+   "design": "공통 폭발 + 높은 쇠 모드 넷(2.7~8.9kHz) + 날 쉭.",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_final_knife"
+   ],
+   "synth": "code"
+  },
+  "ult_final_pistol": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 궁극기 마무리: 총성 셋 + 폭발",
+   "design": "공통 폭발 + 큰 총성 셋(0, 60, 120ms, 총 소리와 같은 재료).",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_final_pistol"
+   ],
+   "synth": "code"
+  },
+  "ult_final_gauntlet": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 마무리: 아주 낮은 에너지 쿵 + 긴 방전",
+   "design": "공통 폭발 + 사인 120->24Hz(300ms, 포화 3.5) + 방전 250ms.",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_final_gauntlet"
+   ],
+   "synth": "code"
+  },
+  "ult_final_chain": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 궁극기 마무리: 굵은 사슬 조임 + 철컥 + 폭발",
+   "design": "공통 폭발 + 굵은 고리 30번(0.6배, 30ms) + 판 모드 600Hz.",
+   "reference": "v4 그대로 (큰 사건·궁극기 마무리: 이미 무기별 마무리 소리로 나뉘어 있다)",
+   "origin": "v4",
+   "files": [
+    "ult_final_chain"
+   ],
+   "synth": "code"
+  },
+  "throw": {
+   "group": "enemy",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "투척병이 고철을 던짐(포물선·직선): 휙 + 손을 떠나는 딸깍",
+   "design": "바람 쓸기 500->2000Hz + 쇠 딸깍 셋(1.4kHz 둘레).",
+   "reference": "v4 그대로 (투척병 던지기: 적 공격 소리, 예고 소리가 먼저 바뀌었다)",
+   "origin": "v4",
+   "files": [
+    "throw",
+    "throw_v2",
+    "throw_v3"
+   ],
+   "synth": "code"
+  },
+  "throw_fade": {
+   "group": "enemy",
+   "target": -17.0,
+   "length": 0.2,
+   "variants": 1,
+   "room": "room",
+   "situation": "던지기(페이드 구간): 먹먹한 휙",
+   "design": "같은 설계, 1.6kHz 저역 통과.",
+   "reference": "v4 그대로 (투척병 던지기: 적 공격 소리, 예고 소리가 먼저 바뀌었다)",
+   "origin": "v4",
+   "files": [
+    "throw_fade"
+   ],
+   "synth": "code"
+  },
+  "throw_awake": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.2,
+   "variants": 1,
+   "room": "room",
+   "situation": "던지기(각성 구간): 빠르고 밝은 휙",
+   "design": "쓸기 650->2800Hz + 헤이즈 음 조금.",
+   "reference": "v4 그대로 (투척병 던지기: 적 공격 소리, 예고 소리가 먼저 바뀌었다)",
+   "origin": "v4",
+   "files": [
+    "throw_awake"
+   ],
+   "synth": "code"
+  },
+  "throw_critical": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.2,
+   "variants": 1,
+   "room": "room",
+   "situation": "던지기(위험 구간): 거친 휙",
+   "design": "같은 설계 + 포화 2.5.",
+   "reference": "v4 그대로 (투척병 던지기: 적 공격 소리, 예고 소리가 먼저 바뀌었다)",
+   "origin": "v4",
+   "files": [
+    "throw_critical"
+   ],
+   "synth": "code"
+  },
+  "throw_enhanced": {
+   "group": "enemy",
+   "target": -14.0,
+   "length": 0.2,
+   "variants": 1,
+   "room": "room",
+   "situation": "던지기(강화): 무거운 휙 + 기운 음",
+   "design": "낮은 쓸기 300->1400Hz + 헤이즈 음 A3 + 포화.",
+   "reference": "v4 그대로 (투척병 던지기: 적 공격 소리, 예고 소리가 먼저 바뀌었다)",
+   "origin": "v4",
+   "files": [
+    "throw_enhanced"
+   ],
+   "synth": "code"
+  },
+  "swing": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "쇠파이프를 가볍게 휘두르는 바람(기본 구간)",
+   "design": "바람 400->1900Hz(꼭대기 35%) + 옷자락 0.35 + 부웅 0.2. v4보다 짧게(0.20초): 자주 나는 소리라 꼬리를 줄였다.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing",
+    "swing_v2",
+    "swing_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_1": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "철파이프 1타: 앞으로 내려치는 바람",
+   "design": "바람 360->1700Hz(꼭대기 33%) + 옷자락 + 부웅 0.25.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing_1",
+    "swing_1_v2",
+    "swing_1_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_2": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.22,
+   "variants": 3,
+   "room": "room",
+   "situation": "철파이프 2타: 되돌려 치는 바람(1타보다 높고 끝이 끌린다)",
+   "design": "바람 460->2100Hz(꼭대기 40%), 끝 650Hz로 끌림 + 옷자락 0.4.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing_2",
+    "swing_2_v2",
+    "swing_2_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_3": {
+   "group": "swing",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 3,
+   "room": "room",
+   "situation": "철파이프 3타(마무리): 크게 젖혔다 휘두르는 무거운 바람",
+   "design": "앞에 짧은 젖힘 바람(가늘게) -> 낮은 큰 쓸기 220->1200Hz(꼭대기 50%) + 부웅 0.6 + 옷자락 크게.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing_3",
+    "swing_3_v2",
+    "swing_3_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_air": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.24,
+   "variants": 3,
+   "room": "room",
+   "situation": "공중 베기: 몸을 돌리며 휘두름",
+   "design": "바람 두 번(돌며 두 번 지나감: 35%·70%) + 옷자락이 길게 펄럭인다.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 실크송 공중 베기(몸을 돌리는 천 소리)",
+   "origin": "v5",
+   "files": [
+    "swing_air",
+    "swing_air_v2",
+    "swing_air_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_dash": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "대시 베기: 빠르게 지나가며 베는 바람(짧고 날카롭다)",
+   "design": "빠른 쓸기 800->3600Hz(꼭대기 22%, q 2.4) + 실처럼 가는 쓸림 한 겹 + 옷자락 조금.",
+   "reference": "스컬 사무라이(앞으로 나가며 한 번 베고 칼집), 하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing_dash",
+    "swing_dash_v2",
+    "swing_dash_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_plunge": {
+   "group": "swing",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "찍기: 공중에서 아래로 내리꽂는 바람(음이 내려간다)",
+   "design": "쓸기 2000->280Hz로 떨어지는 바람 + 부웅 130->55Hz + 옷자락.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "swing_plunge"
+   ],
+   "synth": "code"
+  },
+  "swing_fade": {
+   "group": "swing",
+   "target": -18.0,
+   "length": 0.2,
+   "variants": 3,
+   "room": "room",
+   "situation": "페이드 구간(1~19%): 힘 빠진 휘두르기(먹먹하고 느리다)",
+   "design": "낮은 쓸기 260->950Hz, 꼭대기 늦게(55%), 1.3kHz 저역 통과로 먹먹하게.",
+   "reference": "하데스(약할 때 소리도 힘이 빠진다: 상황 인지)",
+   "origin": "v5",
+   "files": [
+    "swing_fade",
+    "swing_fade_v2",
+    "swing_fade_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_awake": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.24,
+   "variants": 3,
+   "room": "room",
+   "situation": "각성 구간(50~89%): 빠르고 밝은 휘두르기 + 청록 반짝임",
+   "design": "밝은 쓸기 520->2700Hz + 헤이즈 음 A5 근처가 살짝 오르며 스친다.",
+   "reference": "메이플(구간·버프가 켜지면 반짝이는 높은 음이 붙는다)",
+   "origin": "v5",
+   "files": [
+    "swing_awake",
+    "swing_awake_v2",
+    "swing_awake_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_critical": {
+   "group": "swing",
+   "target": -15.0,
+   "length": 0.26,
+   "variants": 3,
+   "room": "room",
+   "situation": "위험 구간(90~99%): 거칠고 찢어지는 휘두르기",
+   "design": "쓸기 460->2500Hz를 포화(3)로 거칠게 + 낮은 부웅 + 전기 지직.",
+   "reference": "하데스(위험할수록 거칠고 큰 소리)",
+   "origin": "v5",
+   "files": [
+    "swing_critical",
+    "swing_critical_v2",
+    "swing_critical_v3"
+   ],
+   "synth": "code"
+  },
+  "swing_enhanced": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.38,
+   "variants": 1,
+   "room": "room",
+   "situation": "강화(예전 공통 이름): 1단계와 같은 설계",
+   "design": "무거운 바람 + 헤이즈 음 A3 + 옷자락 + 흩어지는 방울.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "swing_enhanced"
+   ],
+   "synth": "code"
+  },
+  "swing_enh1": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.38,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 1단계 휘두르기(보라)",
+   "design": "무거운 바람 + 헤이즈 음 A3 + 방울 꼬리.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "swing_enh1"
+   ],
+   "synth": "code"
+  },
+  "swing_enh2": {
+   "group": "swing",
+   "target": -12.5,
+   "length": 0.46,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 2단계(금): 음이 단3도 오르고 5도가 겹친다",
+   "design": "바람 + 헤이즈 음 C4·G4, 포화 3.1.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "swing_enh2"
+   ],
+   "synth": "code"
+  },
+  "swing_enh3": {
+   "group": "swing",
+   "target": -12.0,
+   "length": 0.54,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 3단계(진홍): 낮은 옥타브까지, 가장 거칠다",
+   "design": "바람 + 헤이즈 음 E4·B4·E3, 포화 3.9.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "swing_enh3"
+   ],
+   "synth": "code"
+  },
+  "accent_awake": {
+   "group": "accent",
+   "target": -21.0,
+   "length": 0.24,
+   "variants": 1,
+   "room": "room",
+   "situation": "각성 구간 색(휘두르기 위에 겹침): 청록 반짝임",
+   "design": "작은 유리 틱 셋이 위로(헤이즈 음계 1760~3500Hz) + 높은 쉬.",
+   "reference": "메이플(버프 반짝임)",
+   "origin": "v5",
+   "files": [
+    "accent_awake"
+   ],
+   "synth": "code"
+  },
+  "accent_critical": {
+   "group": "accent",
+   "target": -21.0,
+   "length": 0.24,
+   "variants": 1,
+   "room": "room",
+   "situation": "위험 구간 색: 붉은 지직임 + 낮은 으르렁",
+   "design": "전기 지직 + 75Hz 거친 톱니 꼬리.",
+   "reference": "하데스(위험 표시: 낮고 거친 질감)",
+   "origin": "v5",
+   "files": [
+    "accent_critical"
+   ],
+   "synth": "code"
+  },
+  "impact_pipe": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.24,
+   "variants": 3,
+   "room": "room",
+   "situation": "철파이프 1·2타 명중: 또렷한 팍 + 둔탁한 퍽 + 짧은 쇠 울림",
+   "design": "앞소리 팍(띠 잡음 + 2.6kHz 작은 음 4ms) + 퍽(분홍 잡음 28ms) + 파이프 막대 울림(80ms) + 쿵 150->52Hz. 꼬리 0.24초.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "impact_pipe",
+    "impact_pipe_v2",
+    "impact_pipe_v3"
+   ],
+   "synth": "code"
+  },
+  "impact_pipe_heavy": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.46,
+   "variants": 1,
+   "room": "room",
+   "situation": "철파이프 3타 마무리: 가장 무거운 쿵, 쇠가 길게 운다",
+   "design": "세 겹 크게 + 쇠 울림 180ms + 땅울림(갈색 잡음) + 파편 + 흩어지는 방울. 타격 정지 2배(90ms) 안에 몸통 꼭대기.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "impact_pipe_heavy"
+   ],
+   "synth": "code"
+  },
+  "impact_pipe_dash": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.26,
+   "variants": 3,
+   "room": "room",
+   "situation": "대시 베기 명중: 지나가며 긁는 쇠 소리",
+   "design": "세 겹(높은 쇠 울림 1.3배) + 쇠를 긁는 좁은 띠 잡음 쓸기 2.8->1.2kHz.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "impact_pipe_dash",
+    "impact_pipe_dash_v2",
+    "impact_pipe_dash_v3"
+   ],
+   "synth": "code"
+  },
+  "impact_pipe_air": {
+   "group": "impact",
+   "target": -10.5,
+   "length": 0.22,
+   "variants": 3,
+   "room": "room",
+   "situation": "공중 베기 명중: 가볍고 밝은 쇠 타격",
+   "design": "세 겹, 쿵은 가볍게(190->75Hz), 쇠 울림 밝게(1.12배).",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "impact_pipe_air",
+    "impact_pipe_air_v2",
+    "impact_pipe_air_v3"
+   ],
+   "synth": "code"
+  },
+  "impact_pipe_plunge": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.5,
+   "variants": 1,
+   "room": "room",
+   "situation": "찍기 명중: 땅까지 내리찍는 쾅 + 돌 부스러기",
+   "design": "세 겹(쿵 110->36Hz) + 땅울림 + 돌 부스러기 후드득(0.03~0.3초).",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리)",
+   "origin": "v5",
+   "files": [
+    "impact_pipe_plunge"
+   ],
+   "synth": "code"
+  },
+  "impact_enh1": {
+   "group": "impact",
+   "target": -9.0,
+   "length": 0.55,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 1단계 명중: 쇠 타격 + 보라 기운 방전 + 방울 꼬리",
+   "design": "세 겹 타격 + 방전 + 헤이즈 음 A4 + 흩어지는 방울(헤이즈가 터져 흩어진다).",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "impact_enh1"
+   ],
+   "synth": "code"
+  },
+  "impact_enh2": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.66,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 2단계 명중(금): 더 낮고 땅이 울린다",
+   "design": "1단계 + 땅울림 + 기운 음 C5.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "impact_enh2"
+   ],
+   "synth": "code"
+  },
+  "impact_enh3": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.84,
+   "variants": 1,
+   "room": "hall",
+   "situation": "E 강화 3단계 명중(진홍): 작은 폭발까지",
+   "design": "2단계 + 폭발 겹 + 기운 음 E5, 보스 방 잔향.",
+   "reference": "하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "impact_enh3"
+   ],
+   "synth": "code"
+  },
+  "impact_gauntlet": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.26,
+   "variants": 3,
+   "room": "room",
+   "situation": "건틀릿 주먹 명중: 마디가 박히는 단단한 퍽 + 쇠 장갑 탁",
+   "design": "앞소리 팍(어둡게 1.9kHz 음) + 주먹 몸통(분홍 잡음 퍽 + 장갑 탁) + 쿵 150->45Hz(포화 3) + 쇠 장갑 비배음 + 압축.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적",
+   "origin": "v5",
+   "files": [
+    "impact_gauntlet",
+    "impact_gauntlet_v2",
+    "impact_gauntlet_v3"
+   ],
+   "synth": "code"
+  },
+  "impact_knife": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.18,
+   "variants": 3,
+   "room": "room",
+   "situation": "(예전 식칼) 베어 맞힘",
+   "design": "앞소리 + 쓸기 6.5->2.5kHz(쉭) + 높은 쇠 울림 3.1kHz + 작은 몸통.",
+   "reference": "스컬 사무라이(날이 스치는 쉭 + 높은 쇳소리)",
+   "origin": "v5",
+   "files": [
+    "impact_knife",
+    "impact_knife_v2",
+    "impact_knife_v3"
+   ],
+   "synth": "code"
+  },
+  "impact_pistol": {
+   "group": "impact",
+   "target": -14.0,
+   "length": 0.13,
+   "variants": 3,
+   "room": "room",
+   "situation": "쌍권총 탄 명중(가장 자주 남): 짧은 톡 + 작은 퍽",
+   "design": "앞소리 톡(밝은 3.2kHz 작은 음) + 몸통 240->90Hz(22ms) + 작은 퍽. 0.13초로 짧게: 연사에도 뭉치지 않는다.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음)",
+   "origin": "v5",
+   "files": [
+    "impact_pistol",
+    "impact_pistol_v2",
+    "impact_pistol_v3"
+   ],
+   "synth": "code"
+  },
+  "shot": {
+   "group": "shot",
+   "target": -14.0,
+   "length": 0.17,
+   "variants": 3,
+   "room": "room",
+   "situation": "쌍권총 한 발(기본): 짧고 단단한 탕 + 노리쇠 딸깍",
+   "design": "총구 파열 + 퍽 15ms + 쿵 180->70Hz + 25ms 뒤 노리쇠 딸깍. 0.17초.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음)",
+   "origin": "v5",
+   "files": [
+    "shot",
+    "shot_v2",
+    "shot_v3"
+   ],
+   "synth": "code"
+  },
+  "shot_fade": {
+   "group": "shot",
+   "target": -16.0,
+   "length": 0.17,
+   "variants": 1,
+   "room": "room",
+   "situation": "페이드 구간 사격: 힘 빠진 탕",
+   "design": "한 발을 낮게(0.85배), 1.8kHz 저역 통과로 먹먹하게, 무게 작게.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 하데스(약하면 소리도 작고 먹먹)",
+   "origin": "v5",
+   "files": [
+    "shot_fade"
+   ],
+   "synth": "code"
+  },
+  "shot_awake": {
+   "group": "shot",
+   "target": -14.0,
+   "length": 0.18,
+   "variants": 1,
+   "room": "room",
+   "situation": "각성 구간 사격: 밝은 탕 + 청록 반짝임",
+   "design": "밝은 한 발(1.1배) + 높은 유리 틱(헤이즈 음 A6).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음)",
+   "origin": "v5",
+   "files": [
+    "shot_awake"
+   ],
+   "synth": "code"
+  },
+  "shot_critical": {
+   "group": "shot",
+   "target": -13.5,
+   "length": 0.18,
+   "variants": 1,
+   "room": "room",
+   "situation": "위험 구간 사격: 거칠고 지직이는 탕",
+   "design": "한 발 + 전기 지직(0.5) + 무게 크게.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 하데스(위험할수록 거칠게)",
+   "origin": "v5",
+   "files": [
+    "shot_critical"
+   ],
+   "synth": "code"
+  },
+  "shot_big": {
+   "group": "shot",
+   "target": -10.0,
+   "length": 0.52,
+   "variants": 1,
+   "room": "hall",
+   "situation": "강화 큰 한 발: 두 총을 모은 쾅 + 기운 꼬리",
+   "design": "두 발을 4ms 엇갈려 겹침 + 폭발(70->30Hz) + 헤이즈 음 + 흩어지는 방울, 큰 방.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 하데스 레일 특수 공격(크게 한 방)",
+   "origin": "v5",
+   "files": [
+    "shot_big"
+   ],
+   "synth": "code"
+  },
+  "shot_rail": {
+   "group": "shot",
+   "target": -9.5,
+   "length": 0.62,
+   "variants": 1,
+   "room": "hall",
+   "situation": "강화 2단계 관통 일섬: 큰 한 발 + 화면을 가르는 빛줄기 쉬익",
+   "design": "큰 한 발 + 높은 실 쓸림 3k->10kHz(빛줄기가 화면 끝까지) + 금속 울림 + 낮은 공간 일그러짐(사인 60Hz 떨림).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 화면 끝까지 꿰뚫는 한 줄(번개처럼 가르는 쉬익)",
+   "origin": "v5",
+   "files": [
+    "shot_rail"
+   ],
+   "synth": "code"
+  },
+  "ult_ki_shot": {
+   "group": "shot",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 궁극기 에너지 기 탄 한 발: 굵은 기운이 뿜어져 나가는 슉-웅",
+   "design": "짧은 총구 파열 + 기운 음(헤이즈 음 A3의 배음 셋, 위로 휘었다 내려옴) + 넓은 바람 + 낮은 웅.",
+   "reference": "하데스 레일·스컬 마법형(기운을 쏘는 굵은 탄: 총성보다 기운의 음이 크다)",
+   "origin": "v5",
+   "files": [
+    "ult_ki_shot"
+   ],
+   "synth": "code"
+  },
+  "pistol_reload": {
+   "group": "mech",
+   "target": -17.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "장전 시작(탄을 다 쐈거나 탄창을 갈 때): 탄창이 빠지는 철컥 + 떨어지는 탄창 툭",
+   "design": "노리쇠 뒤로 철컥(금속 틱 두 개 8ms 간격) + 탄창 빠지는 마찰 쓸림 + 0.2초에 빈 탄창이 바닥에 툭 + 옷 스침.",
+   "reference": "하데스 아다만트 레일(탄창 12발, 장전이 있다): 탄창 빠짐 + 손에 감기는 천",
+   "origin": "v5",
+   "files": [
+    "pistol_reload"
+   ],
+   "synth": "code"
+  },
+  "pistol_reload_done": {
+   "group": "mech",
+   "target": -15.0,
+   "length": 0.22,
+   "variants": 1,
+   "room": "room",
+   "situation": "장전 끝: 탄창 끼움 착 + 노리쇠를 당겨 놓는 찰칵 + 작은 준비 음",
+   "design": "탄창이 끼는 낮은 착(쿵 300->140Hz + 띠 잡음) -> 60ms 뒤 노리쇠 찰칵(밝은 틱 둘) + 작은 헤이즈 음 E6(준비됨).",
+   "reference": "하데스 아다만트 레일(장전 끝: 짧고 확실한 착 소리가 다시 쏠 수 있음을 알린다)",
+   "origin": "v5",
+   "files": [
+    "pistol_reload_done"
+   ],
+   "synth": "code"
+  },
+  "pistol_shell": {
+   "group": "mech",
+   "target": -27.0,
+   "length": 0.16,
+   "variants": 3,
+   "room": "room",
+   "situation": "탄피가 땅에 떨어짐(매 발): 놋쇠 팅 + 한 번 더 튀는 팅",
+   "design": "놋쇠 비배음 셋(4.6kHz 근처, 40ms) + 50~70ms 뒤 더 작게 한 번 더(튐).",
+   "reference": "실크송·하데스(작은 소품 소리는 아주 작게, 장면 질감으로만)",
+   "origin": "v5",
+   "files": [
+    "pistol_shell",
+    "pistol_shell_v2",
+    "pistol_shell_v3"
+   ],
+   "synth": "code"
+  },
+  "charge_pistol": {
+   "group": "shot",
+   "target": -9.5,
+   "length": 0.56,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 지상 차징: 두 총을 모은 관통 한 발",
+   "design": "큰 한 발 + 앞에 아주 짧은 '흡' 들이쉼(음이 오르는 바람 30ms) + 길게 꿰뚫는 쉬익.",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음), 스컬(모은 공격은 평타와 다른 큰 음색)",
+   "origin": "v5",
+   "files": [
+    "charge_pistol"
+   ],
+   "synth": "code"
+  },
+  "charge_land_pistol": {
+   "group": "shot",
+   "target": -11.0,
+   "length": 0.42,
+   "variants": 1,
+   "room": "hall",
+   "situation": "쌍권총 점프 차징 착지: 반원으로 퍼지는 연사 다섯 발",
+   "design": "짧은 한 발 다섯을 25ms 간격으로(점점 작게, 음 높이 조금씩 다름).",
+   "reference": "하데스 아다만트 레일(탄창·장전이 있는 총), 메이플 건슬링거(가볍고 빠른 연사음)",
+   "origin": "v5",
+   "files": [
+    "charge_land_pistol"
+   ],
+   "synth": "code"
+  },
+  "punch_1": {
+   "group": "swing",
+   "target": -16.5,
+   "length": 0.14,
+   "variants": 3,
+   "room": "room",
+   "situation": "건틀릿 평타 1타(잽): 짧고 마른 휙",
+   "design": "압축 바람 700->2400Hz(꼭대기 25%) + 장갑 삐걱 + 작은 밀림. 0.14초: 빠른 잽이 겹쳐도 뭉치지 않게.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적",
+   "origin": "v5",
+   "files": [
+    "punch_1",
+    "punch_1_v2",
+    "punch_1_v3"
+   ],
+   "synth": "code"
+  },
+  "punch_2": {
+   "group": "swing",
+   "target": -16.5,
+   "length": 0.14,
+   "variants": 3,
+   "room": "room",
+   "situation": "건틀릿 평타 2타(반대손 잽): 1타보다 조금 높다",
+   "design": "1타와 같은 짜임을 1.12배 높게, 꼭대기 22%.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적",
+   "origin": "v5",
+   "files": [
+    "punch_2",
+    "punch_2_v2",
+    "punch_2_v3"
+   ],
+   "synth": "code"
+  },
+  "punch_3": {
+   "group": "swing",
+   "target": -14.5,
+   "length": 0.24,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 평타 3타(스트레이트): 허리를 넣은 무거운 휙",
+   "design": "앞에 짧은 당김(가죽 삐걱) -> 낮은 큰 바람 380->1800Hz + 밀림 크게 + 옷자락.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적",
+   "origin": "v5",
+   "files": [
+    "punch_3"
+   ],
+   "synth": "code"
+  },
+  "gauntlet_rush": {
+   "group": "swing",
+   "target": -13.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 돌진(대시·공중·E 강화): 박차는 쿵 + 몸째 날아가는 바람 + 헤이즈 불꽃",
+   "design": "발 구름(쿵 90->45Hz) + 빠른 넓은 바람 500->2600Hz + 헤이즈 지직 조금. (예전 묶음은 대시 + 구간 소리 둘을 겹쳤다)",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 스컬 미노타우로스(앞으로 나가며 올려치기)",
+   "origin": "v5",
+   "files": [
+    "gauntlet_rush"
+   ],
+   "synth": "code"
+  },
+  "gauntlet_burst": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 3,
+   "room": "room",
+   "situation": "건틀릿이 부딪힌 자리의 헤이즈 폭발(돌진 명중·내리꽂기 착지)",
+   "design": "앞소리 + 폭발(80->32Hz, 중음 파열) + 헤이즈 기운이 퍼지는 쉬익(분홍 잡음 띠 3k->600Hz) + 방울 꼬리.",
+   "reference": "하데스 쌍주먹 특수(땅을 찍으면 둘레가 터진다), 스컬 파이터 훅",
+   "origin": "v5",
+   "files": [
+    "gauntlet_burst",
+    "gauntlet_burst_v2",
+    "gauntlet_burst_v3"
+   ],
+   "synth": "code"
+  },
+  "gauntlet_wall": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.28,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 돌진이 벽에 막힘: 둔한 쿵 + 부스러기",
+   "design": "앞소리(어둡게) + 둔한 쿵 120->50Hz + 돌 마찰 + 작은 부스러기. (예전 묶음은 착지 소리)",
+   "reference": "하데스(벽에 부딪히면 둔한 몸 소리 + 돌 부스러기)",
+   "origin": "v5",
+   "files": [
+    "gauntlet_wall"
+   ],
+   "synth": "code"
+  },
+  "charge_pipe": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "철파이프 지상 차징: 두 손으로 머리 위로 들어 올리는 무거운 바람 (내리치는 순간은 charge_pipe_smash)",
+   "design": "가죽 손잡이 삐걱(쥐는 소리) -> 위로 들어 올리는 느린 바람 260->900Hz(꼭대기 70%) + 부웅. 내려치기 전 '모으는' 숨.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 스컬 전사(그레이트소드로 뛰어올라 내려친다)",
+   "origin": "v5",
+   "files": [
+    "charge_pipe"
+   ],
+   "synth": "code"
+  },
+  "charge_pipe_smash": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.62,
+   "variants": 1,
+   "room": "hall",
+   "situation": "철파이프 지상 차징 내려찍기: 바닥을 강타하는 쾅 + 돌 파편 + 쇠 울림",
+   "design": "세 겹(쿵 100->32Hz) + 폭발 겹 + 쇠 울림 + 돌 파편 0.3초 + 땅울림. 화면 흔들림과 같이 가장 무겁게.",
+   "reference": "하데스 둔기·창(묵직한 몸통+짧은 꼬리), 메이플 둔기 전사(짧고 밝은 첫소리), 하데스(큰 일격은 땅이 울리고 꼬리가 길다)",
+   "origin": "v5",
+   "files": [
+    "charge_pipe_smash"
+   ],
+   "synth": "code"
+  },
+  "pipe_enh2_blur": {
+   "group": "accent",
+   "target": -15.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "철파이프 강화 2단계 명중 블러: 맞은 적이 가로로 번졌다 모이는 쉬이익-",
+   "design": "금빛 기운 음 C5·G5가 아주 짧게 위로 휘었다 내려옴 + 좌우로 번지는 넓은 바람(꼭대기 30%) + 가는 실 쓸림. 타격음 위에 얹히게 작게.",
+   "reference": "하데스(큰 마무리에 시간이 늘어나는 듯한 쉬익), 실크송(실이 번지는 가는 소리)",
+   "origin": "v5",
+   "files": [
+    "pipe_enh2_blur"
+   ],
+   "synth": "code"
+  },
+  "charge_start": {
+   "group": "charge",
+   "target": -21.0,
+   "length": 0.55,
+   "variants": 1,
+   "room": "room",
+   "situation": "차징 게이지가 차오르기 시작: 쥐는 소리 + 오르는 낮은 기운 (가득 차기 전에 저절로 사라진다)",
+   "design": "가죽 삐걱(쥐기) + 헤이즈 음이 A2->A3로 오르며 커짐 + 가는 쉬. 0.55초 안에 줄어든다(떼서 취소돼도 남지 않게).",
+   "reference": "스컬 파이터(건틀릿을 모으는 소리), 하데스(모으기 공격은 오르는 음으로 남은 시간을 알린다)",
+   "origin": "v5",
+   "files": [
+    "charge_start"
+   ],
+   "synth": "code"
+  },
+  "charge_full": {
+   "group": "charge",
+   "target": -15.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "차징 게이지가 가득 참(곧 차징 공격): 밝은 반짝 두 음 + 짧은 바람",
+   "design": "FM 벨 E5 -> A5(30ms 간격, 위로) + 높은 반짝 + 짧은 부웅. 흰 번쩍(0.22초)과 함께 끝난다.",
+   "reference": "메이플(준비됨을 알리는 밝은 두 음), 스컬(모으기 끝의 번쩍)",
+   "origin": "v5",
+   "files": [
+    "charge_full"
+   ],
+   "synth": "code"
+  },
+  "charge_dive": {
+   "group": "swing",
+   "target": -13.5,
+   "length": 0.32,
+   "variants": 1,
+   "room": "room",
+   "situation": "점프 차징: 공중에서 곧장 아래로 꽂히는 바람(음이 빠르게 떨어진다)",
+   "design": "높은 바람 2600->300Hz로 빠르게 떨어짐 + 부웅 160->50Hz + 헤이즈 지직. (예전 묶음은 찍기 바람)",
+   "reference": "하데스(내려찍기 전 떨어지는 바람), 실크송 호넷 아래 찍기",
+   "origin": "v5",
+   "files": [
+    "charge_dive"
+   ],
+   "synth": "code"
+  },
+  "charge_land": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.56,
+   "variants": 1,
+   "room": "hall",
+   "situation": "점프 차징 착지(네 무기 공통): 땅을 찍는 쾅 + 퍼지는 충격 + 부스러기",
+   "design": "앞소리 + 쿵 110->34Hz(포화 3) + 폭발 겹 + 퍼지는 쉬익(3k->500Hz) + 부스러기. 무기별 덧붙임은 따로(쌍권총·사슬).",
+   "reference": "하데스 쌍주먹 착지 충격(땅을 찍는 원형 충격), 스컬 전사 내려치기",
+   "origin": "v5",
+   "files": [
+    "charge_land"
+   ],
+   "synth": "code"
+  },
+  "charge_gauntlet": {
+   "group": "swing",
+   "target": -12.5,
+   "length": 0.42,
+   "variants": 1,
+   "room": "room",
+   "situation": "건틀릿 지상 차징: 모은 기운을 터뜨리며 돌진하는 강타",
+   "design": "기운 터짐(헤이즈 음 A3+E4 30ms 솟음) + 박차는 쿵 + 큰 바람 450->2400Hz + 지직. 맞으면 impact_gauntlet·gauntlet_burst가 겹친다.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 스컬 파이터(모은 주먹의 훅: 가득 찬 기운을 터뜨리며 나간다)",
+   "origin": "v5",
+   "files": [
+    "charge_gauntlet"
+   ],
+   "synth": "code"
+  },
+  "charge_chain": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.5,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 지상 차징: 몸 둘레를 한 바퀴 크게 휘두름(사슬이 원을 그리며 운다)",
+   "design": "원을 그리는 바람 두 번(25%·65%) + 고리 짤랑이 계속 + 끝에 채찍 짝 + 쇠 몸통.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "charge_chain"
+   ],
+   "synth": "code"
+  },
+  "charge_land_chain": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 점프 차징 착지 덧붙임: 사슬이 바닥에 흩어져 묶는 짤랑",
+   "design": "고리가 바닥에 쏟아지는 짤랑 넷 묶음(0~0.2초) + 쇠가 땅에 닿는 낮은 울림.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "charge_land_chain"
+   ],
+   "synth": "code"
+  },
+  "chain_swing_1": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.26,
+   "variants": 3,
+   "room": "room",
+   "situation": "사슬 1타: 위에서 앞 아래로 후려침",
+   "design": "바람 500->2000Hz(꼭대기 40%) + 앞쪽 짤랑 -> 0.11초 채찍 짝 -> 쇠 몸통이 떨어진다.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_swing_1",
+    "chain_swing_1_v2",
+    "chain_swing_1_v3"
+   ],
+   "synth": "code"
+  },
+  "chain_swing_2": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.26,
+   "variants": 3,
+   "room": "room",
+   "situation": "사슬 2타: 반대로 올려침(바람이 위로 오른다)",
+   "design": "바람 600->2400Hz, 끝이 위로 남음 + 0.11초 채찍 짝(조금 높게).",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_swing_2",
+    "chain_swing_2_v2",
+    "chain_swing_2_v3"
+   ],
+   "synth": "code"
+  },
+  "chain_swing_3": {
+   "group": "chain",
+   "target": -14.5,
+   "length": 0.44,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 3타: 몸 둘레를 한 바퀴 크게 돌림 (끝에 갈고리를 던지는 소리는 chain_throw)",
+   "design": "원을 그리는 낮은 바람 두 번 + 길게 이어지는 짤랑 + 0.3초 채찍 짝 + 무거운 쇠 몸통.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_swing_3"
+   ],
+   "synth": "code"
+  },
+  "chain_swing_air": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.28,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 점프 평타: 공중에서 크게 한 번 휘두름",
+   "design": "둥근 바람 + 가는 실 쓸림 + 짤랑 + 0.15초 채찍 짝(가볍게) + 옷자락.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(공중에서 실을 크게 휘두름)",
+   "origin": "v5",
+   "files": [
+    "chain_swing_air"
+   ],
+   "synth": "code"
+  },
+  "chain_sweep": {
+   "group": "chain",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 대시 평타: 지나가며 사슬을 바닥에 쓸어 거는 쉬익-짤랑",
+   "design": "낮게 깔리는 긴 쓸림(띠 잡음 1.8k->900Hz) + 바닥을 끄는 고리 짤랑 열 + 실 쓸림.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (갈고리로 붙잡기)",
+   "origin": "v5",
+   "files": [
+    "chain_sweep"
+   ],
+   "synth": "code"
+  },
+  "chain_reel": {
+   "group": "chain",
+   "target": -11.5,
+   "length": 0.4,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 대시 평타 끌어오기: 건 적을 한꺼번에 당겨 오는 철컥-좌르륵",
+   "design": "팽팽해지는 철컥(쇠 울림 + 앞소리) -> 감기는 좌르륵(고리 짤랑 빽빽, 음이 조금씩 높아짐) + 끌려오는 낮은 쓸림.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실로 당겨 끌어옴)",
+   "origin": "v5",
+   "files": [
+    "chain_reel"
+   ],
+   "synth": "code"
+  },
+  "chain_throw": {
+   "group": "chain",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 갈고리 던지기(3타·E 강화): 풀리는 짤랑 + 가르는 쉬익",
+   "design": "고리 짤랑(앞쪽) + 실 쓸림 1.5->6.5kHz + 바람.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_throw"
+   ],
+   "synth": "code"
+  },
+  "chain_throw_fade": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "페이드 구간 갈고리: 먹먹하고 느리다",
+   "design": "낮게(0.85배), 1.6kHz 저역 통과.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_throw_fade"
+   ],
+   "synth": "code"
+  },
+  "chain_throw_awake": {
+   "group": "chain",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "각성 구간 갈고리: 밝게 + 청록 반짝",
+   "design": "밝게(1.1배) + 헤이즈 음 조금.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_throw_awake"
+   ],
+   "synth": "code"
+  },
+  "chain_throw_critical": {
+   "group": "chain",
+   "target": -13.5,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "위험 구간 갈고리: 거칠게",
+   "design": "포화 + 지직.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_throw_critical"
+   ],
+   "synth": "code"
+  },
+  "chain_throw_enhanced": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.34,
+   "variants": 1,
+   "room": "room",
+   "situation": "E 강화 갈고리: 무겁고 기운이 실린다",
+   "design": "낮게(0.9배) + 헤이즈 음 크게 + 부웅.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 하데스 신의 축복(기운이 실린 공격: 무기 소리 위에 그 기운의 음색을 겹친다)",
+   "origin": "v5",
+   "files": [
+    "chain_throw_enhanced"
+   ],
+   "synth": "code"
+  },
+  "chain_latch": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.22,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬이 적을 처음 물음: 철컥 + 짧은 쇠 울림",
+   "design": "앞소리 + 높은 쇠 울림(파이프 1.9배, 60ms) + 고리 짤랑 넷.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (붙잡는 순간 쇠가 물린다)",
+   "origin": "v5",
+   "files": [
+    "chain_latch"
+   ],
+   "synth": "code"
+  },
+  "chain_latch_heavy": {
+   "group": "chain",
+   "target": -10.5,
+   "length": 0.32,
+   "variants": 1,
+   "room": "room",
+   "situation": "위험·강화 갈고리가 물음: 묵직한 철컹",
+   "design": "앞소리 + 낮은 쇠 울림(1.3배, 120ms) + 쿵 + 짤랑.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_latch_heavy"
+   ],
+   "synth": "code"
+  },
+  "chain_clash": {
+   "group": "chain",
+   "target": -10.0,
+   "length": 0.36,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬이 부딪힘·끌려온 적이 부딪힘: 쇠끼리 쨍 + 쿵",
+   "design": "앞소리 + 쇠 울림 둘(파이프 1.6배 + 철판) + 쿵 + 짤랑 흩어짐.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "chain_clash"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_gather": {
+   "group": "gauge",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 모으기(0.3초): 제자리에 떠서 주먹을 당긴다",
+   "design": "가죽 삐걱 + 헤이즈 음 A2->E4로 빠르게 오름(0.3초에 꼭대기) + 빨려드는 바람(높은 쪽이 점점 커짐) + 지직.",
+   "reference": "스컬 파이터(건틀릿을 모은다), 하데스(궁극 기술 전 짧은 들이쉼)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_gather"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_rush": {
+   "group": "swing",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 유성 돌진: 박차고 나가는 쾅 + 긴 바람",
+   "design": "박차는 쿵(80->35Hz) + 넓고 긴 바람 400->2800Hz + 불길 지직 + 헤이즈 음.",
+   "reference": "하데스 말포의 쌍주먹(빠른 잽, 짧고 건조), 스컬 파이터(가득 모은 훅), 메이플 너클 해적, 하데스 쌍주먹 대시 강타",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_rush"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_punch": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 강펀치(처음 만난 적, 블러): 가장 큰 주먹 쾅",
+   "design": "주먹 타격 + 폭발(70->28Hz) + 헤이즈 음 둘 + 긴 방울 꼬리. 몸통 꼭대기는 타격 정지(90ms) 안.",
+   "reference": "스컬 파이터 훅 + 하데스 마무리(타격 정지·블러와 맞춘 큰 일격)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_punch"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_crash": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.32,
+   "variants": 3,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 연쇄 추돌: 날아가는 적이 다른 적과 부딪힘",
+   "design": "몸끼리 부딪히는 둔한 퍽(분홍 잡음 150~1200Hz) + 쿵 + 앞소리 어둡게 + 뼈가 덜컥(짧은 비배음).",
+   "reference": "하데스(날아간 적이 다른 적에 부딪히는 둔한 몸 충돌)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_crash",
+    "ult_gauntlet_crash_v2",
+    "ult_gauntlet_crash_v3"
+   ],
+   "synth": "code"
+  },
+  "ult_gauntlet_wall": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.62,
+   "variants": 1,
+   "room": "hall",
+   "situation": "건틀릿 궁극기 벽 충돌: 날아간 적들이 벽에 처박힘",
+   "design": "둔한 큰 쿵(100->30Hz) + 돌 깨짐(파편 0.3초) + 벽의 낮은 울림(갈색 잡음) + 앞소리.",
+   "reference": "하데스(벽꽝: 둔한 큰 충돌 + 돌 부스러기 + 긴 울림)",
+   "origin": "v5",
+   "files": [
+    "ult_gauntlet_wall"
+   ],
+   "synth": "code"
+  },
+  "ult_chain_release": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 0.6,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 궁극기 첫 방출(블러): 양손으로 사슬을 풀어 사방으로 터뜨림",
+   "design": "폭발(70->30Hz) + 사방으로 뻗는 실 쓸림 넷(엇갈려) + 짤랑 폭포 + 채찍 짝 둘 + 헤이즈 음.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김) (5차 퓨리: 셀 수 없는 사슬이 공간을 감는다)",
+   "origin": "v5",
+   "files": [
+    "ult_chain_release"
+   ],
+   "synth": "code"
+  },
+  "ult_chain_volley": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.3,
+   "variants": 1,
+   "room": "room",
+   "situation": "사슬 궁극기 난사(0.09초마다): 사방으로 뻗는 채찍 짝 + 짤랑",
+   "design": "채찍 짝 둘(5ms 엇갈림) + 짤랑 묶음 + 쇠 몸통. 0.09초 간격으로 이어져도 앞소리가 또렷하게 짧다.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김)",
+   "origin": "v5",
+   "files": [
+    "ult_chain_volley"
+   ],
+   "synth": "code"
+  },
+  "ult_chain_pull": {
+   "group": "boss",
+   "target": -9.5,
+   "length": 0.6,
+   "variants": 1,
+   "room": "hall",
+   "situation": "사슬 궁극기 끌어당김: 맞은 적들을 주인공 양옆으로 감아 당김",
+   "design": "팽팽한 철컹(쇠 울림 낮게) + 길게 감기는 좌르륵(짤랑 열, 음이 오름) + 끌려오는 낮은 쓸림 + 헤이즈 음이 오른다.",
+   "reference": "메이플 카데나(체인 아츠: 앞으로 채찍처럼 뻗었다 내려친다, 갈고리로 붙잡기), 실크송 호넷(실을 던져 당김), 실크송(실로 끌어당김)",
+   "origin": "v5",
+   "files": [
+    "ult_chain_pull"
+   ],
+   "synth": "code"
+  },
+  "ult_hit": {
+   "group": "boss",
+   "target": -10.5,
+   "length": 0.4,
+   "variants": 1,
+   "room": "hall",
+   "situation": "궁극기 한 번 타격(철파이프 순간이동 베기·쌍권총 기 탄 명중 등)",
+   "design": "앞소리 + 짧은 베기 쓸기(6->2kHz) + 기운 퍽 + 헤이즈 음 + 쿵. 여러 번 이어지므로 꼬리 짧게.",
+   "reference": "하데스(궁극 기술의 여러 번 타격: 짧고 밝게, 마지막만 크게)",
+   "origin": "v5",
+   "files": [
+    "ult_hit"
+   ],
+   "synth": "code"
+  }
+ },
+ "groups": {
+  "material": [
+   "enemy_hit",
+   "hit_flesh",
+   "hit_beast",
+   "hit_small",
+   "hit_armor",
+   "hit_mech",
+   "hit_armor_crystal",
+   "hit_crystal",
+   "hit_ethereal",
+   "hit_boss_metal",
+   "hit_boss_crystal",
+   "hit_organic",
+   "enemy_trap_spike",
+   "enemy_trap_vent",
+   "enemy_trap_laser"
+  ],
+  "move": [
+   "dash",
+   "jump",
+   "double_jump",
+   "land",
+   "step",
+   "potion"
+  ],
+  "hurt": [
+   "hit"
+  ],
+  "windup": [
+   "windup_slum",
+   "windup_thrower",
+   "windup_hound",
+   "windup_guard",
+   "windup_drone",
+   "windup_cart"
+  ],
+  "enemy": [
+   "enemy_die",
+   "kill_streak_1",
+   "kill_streak_2",
+   "kill_streak_3",
+   "kill_streak_4",
+   "kill_streak_5",
+   "kill_streak_6",
+   "drone_torch",
+   "throw",
+   "throw_fade",
+   "throw_awake",
+   "throw_critical",
+   "throw_enhanced"
+  ],
+  "reward": [
+   "pickup",
+   "absorb_1",
+   "absorb_2",
+   "absorb_3",
+   "absorb_4",
+   "absorb_5",
+   "absorb_done",
+   "orb_absorb"
+  ],
+  "big": [
+   "kill_last",
+   "overload",
+   "death",
+   "ult_final_pipe",
+   "ult_final_knife",
+   "ult_final_pistol",
+   "ult_final_gauntlet",
+   "ult_final_chain"
+  ],
+  "gauge": [
+   "enhance",
+   "enhance_1",
+   "enhance_2",
+   "enhance_3",
+   "warn_low",
+   "warn_high",
+   "zone_awake",
+   "heartbeat",
+   "overload_zap",
+   "stun_end",
+   "ult_gauntlet_gather"
+  ],
+  "ui": [
+   "ui_move",
+   "ui_title_move",
+   "ui_value",
+   "ui_select",
+   "ui_start",
+   "ui_back"
+  ],
+  "amb": [
+   "amb_drip",
+   "amb_steam",
+   "amb_wind",
+   "amb_forge"
+  ],
+  "boss": [
+   "ark_bullet",
+   "ark_teleport",
+   "ark_roar",
+   "ark_absorb",
+   "ark_burst",
+   "ark_field",
+   "ult_cast",
+   "ult_chain_release",
+   "ult_chain_volley",
+   "ult_chain_pull",
+   "ult_hit"
+  ],
+  "swing": [
+   "swing",
+   "swing_1",
+   "swing_2",
+   "swing_3",
+   "swing_air",
+   "swing_dash",
+   "swing_plunge",
+   "swing_fade",
+   "swing_awake",
+   "swing_critical",
+   "swing_enhanced",
+   "swing_enh1",
+   "swing_enh2",
+   "swing_enh3",
+   "punch_1",
+   "punch_2",
+   "punch_3",
+   "gauntlet_rush",
+   "charge_pipe",
+   "charge_dive",
+   "charge_gauntlet",
+   "ult_gauntlet_rush"
+  ],
+  "accent": [
+   "accent_awake",
+   "accent_critical",
+   "pipe_enh2_blur"
+  ],
+  "impact": [
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "impact_pipe_dash",
+   "impact_pipe_air",
+   "impact_pipe_plunge",
+   "impact_enh1",
+   "impact_enh2",
+   "impact_enh3",
+   "impact_gauntlet",
+   "impact_knife",
+   "impact_pistol",
+   "gauntlet_burst",
+   "gauntlet_wall",
+   "charge_pipe_smash",
+   "charge_land",
+   "ult_gauntlet_punch",
+   "ult_gauntlet_crash",
+   "ult_gauntlet_wall"
+  ],
+  "shot": [
+   "shot",
+   "shot_fade",
+   "shot_awake",
+   "shot_critical",
+   "shot_big",
+   "shot_rail",
+   "ult_ki_shot",
+   "charge_pistol",
+   "charge_land_pistol"
+  ],
+  "mech": [
+   "pistol_reload",
+   "pistol_reload_done",
+   "pistol_shell"
+  ],
+  "charge": [
+   "charge_start",
+   "charge_full"
+  ],
+  "chain": [
+   "charge_chain",
+   "charge_land_chain",
+   "chain_swing_1",
+   "chain_swing_2",
+   "chain_swing_3",
+   "chain_swing_air",
+   "chain_sweep",
+   "chain_reel",
+   "chain_throw",
+   "chain_throw_fade",
+   "chain_throw_awake",
+   "chain_throw_critical",
+   "chain_throw_enhanced",
+   "chain_latch",
+   "chain_latch_heavy",
+   "chain_clash"
+  ]
+ }
+}

@@ -93,6 +93,7 @@ def tick(p, dt):
     if st is None:
         if p.charge_hold >= config.CHARGE_DELAY:
             p.charge_state = dict(t=0.0, full=False, weapon=p.weapon)
+            assets.play_new('charge_start')                 # W-F: 차오르기 시작 (v5에만 소리, 예전 묶음은 조용히 그대로)
         return
     if st['weapon'] is not p.weapon:                        # 무기를 바꿨다
         cancel(p)
@@ -103,7 +104,7 @@ def tick(p, dt):
         p.charge_flash = config.CHARGE_FLASH
         cx, cy = _bar_center(p)
         effects.spawn_bloom(cx, cy, (255, 255, 255), life=0.18, strength=0.55)  # 가득 찬 순간 반짝 (별 섬광은 게이지를 가려서 쓰지 않는다)
-        assets.play_sound('pickup')
+        assets.play_new('charge_full', 'pickup')          # W-F: 가득 참 전용 소리 (예전 묶음은 줍기 소리를 빌린다)
     if st['full'] and p.weapon.ready:
         fire(p)
 
@@ -130,7 +131,7 @@ def start_dive(p):
     p.lunge_vx = 0.0
     if p.weapon.weapon_id == 'pipe':
         p.start_plunge_pose()
-    assets.play_sound('swing_plunge')
+    assets.play_new('charge_dive', 'swing_plunge')        # W-F: 점프 차징 낙하 (예전 묶음은 찍기 바람)
     cx, cy = p.center
     effects.spawn_bloom(cx, cy, effects.zone_glow(p), life=0.14, strength=0.7)
 

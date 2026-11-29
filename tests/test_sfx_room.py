@@ -24,7 +24,8 @@ def test_practice_menu_opens_the_sfx_room():
 
 
 def test_every_sound_file_is_listed_once():
-    files = sorted({f[:-4] for d in config.SFX_CHAIN[config.SFX_SET] for f in os.listdir(os.path.join(HERE, '..', 'assets', d)) if f.endswith('.wav')})   # S4: 지금 묶음(v4)의 파일
+    dirs = config.SFX_CHAIN[config.SFX_SET] + config.SFX_CHAIN['v5']    # W-F: 지금 묶음의 파일 + v5(새 사건 소리도 보인다)
+    files = sorted({f[:-4] for d in dirs for f in os.listdir(os.path.join(HERE, '..', 'assets', d)) if f.endswith('.wav')})
     listed = sorted(n for _, names in sfx_mode.catalog() for n in names)
     assert listed == files and len(files) > 100
     assert all(names for _, names in sfx_mode.catalog())                 # 빈 종류는 없다

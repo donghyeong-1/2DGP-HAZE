@@ -237,6 +237,9 @@ def sfx_gain(name, sfx_set=None):
             g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
             return g * config.FOOTSTEP_VOLUME if name == 'step' else g
         return config.SFX_V1_LEVEL * config.SFX_GAIN_V1.get(name, 1.0)
+    if folder == config.SFX_DIRS['v5']:                                     # W-F v5: v4와 같은 규칙, 제 배율
+        g = config.SFX_V5_LEVEL * config.SFX_GAIN_V5.get(name, 1.0)
+        return g * config.FOOTSTEP_VOLUME if name == 'step' else g
     if folder in (config.SFX_DIRS['v3'], config.SFX_DIRS['v3s2'], config.SFX_DIRS['v4']):
         if folder == config.SFX_DIRS['v4']:
             g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
@@ -293,11 +296,11 @@ def sound(name, sfx_set=None):
     return _sounds[key]
 
 
-def sfx_names():
-    """지금 묶음에서 부를 수 있는 소리 이름 (그 묶음이 찾는 폴더들의 파일 이름. v4는 sfx_v4만)."""
+def sfx_names(sfx_set=None):
+    """그 묶음(없으면 지금 묶음)에서 부를 수 있는 소리 이름 (그 묶음이 찾는 폴더들의 파일 이름. v4는 sfx_v4만)."""
     import config
     names = set()
-    for s in config.SFX_CHAIN[_sfx_set()]:
+    for s in config.SFX_CHAIN[_sfx_set(sfx_set)]:
         folder = os.path.join(ASSET_DIR, s)
         if os.path.isdir(folder):
             names |= {f[:-4] for f in os.listdir(folder) if f.endswith('.wav')}
@@ -339,7 +342,7 @@ def variant_of(name):
         k = _variant_rng.choice([i for i in range(n) if i != last])
         _variant_turn[name] = k
         return name if k == 0 else f'{name}_v{k + 1}'
-    if name not in config.SFX_VARIANTS:
+    if name not in config.SFX_VARIANTS and name not in config.SFX_VARIANTS_NEW:
         return name
     k = _variant_turn.get(name, 0)
     _variant_turn[name] = (k + 1) % 3
@@ -357,6 +360,33 @@ def play_sound(name):
         import options
         wav.set_volume(options.volume(config.SFX_VOLUME * sfx_gain(base), options.sfx_level))   # 설정 크기 x 소리별 균형
         wav.play()
+
+
+_own = {}
+
+
+def has_own(name, sfx_set=None):
+    """W-F: 그 묶음에 이 이름의 제 파일이 있는가 (대신 소리 SFX_FALLBACK로 풀리는 것은 아니다). 묶음·이름마다 한 번만 찾는다."""
+    s = _sfx_set(sfx_set)
+    key = (s, name)
+    if key not in _own:
+        p = sfx_path(name, s)
+        _own[key] = bool(p) and os.path.basename(p) == name + '.wav'
+    return _own[key]
+
+
+def play_new(name, *old, borrow=True):
+    """W-F 새 사건의 전용 소리 (무기 개편 W-A~W-E 뒤에 생긴 사건: 차징·주먹·사슬 휘두르기·장전·구슬·함정 등).
+    지금 묶음에 그 이름의 파일이 있으면(v5) 그것을 내고 True. 없으면(v1·v4 등 예전 묶음) 예전에 그 자리에서 내던 소리 old를
+    그대로 내고 False (old가 없으면 예전처럼 조용하다). borrow=False면 예전 소리를 내지 않고 False만 돌려준다
+    (부르는 쪽이 예전의 여러 겹 소리 고르기를 직접 할 때)."""
+    if has_own(name):
+        play_sound(name)
+        return True
+    if borrow:
+        for o in old:
+            play_sound(o)
+    return False
 
 
 _music = {}

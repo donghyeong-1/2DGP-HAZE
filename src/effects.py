@@ -691,7 +691,11 @@ class BlurSmear:
     """블러 느낌 (사용자 요청: 처형·궁극기): 가로로 길게 번지는 빛 띠 여러 겹 + 흰 속도선 + 주인공 잔상이 양옆으로 번졌다 모인다.
     화면을 읽어 흐리는 것이 아니라 빛 층을 가로로 늘어놓아 만든다 (pico2d에는 흐림 효과가 없다)."""
 
-    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None, lines=True, axis=None, length=0.0):
+    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None, lines=True, axis=None, length=0.0,
+                 along=None):
+        # H6: along=(dx, dy)를 주면 총구 블러: (x, y)에서 그 방향(앞쪽이 더 길게)으로 빛 띠가 뻗어 나갔다 옅어진다 (쌍권총 기탄포).
+        # 주지 않으면 예전 그대로
+        self.along = tuple(along) if along is not None else None
         # H5: axis=(dx, dy)를 주면 (x, y)에서 그 방향으로 length만큼 뻗은 빛줄기를 따라, 축에 수직(수평 빔이면 위아래)으로 번진다.
         # 주지 않으면 예전 그대로 가로로 번진다 (다른 무기의 블러는 바뀌지 않는다)
         self.axis = tuple(axis) if axis is not None else None
@@ -743,9 +747,39 @@ class BlurSmear:
                     sprites.draw_silhouette(*frame, vx + nx * off, vy + ny * off, face, self.color if i else (255, 255, 255),
                                             max(0.0, 0.6 - 0.13 * i) * min(1.0, k * 1.6))
 
+    ALONG_ROWS = ((0, 0.13), (44, 0.1), (92, 0.06))                 # H6: 총구 블러의 띠 (쏜 방향에 수직으로 떨어진 거리 px, 빛 세기)
+    ALONG_GAP = 64                                                  # 쏜 방향으로 빛을 놓는 간격(px)
+
+    def _draw_along(self):
+        """H6 쌍권총 기탄포 총구 블러: 총구에서 쏜 방향으로 빛 띠가 뻗어 나가며(앞은 reach, 뒤는 0.3배) 옅어지고, 위아래 띠는 조금 벌어진다.
+        처음 0.35 동안 총구에 흰 빛이 겹친다. 흰 가는 속도선·잔상은 없다."""
+        t = self.time / self.life
+        k = (1.0 - t) ** 1.2 * (0.5 if options.reduce_flash else 1.0)
+        dx, dy = self.along
+        nx, ny = -dy, dx
+        grow = 0.55 + 0.45 * (1.0 - (1.0 - t) ** 3)                # 총구에서 앞으로 빠르게 뻗어 나간다
+        open_ = 1.0 + 0.7 * t                                       # 위아래 띠는 조금씩 벌어진다
+        img = assets.image('light/bloom_256.png')
+        back = -int(self.reach * 0.3)
+        for row, a in self.ALONG_ROWS:
+            for r in ((0.0,) if row == 0 else (row * open_, -row * open_)):
+                for off in range(back, self.reach + 1, self.ALONG_GAP):
+                    s_ = off * grow
+                    fade = 1.0 - max(0.0, s_) / (self.reach * 1.15)  # 앞 끝으로 갈수록 옅다
+                    img.opacify(a * k * fade)
+                    x, y = self.x + dx * s_ + nx * r, self.y + dy * s_ + ny * r
+                    assets.draw_image_added(img, int(x), int(y - img.h // 2), color=self.color, times=1)
+        if t < 0.35:                                                # 총구의 흰 빛
+            img.opacify(0.28 * (1.0 - t / 0.35) * k)
+            assets.draw_image_added(img, int(self.x), int(self.y - img.h // 2), color=(255, 255, 255), times=1)
+        img.opacify(1.0)
+
     def draw(self):
         if self.axis is not None:
             self._draw_axis()
+            return
+        if self.along is not None:
+            self._draw_along()
             return
         t = self.time / self.life
         k = (1.0 - t) ** 1.3 * (0.5 if options.reduce_flash else 1.0)

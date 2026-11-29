@@ -5742,9 +5742,13 @@ class PistolUlt(Ultimate):
             self.beam_blur = effects.BlurSmear(self.beam.x, self.beam.y, self.color, None, life=config.PISTOL_ULT_LANCE_BLUR,
                                                lines=False, axis=(dx, dy), length=self.beam.length)
             game_world.add_object(self.beam_blur, game_world.LAYER_EFFECT)
+            life, reach = config.PISTOL_ULT_LANCE_MUZZLE_BLUR           # H6 사용자: "마지막 발사시 총구에서 블러효과" (쏜 방향으로, 크게)
+            game_world.add_object(effects.BlurSmear(self.beam.x, self.beam.y, self.color, None, life=life, reach=reach,
+                                                    lines=False, along=(dx, dy)), game_world.LAYER_EFFECT)
             import camera
             import postfx
             postfx.pulse(*camera.to_screen(mx, my), strength=0.9, life=0.45)
+            postfx.tear(self.beam.x, self.beam.y, dx, dy, self.beam.length)   # H6 사용자: "빛줄기 위 아래로 공간이 찢어지는"
         effects.add_kick(-dx, -dy, config.PISTOL_ULT_LANCE_KICK)
         effects.add_trauma(0.6)
         effects.request_slow_motion(*config.PISTOL_ULT_LANCE_SLOW)

@@ -837,7 +837,8 @@ SFX_GAIN_V1 = {'impact_pipe': 0.75, 'impact_knife': 0.7, 'impact_gauntlet': 0.8,
 SFX_GAIN_V5 = {}                         # v5도 종류별 목표 크기(v4와 같은 표)를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
 SFX_V5_LEVEL = 1.4                       # v5 파일 전체 배율 (v4와 같다: V로 비교할 때 크기가 같다)
 SFX_VARIANTS_NEW = ('punch_1', 'punch_2', 'chain_swing_1', 'chain_swing_2', 'pistol_shell', 'orb_absorb',
-                    'gauntlet_burst', 'ult_gauntlet_crash')   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)
+                    'gauntlet_burst', 'ult_gauntlet_crash',   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)
+                    'chain_crack', 'pipe_ult_blink', 'pistol_dive_shot', 'ult_ki_seed', 'ult_ki_burst')   # K2 (11/29) 새 동작
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

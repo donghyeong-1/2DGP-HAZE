@@ -147,7 +147,9 @@ def test_ultimate_cast_hits_and_finish_have_their_own_sounds():
         assert p.request_attack()
         tu.run_out_ultimate()
     assert rec.names.count('ult_cast') == 1, rec.names
-    assert 'ult_hit' in rec.names and rec.names.count('ult_final_pipe') == 1, rec.names   # 마무리는 무기마다 (11/21)
+    import assets
+    hit = 'pipe_ult_blink' if assets.has_own('pipe_ult_blink') else 'ult_hit'     # K2: v5는 순간이동 베기 전용 소리, 예전 묶음은 ult_hit
+    assert hit in rec.names and rec.names.count('ult_final_pipe') == 1, rec.names   # 마무리는 무기마다 (11/21)
 
 
 def test_ark_patterns_have_their_own_sounds():

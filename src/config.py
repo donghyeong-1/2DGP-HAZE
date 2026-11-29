@@ -863,3 +863,24 @@ ULT_GAUNTLET_LENGTH = 900.0   # 아무도 못 만나면 이만큼 가고 끝 (px
 ULT_GAUNTLET_FLY = 1500.0     # 날아가는 속도(px/s). 줄지 않고 벽에 닿을 때까지
 ULT_GAUNTLET_FLY_TIME = 3.0   # 길어도 이만큼 날면 멈춘다(초, 아주 넓은 방)
 ULT_GAUNTLET_SHARES = dict(punch=0.6, crash=0.6, wall=0.4)   # 궁극기 피해 합(1.0)의 나눔: 첫 펀치 또는 추돌 + 벽 충돌
+# ----- W-E (2026-11-29): 방 정리 뒤 보상 타이밍 · 적 함정 피해 · 게이지 구슬 -----
+# 방 보상(증강 창): 문은 마지막 적이 쓰러진 프레임에 열리고, 보상은 죽는 연출·공격 동작·슬로 모션이 끝난 뒤 이만큼 더 기다렸다가 준다
+REWARD_GAP = 0.45             # 연출이 다 끝난 뒤의 틈(초)
+REWARD_MAX_WAIT = 3.0         # 연출이 안 끝나도 이 시간(초, 방 정리부터)이 지나면 준다
+# 적 함정: 가시·증기 분출구·감시 레이저가 적에게도 피해를 준다 (보스는 받지 않는다). 적은 스스로 들어가지 않는다
+ENEMY_SPIKE_DAMAGE = 20       # 가시에 찔린 적이 받는 피해 (주인공은 SPIKE_DAMAGE 15 / 체력 100)
+ENEMY_SPIKE_BOUNCE = 760.0    # 찔린 적이 튕겨 오르는 속도(px/s)
+ENEMY_SPIKE_PUSH = 300.0      # 찔린 적이 가시 밖(가까운 쪽)으로 밀려나는 속도(px/s)
+ENEMY_TRAP_COOL = 0.5         # 가시에 한 번 찔린 뒤 다시 찔리기까지(초)
+ENEMY_VENT_DAMAGE = 16        # 분출 중인 증기에 닿은 적 (한 분출에 한 번, 떠오르는 것은 그대로)
+ENEMY_LASER_DAMAGE = 14       # 레이저 빛줄기에 닿은 적 (적마다 LASER_COOL 동안 다시 닿지 않는다)
+HAZARD_LOOKAHEAD = 10         # 적이 앞을 살피는 거리(px, 몸 앞 끝에서)
+# 게이지 구슬: 타격·처치로 오르는 게이지는 맞은 적에게서 1%당 구슬 하나가 날아와 닿을 때 오른다 (src/gauge_orbs.py)
+GAUGE_ORBS = True             # False면 예전처럼 바로 오른다
+ORB_REASONS = ('hit', 'kill')  # 구슬로 오는 게이지 변화의 reason
+ORB_BURST_MAX = 8             # 한 번에 나오는 구슬 수 상한 (넘는 양은 마지막 구슬에 합친다)
+ORB_SCREEN_MAX = 36           # 화면 전체 구슬 수 상한 (넘으면 날아가는 구슬에 합친다)
+ORB_FLIGHT_MIN, ORB_FLIGHT_MAX = 0.22, 0.38   # 날아가는 시간(초): 한 번에 나온 구슬은 조금씩 엇갈려 닿는다
+ORB_STAGGER = 0.022           # 같은 번에 나온 구슬끼리 닿는 시간 차(초)
+ORB_MAX_AGE = 0.6             # 이 시간(초)이 지나도 안 닿은 구슬의 양은 그냥 들어온다 (방을 옮겨 구슬이 사라졌을 때)
+ORB_SOURCE_RANGE = 1200       # 맞은 적이 이 거리(px) 안이면 거기서 나온다 (아니면 주인공 앞)

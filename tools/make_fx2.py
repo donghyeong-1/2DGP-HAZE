@@ -1128,6 +1128,25 @@ def _death_draw(p, u, R, o, x):
         p.ring(0, 0, 8 + 38 * out_expo(v), 2.4 * (1 - v) + 0.6, R[3] if v < 0.5 else R[2], a=1.0 if v < 0.5 else 2 - 2 * v, gaps=5, phase=o['seed'] + v)
 
 
+# W-E 게이지 구슬이 몸에 닿는 순간 (2026-11-29): 작은 흰 점이 반짝 -> 청록 불티 몇 개가 짧게 튀고 끊어진 작은 고리가 퍼지며 스러진다
+def _orb_pop_setup(ps, lights, rng, R, o):
+    ps.burst(SPARK, 0, 0, 6, (90, 230), (0.08, 0.17), size=(0.6, 1.0))
+    ps.burst(MOTE, 0, 0, 4, (30, 90), (0.1, 0.2), delay=(0.02, 0.06))
+    lights.add(0, 0, 14, R[2], 90, 0.16)
+
+
+def _orb_pop_draw(p, u, R, o, x):
+    if u < 0.07:                                                 # 반짝: 흰 점과 짧은 네 갈래
+        s = 1.0 if u < 0.04 else 0.55
+        for a in (0, TAU / 4, TAU / 2, TAU * 3 / 4):
+            p.needle(0, 0, math.cos(a) * 6 * s, math.sin(a) * 6 * s, WHITE, 1.6 * s)
+        p.disc(0, 0, 1.6 * s, WHITE)
+    v = (u - 0.02) / 0.16
+    if 0 < v < 1:
+        p.ring(0, 0, 3 + 7 * out_expo(v), 1.0 * (1 - v) + 0.5, R[3] if v < 0.45 else R[2], a=1.0 if v < 0.4 else 1.6 - 1.5 * v,
+               gaps=3, phase=o['seed'] * 0.37 + v)
+
+
 MISC = {
     'dust-land': (dict(size=[96, 36], origin=[48, 34], duration=0.28, fps=30, glow=False, options=dict(ramp='dust', seed=61)), _simple(_dust_setup, _dust_draw)),
     'puff': (dict(size=[72, 72], origin=[36, 41], duration=0.34, fps=30, glow=False, options=dict(ramp='dust', seed=62)), _simple(_puff_setup, _puff_draw)),
@@ -1138,6 +1157,8 @@ MISC = {
                     _simple(_quake_setup, _quake_draw)),
     'death-burst': (dict(size=[110, 110], origin=[55, 55], duration=0.46, fps=30, options=dict(ramp='haze', seed=65)),
                     _simple(_death_setup, _death_draw)),
+    'orb-pop': (dict(size=[36, 36], origin=[18, 18], duration=0.22, fps=30, options=dict(ramp='haze', seed=66)),
+                _simple(_orb_pop_setup, _orb_pop_draw)),
 }
 EFFECTS.update(MISC)
 EFFECTS['steam-jet-haze'] = (dict(STEAM_META, options=dict(ramp='haze', seed=67, tone='haze'), variant_seeds=[67, 73]), steam_create)
@@ -1941,9 +1962,24 @@ def _shock_draw(p, ph, R, o):
     p.glow(10, -Hh * 0.25, Hh * 0.4, R[3], 80)
     p.glow(-10, -2, 26, R[1], 70)
 
+# W-E 게이지 구슬 (2026-11-29): 흰 심을 감싼 작은 청록 빛 알. 둘레 빛이 숨 쉬듯 커졌다 작아지고, 흰 반짝임 한 점이 둘레를 돈다
+def _gauge_orb_draw(p, ph, R, o):
+    wob = math.sin(TAU * ph)
+    p.glow(0, 0, 10, R[2], 130 + 25 * wob)                       # 둘레 빛 (숨 쉬듯)
+    p.glow(0, 0, 5, R[3], 80)
+    p.disc(0, 0, 3.4, R[1])                                      # 둥근 몸: 어두운 테 -> 청록 -> 밝은 청록 -> 흰 심 (위 왼쪽으로 치우친 하이라이트)
+    p.disc(0, 0, 2.7, R[2])
+    p.disc(-0.5, -0.5, 1.9, R[3])
+    p.disc(-0.8, -0.8, 0.9, WHITE)
+    a = TAU * ph                                                 # 도는 반짝임 (한 주기에 한 바퀴)
+    p.px(math.cos(a) * 5.4, math.sin(a) * 5.0, WHITE)
+    p.px(math.cos(a - 0.5) * 5.4, math.sin(a - 0.5) * 5.0, R[3])
+
+
 # 반복 시트: 이름 -> (meta, create). period = duration (한 주기). json은 loop로 쓴다
 PLAIN_LOOPS = {
     'orb-haze': (dict(size=[30, 30], origin=[15, 15], duration=0.4, fps=30, options=dict(ramp='haze', seed=21, period=0.4)), _periodic(_orb_draw)),
+    'gauge-orb': (dict(size=[22, 22], origin=[11, 11], duration=0.4, fps=30, options=dict(ramp='haze', seed=31, period=0.4)), _periodic(_gauge_orb_draw)),
     'beam-flame': (dict(size=[48, 64], origin=[24, 0], duration=0.4, fps=30, options=dict(ramp='ember', seed=22, period=0.4, half=14, tile=64)),
                    _periodic(_beam_draw)),
     'beam-haze': (dict(size=[40, 64], origin=[20, 0], duration=0.4, fps=30, options=dict(ramp='haze', seed=23, period=0.4, half=11, tile=64)),

@@ -112,6 +112,16 @@ def place_crumble(stage):
     return [d]
 
 
+def hazard_at(x, y0, y1):
+    """W-E (2026-11-29): 세로 구간 y0~y1의 x 자리에 지금 켜진 장치 함정(분출 중·예고 중인 증기, 레이저 빛줄기)이 있는가.
+    적의 이동 AI가 이 앞에서 멈추거나 돌아선다."""
+    for d in game_world.world[game_world.LAYER_TILES]:
+        blocks = getattr(d, 'blocks', None)
+        if blocks is not None and blocks(x, y0, y1):
+            return True
+    return False
+
+
 class Crate:
     """슬럼의 상자. 공격이 나간 순간 닿는 거리에 있거나, 대시로 지나가면 부서진다."""
     kind = 'crate'
@@ -171,6 +181,11 @@ class Vent:
         """(x, y)가 분출 기둥 안인가."""
         return abs(x - self.x) <= config.VENT_HALF_WIDTH and self.y - 10 <= y <= self.y + config.VENT_HEIGHT
 
+    def blocks(self, x, y0, y1):
+        """W-E: 적이 피해 가는 자리 (예고·분출 중인 기둥). 쉬는 분출구는 지나간다."""
+        return (self.phase != 'idle' and abs(x - self.x) <= config.VENT_HALF_WIDTH
+                and y0 <= self.y + config.VENT_HEIGHT and y1 >= self.y - 10)
+
     def update(self, dt):
         self.left -= dt
         self.tick -= dt
@@ -198,6 +213,8 @@ class Vent:
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
             if e.alive and id(e) not in self.hit and self.column(e.x, e.y):
                 self.hit.add(id(e))
+                if hasattr(e, 'trap_damage') and e.trap_damage(config.ENEMY_VENT_DAMAGE):   # W-E: 적도 다친다 (보스 제외)
+                    continue
                 combo.launch(e, config.VENT_LAUNCH)          # 적은 떠오른다 (보스는 뜨지 않는다)
 
     def draw(self):
@@ -229,6 +246,7 @@ class Laser:
         self.x = self._x()
         self.y = self.floor
         self.cool = 0.0
+        self.enemy_cool = {}                                 # W-E: 적마다 다시 닿기까지 남은 시간 (id -> 초)
 
     def _open(self, col):
         """이 열로도 오갈 수 있는가: 바닥과 천장 높이가 같고 그 사이에 벽이 없다."""
@@ -242,6 +260,10 @@ class Laser:
 
     def touches(self, x, y):
         return abs(x - self.x) <= config.LASER_HALF_WIDTH and self.floor - 10 <= y <= self.top
+
+    def blocks(self, x, y0, y1):
+        """W-E: 적이 피해 가는 자리 (지금 빛줄기가 있는 곳)."""
+        return abs(x - self.x) <= config.LASER_HALF_WIDTH and y0 <= self.top and y1 >= self.floor - 10
 
     def update(self, dt):
         self.time += dt
@@ -259,6 +281,16 @@ class Laser:
             p.take_hit(config.LASER_DAMAGE, projectile._gauge_delta(config.LASER_GAUGE), source=self)   # 최종 +LASER_GAUGE (피격 기본 손실을 메운다)
             effects.spawn_bloom(p.x, p.center[1], (255, 110, 110), big=True, life=0.2, strength=1.0)
             assets.play_sound('overload_zap')
+        for key in list(self.enemy_cool):                    # W-E: 빛줄기에 닿은 적도 다친다 (적마다 LASER_COOL, 보스 제외)
+            self.enemy_cool[key] -= dt
+            if self.enemy_cool[key] <= 0:
+                del self.enemy_cool[key]
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if (e.alive and id(e) not in self.enemy_cool and hasattr(e, 'trap_damage')
+                    and not getattr(e, 'BOSS', False) and self.touches(e.x, e.center[1])):
+                self.enemy_cool[id(e)] = config.LASER_COOL
+                effects.spawn_bloom(e.x, e.center[1], (255, 110, 110), big=False, life=0.2, strength=0.8)
+                e.trap_damage(config.ENEMY_LASER_DAMAGE)
 
     def draw(self):
         head = assets.image('ui/device_laser.png')

@@ -164,8 +164,8 @@ def _heavy_light(w):
 def pistol_attack(w):
     import weapon as wp
     p = w.owner
-    ax, ay = p.aim_vector()
     mx, my = p.pistol_muzzle()
+    ax, ay = w.aim_from(mx, my)                                       # W-C: 총구에서 조준점으로 (몸 기준 방향을 평행하게 쏘지 않는다)
     base = math.atan2(ay, ax)
     n = config.FORM_SHOTGUN_PELLETS
     damage = w._damage(config.FORM_SHOTGUN_MULT)

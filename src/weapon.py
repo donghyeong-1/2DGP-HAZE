@@ -1445,12 +1445,100 @@ class Pistols(Pipe):
         self.loaded = False                              # v7 '장전 회피': 다음 한 발이 강화탄
         self.after_dash = 0.0                            # v7 '여세': 대시가 끝나고 남은 빠른 연사 시간
         self.auto_left = 0.0                             # v7 '질주 사격': 다음 자동 사격까지
+        self.ammo = config.PISTOL_MAG                    # W-C 장전 (2026-11-29): 탄창에 남은 탄
+        self.reload_left = 0.0                           # 장전이 끝나기까지 (0이면 장전 중이 아니다)
+        self.kick_left, self.kick_dir = 0.0, 1           # 한 발마다 몸 그림이 뒤로 살짝 밀리는 반동
+
+    # ----- W-C 장전 -----
+    @property
+    def reloading(self):
+        return self.reload_left > 0
+
+    @property
+    def reload_ratio(self):
+        """장전이 얼마나 됐나 (0~1, HUD 막대)."""
+        return 1.0 - self.reload_left / config.PISTOL_RELOAD if self.reloading else 1.0
+
+    def start_reload(self):
+        """장전을 시작한다 (탄창이 가득이거나 이미 장전 중이면 아무 일도 없다). 시작했으면 True."""
+        if self.reloading or self.ammo >= config.PISTOL_MAG:
+            return False
+        self.reload_left = config.PISTOL_RELOAD
+        assets.play_sound(config.PISTOL_RELOAD_SOUNDS[0])
+        return True
+
+    def finish_reload(self, why=None):
+        """장전을 바로 끝낸다 (저스트 대시·증강 '대시 장전'). 채웠으면 True."""
+        if self.ammo >= config.PISTOL_MAG and not self.reloading:
+            return False
+        self.ammo, self.reload_left = config.PISTOL_MAG, 0.0
+        assets.play_sound(config.PISTOL_RELOAD_SOUNDS[1])
+        if why:
+            p = self.owner
+            effects.float_text(p.center[0], p.center[1] + 112, why, (150, 250, 238), life=0.6)
+        return True
+
+    def _take_round(self):
+        """보통 사격 한 번에 탄 하나. 탄이 없거나 장전 중이면 False (비었으면 저절로 장전을 시작한다)."""
+        if self.reloading:
+            return False
+        if self.ammo <= 0:
+            self.start_reload()
+            return False
+        self.ammo -= 1
+        if self.ammo == 0:
+            self.start_reload()                          # 마지막 발: 바로 장전을 시작한다
+        return True
+
+    @property
+    def kick_px(self):
+        """몸 그림의 반동 (화면 px, 쏜 반대쪽). player.draw가 더한다."""
+        return -self.kick_dir * config.PISTOL_BODY_KICK if self.kick_left > 0 else 0
+
+    def aim_from(self, mx, my):
+        """총구 (mx, my)에서 조준점까지 단위 벡터. W-C 조준 버그: 예전에는 몸 가운데->조준점 방향을 총구에서 평행하게 쏘아
+        옆 겨눔이면 총알이 조준점보다 46px 위로(위 겨눔은 86px 위로) 지나갔다. 조준점이 총구에 너무 가깝거나 총구 뒤쪽이면 몸 기준 방향."""
+        p = self.owner
+        ax, ay = p.aim_vector()
+        dx, dy = p.mouse_x - mx, p.mouse_y - my
+        d = math.hypot(dx, dy)
+        if d < config.PISTOL_AIM_MIN or dx * ax + dy * ay <= 0.3 * d:
+            return ax, ay
+        return dx / d, dy / d
+
+    def _recoil(self, ax, ay):
+        """보통 한 발의 타격감 (W-C): 카메라 킥(쏜 반대쪽), 몸 그림 반동 2px, 아주 작은 흔들림."""
+        effects.add_kick(-ax, -ay, config.PISTOL_KICK)
+        effects.add_trauma(config.PISTOL_SHOT_SHAKE)
+        self.kick_left, self.kick_dir = config.PISTOL_BODY_KICK_TIME, (1 if ax >= 0 else -1)
+
+    def _rail_fx(self, bullet, mx, my, ax, ay):
+        """강화 2단계 한 발의 연출: 총구 블러(BlurSmear) + 작은 공간 굴절(postfx) + 큰 흔들림·카메라 킥 + 탄이 지나간 빛줄기."""
+        import options
+        color = config.ENHANCE_LEVEL_COLOR[2]
+        effects.add_trauma(config.PISTOL_RAIL_SHAKE)
+        effects.add_kick(-ax, -ay, config.PISTOL_RAIL_KICK)
+        if not options.reduce_flash:                     # 번쩍임 줄이기: 블러·굴절 없음
+            life, reach = config.PISTOL_RAIL_BLUR
+            game_world.add_object(effects.BlurSmear(mx, my, color, None, life=life, reach=reach), game_world.LAYER_EFFECT)
+            import camera
+            import postfx
+            postfx.pulse(*camera.to_screen(mx, my), strength=config.PISTOL_RAIL_PULSE, life=0.32)
+        game_world.add_object(RailTrail(bullet, mx, my, color), game_world.LAYER_EFFECT)
 
     def update(self, dt):
         super().update(dt)
         import mutations
         p = self.owner
+        if self.reload_left > 0:
+            self.reload_left = max(0.0, self.reload_left - dt)
+            if self.reload_left == 0:
+                self.ammo = config.PISTOL_MAG
+                assets.play_sound(config.PISTOL_RELOAD_SOUNDS[1])
+        self.kick_left = max(0.0, self.kick_left - dt)
         if p.state == 'DASH':
+            if mutations.has(p, 'dshot_reload'):        # 증강 '대시 장전': 아무 대시로도 장전이 바로 끝난다
+                self.finish_reload('장전')
             self.after_dash = mutations.DSHOT_AFTER[0]
             if mutations.has(p, 'dshot_auto'):          # 대시하는 동안 저절로 쏜다
                 self.auto_left -= dt
@@ -1463,11 +1551,12 @@ class Pistols(Pipe):
     def _auto_shot(self):
         import mutations
         p = self.owner
-        ax, ay = p.aim_vector()
-        cx, cy = p.center
+        if not self._take_round():                       # W-C: 질주 사격도 탄을 쓴다
+            return
         self.side = -self.side
         mx, my = p.pistol_muzzle()
         my += self.side * 3
+        ax, ay = self.aim_from(mx, my)
         dmg = self._damage(mutations.DSHOT_AUTO[1])
         game_world.add_object(Bullet(self, mx, my, ax, ay, dmg, False, self._fx(False), self.side), game_world.LAYER_EFFECT)
         game_world.add_object(MuzzleFlash(mx, my, ax, ay), game_world.LAYER_EFFECT)
@@ -1529,8 +1618,11 @@ class Pistols(Pipe):
             return True
         p = self.owner
         kind = self.current_kind()
+        special = p.gauge.enhanced or self.loaded          # W-C: 강화 한 발(E·장전 회피)은 게이지로 쏘아 탄을 쓰지 않는다
+        if not special and not self._take_round():
+            return False
         import forms
-        if kind == 'pistol' and forms.active(self) and not p.gauge.enhanced and not self.loaded:    # v8 형태 '산탄'
+        if kind == 'pistol' and forms.active(self) and not special:    # v8 형태 '산탄'
             return forms.pistol_attack(self)
         enhanced = self._take_level()
         loaded = self.loaded and not enhanced            # v7 '장전 회피': 강화 비용 없이 큰 한 발
@@ -1541,24 +1633,26 @@ class Pistols(Pipe):
         count, spread, pierce = self.volley(enhanced or loaded, kind)
         import mutations
         barrage = mutations.has(p, 'rapid_evo') and p.attack_held and not (enhanced or loaded)
-        ax, ay = p.aim_vector()
+        self.side = -self.side
+        mx, my = p.pistol_muzzle()                       # 겨눔 그림의 총구 (2026-11-24)
+        my += self.side * 3                              # 두 총이 살짝 위아래로 엇갈린다
+        ax, ay = self.aim_from(mx, my)                   # W-C: 총구에서 조준점으로
         base = math.degrees(math.atan2(ay, ax))
         if barrage:                                      # v7 진화 '난사': 끊김 없는 탄막은 조금씩 흩어진다
             import random
             base += random.uniform(-mutations.RAPID_EVO[1], mutations.RAPID_EVO[1])
-        cx, cy = p.center
-        self.side = -self.side
-        mx, my = p.pistol_muzzle()                       # 겨눔 그림의 총구 (2026-11-24)
-        my += self.side * 3                              # 두 총이 살짝 위아래로 엇갈린다
         fx = self._fx(enhanced or loaded)
+        rail = enhanced and self.level >= 2              # W-C 강화 2단계 '관통 일섬': 화면 끝까지 매우 빠르게
         if enhanced or loaded:                           # 두 총을 모아 큰 한 발
             damage = self._damage(config.PISTOL_BIG_MULT * self._stack())
-            game_world.add_object(Bullet(self, mx, my, ax, ay, damage, True, fx, self.side, big=True,
-                                         burst=self.level >= 2), game_world.LAYER_EFFECT)
+            bullet = Bullet(self, mx, my, ax, ay, damage, True, fx, self.side, big=True, burst=self.level >= 2, rail=rail)
+            game_world.add_object(bullet, game_world.LAYER_EFFECT)
             back = -(1 if ax >= 0 else -1)
             p.lunge_vx = back * config.PISTOL_RECOIL     # 반동: 쏜 반대쪽으로 밀린다
             effects.add_trauma(config.SHAKE_FINISHER * 0.8)
             effects.spawn_bloom(mx, my, BULLET_COLORS[True][2], big=True, life=0.2, strength=0.9)
+            if rail:
+                self._rail_fx(bullet, mx, my, ax, ay)
             p.start_punch('shoot_big')
         else:
             damage = self._damage(1.0)
@@ -1568,9 +1662,10 @@ class Pistols(Pipe):
                 game_world.add_object(Bullet(self, mx, my, math.cos(a), math.sin(a), damage, pierce, fx, self.side),
                                       game_world.LAYER_EFFECT)
             p.start_punch('shoot')
+            self._recoil(ax, ay)
         game_world.add_object(MuzzleFlash(mx, my, ax, ay, enhanced or loaded), game_world.LAYER_EFFECT)
-        if barrage:                                      # 탄피가 뒤로 튄다
-            game_world.add_object(ShellCasing(cx - ax * 10, cy + 10, -(1 if ax >= 0 else -1)), game_world.LAYER_EFFECT)
+        if not (enhanced or loaded):                     # 탄피가 총 뒤로 튄다 (W-C: 난사뿐 아니라 매 발)
+            game_world.add_object(ShellCasing(mx - ax * 22, my - 4, -(1 if ax >= 0 else -1)), game_world.LAYER_EFFECT)
         import drama
         assets.play_sound(drama.pistol_sound(p.gauge.zone, enhanced or loaded))
         slow = p.gauge.zone in ('FADE', 'DEAD')
@@ -1583,14 +1678,18 @@ class Bullet:
     """날아가는 총알 한 발 (코드로 그린 빛줄기). 벽(#)에 닿거나 사거리를 넘으면 사라지고, 관통이 아니면 첫 적에서 멈춘다.
     big(강화 큰 한 발)은 굵고 보라. burst(강화 2단계)면 처음 맞힌 자리에서 사방으로 파편(shrapnel)이 튄다."""
 
+    STEP = 24.0                    # W-C: 한 프레임 이동을 이 길이 이하로 쪼개 벽·적을 잰다 (빠른 탄이 사이의 적을 건너뛰지 않게)
+
     def __init__(self, weapon, x, y, dx, dy, damage, pierce, fx, side, big=False, burst=False, shrapnel=False,
-                 reach=None, skip=()):
+                 reach=None, skip=(), rail=False):
         self.weapon, self.x, self.y = weapon, x, y
         n = math.hypot(dx, dy) or 1.0
         self.dx, self.dy = dx / n, dy / n
         self.damage, self.pierce, self.fx, self.side = damage, pierce, fx, side
-        self.big, self.burst, self.shrapnel = big, burst, shrapnel
-        self.reach = reach or (config.PISTOL_SHRAPNEL_RANGE if shrapnel else config.PISTOL_RANGE)
+        self.big, self.burst, self.shrapnel, self.rail = big, burst, shrapnel, rail
+        self.speed = (config.PISTOL_RAIL_SPEED if rail else config.PISTOL_SPEED * (0.7 if shrapnel else 1.0))
+        self.reach = reach or (config.PISTOL_RAIL_RANGE if rail else config.PISTOL_SHRAPNEL_RANGE if shrapnel else config.PISTOL_RANGE)
+        self.gone = False
         self.travel = 0.0
         self.hit = set(id(e) for e in skip)
         import mutations
@@ -1608,7 +1707,18 @@ class Bullet:
     def update(self, dt):
         if self.homing:
             self._home(dt)
-        step = config.PISTOL_SPEED * dt * (0.7 if self.shrapnel else 1.0)
+        total = self.speed * dt
+        n = max(1, int(math.ceil(total / self.STEP)))
+        for _ in range(n):                               # W-C: 쪼개 걸음 (빠른 탄도 사이의 벽·적을 건너뛰지 않는다)
+            if self._advance(total / n):
+                return
+
+    def _remove(self):
+        self.gone = True
+        game_world.remove_object(self)
+
+    def _advance(self, step):
+        """한 걸음 나아가 벽·사거리·적을 잰다. 이번 프레임을 멈춰야 하면(사라짐·사슬로 튕김) True."""
         self.x += self.dx * step
         self.y += self.dy * step
         self.travel += step
@@ -1618,8 +1728,8 @@ class Bullet:
             self._bounce(room, step)
         elif self.travel > self.reach or wall:
             effects.spawn_bloom(self.x, self.y, BULLET_COLORS[self.big][2], life=0.08, strength=0.4)
-            game_world.remove_object(self)
-            return
+            self._remove()
+            return True
         left, bottom, right, top = self.rect()
         for enemy in list(game_world.world[game_world.LAYER_ENEMY]):
             if not enemy.alive or id(enemy) in self.hit:
@@ -1632,10 +1742,11 @@ class Bullet:
                 if self.burst:
                     self._shrapnel(enemy)
                 if self.chains > 0 and self._chain_to_next(enemy):    # v7 도탄 사슬: 가까운 적으로 튕긴다
-                    return
+                    return True
                 if not self.pierce:
-                    game_world.remove_object(self)
-                    return
+                    self._remove()
+                    return True
+        return False
 
     def _bounce(self, room, step):
         """벽에 닿았다: 한 걸음 물러나 가로·세로 중 막힌 쪽 방향을 뒤집는다."""
@@ -1742,6 +1853,63 @@ class ChainTrail:
             self.streak = DashStreak((self.x0, self.y0, self.x1, self.y1), life=self.LIFE, width=self.width, color=self.color)
         self.streak.t = self.time
         self.streak.draw()
+
+
+class RailTrail(DashStreak):
+    """W-C 강화 2단계 '관통 일섬'의 빛줄기: 총구에서 탄 머리까지 대시 궤적 그림(DashStreak)이 따라 늘어나고, 탄이 사라지면 가늘어지며 스러진다."""
+
+    def __init__(self, bullet, x0, y0, color):
+        super().__init__((x0, y0, x0, y0), life=0.28, width=18, color=color)
+        self.bullet = bullet
+
+    def update(self, dt):
+        b = self.bullet
+        if b is not None:
+            x0, y0, _, _ = self.path
+            self.path = (x0, y0, b.x, b.y)
+            if b.gone:
+                self.bullet = None
+            return
+        super().update(dt)
+
+
+class KiBolt:
+    """W-C 궁극기 '일제 사격'의 에너지 기 탄: 굵고 빛나는 민트 기운(시트 bullet-ki, 32방향). 적을 꿰뚫고, 맞힐 때마다
+    궁극기 피해 합의 1/ULT_HITS를 준다(적 하나에 ULT_HITS번까지: 다른 궁극기와 합이 같다). 벽에 닿으면 사라진다."""
+
+    def __init__(self, ult, x, y, dx, dy):
+        self.ult, self.x, self.y = ult, x, y
+        n = math.hypot(dx, dy) or 1.0
+        self.dx, self.dy = dx / n, dy / n
+        self.travel = 0.0
+        self.hit = set()
+        self.age = 0.0
+
+    def update(self, dt):
+        self.age += dt
+        total = config.PISTOL_ULT_SPEED * dt
+        n = max(1, int(math.ceil(total / Bullet.STEP)))
+        room = self.ult.weapon.owner.room
+        h = config.PISTOL_ULT_HB / 2
+        for _ in range(n):
+            self.x += self.dx * total / n
+            self.y += self.dy * total / n
+            self.travel += total / n
+            if self.travel > config.PISTOL_ULT_RANGE or (room is not None and room.tile_at_world(self.x, self.y) == '#'):
+                effects.spawn_bloom(self.x, self.y, self.ult.color, life=0.12, strength=0.6)
+                game_world.remove_object(self)
+                return
+            for e in list(game_world.world[game_world.LAYER_ENEMY]):
+                if not e.alive or id(e) in self.hit:
+                    continue
+                el, eb, er, et = e.rect()
+                if self.x - h < er and el < self.x + h and self.y - h < et and eb < self.y + h:
+                    self.hit.add(id(e))
+                    self.ult.bolt_hit(e)
+
+    def draw(self):
+        effects.draw_loop('bullet-ki', int(round(self.x)) // 2 * 2, int(round(self.y)) // 2 * 2, self.age,
+                          variant=effects.dir_variant(self.dx, self.dy))
 
 
 class ShellCasing:
@@ -3314,69 +3482,86 @@ class PipeUlt(Ultimate):
 
 
 class PistolUlt(Ultimate):
-    """쌍권총 '록온 난사': 보이는 적 모두에 조준 표시가 걸리고, 주인공은 자유롭게 움직이며 다섯 번 일제 사격한다."""
-    VOLLEY = 0.11
-    LEAD = 0.18                    # 조준 표시가 조여드는 시간
+    """쌍권총 '일제 사격' v3 (W-C, 2026-11-29 사용자: "제자리에서 마우스 방향으로 쌍권총 난사하는데 쏠 때마다 총구에서 블러효과 나오고,
+    강력한 총알을 날리기 때문에 에너지 기 형태로"). 제자리에 서서(움직이지 않고 떨어지지도 않는다) 두 총을 번갈아
+    PISTOL_ULT_SHOTS발, 쏘는 순간의 조준점 쪽으로 에너지 기 탄(KiBolt)을 쏜다. 쏠 때마다 총구에 가벼운 블러.
+    적 하나가 받는 피해 합은 다른 궁극기와 같다(맞을 때마다 1/ULT_HITS, ULT_HITS번까지). 예전 '록온 난사'(보이는 적 모두 조준,
+    움직일 수 있음)를 대신한다."""
 
     def _start(self):
         p = self.weapon.owner
         p.ult_pose_left = 0.0
-        self.targets = self._in_reach(config.ULT_LOCKON_RANGE)
+        self.shots = 0
+        self.counts = {}                                              # 적마다 맞은 수 (ULT_HITS까지 피해)
+        self.next_ok = {}                                             # 적마다 다음 피해가 들어갈 수 있는 시각 (피해가 난사 전체에 퍼지게)
+        self.home = (p.x, p.y)
+        span = config.PISTOL_ULT_LEAD + config.PISTOL_ULT_SHOTS * config.PISTOL_ULT_INTERVAL
+        self.weapon.cooldown = self.weapon.cooldown_max = max(self.weapon.cooldown, span + 0.1)   # 난사하는 동안 평타가 끼지 않게
 
     def _step(self, dt):
-        while self.hits_done < config.ULT_HITS and self.time >= self.LEAD + self.hits_done * self.VOLLEY:
-            self._volley()
-        if self.hits_done >= config.ULT_HITS and self.time >= self.LEAD + config.ULT_HITS * self.VOLLEY + 0.12:
+        p = self.weapon.owner
+        p.motion_lock = max(p.motion_lock, dt * 2)                    # 제자리: 입력·중력으로 움직이지 않는다
+        p.x, p.y = self.home
+        p.vx = p.vy = 0.0
+        while self.shots < config.PISTOL_ULT_SHOTS and self.time >= config.PISTOL_ULT_LEAD + self.shots * config.PISTOL_ULT_INTERVAL:
+            self._shoot()
+        if self.shots >= config.PISTOL_ULT_SHOTS and self.time >= config.PISTOL_ULT_LEAD + config.PISTOL_ULT_SHOTS * config.PISTOL_ULT_INTERVAL + 0.18:
+            self._finish_burst()                                     # 마무리는 난사가 끝난 뒤 한 번 (중간에 터지면 남은 탄이 허전하다)
             self._end()
 
-    def _volley(self):
+    def _shoot(self):
+        import options
         p = self.weapon.owner
-        last = self.hits_done == config.ULT_HITS - 1
-        cx, cy = p.center
-        alive = [e for e in self.targets if e.alive]
-        for e in alive:
-            ex, ey = e.center
-            d = math.hypot(ex - cx, ey - cy) or 1.0
-            speed = 3000.0
-            game_world.add_object(Tracer(cx, cy, (ex - cx) / d * speed, (ey - cy) / d * speed, d / speed, big=last),
-                                  game_world.LAYER_EFFECT)
-            self._deal(e, 1.0 / config.ULT_HITS, last)
-        p.start_punch('shoot_big' if last else 'shoot')
-        effects.spawn_bloom(cx + p.face_dir * 40, cy + 10, self.color, life=0.08, strength=0.8)
-        effects.add_trauma(0.25)
-        if last:
-            if alive:
-                fx = sum(e.x for e in alive) / len(alive)
-                fy = sum(e.center[1] for e in alive) / len(alive)
-            else:
-                fx, fy = cx, cy
-            self._finale(fx, fy)
-        else:
-            assets.play_sound('shot_big')
-        self.hits_done += 1
+        w = self.weapon
+        w.side = -w.side
+        mx, my = p.pistol_muzzle()
+        my += w.side * 3
+        ax, ay = w.aim_from(mx, my)
+        a = math.atan2(ay, ax) + math.radians(random.uniform(-config.PISTOL_ULT_SPREAD, config.PISTOL_ULT_SPREAD))
+        dx, dy = math.cos(a), math.sin(a)
+        game_world.add_object(KiBolt(self, mx, my, dx, dy), game_world.LAYER_EFFECT)
+        game_world.add_object(MuzzleFlash(mx, my, dx, dy, True), game_world.LAYER_EFFECT)
+        if not options.reduce_flash:                                  # 쏠 때마다 총구 블러 (가볍게). 번쩍임 줄이기면 없다
+            life, reach = config.PISTOL_ULT_BLUR
+            game_world.add_object(effects.BlurSmear(mx, my, self.color, None, life=life, reach=reach), game_world.LAYER_EFFECT)
+            if self.shots % config.PISTOL_ULT_PULSE_EVERY == 0:
+                import camera
+                import postfx
+                postfx.pulse(*camera.to_screen(mx, my), strength=config.PISTOL_ULT_PULSE, life=0.2)
+        effects.add_kick(-dx, -dy, config.PISTOL_KICK * 1.6)
+        effects.add_trauma(0.08)
+        w.kick_left, w.kick_dir = config.PISTOL_BODY_KICK_TIME, (1 if dx >= 0 else -1)
+        p.start_punch('shoot_big' if self.shots == config.PISTOL_ULT_SHOTS - 1 else 'shoot')
+        assets.play_sound('shot_big' if self.shots % 2 == 0 else 'shot_critical')
+        self.shots += 1
 
-    def draw(self):
-        k = min(1.0, self.time / self.LEAD)                            # 조준 표시: 바깥에서 조여든다
-        gap = int(84 - 40 * k) // 2 * 2
-        blink = int(self.time * 20) % 2 == 0
-        for e in self.targets:
-            if not e.alive:
-                continue
-            x, y = _snap(e.center[0]), _snap(e.center[1])
-            for ink in (True, False):                                  # 검은 테두리 -> 밝은 꺾쇠
-                c = MARK_INK if ink else ((255, 255, 255) if blink else self.color)
-                g = 2 if ink else 0
-                for sx in (-1, 1):
-                    for sy in (-1, 1):                                 # 네 귀퉁이 꺾쇠
-                        bx, by = x + sx * gap, y + sy * gap
-                        assets.draw_rect_color(min(bx, bx - sx * 20) - g, by - 3 - g, 20 + g * 2, 6 + g * 2, c)
-                        assets.draw_rect_color(bx - 3 - g, min(by, by - sy * 20) - g, 6 + g * 2, 20 + g * 2, c)
-            assets.draw_rect_color(x - 5, y - 5, 10, 10, MARK_INK)
-            assets.draw_rect_color(x - 3, y - 3, 6, 6, EXEC_COLOR)                 # 가운데 붉은 점
-            img = assets.image('light/dot_48.png')
-            img.opacify(0.5)
-            assets.draw_image_added(img, x, y - img.h // 2, color=self.color, times=1)
-            img.opacify(1.0)
+    def bolt_hit(self, e):
+        """기 탄 하나가 적 e에 닿았다 (KiBolt가 부른다). 피해는 적마다 PISTOL_ULT_GAP초에 한 번, ULT_HITS번까지:
+        다섯 번의 피해가 난사 전체에 퍼진다. 그 사이에 닿은 탄은 피해 없이 작은 빛만 (탄마다 맞는 느낌은 남긴다)."""
+        if not e.alive:
+            return
+        ex, ey = e.center
+        n = self.counts.get(id(e), 0)
+        if n >= config.ULT_HITS or self.time < self.next_ok.get(id(e), 0.0):
+            effects.spawn_bloom(ex, ey, self.color, life=0.08, strength=0.45)
+            return
+        self.counts[id(e)] = n + 1
+        self.next_ok[id(e)] = self.time + config.PISTOL_ULT_GAP
+        self._deal(e, 1.0 / config.ULT_HITS, n + 1 == config.ULT_HITS)
+        effects.add_trauma(0.12)
+        assets.play_sound('ult_hit')
+
+    def _finish_burst(self):
+        self.hits_done = config.ULT_HITS
+        struck = list(self.struck.values())
+        if struck:
+            fx = sum(e.center[0] for e in struck) / len(struck)
+            fy = sum(e.center[1] for e in struck) / len(struck)
+        else:
+            p = self.weapon.owner
+            ax, ay = p.aim_vector()
+            fx, fy = self.x0 + ax * 360, self.y0 + ay * 360
+        self._finale(fx, fy)
 
 
 class GauntletUlt(Ultimate):

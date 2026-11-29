@@ -16,7 +16,7 @@ REPEAT_DELAY, REPEAT_EVERY = 0.35, 0.12   # 메뉴에서 방향을 누르고 있
 
 PadState = namedtuple('PadState', 'buttons lx ly rx ry')     # 축은 -1~1, SDL처럼 아래·오른쪽이 +
 PLAY_BUTTONS = {'a': 'jump', 'b': 'dash', 'x': 'attack', 'rb': 'enhance', 'lb': 'swap', 'y': 'interact', 'start': 'pause',
-                'dpup': 'potion'}         # S2-1 (11/27 사용자 결정): 십자 위 = 물약 (키보드 Q). 메뉴에서는 그대로 ↑
+                'dpup': 'potion', 'rs': 'reload'}   # W-C (2026-11-29): 오른쪽 스틱 누르기 = 장전 (쌍권총)         # S2-1 (11/27 사용자 결정): 십자 위 = 물약 (키보드 Q). 메뉴에서는 그대로 ↑
 
 
 def _direction(state, deadzone=DEADZONE):
@@ -96,6 +96,8 @@ def apply_play(player, actions, origin):
         player.interact_pressed = True
     if 'potion' in press:
         player.drink_potion()
+    if 'reload' in press:
+        player.request_reload()
     if 'attack' in press:
         player.attack_held = True
         player.request_attack()
@@ -116,7 +118,8 @@ def _buttons_table():
             'y': sdl2.SDL_CONTROLLER_BUTTON_Y, 'lb': sdl2.SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
             'rb': sdl2.SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, 'start': sdl2.SDL_CONTROLLER_BUTTON_START,
             'dpup': sdl2.SDL_CONTROLLER_BUTTON_DPAD_UP, 'dpdown': sdl2.SDL_CONTROLLER_BUTTON_DPAD_DOWN,
-            'dpleft': sdl2.SDL_CONTROLLER_BUTTON_DPAD_LEFT, 'dpright': sdl2.SDL_CONTROLLER_BUTTON_DPAD_RIGHT}
+            'dpleft': sdl2.SDL_CONTROLLER_BUTTON_DPAD_LEFT, 'dpright': sdl2.SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
+            'rs': sdl2.SDL_CONTROLLER_BUTTON_RIGHTSTICK}
 
 
 def read():

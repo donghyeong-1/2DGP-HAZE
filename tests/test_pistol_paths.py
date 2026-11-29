@@ -44,7 +44,8 @@ def test_three_pistol_families_with_three_bases_and_a_ready_evolution():
         assert mu.FAMILIES[fam]['weapon'] == 'pistol'
         base = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'base']
         evo = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'evo']
-        assert len(base) == 3 and len(evo) == 1 and mu.MUTATIONS[evo[0]]['ready'], fam
+        want = 4 if fam == 'pistol_dash' else 3                        # W-C(2026-11-29): 대시 사격에 '대시 장전'이 더해져 기본 4
+        assert len(base) == want and len(evo) == 1 and mu.MUTATIONS[evo[0]]['ready'], fam
 
 
 def test_rapid_speed_still_and_extra_bullet():

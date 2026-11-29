@@ -436,6 +436,8 @@ class Player(TileBody):
                 self.swap_weapon(strike=True)
             elif action == 'potion':
                 self.drink_potion()
+            elif action == 'reload':
+                self.request_reload()                 # W-C 쌍권총 장전 (다른 무기면 아무 일도 없다)
             elif action in ('weapon1', 'weapon2'):
                 self.swap_weapon(0 if action == 'weapon1' else 1, strike=True)
         elif event.type == SDL_MOUSEMOTION:
@@ -479,6 +481,13 @@ class Player(TileBody):
         effects.spawn('surge', self.x, self.y, duration=0.5)       # 발밑에서 기운이 솟는다
         effects.add_trauma(0.25)
         return True
+
+    def request_reload(self):
+        """장전 키 (W-C, 기본 R): 든 무기가 쌍권총이고 탄창이 덜 찼으면 장전을 시작한다. 시작했으면 True."""
+        start = getattr(self.weapon, 'start_reload', None)
+        if start is None or self.state == 'DEAD':
+            return False
+        return start()
 
     def request_attack(self):
         """공격. 지금 못 치면(재충전·경직) INPUT_BUFFER초 동안 기억했다가 칠 수 있게 되는 순간 친다."""
@@ -1094,7 +1103,7 @@ class Player(TileBody):
                  and int(self.invuln_left * 20) % 2 == 0)
         if not blink:                                   # 피격 무적 중에는 깜빡인다
             name, n = self._body_frame()
-            x, tint = self.x, None
+            x, tint = self.x + getattr(self.weapon, 'kick_px', 0), None       # W-C: 쌍권총 한 발의 몸 반동 (2px)
             sprites.draw(name, n, x, self.y, self.draw_face(), tint)
             if stunned:                                 # 기절(과열, 2026-11-24 감전 연출을 대신): 몸이 붉게 달아올랐다 식기를 되풀이한다
                 heat = 0.3 + 0.22 * math.sin(self.aura_time * 7.85)

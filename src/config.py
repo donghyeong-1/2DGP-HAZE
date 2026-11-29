@@ -1017,6 +1017,7 @@ PIPE_ULT_PATH_FADE = 0.45         # 궁극기가 끝난 뒤 선이 가늘어지�
 # ----- X1 철파이프 다시 (2026-11-29 사용자 두 번째 지적, docs/opus/TASKS.md 'X1', 참고 docs/reference/X1_pipe_ult.md) -----
 PIPE_EXEC_LINES = True            # 대시 3타(표식 처형): 화면을 가르는 긴 가로 빛줄기·그 대시의 궤적. X1이 False로 껐다가 H1에서 되돌림 (흰 속도선은 아래 EXEC_CLEAN)
 PIPE_ULT_LINES = False            # 궁극기: 시전·마무리 블러의 가로 속도선, 마무리의 화면 가로 빛줄기를 그리지 않는다 (경로 빛줄기가 주인공)
+PIPE_ULT_BAND = True              # K1: 궁극기 마무리의 화면을 가르는 긴 가로 빛줄기(FinisherCut band)는 그린다 (대시 3타 H1과 같이). 흰 속도선은 위 PIPE_ULT_LINES
 PIPE_ULT_AIR_LIFT = (150, 240)    # 궁극기: 홀수 번째 순간이동은 적 발 위 이 높이(px)의 공중으로, 번갈아 (경로가 땅·공중으로 꺾여 한 줄로 겹치지 않는다)
 PIPE_ULT_PATH_GLOW = (150, 235, 255)   # 경로 빛줄기의 번지는 빛 색 (궁극기 색 ULT_COLORS['pipe']와 같다)
 PIPE_ULT_PATH_SURGE = 0.18        # 마무리: 경로 전체가 한꺼번에 가장 굵게 빛나는 시간(초, 실제 시간)

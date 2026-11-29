@@ -136,7 +136,8 @@ def test_pipe_ult_has_no_ghosts_or_speed_lines():
         assert w.of(name) == [], name
     blurs = w.of('BlurSmear')
     assert blurs and all(b.lines == [] and b.vlines == [] and b.player is None for b in blurs)
-    assert all(not c.lines for c in w.of('FinisherCut'))
+    # K1 (11/29 사용자 "철파이프 궁극기 마무리 대시 3타처럼"): 긴 가로 빛줄기(band)는 되돌리고 흰 속도선만 없다 (tests/test_pipe_k1.py)
+    assert all(not c.speed_lines for c in w.of('FinisherCut'))
 
 
 def test_pipe_ult_damage_total_is_unchanged():

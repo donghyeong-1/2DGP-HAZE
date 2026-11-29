@@ -960,3 +960,6 @@ PIPE_ULT_LINES = False            # 궁극기: 시전·마무리 블러의 가�
 PIPE_ULT_AIR_LIFT = (150, 240)    # 궁극기: 홀수 번째 순간이동은 적 발 위 이 높이(px)의 공중으로, 번갈아 (경로가 땅·공중으로 꺾여 한 줄로 겹치지 않는다)
 PIPE_ULT_PATH_GLOW = (150, 235, 255)   # 경로 빛줄기의 번지는 빛 색 (궁극기 색 ULT_COLORS['pipe']와 같다)
 PIPE_ULT_PATH_SURGE = 0.18        # 마무리: 경로 전체가 한꺼번에 가장 굵게 빛나는 시간(초, 실제 시간)
+
+# ----- Y1 (2026-11-29) '남은 적 N인데 화면에 적이 없다' 안전장치 (src/stage.py _rescue_lost, src/offscreen.py) -----
+LOST_RESCUE_TIME = 1.5            # 잠긴 방에서 적(보스 제외)이 방 밖·벽 속에 이만큼(초) 넘게 있으면 가까운 스폰 자리로 옮긴다

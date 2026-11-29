@@ -656,6 +656,40 @@ class Stage:
     def enemy_count(self):
         return sum(1 for e in game_world.world[game_world.LAYER_ENEMY] if e.alive)
 
+    # ----- Y1 (2026-11-29) 갇힌 적 구출 -----
+    def _lost(self, e):
+        """적이 방 밖에 있거나 몸 가운데가 벽(SOLID) 속인가. 벽에 붙는 적(감시 눈)은 벽 속으로 치지 않는다."""
+        r = self.room
+        if not (0 <= e.x <= r.width and -config.TILE <= e.y <= r.height):
+            return True
+        if getattr(e, 'WALL_MOUNTED', False) or getattr(e, 'IGNORES_WALLS', False):
+            return False
+        import room as room_module
+        return r.tile_at_world(e.x, e.y + getattr(e, 'hb_h', 0) / 2) == room_module.SOLID
+
+    def _rescue_lost(self):
+        """잠긴 방에서 살아 있는 적(보스 제외)이 방 밖·벽 속에 LOST_RESCUE_TIME 넘게 있으면 가장 가까운 스폰 자리로 옮긴다.
+        잠깐 나갔다 오는 것(띄우기·날아감)은 건드리지 않는다. 사용자: '남은 적 N은 남았는데 화면에 적이 없다(문이 안 열림)'."""
+        for e in game_world.world[game_world.LAYER_ENEMY]:
+            if not getattr(e, 'alive', False) or getattr(e, 'BOSS', False) or not hasattr(e, 'hb_h'):
+                continue
+            if not self._lost(e):
+                e.lost_time = 0.0
+                continue
+            e.lost_time = getattr(e, 'lost_time', 0.0) + 1 / 60
+            if e.lost_time <= config.LOST_RESCUE_TIME:
+                continue
+            spots = list(self.room.enemy_spawns) or [(self.room.spawn[0], self.room.spawn[1], None)]
+            cx = min(max(e.x, 0.0), self.room.width)
+            cy = min(max(e.y, 0.0), self.room.height)
+            x, y, _k = min(spots, key=lambda s: (s[0] - cx) ** 2 + (s[1] - cy) ** 2)
+            if getattr(e, 'FLOATS', False) and not getattr(e, 'WALL_MOUNTED', False):
+                import enemy_kinds
+                y += enemy_kinds.headroom(e.kind, x, y, self.room, enemy_kinds.DRONE_RISE) if e.kind in config.ENEMY_STATS else 0
+            e.x, e.y, e.vx, e.vy = float(x), float(y), 0.0, 0.0
+            e.lost_time = 0.0
+            effects.spawn('puff', e.x, e.y + 20, duration=0.3)
+
     # ----- 상호작용 (진열대) -----
     def interact(self):
         """F: 가까운 진열대의 아이템을 얻거나 사고, 은신처에서는 가까운 NPC와 이야기한다."""
@@ -744,6 +778,8 @@ class Stage:
             if ch['left'] <= 0:
                 ch['left'] = 0.0
                 self._say('도전 실패 · 보상은 그대로입니다')
+        if self.room.locked:
+            self._rescue_lost()                    # Y1: 방 밖·벽 속에 갇힌 적을 안으로 (남은 적은 있는데 찾을 수 없는 방이 없게)
         if self.room.locked and self.enemy_count() == 0 and (self.waves or self.wave_timer is not None):
             self._advance_wave()                   # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
         elif self.room.locked and self.enemy_count() == 0:

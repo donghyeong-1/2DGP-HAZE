@@ -89,9 +89,8 @@ def _charge_with_scrap(mids):
     for m in mids:
         mu.give(p, m)
     p.mouse_x, p.mouse_y = p.x + 400, p.center[1]
-    p.attack_held = True
-    assert p.request_attack()
-    tc.run_frames(2)
+    p.attack_held = True                                                  # W-A 11/29: 누르고 있으면 공통 차징
+    tc.run_frames(int(config.CHARGE_DELAY * 60) + 3)
     assert p.weapon.charging
     shot = projectile.Scrap(p.x + 200, p.center[1], -1, 300.0, 5, room, p)
     game_world.add_object(shot, game_world.LAYER_EFFECT)

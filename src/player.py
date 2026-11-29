@@ -9,6 +9,7 @@ from transitions import Machine
 
 import assets
 import camera
+import charge
 import config
 import effects
 import game_world
@@ -291,7 +292,8 @@ class Player(TileBody):
         self.ult_pose_left = 0.0         # 궁극기 시전 자세 남은 시간 (모으기 -> 해방)
         self.punch_total = 0.3
         self.punch_kind = 'throw'
-        self.attack_held = False         # 좌클릭을 누르고 있으면 쿨타임마다 이어서 친다
+        self.attack_held = False         # 좌클릭을 누르고 있다 (W-A 11/29: 누르고 있기 = 차징, 평타는 누를 때 한 번)
+        charge.reset(self)               # W-A 공통 차징 공격 (src/charge.py)
         self.interact_pressed = False    # F를 눌렀다 (stage가 이번 프레임에 소비한다)
         self.dash_window = 0.0           # 대시 중이거나 막 끝난 뒤 남은 시간: 이 동안 공격하면 대시 평타
         self.dash_origin = (x, y)        # 이번 대시를 시작한 몸 중심
@@ -766,7 +768,8 @@ class Player(TileBody):
             self.dash_window = max(0.0, self.dash_window - dt)
         self.coyote_left = config.COYOTE_TIME if self.on_ground else max(0.0, self.coyote_left - dt)
         self.jump_buffer_left = max(0.0, self.jump_buffer_left - dt)
-        if self.attack_held:
+        charge.tick(self, dt)                               # W-A: 누르고 있으면 머리 위 게이지가 차고, 가득 차면 차징 공격
+        if self.attack_held and self.weapon.hold_repeats():  # 누르고 있으면 이어 치는 경우만 (쌍권총 '난사' 증강)
             self.request_attack()
         elif self.attack_buffer_left > 0:                   # 미리 누른 공격 (11/22)
             self.attack_buffer_left = 0.0 if self._try_attack() else self.attack_buffer_left - dt
@@ -838,7 +841,9 @@ class Player(TileBody):
             self.vx = self.vy = 0.0
             self.hang_left = max(self.hang_left, dt * 1.5)
             return
-        rush = self.weapon.rush_velocity() if hasattr(self.weapon, 'rush_velocity') else None
+        rush = charge.dive_velocity(self)                         # W-A 점프 차징: 곧장 아래로
+        if rush is None and hasattr(self.weapon, 'rush_velocity'):
+            rush = self.weapon.rush_velocity()
         if rush is not None:                                        # 건틀릿 돌진 강타: 곧게 날아간다 (땅 위 수평이면 바닥을 따라)
             self.vx = rush[0]
             if rush[1] is not None:
@@ -853,8 +858,8 @@ class Player(TileBody):
                 and self.swing_anim != 'n09_dashcut'):                 # 대시 평타는 흐름을 끊지 않는다
             self.vx = self.vx * config.SWING_MOVE_MULT + self.lunge_vx
         elif self.on_ground and self.state in ('IDLE', 'RUN'):
-            if getattr(self.weapon, 'charging', False):           # 건틀릿 충전 중에는 천천히 걷는다
-                self.vx *= config.GAUNTLET_CHARGE_MOVE
+            if charge.active(self):                               # W-A: 차징하는 동안에는 천천히 걷는다
+                self.vx *= config.CHARGE_MOVE
             self.vx += self.lunge_vx                                # 건틀릿 발사 반동
 
     def _check_spikes(self):
@@ -1039,6 +1044,9 @@ class Player(TileBody):
             return 'n09_dash', int(self.aura_time / config.DASH_FRAME_TIME) % 2 + 1
         if self.stunned:                                # 기절: 몸을 가누지 못하고 휘청인 자세
             return 'n09_hurt', 2
+        held = charge.pose(self)                        # W-A: 차징하는 동안·내려찍기로 떨어지는 동안의 자세
+        if held is not None:
+            return held
         if self.swing_left > 0 and self.swing_dir == 's2rise':     # 철파이프 2단계 올려베기 (T24): 3장을 고르게
             done = 1.0 - self.swing_left / self.swing_total
             k = sprites.count('n09_s2rise')
@@ -1111,6 +1119,8 @@ class Player(TileBody):
             if self.absorb_glow > 0:                    # v7 흡수: 입자가 닿으면 몸이 청록·흰 빛으로 번쩍
                 k = self.absorb_glow / effects.ABSORB_GLOW
                 sprites.draw_silhouette(name, n, x, self.y, self.draw_face(), (190, 255, 245), 0.6 * k)
+        if self.state != 'DEAD':
+            charge.draw(self)                           # W-A: 머리 위 차징 게이지
         if config.DEBUG:
             self._draw_debug()
 

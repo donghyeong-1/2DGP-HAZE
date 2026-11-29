@@ -1030,6 +1030,69 @@ class Pipe:
         if enhanced:
             self.owner.gauge.consume_enhance()          # 강화는 한 번뿐: 쓴 순간 준비가 끝난다
 
+    # ----- W-A 공통 차징 공격 (2026-11-29, src/charge.py가 부른다) -----
+    def hold_repeats(self):
+        """누르고 있으면 평타가 이어지는가 (그때는 차징하지 않는다). 기본은 아니다: 누르고 있기 = 차징."""
+        return False
+
+    def charge_plunge(self):
+        """점프 차징: 곧장 아래로 내리찍는다 (네 무기 공통 동작). 착지는 charge_land."""
+        import charge
+        self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
+        charge.start_dive(self.owner)
+
+    def charge_land(self, x, y):
+        """점프 차징이 땅에 닿았다: 착지 자리 둘레(CHARGE_PLUNGE[무기]['radius'])를 친다. 무기마다 덧붙이는 것이 다르다."""
+        p = self.owner
+        spec = config.CHARGE_PLUNGE[self.weapon_id]
+        fx = self._fx(False)
+        color = fx['damage_color']
+        self.hit_kind = 'plunge'
+        radius = spec['radius'] * self._reach()
+        damage = self._damage(spec['mult'])
+        cy = y + config.PLAYER_HB_H / 2
+        hit = []
+        for e in self._targets(lambda e: self._within(e, x, cy, radius), origin=(x, cy)):
+            self._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.4, stop=1.4, extra=False)
+            hit.append(e)
+        effects.spawn('quake-blast', x, y, duration=0.4)
+        effects.ground_slam(x, y, power=1.5, color=color)
+        effects.spawn_ring(x, cy, color, radius_max=int(radius * 1.2), life=0.24)
+        effects.spawn_bloom(x, cy, color, big=True, life=0.2, strength=0.9)
+        effects.add_trauma(config.SHAKE_FINISHER)
+        assets.play_sound('swing_critical')
+        p.swing_left = min(p.swing_left, p.swing_total * 0.35)
+        return hit
+
+    def charge_attack(self):
+        """철파이프 지상 차징: 두 손으로 들어 크게 내려치는 일격 (2단계 내려찍기 그림 재사용). 앞 부채꼴을 넓게, 바닥 충격."""
+        p = self.owner
+        ax, _ = p.aim_vector()
+        side = 1 if ax >= 0 else -1
+        self.combo = 0
+        p.start_swing(side * 0.7, -0.6)
+        p.set_swing_style(3, side)
+        p.swing_dir = 's2slam'                           # 두 손 들고 뜸 -> 45도 -> 바닥 타격 (Codex T24)
+        p.swing_total = p.swing_left = config.STAGE2_SLAM_POSE
+        self._swing_sound('swing_3', False)
+        self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN + config.STAGE2_SLAM_FRAMES[1]
+        self.followup = (config.STAGE2_SLAM_FRAMES[1], lambda: self._charge_smash(side))
+
+    def _charge_smash(self, side):
+        p = self.owner
+        if p.state == 'DEAD':
+            return
+        cx, cy = p.center
+        fx = self._fx(False)
+        self.hit_kind = 'finisher'
+        effects.spawn('quake-blast', p.x + side * 150, p.y, duration=0.4)
+        effects.ground_slam(p.x + side * 150, p.y, power=1.3, color=fx['damage_color'])
+        effects.add_trauma(config.SHAKE_FINISHER * 1.2)
+        damage = self._damage(config.CHARGE_PIPE['mult'])
+        scale = config.CHARGE_PIPE['reach'] * self._reach()
+        for enemy in self._targets(lambda e: self._in_arc(e, cx, cy, side, -0.3, scale=scale)):
+            self._hit(enemy, damage, config.PIPE_FINISHER_GAIN, fx, big=True, shake=1.8, stop=1.8, extra=False)
+
     # ----- 기본 공격 (3연타, 강화되면 X자 일격) -----
     def _attack_pipe(self, enhanced):
         p = self.owner
@@ -1673,6 +1736,42 @@ class Pistols(Pipe):
         self._finish(enhanced)
         return True
 
+    # ----- W-A 공통 차징 공격 (2026-11-29). 쌍권총의 다른 코드와 따로 둔다 -----
+    def hold_repeats(self):
+        """진화 '난사'를 얻으면 누르고 있기 = 끊김 없는 탄막 (그때는 차징하지 않는다)."""
+        import mutations
+        return mutations.has(self.owner, 'rapid_evo')
+
+    def charge_attack(self):
+        """쌍권총 지상 차징: 두 총을 모은 관통 한 발 (강화 큰 한 발의 그림·탄을 쓰고 강화는 쓰지 않는다)."""
+        p = self.owner
+        ax, ay = p.aim_vector()
+        mx, my = p.pistol_muzzle()
+        fx = self._fx(False)
+        damage = self._damage(config.CHARGE_PISTOL['mult'])
+        game_world.add_object(Bullet(self, mx, my, ax, ay, damage, True, fx, self.side, big=True), game_world.LAYER_EFFECT)
+        game_world.add_object(MuzzleFlash(mx, my, ax, ay, True), game_world.LAYER_EFFECT)
+        p.lunge_vx = -(1 if ax >= 0 else -1) * config.CHARGE_PISTOL['recoil']
+        p.start_punch('shoot_big')
+        effects.add_trauma(config.SHAKE_FINISHER * 0.8)
+        effects.spawn_bloom(mx, my, BULLET_COLORS[True][2], big=True, life=0.2, strength=0.9)
+        import drama
+        assets.play_sound(drama.pistol_sound(p.gauge.zone, True))
+        self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
+
+    def charge_land(self, x, y):
+        """쌍권총 점프 차징 착지: 둘레 충격 + 사방으로 탄 (CHARGE_PLUNGE['pistol']['shots'])."""
+        hit = super().charge_land(x, y)
+        n = config.CHARGE_PLUNGE['pistol']['shots']
+        cy = y + config.PLAYER_HB_H / 2
+        dmg = self._damage(1.0)
+        for i in range(n):
+            a = math.pi * i / (n - 1)                     # 바닥 위 반원 (땅속으로 쏘지 않는다)
+            game_world.add_object(Bullet(self, x, cy, math.cos(a), math.sin(a), dmg, False, self._fx(False), 1 if i % 2 else -1),
+                                  game_world.LAYER_EFFECT)
+        assets.play_sound('shot_critical')
+        return hit
+
 
 class Bullet:
     """날아가는 총알 한 발 (코드로 그린 빛줄기). 벽(#)에 닿거나 사거리를 넘으면 사라지고, 관통이 아니면 첫 적에서 멈춘다.
@@ -1985,9 +2084,10 @@ class Tracer:
 # E 강화: 충전 시간 절반, 크기·피해 x1.5, 둘레 충격 x2. 2단계는 부딪힌 자리에서 양옆 충격파.
 # =====================================================================================================
 class Gauntlet(Pipe):
-    """헤이즈 건틀릿 (2026-11-24 돌진 강타로 개편): 누르는 동안 게이지를 태워 충전하고, 떼면 조준 쪽으로 몸째 돌진해
-    처음 닿은 적에게 주먹을 박는다. 충전할수록 멀리·세게. 맞은 적은 크게 날아가고 둘레 적은 충격으로 조금 맞는다.
-    공격 간격은 느리다. 대시·공중은 충전 없이 짧은 돌진, 공중에서 아래로는 내리꽂기(땅에 닿으면 둘레를 친다)."""
+    """헤이즈 건틀릿 (2026-11-29 W-A 개편): 평타는 게이지 없이 그냥 주먹 3연타. 누르고 있으면(공통 차징, src/charge.py)
+    가득 찬 순간 조준 쪽으로 몸째 돌진해 처음 닿은 적에게 주먹을 박는다(돌진 강타, 2026-11-24의 완충 강타 그대로).
+    건틀릿은 어떤 공격도 게이지를 쓰지 않는다. 대시·공중 = 짧은 돌진, 공중에서 아래로 = 내리꽂기(땅에 닿으면 둘레를 친다).
+    E 강화 = 바로 돌진 강타(강화 피해), 2단계는 부딪힌 자리에서 양옆 충격파 + 블러."""
     IMPACT = 'impact_gauntlet'
     name = '건틀릿'
     weapon_id = 'gauntlet'
@@ -1995,10 +2095,8 @@ class Gauntlet(Pipe):
 
     def __init__(self, owner):
         super().__init__(owner)
-        self.charging = False
-        self.charge = 0.0
-        self.warned_empty = False      # 이번 충전에서 '게이지 부족'을 이미 알렸는지
         self.rush = None               # 돌진 중이면 그 정보 (dict), 아니면 None
+        self.ult_gather = False        # 궁극기 모으는 중 (주먹을 당긴 자세)
 
     @property
     def rushing(self):
@@ -2008,43 +2106,46 @@ class Gauntlet(Pipe):
     def ready(self):
         return self.cooldown <= 0 and self.rush is None
 
+    @property
+    def charging(self):
+        """주먹을 당긴 자세인가: 공통 차징이 차오르는 중이거나 궁극기를 모으는 중 (Player._weapon_pose)."""
+        import charge
+        return charge.active(self.owner) or self.ult_gather
+
+    @property
+    def charge_ratio(self):
+        import charge
+        return charge.ratio(self.owner)
+
     def current_kind(self):
-        if self.charging:
-            return 'charge'
         kind = self.ult_kind()
-        if kind in ('dash', 'jump'):                 # 대시·점프: 충전 없이 바로 짧은 돌진
+        if kind in ('dash', 'jump'):                 # 대시·점프: 짧은 돌진
             return 'gauntlet_dash' if kind == 'dash' else 'gauntlet_air'
-        g = self.owner.gauge
-        return 'gauntlet_instant' if g.zone == 'CRITICAL' and not g.enhanced else 'gauntlet'
+        return 'gauntlet'
 
     def charge_need(self):
+        """공통 차징이 가득 차는 시간. v7 '고속 충전' 증강이 줄인다."""
         import mutations
-        p = self.owner
-        need = config.GAUNTLET_CHARGE_TIME.get(p.gauge.zone, config.GAUNTLET_CHARGE_TIME['NORMAL'])
-        if mutations.has(p, 'charge_fast'):              # v7 '빠른 장전'
+        need = config.CHARGE_TIME
+        if mutations.has(self.owner, 'charge_fast'):
             need *= mutations.CHARGE_FAST
-        return need * (0.5 if p.gauge.enhanced else 1.0)
+        return need
 
     def knock_mult(self):
         import mutations
         return mutations.CRASH_KNOCK if mutations.has(self.owner, 'crash_knock') else 1.0
 
-    @property
-    def charge_ratio(self):
-        return min(1.0, self.charge / max(self.charge_need(), 0.01)) if self.charging else 0.0
-
     def _size(self, enhanced):
         return config.GAUNTLET_SIZE.get(self.owner.gauge.zone, 1.0) * (config.GAUNTLET_ENHANCED_MULT if enhanced else 1.0)
 
     def try_attack(self):
-        if not self.ready or self.charging or getattr(self, 'form_state', None) is not None:
+        if not self.ready or getattr(self, 'form_state', None) is not None:
             return False
         if self._try_ultimate():
             return True
         p = self.owner
         kind = self.current_kind()
-        if kind in ('gauntlet_dash', 'gauntlet_air'):               # 대시·점프: 게이지 조금 내고 바로 짧게 돌진
-            p.gauge.add(-min(config.GAUNTLET_QUICK_COST, max(0.0, p.gauge.value - config.GAUNTLET_FLOOR)), 'gauntlet')
+        if kind in ('gauntlet_dash', 'gauntlet_air'):               # 대시·점프: 바로 짧게 돌진 (게이지 소모 없음)
             enhanced = self._take_level()
             ax, ay = p.aim_vector()
             dive = kind == 'gauntlet_air' and ay < -0.5              # 공중에서 아래로: 내리꽂기
@@ -2052,65 +2153,73 @@ class Gauntlet(Pipe):
             self.last_kind = kind
             return True
         import forms
-        if forms.active(self) and not p.gauge.enhanced:             # v8 형태 '연타': 충전 대신 빠른 잽
+        if forms.active(self) and not p.gauge.enhanced:             # v8 형태 '연속 권격'
             return forms.gauntlet_attack(self)
-        if p.gauge.zone == 'CRITICAL' and not p.gauge.enhanced:     # 위험: 충전 없이 바로 끝까지, 게이지를 크게 비운다
-            p.gauge.add(-config.GAUNTLET_CRIT_COST, 'gauntlet')
-            self._start_rush(1.0, False, config.GAUNTLET_SIZE['CRITICAL'], config.GAUNTLET_RUSH_MAX)
+        if p.gauge.enhanced:                                        # E 강화: 바로 돌진 강타 (강화 피해)
+            enhanced = self._take_level()
+            self._start_rush(1.0, enhanced, self._size(enhanced), config.GAUNTLET_RUSH_MAX)
             return True
-        self.charging, self.charge, self.warned_empty = True, 0.0, False
-        self.last_kind = 'charge'
-        assets.play_sound('enhance')
+        self._punch()
         return True
+
+    def _punch(self):
+        """평타: 그냥 주먹 (1·2타 잽, 3타 스트레이트). 게이지를 쓰지 않는다."""
+        p = self.owner
+        ax, ay = p.aim_vector()
+        cx, cy = p.center
+        fx = self._fx(False)
+        self.combo = self.combo % 3 + 1 if self.combo_left > 0 else 1
+        third = self.combo == 3
+        self.last_kind, self.last_enhanced = 'gauntlet', False
+        self.level = 0
+        self.hit_kind = 'finisher' if third else 'normal'
+        p.start_punch('blast')
+        if p.on_ground:
+            p.lunge_vx = (1 if ax >= 0 else -1) * config.GAUNTLET_PUNCH_STEP * (1.5 if third else 1.0)
+        self._swing_sound('swing_3' if third else f'swing_{self.combo}', False)
+        size = min(1.25, self._size(False))
+        fist_x, fist_y = cx + ax * 60 * size, cy + ay * 60 * size
+        effects.spawn_bloom(fist_x, fist_y, fx['damage_color'], life=0.1, strength=0.5 if third else 0.3)
+        damage = self._damage(config.GAUNTLET_PUNCH_MULT[self.combo - 1])
+        scale = config.GAUNTLET_PUNCH_REACH * size * self._reach()
+        for e in self._targets(lambda e: self._in_arc(e, cx, cy, ax, ay, scale=scale)):
+            self._hit(e, damage, config.PIPE_FINISHER_GAIN if third else config.GAIN_HIT, fx, big=third,
+                      shake=1.3 if third else 1.0, extra=not third)
+        if third:
+            effects.add_trauma(config.SHAKE_FINISHER * 0.6)
+        self.cooldown = self.cooldown_max = config.GAUNTLET_PUNCH_COOLDOWN[self.combo - 1]
+        self.combo_left = self.cooldown + config.GAUNTLET_PUNCH_WINDOW
+        if third:
+            self.combo_left = 0.0
 
     def update(self, dt):
         super().update(dt)
         if self.rush is not None:
             self._update_rush(dt)
             return
-        if not self.charging:
-            return
-        p = self.owner
-        if p.state in ('HIT', 'DEAD') or p.stunned:                 # 맞거나 기절하면 충전이 풀린다
-            self.charging = False
-            return
-        if not p.attack_held:
-            self.release()
-            return
-        import mutations
-        if mutations.has(p, 'charge_parry'):                        # v8 충전 '쳐 내기': 가까이 온 적 투사체를 지운다
-            _parry_shots(p, mutations.CHARGE_PARRY)
-        if self.charge >= self.charge_need():
-            return                                                  # 다 찼다: 더 태우지 않고 쥐고 있는다
-        # 누르는 동안 게이지를 태운다. 태운 만큼만 찬다: 하한(GAUNTLET_FLOOR)에 닿으면 태울 게이지가 없어 더 차지 않는다
-        want = config.GAUNTLET_DRAIN * dt
-        before = p.gauge.value
-        p.gauge.drain(want)
-        burnt = before - p.gauge.value
-        self.charge += dt * min(1.0, burnt / want)
-        if burnt < want * 0.5 and not self.warned_empty:
-            self.warned_empty = True
-            effects.float_text(p.x, p.y + config.PLAYER_HB_H + 40, '게이지 부족', (150, 200, 255))
+        if self.charging:
+            import mutations
+            if mutations.has(self.owner, 'charge_parry'):           # v8 충전 '쳐 내기': 차징하는 동안 가까이 온 적 투사체를 지운다
+                _parry_shots(self.owner, mutations.CHARGE_PARRY)
 
-    def release(self):
-        if not self.charging:
-            return
-        ratio = self.charge_ratio
-        self.charging = False
-        if ratio < config.GAUNTLET_MIN_RATIO:                      # 너무 짧게 누르면 헛손질
-            self.cooldown = self.cooldown_max = 0.15
-            effects.spawn('puff', *self.owner.center, duration=0.25)
-            return
-        enhanced = self._take_level()
-        k = (ratio - config.GAUNTLET_MIN_RATIO) / (1.0 - config.GAUNTLET_MIN_RATIO)
-        dist = config.GAUNTLET_RUSH_MIN + (config.GAUNTLET_RUSH_MAX - config.GAUNTLET_RUSH_MIN) * k
-        self._start_rush(ratio, enhanced, self._size(enhanced), dist)
+    # ----- W-A 공통 차징 공격 (2026-11-29) -----
+    def charge_attack(self):
+        """건틀릿 지상 차징 (사용자 지정): 앞으로 돌진하며 치는 주먹 = 완충 돌진 강타. 게이지를 쓰지 않는다."""
+        self._start_rush(1.0, False, self._size(False), config.GAUNTLET_RUSH_MAX)
+
+    def charge_plunge(self):
+        """건틀릿 점프 차징: 곧장 아래로 내리꽂기 (완충 피해, 착지 충격 반지름 크게). 이동은 돌진 코드를 그대로 쓴다."""
+        p = self.owner
+        size = max(self._size(False), config.CHARGE_PLUNGE['gauntlet']['size'])
+        self._start_rush(config.CHARGE_PLUNGE['gauntlet']['mult'], False, size, config.GAUNTLET_RUSH_MAX, dive=True, aim=(0.0, -1.0))
+        self.rush['left'] = config.CHARGE_PLUNGE_TIME
+        self.rush['plunge'] = True
 
     # ----- 돌진 -----
-    def _start_rush(self, ratio, enhanced, size, dist, dive=False):
+    def _start_rush(self, ratio, enhanced, size, dist, dive=False, aim=None):
         import mutations
         p = self.owner
-        ax, ay = p.aim_vector()
+        ax, ay = aim or p.aim_vector()
         if dive:
             ay = min(ay, -0.5)
             p.vy = 0.0
@@ -2127,6 +2236,7 @@ class Gauntlet(Pipe):
         self.rush = dict(dx=dx, dy=dy, speed=speed, left=(config.GAUNTLET_DIVE_TIME if dive else dist / speed),
                          damage=damage, size=size, enhanced=enhanced, full=full, fx=fx, dive=dive,
                          collapse=full and mutations.has(p, 'charge_evo'),            # v7 진화 '헤이즈 붕괴'
+                         level=self.level if enhanced else 0,
                          px=None, py=None, last_dt=0.0, trail=0.0)
         self.last_kind, self.last_enhanced = 'gauntlet', enhanced
         p.start_punch('blast_down' if dive else 'blast')
@@ -2152,9 +2262,9 @@ class Gauntlet(Pipe):
         return r['dx'] * r['speed'], (None if r['dy'] == 0.0 else r['dy'] * r['speed'])
 
     def on_put_away(self):
-        """다른 무기로 바꿨다: 충전·돌진을 끊는다 (돌진 정보가 남으면 다시 들 때 멈추지 않는다)."""
-        self.charging = False
+        """다른 무기로 바꿨다: 돌진을 끊는다 (돌진 정보가 남으면 다시 들 때 멈추지 않는다). 차징은 charge.tick이 끊는다."""
         self.rush = None
+        self.ult_gather = False
 
     def _update_rush(self, dt):
         r, p = self.rush, self.owner
@@ -2175,7 +2285,7 @@ class Gauntlet(Pipe):
         cx, cy = p.center
         hx, hy = cx + r['dx'] * config.GAUNTLET_RUSH_REACH, cy + r['dy'] * config.GAUNTLET_RUSH_REACH
         reach = config.GAUNTLET_RUSH_HIT * min(1.4, r['size'])
-        for enemy in list(game_world.world[game_world.LAYER_ENEMY]):
+        for enemy in ([] if r.get('plunge') else list(game_world.world[game_world.LAYER_ENEMY])):   # 점프 차징은 땅까지 꿰뚫는다
             if enemy.alive and Pipe._within(enemy, hx, hy, reach):
                 self._impact(enemy)
                 return
@@ -2217,9 +2327,13 @@ class Gauntlet(Pipe):
             damage *= mutations.COUNTER_POWER if mutations.has(p, 'counter_power') else 1.0
             _counter_success(p, enemy, self)
         size = r['size']
+        blur = r['enhanced'] and r.get('level', 0) >= 2                # W-A: 강화 2단계가 적과 부딪히면 블러 (그 밖에는 화면이 지저분해진다)
+        snap = _enemy_snap(enemy) if blur else None
         killed = self._hit(enemy, damage, config.GAIN_HIT, r['fx'], big=True, shake=1.4 + 0.5 * size,
                            stop=1.6 + 0.4 * size, blast=r['enhanced'], extra=False)
         ex, ey = enemy.center
+        if blur:
+            effects.spawn_blur(ex, ey, r['fx']['damage_color'], p, victims=[snap] if snap else None, centers=[(ex, ey)])
         side = (1 if r['dx'] > 0 else -1) if abs(r['dx']) > 0.2 else (1 if ex >= p.x else -1)
         if not killed and enemy.alive and not getattr(enemy, 'BOSS', False):   # 크게 날아간다 (충돌 갈래는 Fling이 벽·기절·연쇄)
             weight = config.ENEMY_WEIGHT.get(getattr(enemy, 'kind', ''), 1.0)
@@ -2747,6 +2861,34 @@ class Chain(Pipe):
             self.hook.side = self._sweep_side()
             self.hook.start_pull()
         self.pass_hit = set()
+
+    # ----- W-A 공통 차징 공격 (2026-11-29). 사슬의 다른 코드와 따로 둔다 -----
+    def charge_attack(self):
+        """사슬 지상 차징: 몸 둘레를 한 바퀴 휘두른다 (CHARGE_CHAIN['radius'] 안의 적 모두, 뒤도 맞는다)."""
+        p = self.owner
+        cx, cy = p.center
+        fx = self._fx(False)
+        radius = config.CHARGE_CHAIN['radius'] * self._reach()
+        damage = self._damage(config.CHARGE_CHAIN['mult'])
+        p.start_punch('throw')
+        effects.spawn(effects.special_sheet('spin')[0], cx, cy, duration=0.3)    # 공중 회전 베기의 원 궤적을 빌린다
+        effects.spawn_ring(cx, cy, CHAIN_CORE, radius_max=int(radius * 1.1), life=0.26)
+        import drama
+        assets.play_sound(drama.chain_sound(p.gauge.zone, True))
+        for e in self._targets(lambda e: self._within(e, cx, cy, radius)):
+            self._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.3, stop=1.3, extra=False)
+        effects.add_trauma(config.SHAKE_FINISHER * 0.6)
+        self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
+
+    def charge_land(self, x, y):
+        """사슬 점프 차징 착지: 넓은 둘레 충격 + 맞은 적은 잠깐 묶인다 (CHARGE_PLUNGE['chain']['stun'])."""
+        hit = super().charge_land(x, y)
+        for e in hit:
+            if e.alive and getattr(e, 'pullable', True):
+                e.hold(config.CHARGE_PLUNGE['chain']['stun'])
+        effects.spawn_ring(x, y + config.PLAYER_HB_H / 2, CHAIN_CORE, radius_max=int(config.CHARGE_PLUNGE['chain']['radius'] * 1.3),
+                           life=0.3)
+        return hit
 
 
 class ChainHook:
@@ -3565,37 +3707,69 @@ class PistolUlt(Ultimate):
 
 
 class GauntletUlt(Ultimate):
-    """건틀릿 '유성 돌진': 조준 쪽으로 길게 돌진하며 닿는 적을 모두 주먹 앞에 끌고 가, 끝에서 한꺼번에 터뜨려 날린다."""
+    """건틀릿 '유성 돌진' v2 (2026-11-29 W-A, 사용자: "차징 후 마우스 방향으로 빠르게 돌진 후 처음 만난 적에게 강력한 펀치를
+    날린 후(이때 블러 효과) 그 뒤에 있는 적들과 충돌하면 연쇄 추돌과 함께 같이 뒤로 끝까지 날라간다(벽과 만날 때까지)").
+    모으기(ULT_GAUNTLET_GATHER, 제자리에 떠서 주먹을 당긴다) -> 마우스 쪽 돌진(땅 위에서 아래·옆을 겨누면 수평) ->
+    처음 닿은 적에게 강펀치 + 큰 마무리 연출(FinisherCut: 느려짐·블러) -> 맞은 적이 옆으로 날아가며 닿는 적마다 연쇄 추돌,
+    모두 벽에 닿을 때까지 줄지 않는 속도로 날아간다(벽 충돌 피해·흔들림). 보스(끌 수 없는 적)는 날아가지 않고 큰 피해만,
+    날아가던 적이 보스에 부딪히면 거기를 벽으로 친다. 적 하나가 받는 피해 합은 다른 궁극기와 같다(펀치·추돌 + 벽 = 1.0)."""
 
     def _start(self):
         p, w = self.weapon.owner, self.weapon
         p.ult_pose_left = 0.0
         dx, dy = self.dx, self.dy
-        if p.on_ground and dy < 0.2:                                   # 땅 위: 수평으로
+        if p.on_ground and dy < 0.2:                                   # 땅 위: 바닥으로는 못 파고드니 수평으로
             dx, dy = float(self.side), 0.0
         self.dx, self.dy = dx, dy
-        speed = config.ULT_METEOR_SPEED
-        w.charging = False
-        w.rush = dict(dx=dx, dy=dy, speed=speed, ult=self)             # 이동은 Gauntlet.rush_velocity, 판정은 여기서
-        self.left = config.ULT_METEOR_LENGTH / speed
-        self.carried, self.touched = [], set()
+        self.fly_side = (1 if dx > 0 else -1) if abs(dx) > 0.2 else self.side
+        self.phase = 'gather'
+        self.left = config.ULT_GAUNTLET_GATHER
+        self.flying = []                                               # [적, 벽에 닿으면 받을 몫]
+        self.done = set()
         self.prev = None
         self.ghost = 0.0
+        self.fly_time = 0.0
+        w.ult_gather = True
+        p.motion_lock = max(p.motion_lock, config.ULT_GAUNTLET_GATHER)  # 모으는 동안 제자리에 뜬다
+        cx, cy = p.center
+        effects.spawn_bloom(cx + dx * 30, cy + dy * 30, self.color, big=True, life=config.ULT_GAUNTLET_GATHER, strength=0.8)
+        assets.play_sound('enhance_3')
+
+    def _step(self, dt):
+        getattr(self, '_step_' + self.phase)(dt)
+
+    # ----- 모으기 -----
+    def _step_gather(self, dt):
+        p, w = self.weapon.owner, self.weapon
+        self.left -= dt
+        if p.state == 'DEAD':
+            self._end()
+            return
+        if self.left > 0:
+            return
+        w.ult_gather = False
+        speed = config.ULT_METEOR_SPEED
+        w.rush = dict(dx=self.dx, dy=self.dy, speed=speed, ult=self)   # 이동은 Gauntlet.rush_velocity, 판정은 여기서
+        self.phase = 'rush'
+        self.left = config.ULT_GAUNTLET_LENGTH / speed
+        p.motion_lock = 0.0
         p.start_punch('blast')
-        if dy != 0.0:
+        if self.dy != 0.0:
             p.vy = 0.0
         game_world.add_object(RushTrail(w, self.color, 1.6), game_world.LAYER_EFFECT)
         assets.play_sound('dash')
+        effects.add_trauma(0.35)
         if p.on_ground:
             effects.spawn('dust-land', p.x, p.y, duration=0.3)
 
-    def _step(self, dt):
+    # ----- 돌진: 처음 닿은 적에서 멈춰 친다 -----
+    def _step_rush(self, dt):
         p, w = self.weapon.owner, self.weapon
         if w.rush is None or w.rush.get('ult') is not self:
-            self._burst()
+            self._miss()
             return
         if self.prev is not None and math.hypot(p.x - self.prev[0], p.y - self.prev[1]) < config.ULT_METEOR_SPEED * dt * 0.3:
-            self._burst()                                               # 벽에 막혔다: 거기서 터진다
+            self._miss()                                                # 벽에 막혔다
             return
         self.prev = (p.x, p.y)
         p.punch_left = max(p.punch_left, p.punch_total * 0.7)
@@ -3606,43 +3780,144 @@ class GauntletUlt(Ultimate):
         cx, cy = p.center
         hx, hy = cx + self.dx * config.GAUNTLET_RUSH_REACH, cy + self.dy * config.GAUNTLET_RUSH_REACH
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
-            if e.alive and id(e) not in self.touched and Pipe._within(e, hx, hy, config.GAUNTLET_RUSH_HIT * 1.6):
-                self.touched.add(id(e))
-                self._deal(e, 0.4)
-                effects.request_hit_stop(config.HIT_STOP)
-                assets.play_sound('impact_gauntlet')
-                if e.alive and getattr(e, 'pullable', True):
-                    self.carried.append(e)
-        for k, e in enumerate(self.carried):                            # 주먹 앞에 얹혀 끌려간다
-            if e.alive:
-                e.pull_step(p.x + self.dx * (70 + 14 * k) - e.x)
-                e.hold(0.3)
+            if e.alive and Pipe._within(e, hx, hy, config.GAUNTLET_RUSH_HIT * 1.6):
+                self._punch(e)
+                return
         self.left -= dt
         if self.left <= 0:
-            self._burst()
+            self._miss()
 
-    def _burst(self):
+    def _stop_player(self):
         p, w = self.weapon.owner, self.weapon
         if w.rush is not None and w.rush.get('ult') is self:
             w.rush = None
+        p.vx = 0.0
+        p.lunge_vx = -self.fly_side * 220 if p.on_ground else 0.0
+        if not p.on_ground:
+            p.vy = max(p.vy, 320.0)
+        p.punch_left = p.punch_total * 0.5
+
+    def _punch(self, e):
+        """처음 만난 적: 강펀치 + 큰 마무리 연출(느려짐·블러). 끌 수 있는 적이면 날아가기 시작한다."""
+        self._stop_player()
+        shares = config.ULT_GAUNTLET_SHARES
+        self.done.add(id(e))
+        effects.request_hit_stop(config.HIT_STOP * 2)
+        assets.play_sound('impact_gauntlet')
+        killed = self._deal(e, shares['punch'], last=True)
+        ex, ey = e.center
+        effects.spawn('haze-blast', ex, ey - 40, duration=0.45)
+        self._finale(ex, ey)                                            # FinisherCut: 처형과 같은 마무리 (끝에 맞은 적까지 번지는 블러)
+        if not killed and e.alive:
+            if getattr(e, 'pullable', True):
+                self.flying.append([e, shares['wall']])
+            else:
+                self._deal(e, shares['wall'])                           # 보스: 날아가지 않고 큰 피해만 (상한 그대로)
+        self.phase = 'fly'
+
+    def _miss(self):
+        """아무도 못 만나고 끝났다: 그 자리에서 터진다 (둘레 ULT_METEOR_RADIUS)."""
+        p = self.weapon.owner
+        self._stop_player()
         cx, cy = p.center
         bx, by = cx + self.dx * 60, cy + self.dy * 60
-        side = self.side if abs(self.dx) > 0.2 else (1 if p.face_dir >= 0 else -1)
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
-            if not e.alive or not (e in self.carried or Pipe._within(e, bx, by, config.ULT_METEOR_RADIUS)):
-                continue
-            self._deal(e, 0.6 if id(e) in self.touched else 1.0, last=True)
-            if e.alive and getattr(e, 'pullable', True):                # 터지며 날아간다
-                weight = config.ENEMY_WEIGHT.get(getattr(e, 'kind', ''), 1.0)
-                away = side if e in self.carried else (1 if e.x >= bx else -1)
-                game_world.add_object(Fling(w, e, 0.0, away * config.GAUNTLET_KNOCK / weight), game_world.LAYER_EFFECT)
+            if e.alive and Pipe._within(e, bx, by, config.ULT_METEOR_RADIUS):
+                self._deal(e, 1.0, last=True)
         effects.ground_slam(bx, p.y, power=1.4, color=self.color)
-        effects.spawn('haze-blast', bx, by - 40, duration=0.5)
         self._finale(bx, by)
-        p.vx = 0.0
-        p.lunge_vx = -side * 220 if p.on_ground else 0.0
-        p.punch_left = p.punch_total * 0.5
         self._end()
+
+    # ----- 날아가기: 연쇄 추돌, 벽까지 -----
+    def _step_fly(self, dt):
+        self.fly_time += dt
+        step = config.ULT_GAUNTLET_FLY * dt * self.fly_side
+        for item in list(self.flying):
+            e = item[0]
+            if not e.alive:
+                self.flying.remove(item)
+                continue
+            e.hold(0.25)                                                # 날아가는 동안은 아무것도 못 한다
+            moved = e.pull_step(step)
+            if abs(moved) < abs(step) * 0.3 and not self._hop_ledge(e, step - moved):
+                self._wall(item)
+        for item in list(self.flying):                                  # 날아가던 적이 다른 적에 닿았다: 연쇄 추돌
+            e = item[0]
+            if item not in self.flying or not e.alive:
+                continue
+            box = e.rect()
+            box = (box[0] - 12, box[1], box[2] + 12, box[3])
+            for o in list(game_world.world[game_world.LAYER_ENEMY]):
+                if not o.alive or id(o) in self.done or not _overlap(box, o.rect()):
+                    continue
+                self.done.add(id(o))
+                self._crash(o)
+                if not getattr(o, 'pullable', True) and item in self.flying:
+                    self._wall(item)                                    # 보스에 부딪혔다: 거기가 벽이다
+                    break
+        if not self.flying:
+            self._end()
+            return
+        import camera
+        lead = max(self.flying, key=lambda it: it[0].x * self.fly_side)[0]
+        camera.focus = lead.center                                      # 화면이 날아가는 적 쪽으로 끌려간다 (벽에 부딪히는 것이 보이게)
+        if self.fly_time >= config.ULT_GAUNTLET_FLY_TIME:               # 아주 넓은 방: 그 자리에서 멈춘다 (피해 합은 그대로)
+            for item in list(self.flying):
+                if item[0].alive:
+                    self._deal(item[0], item[1])
+            self.flying = []
+            self._end()
+
+    @staticmethod
+    def _hop_ledge(e, rest):
+        """낮은 턱(한 칸 이하)에 걸렸으면 넘어 계속 날아간다. 넘었으면 True (그보다 높으면 벽이다)."""
+        y0, x0 = e.y, e.x
+        e.y = y0 + config.TILE + 2
+        moved = e.pull_step(rest)
+        if abs(moved) >= abs(rest) * 0.3:
+            return True
+        e.x, e.y = x0, y0
+        return False
+
+    def _crash(self, o):
+        """추돌: 부딪힌 적도 피해를 받고(끌 수 있으면) 같이 날아간다."""
+        shares = config.ULT_GAUNTLET_SHARES
+        cx, cy = o.center
+        effects.spawn_impact(cx, cy, self.fly_side, 0, 10, self.color, big=True)
+        effects.spawn_ring(cx, cy, self.color, radius_max=140, life=0.2)
+        effects.add_trauma(config.SHAKE_HIT * 1.6)
+        assets.play_sound('impact_gauntlet')
+        killed = self._deal(o, shares['crash'])
+        if killed or not o.alive:
+            return
+        if getattr(o, 'pullable', True):
+            self.flying.append([o, shares['wall']])
+        else:
+            self._deal(o, shares['wall'])
+
+    def _wall(self, item):
+        """벽에 닿았다: 벽 충돌 피해·흔들림, 거기서 멈춘다."""
+        e, share = item
+        self.flying.remove(item)
+        if not e.alive:
+            return
+        cx, cy = e.center
+        wx = cx + self.fly_side * e.hb_w / 2
+        effects.spawn_impact(wx, cy, -self.fly_side, 0, 12, (255, 230, 200), big=True)
+        effects.spawn('haze-blast', wx, cy - 40, duration=0.4)
+        effects.spawn_bloom(wx, cy, self.color, big=True, life=0.2, strength=0.9)
+        effects.add_trauma(config.SHAKE_FINISHER * 1.2)
+        effects.add_kick(self.fly_side, 0, config.KICK_BIG)
+        assets.play_sound('impact_pipe_heavy')
+        self._deal(e, share, last=True)
+        if e.alive:
+            e.hold(0.5)
+
+    def _end(self):
+        import camera
+        self.weapon.ult_gather = False
+        camera.focus = None
+        super()._end()
 
 
 class ChainUlt(Ultimate):

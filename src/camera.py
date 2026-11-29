@@ -12,6 +12,8 @@ y = 0.0
 LEAN = 0.18          # 마우스 쪽으로 카메라가 기우는 정도 (조준 방향을 더 많이 보여 준다)
 LEAN_MAX = 220       # 기우는 최대 거리(px)
 FOLLOW_SPEED = 9.0   # 따라가는 속도 (클수록 빠르다)
+focus = None         # (세계 x, y): 잠깐 화면을 끌어갈 곳 (W-A 11/29 건틀릿 궁극기: 날아가는 적이 벽에 부딪히는 곳). 없으면 None
+FOCUS_PULL = 0.6     # 플레이어에서 focus 쪽으로 끌려가는 비율
 
 
 def _bounds(room):
@@ -39,13 +41,17 @@ def look_at(room, wx, wy):
 
 def snap(player, room):
     """방에 들어간 직후 카메라를 바로 맞춘다 (부드럽게 날아오지 않는다)."""
-    global x, y
+    global x, y, focus
+    focus = None
     x, y = target_for(player, room)
 
 
 def update(player, room, dt):
     global x, y
     tx, ty = target_for(player, room)
+    if focus is not None:
+        cx, cy = player.center
+        tx, ty = look_at(room, cx + (focus[0] - cx) * FOCUS_PULL, cy + (focus[1] - cy) * FOCUS_PULL)
     k = 1.0 - math.exp(-FOLLOW_SPEED * dt)
     x += (tx - x) * k
     y += (ty - y) * k

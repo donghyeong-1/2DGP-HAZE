@@ -3,7 +3,7 @@
 2026-11-19 사용자 결정(docs/plan_v4.md 1절): E를 누를 때마다 강화 단계가 쌓인다(최대 3, 단계마다 게이지 25%).
 다음 공격 한 번에 쌓인 단계가 모두 쓰인다. 1단계 = 지금의 강화 일격, 2단계 = 더 강한 판, 3단계 = 궁극기.
 2026-11-24 궁극기 v2: 무기마다 기술 하나, 구성이 다르다 (철파이프 안개 난무 = 적마다 순간이동 베기 / 쌍권총 록온 난사 =
-보이는 적 모두 조준, 움직이며 / 건틀릿 유성 돌진 = 적을 끌고 가 끝에서 폭발 / 사슬 감옥 = 끌어모아 묶어 둔다).
+보이는 적 모두 조준, 움직이며 / 건틀릿 유성 돌진 = 첫 적 강펀치, 연쇄 추돌로 벽까지(W-A 11/29) / 사슬 감옥 = 끌어모아 묶어 둔다).
 화면 멈춤과 컷인 띠는 없앴다(흐름 방해). 적 하나가 받는 피해 합은 무기와 상관없이 같고, 보스에게는 최대 체력의 15%까지만.
 """
 import os
@@ -223,15 +223,16 @@ def test_pistol_volley_sprays_where_you_aim_and_stays_in_place():
     assert abs(p.x - x0) < 4                                             # 묶여 있다
 
 
-def test_gauntlet_meteor_carries_enemies_along_and_bursts_at_the_end():
+def test_gauntlet_meteor_punches_the_first_enemy_and_chain_crashes_to_the_wall():
+    """W-A 2026-11-29: 모으기 -> 돌진 -> 첫 적 강펀치 -> 연쇄 추돌로 벽까지 (자세한 것은 tests/test_gauntlet_v9.py)."""
     room, p, (a, b, far), u = cast('gauntlet', [160, 360, 1400], player_x=500.0)
-    x0, ax0, bx0 = p.x, a.x, b.x
-    run_out_ultimate()
+    x0 = p.x
+    run_out_ultimate(limit=900)
     tc.step(30)
-    assert p.x - x0 > config.ULT_METEOR_LENGTH * 0.8                     # 길게 돌진한다 (첫 적에서 멈추지 않는다)
-    assert a.x - ax0 > 250 and b.x - bx0 > 120                           # 닿은 적을 끌고 간다
-    assert abs((a.max_hp - a.hp) - budget(p)) < 1e-3 and abs((b.max_hp - b.hp) - budget(p)) < 1e-3
-    assert far.hp == far.max_hp
+    assert p.x - x0 < 160 + 120                                          # 첫 적에서 멈춰 친다
+    for e in (a, b, far):                                                # 맞은 적이 날아가며 뒤 적들과 부딪혀 함께 벽까지
+        assert e.x > room.width - 300, (e.x, room.width)
+        assert abs((e.max_hp - e.hp) - budget(p)) < 1e-3
 
 
 def test_chain_prison_drags_everyone_together_and_holds_them():

@@ -84,10 +84,8 @@ ALL_SCENARIOS = list(SCENARIOS) + list(ZONE_SCENARIOS)
 WEAPONS = ('pipe', 'pistol', 'gauntlet', 'chain')
 BOTS = ('stand', 'dodge')
 # 무기마다 봇이 서는 거리(px): 철파이프는 붙고, 식칼은 떨어져 던지고, 건틀릿은 중간에서 충전
-KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 230, 'chain': 260}   # 사슬: W-B(11/29) 휘두르기 사거리(290) 안
+KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 95, 'chain': 260}   # W-A 11/29: 건틀릿 평타는 주먹(근접), W-B 11/29: 사슬 휘두르기 사거리(290) 안
 # 건틀릿 봇이 철파이프로 바꾸는/돌아오는 게이지(%): 충전 하한보다 조금 위에서 바꾼다
-GAUNTLET_LOW = config.GAUNTLET_FLOOR + 8.0
-GAUNTLET_HIGH = GAUNTLET_LOW + 20.0
 
 
 def arena():
@@ -162,12 +160,7 @@ def bot_step(p, bot, weapon_id, state):
         p.mouse_x, p.mouse_y = ex, ey
         return
 
-    # 건틀릿은 게이지를 태우는 무기: 게이지가 낮으면 철파이프로 바꿔 채우고, 충분히 차면 다시 든다 (무기 2칸의 의도된 쓰임)
-    if weapon_id == 'gauntlet' and not getattr(p.weapon, 'charging', False):
-        if p.weapon.weapon_id == 'gauntlet' and p.gauge.value < GAUNTLET_LOW:
-            p.swap_weapon(0)
-        elif p.weapon.weapon_id == 'pipe' and p.gauge.value > GAUNTLET_HIGH:
-            p.swap_weapon(1)
+    # W-A 2026-11-29: 건틀릿은 게이지를 태우지 않는다 (예전에는 낮으면 철파이프로 바꿔 채웠다). 평타 = 주먹 연타
     held = p.weapon.weapon_id
     keep = KEEP[held]
     # 머리 위에 뜬 적(용접 드론 등)은 근접 무기로 닿지 않는다: 밑에 오면 뛰어올라 친다 (11/25, 그 전에는 드론을 못 잡았다)
@@ -175,18 +168,10 @@ def bot_step(p, bot, weapon_id, state):
         p.request_jump()
     if dist > keep + 20:
         p.right, p.left = side > 0, side < 0
-    elif held != 'pipe' and dist < keep * 0.5:
+    elif held not in ('pipe', 'gauntlet') and dist < keep * 0.5:
         p.right, p.left = side < 0, side > 0            # 원거리 무기는 너무 가까우면 물러난다
     in_reach = dist <= keep + 40
-    if held == 'gauntlet':
-        w = p.weapon
-        if w.charging:
-            if w.charge_ratio >= 1.0 and (in_reach or p.gauge.value < GAUNTLET_LOW):
-                p.attack_held = False                    # 다 찼으면 사거리 안에서, 게이지가 낮으면 바로 뗀다
-        elif in_reach:
-            p.attack_held = True
-            p.request_attack()
-    elif in_reach:
+    if in_reach:
         p.request_attack()
 
 

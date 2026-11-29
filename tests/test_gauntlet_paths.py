@@ -31,14 +31,14 @@ def _armed(*mids, gauge=40, x=300.0):
 
 
 def _full_charge(p):
+    """W-A 11/29: 누르고 있으면 공통 차징, 가득 찬 순간 돌진 강타가 나간다 (떼기를 기다리지 않는다)."""
     p.attack_held = True
-    assert p.request_attack()
-    for _ in range(120):
+    for _ in range(150):
         tc.run_frames(1)
-        if p.weapon.charge_ratio >= 1.0:
+        if p.weapon.rushing:
             break
+    assert p.weapon.rushing
     p.attack_held = False
-    tc.run_frames(1)                                                     # 떼면 나간다
 
 
 def _enemy(room, p, dx, hp=9999, kind='slum'):

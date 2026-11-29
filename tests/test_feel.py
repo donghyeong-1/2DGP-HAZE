@@ -132,14 +132,18 @@ def test_gauntlet_fire_and_air_down_poses():
     room, p = tc.make_world()
     p.give_weapon('gauntlet')
     tc.set_gauge(p, 60)
-    p.attack_held = True
-    assert p.request_attack() and p.weapon.charging
-    tc.step(5)
-    assert p._body_frame() == ('n09_gauntlet', 1)                         # 충전
-    tc.step(int(config.GAUNTLET_CHARGE_TIME['AWAKE'] * 60) + 5)
+    p.attack_held = True                                                  # W-A 11/29: 누르고 있으면 공통 차징
+    tc.step(int(config.CHARGE_DELAY * 60) + 5)
+    assert p.weapon.charging
+    assert p._body_frame() == ('n09_gauntlet', 1)                         # 차징: 주먹을 당긴 자세
+    for _ in range(int(config.CHARGE_TIME * 60) + 5):
+        tc.step(1)
+        if p.weapon.rushing:
+            break
+    assert p.weapon.rushing                                               # 가득 찬 순간 돌진
     p.attack_held = False
     tc.step(1)
-    assert p._body_frame() == ('n09_gauntlet', 2)                         # 발사
+    assert p._body_frame() == ('n09_gauntlet', 2)                         # 뻗음
     seen = _poses(p, 30)
     assert ('n09_gauntlet', 3) in seen                                    # 회수
     p.start_punch('blast_down')

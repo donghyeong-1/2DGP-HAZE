@@ -1073,6 +1073,16 @@ class Player(TileBody):
         return self.x + face * off[0], self.y + off[1]
 
     def _body_frame(self):
+        """지금 그릴 몸 그림 (세트, 번호). 무기별 그림이 있는 동작은 그 무기의 그림으로 바꾼다 (G1, WEAPON_SKIN)."""
+        name, n = self._pose_frame()
+        table = WEAPON_SKIN.get(getattr(self.weapon, 'weapon_id', ''))
+        if table:
+            new = table.get((name, n)) or table.get(name)
+            if new is not None and new[0] in sprites.SKIN:
+                return new[0], (n if new[1] is None else new[1])
+        return name, n
+
+    def _pose_frame(self):
         """지금 상태에 맞는 몸 이미지 이름: 달리기 걷기 4장, 서 있기 숨쉬기 4장, 공중 점프 4장, 피격 2장. 없으면 대기 한 장."""
         if self.state == 'HIT':
             return 'n09_hurt', 1 if self.hit_left > config.HIT_STUN / 2 else 2
@@ -1169,6 +1179,27 @@ class Player(TileBody):
         draw_rectangle(self.x - hw, self.y, self.x + hw, self.y + config.PLAYER_HB_H)
         draw_rectangle(self.mouse_x - 4, self.mouse_y - 4, self.mouse_x + 4, self.mouse_y + 4)
         assets.draw_text(self.x, self.y + config.PLAYER_HB_H + 27, f'{self.state} j{self.jump_count}', (255, 240, 120), small=True, center=True)
+
+
+
+# G1 (2026-11-29 사용자 "무기 변경에 따른 무기에 맞는 에셋으로 변경이안됨"): 무기를 바꿔도 대기·달리기·점프 그림이 철파이프를 든
+# 한 벌(n09_idle 등 -> hero6_idle)뿐이었다. 무기별 그림이 있는 동작만 여기서 바꾼다: {무기: {세트 또는 (세트, 번호): (새 세트, 번호)}}
+# 번호가 None이면 원래 번호 그대로 (같은 장수의 반복 동작). 표에 없는 동작(대시·피격·죽음, 건틀릿·사슬의 달리기·점프)은 아직
+# 무기별 그림이 없어 공통 그림을 쓴다 (새로 그릴 목록은 docs/PROGRESS.md 다음 할 일).
+def _stand(name):
+    """멈춤(제동)·방향 전환도 그 무기를 든 선 자세로."""
+    return {('n09_run_trans', 3): (name, 1), ('n09_run_trans', 4): (name, 1), ('n09_run_trans', 5): (name, 1)}
+
+
+WEAPON_SKIN = {
+    'pistol': {'n09_idle': ('n09_pistol', 1),                         # 겨눈 채 선다
+               'n09_run': ('n09_pistol_run', None),                    # 달리며 겨누기 8장 (달리기와 같은 장수)
+               ('n09_run_trans', 1): ('n09_pistol_run', 1), ('n09_run_trans', 2): ('n09_pistol_run', 2),   # 출발
+               'n09_jump': ('n09_pistol_air', 1),                      # 공중 앞 겨눔
+               **_stand('n09_pistol')},
+    'gauntlet': {'n09_idle': ('n09_gauntlet_stand', 1), **_stand('n09_gauntlet_stand')},
+    'chain': {'n09_idle': ('n09_chain_stand', 1), **_stand('n09_chain_stand')},
+}
 
 
 def _overlap(a, b):

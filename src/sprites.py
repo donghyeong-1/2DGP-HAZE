@@ -157,6 +157,8 @@ SKIN_PAIRS = (
     # v7 사슬 (2026-11-24 PixelLab): 돌리기·던지기·당기기 3장은 예전 n09_chain과 같은 순서
     ('n09_chain', 'hero6_chain'), ('n09_chain_upfwd', 'hero6_chain_upfwd'), ('n09_chain_downfwd', 'hero6_chain_downfwd'),
     ('n09_chain_air', 'hero6_chain_air'),
+    # G1 (2026-11-29): 건틀릿·사슬을 든 선 자세 (대기·멈춤). 무기별 바꾸기 표는 player.WEAPON_SKIN
+    ('n09_gauntlet_stand', 'hero6_gauntlet_stand'), ('n09_chain_stand', 'hero6_chain_stand'),
     # 2026-11-25: 남아 있던 옛 그림 두 세트도 새 그림으로 (궁극기 시전 자세, 맨손 자세)
     ('n09_ult', 'hero6_ult'), ('n09_punch', 'hero6_punch'),
 )

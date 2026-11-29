@@ -5448,7 +5448,9 @@ class ChainUlt(Ultimate):
     2 volley (ULT_HITS - 2번, ULT_CHAIN_VOLLEY_GAP 간격): 양손 번갈아 ULT_CHAIN_SPOKES갈래 원형 난사(갈래가 휘감기듯 휜다) +
       둘레를 가로지르는 큰 사슬 ULT_CHAIN_CROSS줄(적을 지나는 아무 방향). 난사마다 둘레 ULT_CHAIN_RADIUS 안의 적 모두에게 한 몫.
     3 vortex (ULT_CHAIN_VORTEX_TIME초): 사슬 고리가 바깥에서 주인공 둘레로 조여 들며 맞은 적을 양옆(ULT_CHAIN_RING)으로 끌어당긴다.
-      시작에 한 몫.
+      시작에 한 몫. 양쪽 땅을 따라 사슬(ULT_CHAIN_REELS줄 + 끌려오는 적마다 한 줄)이 몸 쪽으로 감겨 들어온다 (G1).
+    3.5 gather (ULT_CHAIN_GATHER초, G1 11/29 사용자 "몸쪽에 사슬 다 올 때 블러 또 한번"): 사슬이 다 감겨 몸에 닿은 순간 둘째 블러
+      (끌려온 적들도 번진다) + 공간 굴절.
     4 bind: 조임 = 마지막 한 몫 + 큰 마무리(FinisherCut) + ULT_PRISON_HOLD초 묶음(LinkNet·PrisonBind).
     보스는 끌려오지 않고 맞기만 한다. 피해 합·보스 상한은 다른 궁극기와 같다(Ultimate._deal). 피해 숫자는 적마다 하나로 합쳐
     오른다(drama merge). 기술 이름은 머리 위 높이(NAME_LIFT) 띄워 이펙트와 겹치지 않게."""
@@ -5457,7 +5459,8 @@ class ChainUlt(Ultimate):
     def _cast_fx(self, p):
         """시전: 공통 연출 + 궁극기 내내 깔리는 어두운 보랏빛 바탕 (Y2: 쌍권총처럼 빛나는 사슬이 돋보이게)."""
         super()._cast_fx(p)
-        span = config.ULT_CHAIN_RELEASE + (config.ULT_HITS - 2) * config.ULT_CHAIN_VOLLEY_GAP + config.ULT_CHAIN_VORTEX_TIME + 0.4
+        span = (config.ULT_CHAIN_RELEASE + (config.ULT_HITS - 2) * config.ULT_CHAIN_VOLLEY_GAP + config.ULT_CHAIN_VORTEX_TIME +
+                config.ULT_CHAIN_GATHER + 0.4)
         self.dim = ExecDim(color=(10, 4, 22), strength=config.ULT_CHAIN_DIM, life=span)
         game_world.add_object(self.dim, game_world.LAYER_TILES)
 
@@ -5467,6 +5470,9 @@ class ChainUlt(Ultimate):
         self.crosses = []                # [그은 시각, x0, y0, x1, y1]: 둘레를 가로지르는 큰 사슬
         self.cross_chains = 0            # 그은 큰 사슬 수 (테스트)
         self.release_blur = False        # 첫 방출에 블러를 냈는가 (테스트)
+        self.gather_blur = False         # 사슬이 다 감겨 몸에 닿은 순간 블러를 냈는가 (G1, 테스트)
+        self.reach = {1: 0.0, -1: 0.0}   # 양쪽 땅 사슬이 처음 깔리는 거리 (벽 앞까지)
+        self.gather_at = None
         self.stops = None                # 끌어당길 자리 {id: (적, 주인공 x에서 떨어진 거리)}
         self.stage = 'release'
         self.vortex_at = None
@@ -5481,7 +5487,63 @@ class ChainUlt(Ultimate):
             return float(config.ULT_CHAIN_RADIUS)
         k = min(1.0, (self.time - self.vortex_at) / config.ULT_CHAIN_VORTEX_TIME)
         k = 1.0 - (1.0 - k) ** 2
-        return config.ULT_CHAIN_RADIUS + (90 - config.ULT_CHAIN_RADIUS) * k
+        return config.ULT_CHAIN_RADIUS + (config.ULT_CHAIN_REEL_BODY * 2 - config.ULT_CHAIN_RADIUS) * k   # G1: 몸에 닿을 때까지
+
+    def reel_progress(self):
+        """땅 사슬이 감긴 정도 0~1 (회오리 시작 0, 다 감겨 몸에 닿으면 1)."""
+        if self.vortex_at is None:
+            return 0.0
+        return min(1.0, (self.time - self.vortex_at) / config.ULT_CHAIN_VORTEX_TIME)
+
+    def reel_points(self):
+        """땅을 따라 몸 쪽으로 감겨 오는 사슬들의 지금 점들 [손, 발 옆 땅, ..., 끝]. 양쪽 ULT_CHAIN_REELS줄씩 (벽 앞까지 깔렸다가
+        끝이 몸으로 빨려 든다, 처음엔 빠르고 끝에서 몸에 붙는다) + 끌려오는 적마다 손에서 그 적의 발까지 한 줄 (같은 바닥일 때).
+        회오리 전이면 []."""
+        if self.vortex_at is None or self.stage not in ('vortex', 'gather'):
+            return []
+        p = self.weapon.owner
+        gy = p.y + config.ULT_CHAIN_REEL_LIFT
+        body = config.ULT_CHAIN_REEL_BODY
+        k = self.reel_progress()
+        k = 1.0 - (1.0 - k) ** 2
+        hands = dict(zip((-1, 1), self._hands()))
+        out = []
+        for side in (1, -1):
+            hx, hy = hands[side]
+            for j in range(config.ULT_CHAIN_REELS):
+                d0 = self.reach[side] * (1.0 - 0.22 * j)
+                d = body + (d0 - body) * (1.0 - k)
+                if d < body + 1:
+                    d = body
+                tip = p.x + side * d
+                foot = p.x + side * min(d, config.ULT_CHAIN_REEL_TOUCH)    # 손에서 비스듬히 내려와 땅에 닿는다 (곧게 내려오면 다리처럼 보였다)
+                pts = [(hx, hy), (foot, gy)]
+                n = max(1, int((d - body) / 40))                         # 땅을 따라 고리가 놓일 자리
+                for i in range(1, n + 1):
+                    pts.append((foot + (tip - foot) * i / n, gy))
+                if len(pts) == 2:
+                    pts.append((tip + side * 2, gy))
+                out.append(pts)
+        for e, _off in (self.stops or {}).values():                      # 끌려오는 적: 손 -> 땅 -> 그 적의 발
+            if e.alive and abs(e.y - p.y) < 24:
+                side = 1 if e.x >= p.x else -1
+                hx, hy = hands[side]
+                foot = p.x + side * min(abs(e.x - p.x), config.ULT_CHAIN_REEL_TOUCH)
+                out.append([(hx, hy), (foot, gy), ((foot + e.x) / 2, gy), (e.x, gy)])
+        return out
+
+    def _ground_reach(self, side):
+        """땅 사슬이 처음 깔리는 거리: 둘레 끝, 벽이 있으면 그 앞까지."""
+        p = self.weapon.owner
+        room = getattr(p, 'room', None)
+        y = p.y + 24
+        far = config.ULT_CHAIN_RADIUS * 0.75
+        if room is None or not hasattr(room, 'line_blocked'):
+            return far
+        d = 60.0
+        while d < far and not room.line_blocked(p.x, y, p.x + side * (d + 30), y):
+            d += 30
+        return max(config.ULT_CHAIN_REEL_BODY * 4, d)
 
     def _step(self, dt):
         self.spokes = [s for s in self.spokes if self.time - s.born < config.ULT_CHAIN_SPOKE_LIFE]
@@ -5506,8 +5568,11 @@ class ChainUlt(Ultimate):
             end = self.vortex_at + config.ULT_CHAIN_VORTEX_TIME
             self._pull(min(1.0, dt / max(1e-6, end - (self.time - dt))))
             if self.time >= end:
-                self.stage = 'bind'
-                self._final()
+                self.stage = 'gather'
+                self._gather()
+        if self.stage == 'gather' and self.time >= self.gather_at + config.ULT_CHAIN_GATHER:
+            self.stage = 'bind'
+            self._final()
         if self.end_at is not None and self.time >= self.end_at:
             self._end()
 
@@ -5562,6 +5627,7 @@ class ChainUlt(Ultimate):
             self._deal(e, 1.0 / config.ULT_HITS)
         self.hits_done += 1
         self.stops = {}
+        self.reach = {side: self._ground_reach(side) for side in (1, -1)}
         first, more = config.ULT_CHAIN_RING
         pull = [e for e in alive if e.alive and getattr(e, 'pullable', True)]
         for side in (1, -1):
@@ -5584,6 +5650,25 @@ class ChainUlt(Ultimate):
                 if abs(x1 - x0) > 6:
                     game_world.add_object(ChainTrail(x0, y0, x1, y1, color=self.color, width=12, life=0.14),
                                           game_world.LAYER_EFFECT)
+
+    def _gather(self):
+        """G1: 땅 사슬이 다 감겨 몸에 닿은 순간. 둘째 블러 (주인공과 끌려온 적들이 번진다) + 공간 굴절 + 사슬이 부딪는 소리."""
+        p = self.weapon.owner
+        cx, cy = p.center
+        self.gather_at = self.time
+        self.gather_blur = True
+        pulled = [e for e, _off in self.stops.values() if e.alive]
+        snaps = [s for s in (_enemy_snap(e) for e in pulled[:6]) if s]
+        effects.spawn_blur(cx, cy, self.color, p, victims=snaps, centers=[e.center for e in pulled[:6]],
+                           life=config.ULT_CHAIN_GATHER_BLUR)
+        import options
+        if not options.reduce_flash:
+            import camera
+            import postfx
+            postfx.pulse(*camera.to_screen(cx, cy), strength=0.7, life=0.35)
+        effects.spawn_ring(cx, cy, (255, 255, 255), radius_max=150, life=0.18)
+        assets.play_sound('chain_clash')                              # 감긴 사슬이 몸에서 부딪는 소리 (있는 소리)
+        effects.add_trauma(0.45)
 
     def _final(self):
         p = self.weapon.owner
@@ -5674,6 +5759,8 @@ class ChainUlt(Ultimate):
             draw_light_tail(c.tail2 + [b], deep)
             fade = max(0.0, 1.0 - max(0.0, self.time - c.born - 0.12) / 0.18)
             self._lit([a, b], deep, 0.9 * fade + 0.2, flow=1, shake=2.0, link=12, light=False, core_step=4)
+        for pts in self.reel_points():                                # G1: 땅을 따라 몸 쪽으로 감겨 오는 사슬 (끝에 갈고리)
+            self._lit(pts, self.color, 0.8, hook=True, flow=-1, shake=1.0, link=12, light=False, core_step=4)
         if self.stage == 'vortex':                                    # 회오리: 빛나는 사슬 고리 세 토막이 돌며 조여 든다
             rad = self.vortex_radius()
             spin = (self.time - self.vortex_at) * 900
@@ -5683,9 +5770,9 @@ class ChainUlt(Ultimate):
                     a = math.radians(spin + j * 120 + i * 11)
                     pts.append((cx + math.cos(a) * rad, cy + math.sin(a) * rad * 0.55))
                 self._lit(pts, self.color, 1.0, flow=-1, link=14, light=False, core_step=4)
-        if self.stops is not None and self.stage in ('vortex', 'bind'):   # 끌어당기는 중: 주인공과 적 사이 팽팽한 빛나는 사슬
+        if self.stops is not None and self.stage in ('vortex', 'gather', 'bind'):   # 끌어당기는 중: 주인공과 적 사이 팽팽한 빛나는 사슬
             for e, _off in self.stops.values():
-                if e.alive:
+                if e.alive and (self.stage == 'bind' or abs(e.y - p.y) >= 24):   # 같은 바닥의 적은 땅 사슬이 대신한다
                     self._lit([(cx, cy), e.center], self.color, 0.7, tip=False, flow=-1, shake=2.5, light=False)
 
 

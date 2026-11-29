@@ -36,7 +36,7 @@ def _execution(wid):
     if wid != 'pipe':
         p.give_weapon(wid)
     tc.set_gauge(p, 50)
-    e = tc.freeze(tc.add_enemy('slum', p.x + {'pipe': 120, 'chain': 280}[wid], room, p))
+    e = tc.freeze(tc.add_enemy('slum', p.x + {'pipe': 120, 'chain': 280, 'pistol': 280}[wid], room, p))
     e.hp = e.max_hp = 10 ** 5
     wd._dash_attack(p, 1)
     wd._dash_attack(p, -1)
@@ -68,7 +68,7 @@ def test_pipe_execution_has_no_horizontal_lines():
 
 
 def test_other_weapon_execution_keeps_its_lines():
-    p, w, ghosts = _execution('chain')
+    p, w, ghosts = _execution('pistol')                                   # Y2: 사슬은 자기 처형(ChainExecution)이라 쌍권총으로 본다
     assert all(c.lines for c in w.of('DashExecution'))
     assert any(b.lines for b in w.of('BlurSmear'))
 

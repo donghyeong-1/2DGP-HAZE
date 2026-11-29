@@ -69,7 +69,7 @@ def _execute(wid):
     if wid != 'pipe':
         p.give_weapon(wid)
     tc.set_gauge(p, 50)
-    e = tc.freeze(tc.add_enemy('slum', p.x + {'pipe': 120, 'chain': 280}[wid], room, p))
+    e = tc.freeze(tc.add_enemy('slum', p.x + {'pipe': 120, 'chain': 280, 'pistol': 280}[wid], room, p))
     e.hp = e.max_hp = 10 ** 5
     _dash_attack(p, 1)
     _dash_attack(p, -1)
@@ -94,7 +94,7 @@ def test_pipe_execution_keeps_blur_but_no_player_afterimage():
 
 
 def test_other_weapons_execution_is_unchanged():
-    p, w, ghosts = _execute('chain')
+    p, w, ghosts = _execute('pistol')                                     # Y2: 사슬은 자기 처형(ChainExecution)이라 쌍권총으로 본다
     assert w.of('DashExecution')
     assert any(b.player is p for b in w.of('BlurSmear'))                    # 철파이프만 바뀐다
 

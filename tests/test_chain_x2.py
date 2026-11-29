@@ -38,12 +38,13 @@ def third(p, limit=150):
 
 
 # ----- 1타·2타 -----
-def test_second_swing_crashes_down_from_over_the_head():
+def test_second_swing_is_a_different_forward_lash():
+    # Y2 (2026-11-29 사용자 "크게 원으로 휘두르는 것이 아니라 앞으로 채찍처럼"): X2의 '머리 뒤에서 넘겨 내려찍기'를 대체.
+    # 자세한 시험은 tests/test_chain_y2.py
     room, p, _ = setup([])
     s1, s2 = swing_once(p), swing_once(p)
-    assert s1.start > 0 > s1.end and abs(s1.sweep) >= 90                 # 1타: 앞으로 채찍질 (위 -> 앞 아래)
-    assert s2.start >= 150 and s2.end < 0                                # 2타: 머리 뒤에서 넘겨 앞 아래로 내려찍기
-    assert abs(s2.sweep) >= 200 and abs(s2.sweep) > abs(s1.sweep)
+    assert s1.kind == s2.kind == 'lash'
+    assert s1.start > 0 > s2.start                                       # 1타 위 -> 앞, 2타 아래 -> 앞
 
 
 def test_second_swing_pushes_enemies_back():

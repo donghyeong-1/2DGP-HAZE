@@ -351,7 +351,8 @@ def dash_mark(weapon, enemy, killed):
     enemy.mark_tag.pop = 0.12
     if enemy.dash_marks >= config.DASH_MARKS:
         enemy.dash_marks = 0
-        game_world.add_object(DashExecution(weapon, enemy), game_world.LAYER_EFFECT)
+        make = getattr(weapon, 'make_execution', None)               # Y2: 사슬은 자기 처형(ChainExecution)
+        game_world.add_object(make(enemy) if make else DashExecution(weapon, enemy), game_world.LAYER_EFFECT)
 
 
 class MarkTag:
@@ -2880,7 +2881,7 @@ class Chain(Pipe):
         self.cooldown = self.cooldown_max = config.CHAIN_COOLDOWN
         return self.hook
 
-    # ----- 평타: 휘두르기 3연타 (X2 2026-11-29: 앞 채찍 -> 내려찍기 -> 회오리와 조임, 카데나의 동작 문법) -----
+    # ----- 평타 3연타 (X2 2026-11-29: 카데나의 동작 문법 / Y2 같은 날: 1·2타는 앞으로 뻗는 채찍, 3타만 원 = 회오리와 조임) -----
     def _attack_swing(self):
         p = self.owner
         import mutations
@@ -2893,10 +2894,15 @@ class Chain(Pipe):
         reach = (config.CHAIN_SPIN_REACH[0] * mult, config.CHAIN_SPIN_REACH[1] * mult) if self.combo == 3 else             config.CHAIN_SWING_REACH[i] * mult
         speed = mutations.attack_speed_mult(p)
         then = self._finisher_snap if self.combo == 3 else None
-        self.swing = ChainSwing(self, ax, ay, start, end, config.CHAIN_SWING_TIME[i] * speed, reach, damage,
-                                step=self.combo, then=then)
+        if self.combo == 3:                                         # 3타만 원 (회오리 한 바퀴 반)
+            time = config.CHAIN_SWING_TIME[i]
+            self.swing = ChainSwing(self, ax, ay, start, end, time * speed, reach, damage, step=3, then=then)
+        else:                                                       # Y2: 1·2타는 앞으로 뻗는 채찍 (큰 호가 없다)
+            time = config.CHAIN_LASH_TIME[i]
+            self.swing = ChainSwing(self, ax, ay, config.CHAIN_LASH_TILT[i], 0.0, time * speed, reach, damage,
+                                    step=self.combo, kind='lash')
         game_world.add_object(self.swing, game_world.LAYER_EFFECT)
-        self.cooldown = self.cooldown_max = max(config.CHAIN_SWING_COOLDOWN[i], config.CHAIN_SWING_TIME[i]) * speed
+        self.cooldown = self.cooldown_max = max(config.CHAIN_SWING_COOLDOWN[i], time) * speed
         self.combo_left = self.cooldown + config.CHAIN_COMBO_WINDOW
         import drama
         assets.play_new(f'chain_swing_{self.combo}', drama.chain_sound(p.gauge.zone, False))   # W-F (예전 묶음은 사슬 던지기 소리)
@@ -3009,7 +3015,11 @@ class Chain(Pipe):
         damage = self._damage(config.CHAIN_SWING_MULT[0]) * self._special(config.CHAIN_AIR_MULT)
         reach = config.CHAIN_AIR_REACH * self.reach_mult()
         p.vy = max(p.vy, config.CHAIN_AIR_HOP)                      # 살짝 떠오르며 휘두른다
-        self.swing = ChainSwing(self, ax, ay, start, end, config.CHAIN_AIR_TIME, reach, damage, step=0, kind='air')
+        if config.CHAIN_AIR_LASH:                                   # Y2: 점프 평타도 조준 쪽으로 뻗는 채찍 ('3타만 원')
+            self.swing = ChainSwing(self, ax, ay, config.CHAIN_AIR_TILT, 0.0, config.CHAIN_LASH_TIME[0], reach, damage,
+                                    step=0, kind='lash')
+        else:
+            self.swing = ChainSwing(self, ax, ay, start, end, config.CHAIN_AIR_TIME, reach, damage, step=0, kind='air')
         game_world.add_object(self.swing, game_world.LAYER_EFFECT)
         self.cooldown = self.cooldown_max = config.CHAIN_AIR_COOLDOWN * mutations.attack_speed_mult(p)
         import drama
@@ -3101,15 +3111,39 @@ class Chain(Pipe):
         self.cooldown = self.cooldown_max = config.CHARGE_COOLDOWN
 
     def charge_land(self, x, y):
-        """사슬 점프 차징 착지: 넓은 둘레 충격 + 맞은 적은 잠깐 묶인다 (CHARGE_PLUNGE['chain']['stun'])."""
-        hit = super().charge_land(x, y)
-        for e in hit:
-            if e.alive and getattr(e, 'pullable', True):
-                e.hold(config.CHARGE_PLUNGE['chain']['stun'])
-        assets.play_new('charge_land_chain')                          # W-F: 사슬이 바닥에 흩어져 묶는 짤랑 (예전 묶음은 조용히)
-        effects.spawn_ring(x, y + config.PLAYER_HB_H / 2, CHAIN_CORE, radius_max=int(config.CHARGE_PLUNGE['chain']['radius'] * 1.3),
-                           life=0.3)
+        """사슬 점프 차징 착지 = 균열 사슬 (Y2, 2026-11-29 사용자 "각 무기 별로 찍기( 공중 차징 공격) ... 효과를 변경하자"):
+        내려꽂힌 사슬이 땅에 박혀 사방(바닥 좌우 + 비스듬히 위)으로 갈라져 뻗고(ChainQuake), 둘레(CHARGE_PLUNGE['chain'])의 적을
+        치고, 맞은 적은 땅에서 솟은 사슬에 잠깐 묶인다(stun). 공통 착지의 바닥 충격 시트·고리 대신 이것을 쓴다. 피해·반지름은 그대로."""
+        p = self.owner
+        spec = config.CHARGE_PLUNGE['chain']
+        fx = self._fx(False)
+        color = effects.zone_glow(p)
+        self.hit_kind = 'plunge'
+        radius = spec['radius'] * self._reach()
+        damage = self._damage(spec['mult'])
+        cy = y + config.PLAYER_HB_H / 2
+        quake = ChainQuake(x, y, radius, color, spec['stun'])
+        game_world.add_object(quake, game_world.LAYER_EFFECT)
+        hit = []
+        for e in self._targets(lambda e: self._within(e, x, cy, radius), origin=(x, cy)):
+            killed = self._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.4, stop=1.4, extra=False)
+            hit.append(e)
+            if not killed and e.alive and getattr(e, 'pullable', True):
+                e.hold(spec['stun'])
+                quake.bind(e)
+        for side in (-1, 1):                                          # 흙먼지만 (바닥 충격 시트는 공통 착지의 것이라 뺀다)
+            effects.spawn('dust-land', x + side * 70, y, flip=side < 0, duration=0.35)
+        effects.spawn_bloom(x, y + 8, color, big=True, life=0.22, strength=0.9)
+        effects.spawn_flare(x, y + 10, color)
+        effects.add_trauma(config.SHAKE_FINISHER)
+        assets.play_new('charge_land_chain')                          # W-F: 사슬이 바닥에 흩어져 묶는 짤랑
+        assets.play_sound('chain_clash')
+        p.swing_left = min(p.swing_left, p.swing_total * 0.35)
         return hit
+
+    def make_execution(self, enemy):
+        """대시 3타(표식 셋 = 처형)를 사슬 것으로 (Y2): dash_mark가 부른다."""
+        return ChainExecution(self, enemy)
 
 
 class ChainHook:
@@ -3372,7 +3406,10 @@ class ChainSwing:
     한 번씩 친다(벽 너머 제외). reach가 (처음, 끝)이면 반지름이 돌수록 커진다(3타 회오리).
     1타 앞 채찍 / 2타 내려찍기(맞은 적은 CHAIN_PUSH 밀려난다) / 3타 회오리(맞은 적을 wrapped에 감고 안쪽으로 CHAIN_SPIN_TUG까지
     끌며 돈다, 끝나면 then(self) = 조임). 사슬은 끝으로 갈수록 늦게 따라와 휘어 보이고(CHAIN_WHIP_LAG), 사슬 끝과 가운데가
-    지나간 자리에 ChainTrail(대시 궤적 그림)이 남아 휘두른 면이 보인다."""
+    지나간 자리에 ChainTrail(대시 궤적 그림)이 남아 휘두른 면이 보인다.
+    kind 'lash' (Y2, 2026-11-29 사용자 "크게 원으로 휘두르는 것이 아니라 앞으로 채찍처럼 ... 3타만 원으로"): 1·2타와 점프 평타.
+    조준선에서 start도 비낀 쪽에서 조준선으로 모이며 손에서 쭉 뻗고(판정 = 뻗는 선), 끝이 CHAIN_LASH_CRACK 시점마다 '딱' 튕긴 뒤
+    (번쩍임) 되감긴다. 사슬은 처음에 비낀 쪽으로 불룩한 고리가 끝으로 밀려 나가며 펴지고, 튕길 때 끝이 꺾였다가, 되감길 때 처진다."""
 
     def __init__(self, weapon, ax, ay, start, end, time, reach, damage, step=1, kind='ground', then=None):
         self.weapon, self.step, self.kind, self.then = weapon, step, kind, then
@@ -3392,11 +3429,19 @@ class ChainSwing:
         self.wrapped = []                              # 3타: 감긴 적 (조임이 친다)
         self.tugged = {}                               # 3타: id(적) -> 지금까지 안쪽으로 끈 거리
         self.over = False
+        self.lash = kind == 'lash'
+        self.crack_at = config.CHAIN_LASH_CRACK[1 if step == 2 else 0] if self.lash else ()
+        self.cracks = 0                                # 끝이 튕긴 횟수 (테스트·촬영)
+        if self.lash and step == 0:
+            self.glow = effects.zone_glow(weapon.owner)
         self.prev = self.angle(0.0)
         self.prev_tip = self.tip(self.prev, self.radius(0.0))
         self.prev_mid = self.tip(self.prev, self.radius(0.0) * 0.6)
 
     def _ease(self, k):
+        if self.lash:                                  # 채찍: 첫 튕김 때 조준선에 닿는다
+            e = min(1.0, k / self.crack_at[0])
+            return 1.0 - (1.0 - e) ** 2
         if self.step == 3:                             # 회오리: 천천히 돌기 시작해 점점 빨라진다
             return k ** 1.5
         if self.step == 2:                             # 내려찍기: 머리 위에서 잠깐 머물다 내리꽂는다
@@ -3408,7 +3453,16 @@ class ChainSwing:
         return self.aim + self.side * (self.start + self.sweep * self._ease(k))
 
     def radius(self, k):
-        """k(0~1) 시점 손에서 사슬 끝까지 (3타는 풀려 나가며 커진다)."""
+        """k(0~1) 시점 손에서 사슬 끝까지 (3타는 풀려 나가며 커진다. 채찍은 뻗었다가 마지막 튕김 뒤 되감긴다)."""
+        if self.lash:
+            first, last = self.crack_at[0], self.crack_at[-1] + 0.06
+            if k < first:
+                e = k / first
+                return self.reach * (0.22 + 0.78 * (1.0 - (1.0 - e) ** 2))
+            if k <= last:
+                return self.reach
+            u = min(1.0, (k - last) / max(0.01, 1.0 - last))
+            return self.reach * (1.0 - (1.0 - config.CHAIN_LASH_BACK) * u ** 1.3)
         return self.reach0 + (self.reach1 - self.reach0) * min(1.0, k * 1.5)
 
     def hand(self):
@@ -3429,6 +3483,7 @@ class ChainSwing:
     def update(self, dt):
         if self.over:
             return
+        k0 = min(1.0, self.t / self.total)
         self.t += dt
         self.age += dt
         k = min(1.0, self.t / self.total)
@@ -3454,7 +3509,14 @@ class ChainSwing:
         tip = self.tip(a1, reach)
         mid = self.tip(a1, reach * 0.6)
         px, py = self.prev_tip
-        if math.hypot(tip[0] - px, tip[1] - py) > 6:   # 사슬 끝·가운데가 지나간 자리: 대시 궤적 그림 두 줄 (휘두른 면)
+        for c in self.crack_at:                        # 채찍 끝이 '딱' 튕기는 순간
+            if k0 < c <= k:
+                self._crack(a1, reach)
+        if self.lash:                                  # 채찍: 뻗어 나가는 동안만 끝이 지나간 자리에 가는 궤적 한 줄
+            if k <= self.crack_at[-1] and math.hypot(tip[0] - px, tip[1] - py) > 6:
+                game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=6, life=0.1),
+                                      game_world.LAYER_EFFECT)
+        elif math.hypot(tip[0] - px, tip[1] - py) > 6:   # 사슬 끝·가운데가 지나간 자리: 대시 궤적 그림 두 줄 (휘두른 면)
             wide = 14 if self.step == 3 else 12
             game_world.add_object(ChainTrail(px, py, tip[0], tip[1], color=self.glow, width=wide, life=0.2),
                                   game_world.LAYER_EFFECT)
@@ -3465,12 +3527,22 @@ class ChainSwing:
         if k >= 1.0:
             self.over = True
             game_world.remove_object(self)
-            if self.step in (2, 3):
-                effects.spawn_ring(*tip, self.glow, radius_max=90 if self.step == 3 else 70, life=0.2)
+            if self.step == 3:
+                effects.spawn_ring(*tip, self.glow, radius_max=90, life=0.2)
             if self.step == 2:
                 effects.add_trauma(config.SHAKE_HIT)
             if self.then is not None:
                 self.then(self)
+
+    def _crack(self, deg, reach):
+        """채찍 끝이 튕기는 순간 (Y2): 끝에서 작은 별 섬광 + 빛 + 앞으로 튀는 짧은 방사선, 살짝 흔들림."""
+        self.cracks += 1
+        x, y = self.tip(deg, reach)
+        r = math.radians(deg)
+        effects.spawn_flare(x, y, self.glow, small=True)
+        effects.spawn_bloom(x, y, CHAIN_PULSE, life=0.1, strength=0.8)
+        effects.spawn_impact(x, y, math.cos(r), math.sin(r), 4, CHAIN_HI)
+        effects.add_trauma(config.SHAKE_HIT * 0.35)
 
     def _tug(self, dt):
         """회오리에 감긴 적을 안쪽(주인공 쪽)으로 조금씩 끈다. 끌 수 없는 적(보스)은 그대로."""
@@ -3508,9 +3580,39 @@ class ChainSwing:
             import mutations
             mutations.on_air_hit(p)                                              # v7 '체공'
 
+    def lash_points(self, k):
+        """채찍의 점들 (손에서 끝까지 10토막). 뻗는 동안 비낀 쪽으로 불룩한 고리가 끝으로 밀려 나가며 펴지고,
+        튕기는 순간 끝이 비낀 반대쪽으로 꺾였다 돌아오고, 되감길 때는 아래로 처진다."""
+        hx, hy = self.hand()
+        a = math.radians(self.angle(k))
+        ux, uy = math.cos(a), math.sin(a)
+        bend = self.side * (1 if self.start >= 0 else -1)
+        nx, ny = -uy * bend, ux * bend                                           # 비낀 쪽 (1타 위, 2타 아래)
+        length = self.radius(k)
+        first, last = self.crack_at[0], self.crack_at[-1]
+        loop = max(0.0, 1.0 - k / first) * 0.2 * length                         # 뻗는 동안의 고리 (펴지며 끝으로)
+        head = min(1.0, k / first)
+        snap = 0.0
+        for c in self.crack_at:                                                  # 튕김: 끝이 반대쪽으로 꺾였다 돌아온다
+            d = (k - c) / 0.09
+            if -1.0 < d < 1.5:
+                snap = max(snap, math.exp(-(d * 1.6) ** 2))
+        sag = max(0.0, (k - last) / max(0.01, 1.0 - last)) * 0.16 * length      # 되감길 때 처짐 (화면 아래로)
+        pts = [(hx, hy)]
+        for i in range(1, 11):
+            f = i / 10
+            off = loop * math.sin(math.pi * min(1.0, f / max(0.2, head))) if f <= head else 0.0
+            off -= snap * 26 * f ** 3
+            x = hx + ux * length * f + nx * off
+            y = hy + uy * length * f + ny * off - sag * math.sin(math.pi * f)
+            pts.append((x, y))
+        return pts
+
     def chain_points(self, k=None):
         """지금 그릴 사슬의 점들: 손에서 끝까지 8토막. 끝으로 갈수록 조금 전 각도를 따라와 채찍처럼 휜다."""
         k = min(1.0, self.t / self.total) if k is None else k
+        if self.lash:
+            return self.lash_points(k)
         hx, hy = self.hand()
         unfurl = min(1.0, 0.45 + 2.5 * k)                                        # 손에서 풀려 나가며 길어진다
         lag = config.CHAIN_WHIP_LAG * (1.0 - k * 0.5)
@@ -3527,9 +3629,12 @@ class ChainSwing:
         if self.over:
             return
         pts = self.chain_points()
-        draw_chain(pts, self.glow, age=self.age, flow=1, link=10, light=self.step != 1)
+        glow = 0.55 if self.step == 3 else 0.35                                  # Y2: 사슬에 옅은 빛 (회오리는 조금 더)
+        draw_chain_light(pts, self.glow, glow, core=False, tip=False)
+        draw_chain(pts, self.glow, age=self.age, flow=1, link=10, light=self.step != 1 and not self.lash)
         (ox, oy), (tx, ty) = pts[-2], pts[-1]
         draw_hook(tx, ty, tx - ox, ty - oy, self.glow)
+        draw_chain_light(pts, self.glow, glow, halo=False)
 
 
 class ChainReel(ChainHook):
@@ -3637,6 +3742,156 @@ ULT_COLORS = {'pipe': (150, 235, 255), 'pistol': (180, 250, 240), 'gauntlet': (2
 ULT_DEEP = {'pipe': (40, 190, 255), 'pistol': (40, 235, 180), 'gauntlet': (255, 130, 40), 'chain': (160, 90, 255)}   # 마무리 연출의 진한 면 색
 
 
+class ChainQuake:
+    """사슬 찍기 착지 (Y2, 2026-11-29): 내려꽂힌 자리에서 사슬 CHAIN_QUAKE_CRACKS줄이 땅을 가르듯 사방으로 뻗는다(바닥을 따라 좌우로
+    둘씩, 비스듬히 위로 넷). 줄은 들쭉날쭉 꺾이고(균열), 0.12초에 쏘아지듯 뻗어 머물다 땅으로 감겨 들어간다. 빛을 입힌다(draw_chain_light).
+    맞은 적(bind)은 발밑 땅에서 솟은 사슬이 몸을 가로질러 묶는다(stun초). 고정 시드라 같은 자리에서는 같은 모양."""
+
+    class Crack:
+        def __init__(self, dx, dy, length, jag, delay, floor):
+            self.dx, self.dy, self.length, self.jag, self.delay, self.floor = dx, dy, length, jag, delay, floor
+
+    def __init__(self, x, y, radius, color, stun):
+        self.x, self.y = x, y + 4                                     # 땅 겉 (발밑 조금 위)
+        self.color, self.stun = color, stun
+        self.time = 0.0
+        self.life = max(config.CHAIN_QUAKE_TIME, stun + 0.1)
+        self.bound = []
+        rng = random.Random(int(x) * 31 + int(y))
+        floor = [(0.0, 1.0), (6.0, 0.62), (180.0, 1.0), (174.0, 0.62)]
+        up = [(30.0, 0.8), (62.0, 0.66), (118.0, 0.66), (150.0, 0.8)]
+        self.cracks = []
+        for deg, k in (floor + up)[:max(6, config.CHAIN_QUAKE_CRACKS)]:
+            on_floor = deg in (0.0, 180.0, 6.0, 174.0)
+            a = math.radians(deg + (0 if on_floor else rng.uniform(-8, 8)))
+            length = radius * k * rng.uniform(0.9, 1.08)
+            jag = [0.0] + [rng.uniform(0, 7) if on_floor else rng.uniform(-14, 14) for _ in range(4)] + [0.0]
+            self.cracks.append(self.Crack(math.cos(a), math.sin(a), length, jag, rng.uniform(0.0, 0.04), on_floor))
+
+    def bind(self, e):
+        if e not in self.bound:
+            self.bound.append(e)
+
+    def extent(self, crack):
+        """0~1: 뻗은 정도. 0.12초에 쏘아지듯 뻗고, 0.34초부터 땅으로 감겨 들어간다."""
+        t = self.time - crack.delay
+        if t <= 0:
+            return 0.0
+        grow = 1.0 - (1.0 - min(1.0, t / 0.12)) ** 3
+        sink = max(0.0, (t - 0.34) / max(0.05, config.CHAIN_QUAKE_TIME - 0.34))
+        return max(0.0, grow * (1.0 - sink ** 1.5))
+
+    def crack_points(self, crack):
+        ext = self.extent(crack)
+        if ext <= 0.04:
+            return None
+        nx, ny = -crack.dy, crack.dx
+        pts = []
+        n = len(crack.jag) - 1
+        for i, j in enumerate(crack.jag):
+            f = i / n
+            d = crack.length * ext * f
+            pts.append((self.x + crack.dx * d + nx * j * ext, self.y + crack.dy * d + ny * j * ext))
+        return pts
+
+    def update(self, dt):
+        self.time += dt
+        if self.time >= self.life:
+            game_world.remove_object(self)
+
+    def draw(self):
+        for c in self.cracks:
+            pts = self.crack_points(c)
+            if pts is None:
+                continue
+            fresh = self.time - c.delay < 0.2
+            draw_chain_light(pts, self.color, 0.9, core=False, tip=False)
+            draw_chain(pts, self.color, age=self.time, flow=1, shake=1.5 if fresh else 0.0, link=10, light=False)
+            (ox, oy), (tx, ty) = pts[-2], pts[-1]
+            draw_hook(tx, ty, tx - ox, ty - oy, self.color)
+            draw_chain_light(pts, self.color, 0.9, halo=False)
+        if self.time < self.stun:                                     # 묶인 적: 발밑 땅에서 솟은 사슬이 몸을 가로지른다
+            rise = min(1.0, self.time / 0.08)
+            for e in self.bound:
+                if not e.alive:
+                    continue
+                left, bottom, right, top = e.rect()
+                mid = (bottom + top) / 2
+                for x0, x1, y0, y1 in ((left - 8, right + 8, bottom + 4, mid + 20), (right + 8, left - 8, bottom + 4, mid - 4)):
+                    end = (x0 + (x1 - x0) * rise, y0 + (y1 - y0) * rise)
+                    pts = [(x0, y0), end]
+                    draw_chain_light(pts, self.color, 0.6, core=False, tip=False)
+                    draw_chain(pts, self.color, age=self.time, flow=-1, shake=1.0, link=10, light=False)
+                    draw_chain_light(pts, self.color, 0.6, halo=False, tip=False)
+
+
+class ChainExecution(DashExecution):
+    """사슬의 대시 3타 = 표식 셋 처형 (Y2, 2026-11-29 사용자 "각 무기 별로 ... 대시 평타 3타효과를 변경하자"): 처형의 예고 초승달과
+    화면을 가르는 가로 빛줄기 대신, 손에서 뻗은 사슬이 적을 휘감아(고리 CHAIN_EXEC_COILS개가 돌며 감겨 듦) 둘째 일격에 조인다
+    (squeezed: 고리가 몸에 붙어 떨리며 빛나고 쇠 부딪힘). 끝의 원반 폭발·느려짐·두 동강·피해 규칙은 처형(DashExecution) 그대로."""
+
+    def __init__(self, weapon, enemy):
+        super().__init__(weapon, enemy)
+        self.lines = False                                            # 가로 빛줄기·속도선 대신 사슬
+        self.coils = config.CHAIN_EXEC_COILS
+        self.squeezed = False
+        weapon.last_execution = self
+
+    def on_hit(self):
+        super().on_hit()
+        self.squeezed = True
+        assets.play_sound('chain_clash')
+
+    def _size(self):
+        e = self.enemy
+        return (getattr(e, 'hb_w', 40), getattr(e, 'hb_h', 70)) if e is not None else (40, 70)
+
+    def tight(self):
+        """고리 크기 배율: 감겨 드는 동안 1.9 -> 1.2, 조일 때 0.7, 조인 뒤 0.62에서 떨린다."""
+        rt = self.rt
+        if rt < self.T1:
+            return 1.9 - 0.7 * (rt / self.T1)
+        if rt < self.T2:
+            return 1.2 - 0.5 * ((rt - self.T1) / (self.T2 - self.T1)) ** 2
+        return 0.62 + 0.03 * math.sin(rt * 90)
+
+    def coil_points(self, j):
+        w, h = self._size()
+        rt = self.rt
+        k = self.tight()
+        span = 360.0 * min(1.0, rt / (self.T1 * 0.8))                 # 감기기 시작해 한 바퀴가 된다
+        y = self.ey - h * 0.32 + j * (h * 0.64 / max(1, self.coils - 1))
+        rx, ry = (w / 2 + 16) * k, 11 * k
+        tilt = 0.14 if j % 2 else -0.14
+        start = j * 75 + rt * 700
+        pts = []
+        for i in range(13):
+            a = math.radians(start + span * i / 12)
+            x = math.cos(a) * rx
+            pts.append((self.ex + x, y + math.sin(a) * ry + x * tilt))
+        return pts
+
+    def draw(self):
+        rt = self.rt
+        if rt < self.T1:                                              # 예고: 손에서 적까지 사슬이 뻗어 감기 시작한다 (초승달 대신)
+            hx, hy = self.player.center
+            reach = min(1.0, rt / 0.06)
+            end = (hx + (self.ex - hx) * reach, hy + (self.ey - hy) * reach)
+            draw_chain_light([(hx, hy), end], self.color, 0.7, core=False, tip=False)
+            draw_chain([(hx, hy), end], self.color, age=rt, flow=1, shake=1.5, link=10, light=False)
+            draw_chain_light([(hx, hy), end], self.color, 0.7, halo=False)
+        else:
+            super().draw()
+        if rt >= 0.5:
+            return
+        strength = 0.8 if rt < self.T2 else 1.3 if rt < 0.34 else 1.3 * (1.0 - (rt - 0.34) / 0.16)
+        for j in range(self.coils):                                   # 감는 고리: 감겨 들고 -> 조이고 -> 떨리며 빛나다 끊어진다
+            pts = self.coil_points(j)
+            draw_chain_light(pts, self.color, strength, core=False, tip=False, halo_gap=40)
+            draw_chain(pts, self.color, age=rt, flow=-1, shake=2.0 if self.squeezed else 0.0, link=10, light=False)
+            draw_chain_light(pts, self.color, strength, halo=False, tip=False)
+
+
 class Decor:
     """궁극기 연출용 날아가는 그림 (판정 없음): 떨어지는 칼 같은 것."""
 
@@ -3739,6 +3994,87 @@ def draw_hook(x, y, dx, dy, glow=CHAIN_CORE):
 def draw_chain_line(x0, y0, x1, y1, glow, link=12):
     """(x0, y0)에서 (x1, y1)까지 사슬 (헤이즈 그물·궁극기 사슬 줄). 갈고리 사슬과 같은 그림."""
     draw_chain([(x0, y0), (x1, y1)], glow, link=link, light=False)
+
+
+def chain_light_spots(points, core_gap=None, halo_gap=None, skip=0.0):
+    """사슬 줄(점들)을 따라 빛을 놓을 자리 (Y2): (심지 자리들, 번짐 자리들, 끝 점). 간격 px는 config.ULT_CHAIN_LIGHT_CORE·HALO.
+    skip: 손에서 이만큼(px)은 비운다 (갈래가 많을 때 손 둘레가 하얗게 뭉치지 않게)."""
+    core_gap = core_gap or config.ULT_CHAIN_LIGHT_CORE[0]
+    halo_gap = halo_gap or config.ULT_CHAIN_LIGHT_HALO[0]
+    core, halo = [], []
+    walked, next_core, next_halo = 0.0, skip, skip + halo_gap * 0.5
+    for (ox, oy), (ex, ey) in zip(points, points[1:]):
+        length = math.hypot(ex - ox, ey - oy)
+        if length <= 0:
+            continue
+        while next_core <= walked + length:
+            k = (next_core - walked) / length
+            core.append((ox + (ex - ox) * k, oy + (ey - oy) * k))
+            next_core += core_gap
+        while next_halo <= walked + length:
+            k = (next_halo - walked) / length
+            halo.append((ox + (ex - ox) * k, oy + (ey - oy) * k))
+            next_halo += halo_gap
+        walked += length
+    return core, halo, points[-1]
+
+
+def _lighten(color, k):
+    return tuple(int(c + (255 - c) * k) for c in color)
+
+
+def draw_chain_light(points, color, strength=1.0, core=True, halo=True, tip=True, core_gap=None, halo_gap=None, skip=0.0):
+    """사슬에 입히는 빛 (Y2, 2026-11-29 사용자 "사슬 궁극기 사용시 사슬들에게도 쌍권총 궁극기처럼 광원효과를 주자"): 빛 층
+    (assets/light, 더하기 섞기)만 쓴다. halo = 줄 바깥으로 번지는 큰 빛(사슬 아래에 먼저), core = 줄을 따라 빛나는 심지(사슬 위에),
+    tip = 끝(갈고리)의 밝은 점. 번쩍임 줄이기면 절반."""
+    import options
+    if strength <= 0 or len(points) < 2:
+        return
+    k = strength * (0.5 if options.reduce_flash else 1.0)
+    cores, halos, end = chain_light_spots(points, core_gap, halo_gap, skip)
+    if halo:
+        img = assets.image('light/bloom_128.png')
+        img.opacify(min(1.0, config.ULT_CHAIN_LIGHT_HALO[1] * k))
+        for x, y in halos:
+            assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=color, times=1)
+        img.opacify(1.0)
+    if core:
+        img = assets.image('light/dot_48.png')
+        img.opacify(min(1.0, config.ULT_CHAIN_LIGHT_CORE[1] * k))
+        hot = _lighten(color, 0.45)
+        for x, y in cores:
+            assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=hot, times=1)
+        img.opacify(1.0)
+    if tip:
+        x, y = end
+        img = assets.image('light/bloom_128.png')
+        img.opacify(min(1.0, config.ULT_CHAIN_LIGHT_TIP * k * 0.6))
+        assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=_lighten(color, 0.3), times=1)
+        img.opacify(1.0)
+        img = assets.image('light/dot_48.png')
+        img.opacify(min(1.0, config.ULT_CHAIN_LIGHT_TIP * k))
+        assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=_lighten(color, 0.8), times=1)
+        img.opacify(1.0)
+
+
+def draw_light_tail(tail, color, strength=1.0, gap=16):
+    """날아가는 사슬 끝이 지나온 자리(오래된 것부터)를 따라 꼬리 빛: 앞쪽(최근)일수록 밝다."""
+    import options
+    if len(tail) < 2:
+        return
+    k = strength * (0.5 if options.reduce_flash else 1.0)
+    img = assets.image('light/dot_48.png')
+    hot = _lighten(color, 0.35)
+    n = len(tail) - 1
+    for i, ((ox, oy), (ex, ey)) in enumerate(zip(tail, tail[1:])):
+        length = math.hypot(ex - ox, ey - oy)
+        steps = max(1, int(length // gap))
+        for j in range(steps):
+            f = (i + j / steps) / n                                   # 0 = 가장 오래된 자리, 1 = 지금 끝
+            img.opacify(min(1.0, 0.6 * k * f ** 1.5))
+            x, y = ox + (ex - ox) * j / steps, oy + (ey - oy) * j / steps
+            assets.draw_image_added(img, int(x), int(y) - img.h // 2, color=hot, times=1)
+    img.opacify(1.0)
 
 
 class Ultimate:
@@ -4783,6 +5119,24 @@ class WallBreak:
         pass
 
 
+class LitChain:
+    """빛을 입은 사슬 하나 (Y2, 2026-11-29 사용자 "사슬 궁극기 사용시 사슬들에게도 쌍권총 궁극기처럼 광원효과를 주자. 사슬들의
+    위치가 잘 안보이고 화려하지 않음"). 궁극기의 난사 갈래('spoke': born, deg, hand)와 공간을 가로지르는 큰 사슬('cross': born,
+    x0, y0, x1, y1). 그릴 때 draw_chain_light로 번짐(아래) -> 쇠고리 -> 심지·끝 점(위), 날아가는 동안 끝이 지나온 자리(tail)에 꼬리 빛."""
+    light = True
+
+    def __init__(self, kind, born, deg=0.0, hand=1, ends=None):
+        self.kind, self.born, self.deg, self.hand = kind, born, deg, hand
+        self.ends = ends
+        self.tail = []                    # 끝이 지나온 자리 (오래된 것부터, ULT_CHAIN_TAIL개까지)
+        self.tail2 = []                   # 큰 사슬의 다른 끝
+
+    def remember(self, *tips):
+        for tail, tip in zip((self.tail, self.tail2), tips):
+            tail.append(tip)
+            del tail[:-config.ULT_CHAIN_TAIL]
+
+
 class ChainUlt(Ultimate):
     """사슬 '사슬 감옥' v4 (X2, 2026-11-29). 사용자 처음 요청: "광범위하게 원형으로 난사 공격(사슬을 양손으로 해방, 첫 사슬
     방출때 블러 효과 적용) 후 마지막에 주인공 주변으로 끌어당기는 공격". 두 번째 요청: 카데나와 다른 직업의 하이퍼·5차 스킬 참고
@@ -4796,6 +5150,13 @@ class ChainUlt(Ultimate):
     보스는 끌려오지 않고 맞기만 한다. 피해 합·보스 상한은 다른 궁극기와 같다(Ultimate._deal). 피해 숫자는 적마다 하나로 합쳐
     오른다(drama merge). 기술 이름은 머리 위 높이(NAME_LIFT) 띄워 이펙트와 겹치지 않게."""
     NAME_LIFT = config.ULT_CHAIN_NAME_LIFT
+
+    def _cast_fx(self, p):
+        """시전: 공통 연출 + 궁극기 내내 깔리는 어두운 보랏빛 바탕 (Y2: 쌍권총처럼 빛나는 사슬이 돋보이게)."""
+        super()._cast_fx(p)
+        span = config.ULT_CHAIN_RELEASE + (config.ULT_HITS - 2) * config.ULT_CHAIN_VOLLEY_GAP + config.ULT_CHAIN_VORTEX_TIME + 0.4
+        self.dim = ExecDim(color=(10, 4, 22), strength=config.ULT_CHAIN_DIM, life=span)
+        game_world.add_object(self.dim, game_world.LAYER_TILES)
 
     def _start(self):
         self.targets = self._in_reach(config.ULT_CHAIN_RADIUS, sight=False)
@@ -4820,8 +5181,15 @@ class ChainUlt(Ultimate):
         return config.ULT_CHAIN_RADIUS + (90 - config.ULT_CHAIN_RADIUS) * k
 
     def _step(self, dt):
-        self.spokes = [s for s in self.spokes if self.time - s[0] < config.ULT_CHAIN_SPOKE_LIFE]
-        self.crosses = [c for c in self.crosses if self.time - c[0] < 0.3]
+        self.spokes = [s for s in self.spokes if self.time - s.born < config.ULT_CHAIN_SPOKE_LIFE]
+        self.crosses = [c for c in self.crosses if self.time - c.born < 0.3]
+        for sp in self.spokes:                                        # 꼬리 빛: 끝이 지나온 자리
+            pts = self.spoke_points(sp)
+            if pts:
+                sp.remember(pts[-1])
+        for c in self.crosses:
+            a, b = self.cross_points(c)
+            c.remember(a, b)
         first = config.ULT_CHAIN_RELEASE
         while self.hits_done < self._volleys() and self.time >= first + self.hits_done * config.ULT_CHAIN_VOLLEY_GAP:
             self.stage = 'volley'
@@ -4852,7 +5220,7 @@ class ChainUlt(Ultimate):
         n = config.ULT_CHAIN_SPOKES
         turn = self.hits_done * (360.0 / n) / 2 + random.uniform(-5, 5)
         for k in range(n):
-            self.spokes.append([self.time, turn + k * 360.0 / n, -1 if k % 2 else 1])
+            self.spokes.append(LitChain('spoke', self.time, turn + k * 360.0 / n, -1 if k % 2 else 1))
         alive = [e for e in self.targets if e.alive]
         for i in range(config.ULT_CHAIN_CROSS):                       # 큰 사슬: 적(없으면 둘레 아무 곳)을 지나 둘레 끝에서 끝까지
             if alive:
@@ -4863,7 +5231,7 @@ class ChainUlt(Ultimate):
             r = math.radians(random.uniform(-35, 35) + (90 if i % 2 else 0))
             ux, uy = math.cos(r), math.sin(r)
             half = config.ULT_CHAIN_RADIUS * 0.9
-            self.crosses.append([self.time, tx - ux * half, ty - uy * half, tx + ux * half, ty + uy * half])
+            self.crosses.append(LitChain('cross', self.time, ends=(tx - ux * half, ty - uy * half, tx + ux * half, ty + uy * half)))
             self.cross_chains += 1
         if self.hits_done == 0:                                       # 첫 방출: 블러 + 공간 굴절 (주인공과 맞은 적 자리마다 번진다)
             self.release_blur = True
@@ -4938,6 +5306,40 @@ class ChainUlt(Ultimate):
         cx, cy = p.center
         return (cx - 12, cy + 10), (cx + 12, cy + 10)
 
+    def spoke_points(self, sp):
+        """난사 갈래 하나의 지금 점들 (휘감기듯 휜 갈래가 뻗었다 돌아온다). 거의 들어갔으면 None."""
+        cx, cy = self.weapon.owner.center
+        u = (self.time - sp.born) / config.ULT_CHAIN_SPOKE_LIFE
+        ext = (u / 0.4) if u < 0.4 else max(0.0, 1.0 - (u - 0.4) / 0.6)
+        ext = 1.0 - (1.0 - min(1.0, ext)) ** 2
+        if ext <= 0.05:
+            return None
+        hx, hy = cx + sp.hand * 12, cy + 10
+        pts = [(hx, hy)]
+        for i in range(1, 7):
+            f = i / 6
+            r = math.radians(sp.deg + sp.hand * 22 * f * (1.0 - ext * 0.6))
+            d = config.ULT_CHAIN_RADIUS * ext * f
+            pts.append((hx + math.cos(r) * d, hy + math.sin(r) * d))
+        return pts
+
+    def cross_points(self, c):
+        """큰 사슬의 지금 두 끝 (가운데에서 양끝으로 0.08초에 뻗는다)."""
+        x0, y0, x1, y1 = c.ends
+        u = min(1.0, (self.time - c.born) / 0.08)
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        return (mx + (x0 - mx) * u, my + (y0 - my) * u), (mx + (x1 - mx) * u, my + (y1 - my) * u)
+
+    def _lit(self, pts, color, strength=1.0, hook=False, tip=True, **chain):
+        """빛을 입힌 사슬 한 줄: 번짐(아래) -> 쇠고리 -> 갈고리 -> 심지·끝 점(위)."""
+        gaps = dict(core_gap=chain.pop('core_gap', None), halo_gap=chain.pop('halo_gap', None), skip=chain.pop('skip', 0.0))
+        draw_chain_light(pts, color, strength, core=False, tip=False, **gaps)
+        draw_chain(pts, color, age=self.time, **chain)
+        if hook:
+            (ox, oy), (tx, ty) = pts[-2], pts[-1]
+            draw_hook(tx, ty, tx - ox, ty - oy, color)
+        draw_chain_light(pts, color, strength, halo=False, tip=tip, **gaps)
+
     def draw(self):
         p = self.weapon.owner
         cx, cy = p.center
@@ -4950,31 +5352,22 @@ class ChainUlt(Ultimate):
                     a = math.radians(90 + hand * (k * 540 + f * 70))
                     r = (40 + 150 * k) * f
                     pts.append((hx + hand * math.cos(a) * r, hy + math.sin(a) * r))
-                draw_chain(pts, self.color, age=self.time, flow=1, link=10, light=True)
-        life = config.ULT_CHAIN_SPOKE_LIFE
-        for born, deg, hand in self.spokes:                          # 원형 난사: 휘감기듯 휜 갈래가 뻗었다 돌아온다
-            u = (self.time - born) / life
-            ext = (u / 0.4) if u < 0.4 else max(0.0, 1.0 - (u - 0.4) / 0.6)
-            ext = 1.0 - (1.0 - min(1.0, ext)) ** 2
-            if ext <= 0.05:
+                self._lit(pts, self.color, 0.6 + 0.6 * k, flow=1, link=10, light=False)
+        for sp in self.spokes:                                        # 원형 난사: 빛나는 갈래 + 끝이 지나온 꼬리 빛
+            pts = self.spoke_points(sp)
+            if pts is None:
                 continue
-            hx, hy = cx + hand * 12, cy + 10
-            pts = [(hx, hy)]
-            for i in range(1, 7):
-                f = i / 6
-                r = math.radians(deg + hand * 22 * f * (1.0 - ext * 0.6))
-                d = config.ULT_CHAIN_RADIUS * ext * f
-                pts.append((hx + math.cos(r) * d, hy + math.sin(r) * d))
-            draw_chain(pts, self.color, age=self.time, flow=1, link=16, light=False, core_step=6)
-            (ox, oy), (tx, ty) = pts[-2], pts[-1]
-            draw_hook(tx, ty, tx - ox, ty - oy, self.color)
-        for born, x0, y0, x1, y1 in self.crosses:                    # 공간을 가로지르는 큰 사슬: 가운데에서 양끝으로 뻗는다
-            u = min(1.0, (self.time - born) / 0.08)
-            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-            a = (mx + (x0 - mx) * u, my + (y0 - my) * u)
-            b = (mx + (x1 - mx) * u, my + (y1 - my) * u)
-            draw_chain([a, b], ULT_DEEP['chain'], age=self.time, flow=1, shake=2.0, link=12, light=True, core_step=4)
-        if self.stage == 'vortex':                                    # 회오리: 사슬 고리 세 토막이 돌며 조여 든다
+            draw_light_tail(sp.tail + [pts[-1]], self.color)
+            self._lit(pts, self.color, config.ULT_CHAIN_SPOKE_GLOW, hook=True, flow=1, link=16, light=False, core_step=6,
+                      core_gap=20, halo_gap=70, skip=config.ULT_CHAIN_LIGHT_SKIP)
+        deep = ULT_DEEP['chain']
+        for c in self.crosses:                                        # 공간을 가로지르는 큰 사슬: 가운데에서 양끝으로, 굵은 빛
+            a, b = self.cross_points(c)
+            draw_light_tail(c.tail + [a], deep)
+            draw_light_tail(c.tail2 + [b], deep)
+            fade = max(0.0, 1.0 - max(0.0, self.time - c.born - 0.12) / 0.18)
+            self._lit([a, b], deep, 0.9 * fade + 0.2, flow=1, shake=2.0, link=12, light=False, core_step=4)
+        if self.stage == 'vortex':                                    # 회오리: 빛나는 사슬 고리 세 토막이 돌며 조여 든다
             rad = self.vortex_radius()
             spin = (self.time - self.vortex_at) * 900
             for j in range(3):
@@ -4982,11 +5375,11 @@ class ChainUlt(Ultimate):
                 for i in range(9):
                     a = math.radians(spin + j * 120 + i * 11)
                     pts.append((cx + math.cos(a) * rad, cy + math.sin(a) * rad * 0.55))
-                draw_chain(pts, self.color, age=self.time, flow=-1, link=14, light=True, core_step=4)
-        if self.stops is not None and self.stage in ('vortex', 'bind'):   # 끌어당기는 중: 주인공과 적 사이 팽팽한 사슬
+                self._lit(pts, self.color, 1.0, flow=-1, link=14, light=False, core_step=4)
+        if self.stops is not None and self.stage in ('vortex', 'bind'):   # 끌어당기는 중: 주인공과 적 사이 팽팽한 빛나는 사슬
             for e, _off in self.stops.values():
                 if e.alive:
-                    draw_chain([(cx, cy), e.center], self.color, age=self.time, flow=-1, shake=2.5, light=False)
+                    self._lit([(cx, cy), e.center], self.color, 0.7, tip=False, flow=-1, shake=2.5, light=False)
 
 
 class PrisonBind:

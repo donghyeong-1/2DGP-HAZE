@@ -2320,11 +2320,97 @@ class KiLance(KiBolt):
     def _touch(self, e):
         self.ult.lance_hit(e)
 
+    def update(self, dt):
+        """H5: 빛줄기(KiBeam)가 한 번에 끝까지 뻗으니 판정도 첫 프레임에 끝까지 간다 (닿은 적을 모두 꿰뚫는 규칙은 같다)."""
+        super().update(getattr(config, self.RANGE) / getattr(config, self.SPEED) + 1e-3)
+
+    def draw(self):
+        pass                                             # H5: 그림은 일자 빛줄기(KiBeam)가 맡는다 (예전 ki-lance 머리는 그리지 않는다)
+
     def _vanish(self):
         effects.spawn_bloom(self.x, self.y, self.ult.color, big=True, life=0.25, strength=1.0)
         effects.spawn_impact(self.x, self.y, -self.dx, -self.dy, config.IMPACT_RAYS['enhanced'], self.ult.color, big=True)
         self.gone = True
         game_world.remove_object(self)
+
+
+def lance_dir(dx, dy):
+    """H5 기탄포의 방향: (시트 방향 번호, 단위 x, 단위 y). 수평에서 PISTOL_ULT_LANCE_SNAP도 안이면 정확히 수평으로 맞추고,
+    아니면 ki-beam 시트에서 가장 가까운 방향(마디가 틈 없이 이어지는 정확한 방향, 조준과 3도 안)으로 맞춘다."""
+    info = effects.sheet_info(KiBeam.SHEET)
+    n = info['directions']
+    a = math.degrees(math.atan2(dy, dx))
+    snap = config.PISTOL_ULT_LANCE_SNAP
+    if abs(a) <= snap:
+        a = 0.0
+    elif abs(a) >= 180.0 - snap:
+        a = 180.0
+    v = int(round(a / (360.0 / n))) % n
+    sx, sy = info['steps'][v]                            # 그림 좌표 (아래가 +y)
+    length = math.hypot(sx, sy)
+    return v, sx / length, -sy / length
+
+
+class KiBeam:
+    """H5 (2026-11-29 사용자: "권총 궁극기 마지막에 강력한 한방을 발사할 때 빛줄기 1자로 나가게"): 기탄포의 곧은 빛줄기.
+    총구에서 벽(또는 기탄포 사거리)까지 굵기가 같은 일자 빔이 한 번에 뻗는다. 구운 마디(ki-beam, 64방향, tools/make_fx2.py)를
+    한 직선 위에 같은 간격으로 이어 붙인다 (실행 중 사각형 없음). 터지는 첫 장 -> 흐르는 몸(4장 반복) -> 가늘어지며 꺼진다."""
+    SHEET = 'ki-beam'
+    LIFE = 0.5
+    # (끝나는 시각, 프레임 이름들: 같은 구간 안에서 30fps로 돌린다)
+    TIMELINE = ((0.034, ('burst',)), (0.30, ('full0', 'full1', 'full2', 'full3')), (0.367, ('w66a', 'w66b')),
+                (0.434, ('w40a', 'w40b')), (0.5, ('w20a', 'w20b')))
+
+    def __init__(self, x, y, variant, room):
+        info = effects.sheet_info(self.SHEET)
+        self.variant = variant
+        self.scale = info.get('scale', config.EFFECT_SCALE)
+        a, b = info['steps'][variant]
+        self.step = (a * self.scale, -b * self.scale)            # 마디 간격 (게임 좌표 px, 위가 +y)
+        self.half = (int(round(a / 2)) * self.scale, -int(round(b / 2)) * self.scale)
+        seg = math.hypot(*self.step)
+        self.dx, self.dy = self.step[0] / seg, self.step[1] / seg
+        self.x, self.y = int(x) // 2 * 2, int(y) // 2 * 2
+        d = 0.0
+        while d < config.PISTOL_ULT_LANCE_RANGE:                  # 벽까지 (기탄포 판정과 같은 끝)
+            d += 12.0
+            if room is not None and room.tile_at_world(self.x + self.dx * d, self.y + self.dy * d) == '#':
+                break
+        self.length = d
+        self.t = 0.0
+
+    def update(self, dt):
+        self.t += dt
+        if self.t >= self.LIFE:
+            game_world.remove_object(self)
+
+    def frame(self):
+        """지금 그릴 프레임 이름. 다 꺼졌으면 None."""
+        for end, names in self.TIMELINE:
+            if self.t < end:
+                return names[int(self.t * 30) % len(names)]
+        return None
+
+    def draw(self):
+        name = self.frame()
+        if name is None:
+            return
+        import options
+        info = effects.sheet_info(self.SHEET)
+        fw, fh = info['frameSize']
+        px, py = info['pivot']
+        s = self.scale
+        img = assets.image(f'effects/{self.SHEET}.png')
+        glow = assets.image(f'light/glow_{self.SHEET}.png')
+        left, bottom = info['beam_frames'].index(name) * fw, img.h - (self.variant + 1) * fh
+        n = int(math.ceil(self.length / math.hypot(*self.step)))
+        spots = [(self.x + self.half[0] + i * self.step[0] - px * s, self.y + self.half[1] + i * self.step[1] - (fh - py) * s)
+                 for i in range(n)]
+        ga = effects.GLOW_ALPHA * (0.5 if options.reduce_flash else 1.0)
+        for x, y in spots:                                       # 빛 층을 먼저 다 깔고 (마디끼리 겹치지 않는다)
+            assets.draw_clip_added(glow, left, bottom, fw, fh, x, y, '', s, ga)
+        for x, y in spots:
+            assets.draw_clip(img, left, bottom, fw, fh, x, y, '', s)
 
 
 class BulletHole:
@@ -5536,6 +5622,7 @@ class PistolUlt(Ultimate):
         self.seeds = {}                                               # 씨앗이 박힌 적 {id: KiSeed}
         self.home = (p.x, p.y)
         self.lance = None
+        self.beam = self.beam_blur = None                             # H5: 기탄포의 일자 빛줄기와 그 위아래 블러
         self.lance_at = None
         self.gathered = False
         self.boom_at = None                                           # 연쇄 폭발을 시작하는 시각
@@ -5638,20 +5725,23 @@ class PistolUlt(Ultimate):
         import options
         p = self.weapon.owner
         mx, my, (dx, dy) = self._muzzle_aim(0)
+        variant, dx, dy = lance_dir(dx, dy)                           # H5: 수평 가까이면 정확히 수평, 아니면 시트 방향에 맞춘다
         self.lance_at = self.time
         self.sight.mode = 'off'
         if self.sight in game_world.world[game_world.LAYER_EFFECT]:
             game_world.remove_object(self.sight)
-        self.lance = KiLance(self, mx, my, dx, dy)
+        self.beam = KiBeam(mx, my, variant, p.room)                   # H5: 굵기가 같은 일자 빛줄기가 한 번에 끝까지
+        game_world.add_object(self.beam, game_world.LAYER_EFFECT)
+        self.lance = KiLance(self, self.beam.x, self.beam.y, dx, dy)
         game_world.add_object(self.lance, game_world.LAYER_EFFECT)
-        life, width = config.PISTOL_ULT_LANCE_TRAIL
-        game_world.add_object(RailTrail(self.lance, mx, my, self.color, life=life, width=width), game_world.LAYER_EFFECT)
         for side in (1, -1):                                          # 두 총구 섬광
             game_world.add_object(MuzzleFlash(mx, my + side * 4, dx, dy, True), game_world.LAYER_EFFECT)
         effects.spawn_bloom(mx, my, self.color, big=True, life=0.3, strength=1.0)
-        if not options.reduce_flash:
-            life, reach = config.PISTOL_ULT_LANCE_BLUR
-            game_world.add_object(effects.BlurSmear(mx, my, self.color, None, life=life, reach=reach), game_world.LAYER_EFFECT)
+        self.beam_blur = None
+        if not options.reduce_flash:                                  # H5 사용자: "해당 빛줄기 위 아래로 블러" (빔 축에 수직으로 번진다)
+            self.beam_blur = effects.BlurSmear(self.beam.x, self.beam.y, self.color, None, life=config.PISTOL_ULT_LANCE_BLUR,
+                                               lines=False, axis=(dx, dy), length=self.beam.length)
+            game_world.add_object(self.beam_blur, game_world.LAYER_EFFECT)
             import camera
             import postfx
             postfx.pulse(*camera.to_screen(mx, my), strength=0.9, life=0.45)
@@ -5695,6 +5785,9 @@ class PistolUlt(Ultimate):
         sd = self._seed(e)
         sd.count = max(sd.count, 1)
         sd.lanced = True
+        snap = _enemy_snap(e)
+        if self.beam_blur is not None and snap:                       # H5: 빔 위의 적도 위아래로 번진다
+            self.beam_blur.victims.append(snap)
         effects.spawn_impact(ex, ey, self.lance.dx, self.lance.dy, config.IMPACT_RAYS['enhanced'], self.color, big=True)
         effects.spawn_bloom(ex, ey, self.color, big=True, life=0.2, strength=0.9)
         effects.add_trauma(0.2)
@@ -5735,6 +5828,8 @@ class KiSight:
         w = self.ult.weapon
         mx, my = w.owner.pistol_muzzle()
         self.dx, self.dy = w.aim_from(mx, my)
+        if self.mode == 'charge':                                     # H5: 기탄포 직전에는 빛줄기가 실제로 나갈 방향(수평 스냅 포함)
+            _, self.dx, self.dy = lance_dir(self.dx, self.dy)
         self.x0, self.y0 = mx, my
         room = w.owner.room
         d = 0.0

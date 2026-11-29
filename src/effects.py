@@ -691,7 +691,11 @@ class BlurSmear:
     """블러 느낌 (사용자 요청: 처형·궁극기): 가로로 길게 번지는 빛 띠 여러 겹 + 흰 속도선 + 주인공 잔상이 양옆으로 번졌다 모인다.
     화면을 읽어 흐리는 것이 아니라 빛 층을 가로로 늘어놓아 만든다 (pico2d에는 흐림 효과가 없다)."""
 
-    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None, lines=True):
+    def __init__(self, x, y, color, player=None, life=None, reach=620, victims=None, centers=None, lines=True, axis=None, length=0.0):
+        # H5: axis=(dx, dy)를 주면 (x, y)에서 그 방향으로 length만큼 뻗은 빛줄기를 따라, 축에 수직(수평 빔이면 위아래)으로 번진다.
+        # 주지 않으면 예전 그대로 가로로 번진다 (다른 무기의 블러는 바뀌지 않는다)
+        self.axis = tuple(axis) if axis is not None else None
+        self.length = length
         fixed = life is not None                  # W-D: 길이를 준 블러(철파이프 강화 2단계)는 적이 있어도 늘리지 않는다
         life = 0.32 if life is None else life
         self.x, self.y, self.color, self.player, self.life, self.reach = x, y, color, player, life, reach
@@ -711,7 +715,38 @@ class BlurSmear:
         if self.time >= self.life:
             game_world.remove_object(self)
 
+    AXIS_ROWS = ((0, 0.2), (34, 0.19), (74, 0.14), (118, 0.09))   # H5: 빔 축에서 떨어진 거리(px)와 빛 세기. 시간이 지나며 더 벌어진다
+    AXIS_GAP = 90                                                   # 빔을 따라 빛을 놓는 간격(px)
+    AXIS_GHOSTS = (18, 38, 62, 90)                                  # 빔 위의 적이 위아래로 번지는 거리(px)
+
+    def _draw_axis(self):
+        """H5 쌍권총 기탄포: 빛줄기를 따라 빛 띠가 축에 수직으로(위아래) 벌어지며 옅어지고, 빔 위의 적 실루엣이 위아래로 번졌다 모인다.
+        흰 속도선·주인공 잔상은 없다."""
+        t = self.time / self.life
+        k = (1.0 - t) ** 1.3 * (0.5 if options.reduce_flash else 1.0)
+        dx, dy = self.axis
+        nx, ny = -dy, dx
+        spread = 1.0 + 1.6 * (1.0 - (1.0 - t) ** 2)                 # 처음에 빠르게, 나중에 천천히 위아래로 벌어진다
+        img = assets.image('light/bloom_256.png')
+        for row, a in self.AXIS_ROWS:
+            img.opacify(a * k)
+            for r in ((0.0,) if row == 0 else (row * spread, -row * spread)):
+                for s_ in range(0, int(self.length) + 1, self.AXIS_GAP):
+                    x, y = self.x + dx * s_ + nx * r, self.y + dy * s_ + ny * r
+                    assets.draw_image_added(img, int(x), int(y - img.h // 2), color=self.color, times=1)
+        img.opacify(1.0)
+        pull = (1.0 - t) ** 2                                       # 넓게 번졌다가 금방 모인다
+        for frame, vx, vy, face in self.victims:
+            for i, d in enumerate(self.AXIS_GHOSTS):
+                for side in (-1, 1):
+                    off = side * d * pull
+                    sprites.draw_silhouette(*frame, vx + nx * off, vy + ny * off, face, self.color if i else (255, 255, 255),
+                                            max(0.0, 0.6 - 0.13 * i) * min(1.0, k * 1.6))
+
     def draw(self):
+        if self.axis is not None:
+            self._draw_axis()
+            return
         t = self.time / self.life
         k = (1.0 - t) ** 1.3 * (0.5 if options.reduce_flash else 1.0)
         img = assets.image('light/bloom_256.png')

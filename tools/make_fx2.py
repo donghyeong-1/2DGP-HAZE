@@ -2345,6 +2345,132 @@ def build_dir(name, look):
     print('구움', name, info['frames'], '프레임', DIR_N, '방향')
 
 
+# ----- H5 (2026-11-29) 쌍권총 궁극기 마지막 한 방 '기탄포'의 일자 빛줄기 -----
+# 사용자: "권총 궁극기 마지막에 강력한 한방을 발사할 때 빛줄기 1자로 나가게". 길이·방향이 실행 중에 정해지는 곧은 빔을 실행 중 사각형 없이
+# 그리려고, 빔의 한 마디(타일)를 64방향으로 굽고 게임이 그 마디를 한 직선 위에 이어 붙인다 (effects.draw_beam의 세로 타일을 모든 방향으로).
+# 한 줄: 흰 심지 -> 옅은 민트 -> 밝은 민트 -> 진한 민트의 넓은 면(빔의 몸) -> 한 단계 밝은 테 -> 어두운 외곽선, 면 안에서 끊어진 가는 기류 두 줄이
+# 앞으로 흐른다. 단면은 길이 방향 어디서나 같다(굵기 일정). 터지는 첫 장은 더 굵고 하얗고, 사라질 때는 가늘어진다.
+# 이음매: 방향마다 마디 간격을 정수 칸 (a, b)로 정하고, 칸 가운데의 축 방향 위치 u가 [-L/2, L/2)인 칸만 그 마디에 넣는다(정수로 비교).
+# (a, b)만큼 옮기면 u가 정확히 L 늘어나므로 마디들이 틈도 겹침도 없이 빔을 나눠 갖는다 (빛 층도 같다: 이어 붙여도 두 번 더해지지 않는다).
+BEAM_N = 64                       # 방향 수 (5.6도 간격. 32방향이면 조준과 최대 5.6도 어긋난다)
+BEAM_P = 36                       # 마디 길이 (논리 px, 화면 72px)
+BEAM_SIZE = 76                    # 마디 그림 한 변 (기준점 = 가운데)
+# 프레임: (이름, 굵기 배율, 흐름 위상, 터짐인가)
+BEAM_FRAMES = [('burst', 1.3, 0.0, True), ('full0', 1.0, 0.0, False), ('full1', 1.0, 0.25, False), ('full2', 1.0, 0.5, False),
+               ('full3', 1.0, 0.75, False), ('w66a', 0.66, 0.0, False), ('w66b', 0.66, 0.5, False), ('w40a', 0.4, 0.0, False),
+               ('w40b', 0.4, 0.5, False), ('w20a', 0.2, 0.0, False), ('w20b', 0.2, 0.5, False)]
+
+
+def beam_step(v):
+    """v번 방향(0 = 오른쪽, 반시계)의 마디 간격 (그림 좌표 정수 칸, 아래가 +y)."""
+    a = TAU * v / BEAM_N
+    return int(round(BEAM_P * math.cos(a))), int(round(-BEAM_P * math.sin(a)))
+
+
+def _beam_tile(v, w, ph, burst):
+    """마디 한 장: (색 그림, 빛 그림)."""
+    import numpy as np
+    R = RAMPS['mint']
+    S = BEAM_SIZE
+    p = fx.Painter(S, S, S // 2, S // 2, seed=v * 13 + int(ph * 8))
+    a, b = beam_step(v)
+    L2 = a * a + b * b
+    L = math.sqrt(L2)
+    X2 = (2 * p.X).round().astype(np.int64)                        # 칸 가운데 좌표의 두 배 (정수)
+    Y2 = (2 * p.Y).round().astype(np.int64)
+    U2 = X2 * a + Y2 * b
+    inside = (U2 >= -L2) & (U2 < L2)                               # 이 마디의 칸 (정수 비교: 틈·겹침 없음)
+    s = U2 / (2.0 * L2)                                            # 축 방향 위치 / 마디 길이 (-0.5 ~ 0.5)
+    vs = (-X2 * b + Y2 * a) / (2.0 * L)                            # 축에서 떨어진 거리 (부호 있음, 논리 px)
+    vv = np.abs(vs)
+    k = w
+    edges = [(max(0.9, (3.4 if burst else 2.2) * k), 4),            # 흰 심지 (터지는 장은 조금 굵게: 흰 면이 빔을 덮지 않게)
+             (max(1.6, (6.0 if burst else 4.2) * k), 3),            # 옅은 민트
+             (max(2.2, 7.4 * k), 2),                                # 밝은 민트
+             (12.0 * k, 1),                                         # 진한 민트의 넓은 면 (빔의 몸)
+             (13.0 * k, 2),                                         # 한 단계 밝은 테
+             (14.0 * k, 0)]                                         # 어두운 외곽선
+    idx = np.full(vv.shape, -1, np.int64)
+    for r, c in reversed(edges):
+        idx = np.where(vv <= r, c, idx)
+    if w >= 0.6 and not burst:                                     # 면 안의 끊어진 가는 기류 두 줄 (앞으로 흐른다)
+        for side, off in ((1, 0.0), (-1, 0.5)):
+            band = np.abs(vs * side - 9.6 * k) <= 0.75
+            f = (s - ph + off) % 1.0                                # 한 마디에 길이가 다른 두 토막 (같은 토막이 되풀이되면 차선처럼 보였다)
+            dash = (f < 0.36) | ((f >= 0.52) & (f < 0.64))
+            idx = np.where(band & dash & (f < 0.06), 3, np.where(band & dash, 2, idx))   # 토막 머리만 옅게 밝다
+    idx = np.where(inside, idx, -1)
+    full = (slice(0, S), slice(0, S))
+    p.put_ramp(full, idx, [R[0], R[1], R[2], R[3], WHITE])
+    hg = 26.0 * w + 4.0                                            # 빛 층: 축에서 멀어질수록 옅어지는 띠 (직접 계산: 겹쳐 더하지 않는다)
+    g = np.clip(1.0 - vv / hg, 0.0, 1.0) ** 2 * (150.0 if not burst else 200.0) * min(1.0, 0.45 + 0.55 * w)
+    core = np.clip(1.0 - vv / max(2.0, 6.0 * w), 0.0, 1.0) * (90.0 if not burst else 140.0)
+    lum = (g[..., None] * np.array(R[2], np.float32) + core[..., None] * np.array(R[3], np.float32)) / 255.0
+    p.light[...] = np.where(inside[..., None], np.minimum(lum, 255.0), 0.0)
+    return p.images()
+
+
+def _beam_look(rows):
+    """모아 보기: 마디를 실제 게임처럼 이어 붙인 빔 (수평·대각 여럿 x 프레임 순서), 화면 크기(2배)로. 주인공 그림을 옆에 둔다."""
+    import numpy as np
+    from PIL import Image
+    shows = [0, 3, 8, 21, 36]
+    names = [f[0] for f in BEAM_FRAMES]
+    order = ['burst', 'full0', 'full2', 'w66a', 'w40a', 'w20a']
+    W, H = 300, 130
+    canvas = Image.new('RGB', (W * len(order), H * len(shows)), (9, 14, 24))
+    hero = Image.open(HERO).convert('RGBA')
+    for r, v in enumerate(shows):
+        a, b = beam_step(v)
+        for c, nm in enumerate(order):
+            color, light = rows[v][names.index(nm)]
+            cell = Image.new('RGB', (W, H), (9, 14, 24))
+            cell.paste(hero, (6, max(0, H // 2 - hero.height + 10)), hero)
+            glow = np.zeros((H, W, 3), np.float32)
+            lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            sx = 40 if a >= 0 else W - 40
+            sy = H // 2
+            if abs(b) > abs(a) * 0.3:
+                sy = H - 10 if b < 0 else 10
+            larr = np.array(light).astype(np.float32)
+            for i in range(0, 24):
+                ox, oy = sx + round(a / 2) + i * a - BEAM_SIZE // 2, sy + round(b / 2) + i * b - BEAM_SIZE // 2
+                x0, y0 = max(0, ox), max(0, oy)
+                x1, y1 = min(W, ox + BEAM_SIZE), min(H, oy + BEAM_SIZE)
+                if x0 >= x1 or y0 >= y1:
+                    continue
+                part = color.crop((x0 - ox, y0 - oy, x1 - ox, y1 - oy))
+                lay.alpha_composite(part, (x0, y0))
+                sub = larr[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+                glow[y0:y1, x0:x1] += sub[..., :3] * (sub[..., 3:4] / 255.0)
+            base = np.array(cell).astype(np.float32) + glow * 0.85
+            cell = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+            cell.paste(lay, (0, 0), lay)
+            canvas.paste(cell, (c * W, r * H))
+    canvas = canvas.resize((canvas.width * 2, canvas.height * 2), Image.NEAREST)
+    path = os.path.join(fx.ROOT, 'shots', 'fx', 'ki-beam.png')
+    canvas.save(path)
+    return path
+
+
+def build_beam(look):
+    """ki-beam: 64방향 x 프레임 11장 (BEAM_FRAMES). json에 방향마다의 마디 간격(steps)과 프레임 이름(beam_frames)을 적는다."""
+    import json
+    rows = [[_beam_tile(v, w, ph, burst) for _, w, ph, burst in BEAM_FRAMES] for v in range(BEAM_N)]
+    path = _beam_look(rows)
+    if look:
+        print('본다', path)
+        return
+    meta = dict(size=[BEAM_SIZE, BEAM_SIZE], origin=[BEAM_SIZE // 2, BEAM_SIZE // 2], duration=0.5, fps=30)
+    fx.export('ki-beam', meta, rows)
+    jp = os.path.join(fx.ROOT, 'assets', 'effects', 'ki-beam.json')
+    data = json.load(open(jp, encoding='utf-8'))
+    data.update(directions=BEAM_N, steps=[list(beam_step(v)) for v in range(BEAM_N)], beam_frames=[f[0] for f in BEAM_FRAMES],
+                segment=BEAM_P)
+    json.dump(data, open(jp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print('구움 ki-beam', len(BEAM_FRAMES), '프레임', BEAM_N, '방향', path)
+
+
 def main(argv):
     look = '--look' in argv
     if '--pb' in argv:                                          # 보류한 입자 구성·반투명 띠 시안: 모아 보기만
@@ -2356,7 +2482,7 @@ def main(argv):
     # 초승달·회전 베기(SLASHES·SPINS)는 이름을 직접 줄 때만 굽는다: 2026-11-24 사용자가 '찌그러지고 빛이 사라져 밋밋하다'며 반려,
     # 게임은 tools/make_slash_hq.py의 예전 그림을 쓴다. 다시 시도하려면 모양(가운데가 굵은 고른 초승달)과 빛부터 고칠 것
     names = ([a for a in argv if not a.startswith('--')]
-             or list(EFFECTS) + [n for n in TINTS if n not in LOOK_ONLY_TINTS] + list(LOOPS) + list(PLAIN_LOOPS) + list(DIR_SHEETS) + ['dots', 'cutin-disc', 'drop-shadow'])
+             or list(EFFECTS) + [n for n in TINTS if n not in LOOK_ONLY_TINTS] + list(LOOPS) + list(PLAIN_LOOPS) + list(DIR_SHEETS) + ['dots', 'cutin-disc', 'drop-shadow', 'ki-beam'])
     for name in names:
         if name == 'drop-shadow':
             build_drop_shadow(look)
@@ -2366,6 +2492,9 @@ def main(argv):
             continue
         if name == 'dots':
             build_dots(look)
+            continue
+        if name == 'ki-beam':
+            build_beam(look)
             continue
         if name in DIR_SHEETS:
             build_dir(name, look)

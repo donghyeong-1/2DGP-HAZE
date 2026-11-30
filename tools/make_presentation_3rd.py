@@ -1,220 +1,300 @@
-"""3차(최종) 발표용 PPT(10장)와 영상 대본·촬영 순서(docs/script_3rd.md)를 만든다.
+"""3차(최종) 발표 자료: PPT 3쪽(게임 소개, Git 개발 통계, 시연 영상)과 녹화 대본(docs/script_3rd.md)을 만든다.
 
-형식은 아직 확인 전이다(2026-11-25). 1차 발표와 같은 'PPT 10쪽 이내 + 영상 1분 30초'로 가정했다.
-형식이 다르면 SLIDES에서 장을 빼거나 NARRATION을 고친다. 바탕: docs/project/presentation_3rd_draft.md, docs/changes_from_plan.md.
-게임 화면은 assets/presentation_examples/demo3_*.jpg (실제 게임 캡처, 2026-11-25).
+형식은 교수님의 '3차 프로젝트 발표 가이드'(2026-11-30 사용자 전달)를 따른다:
+  - 영상 1분 30초 = 게임 소개 + Git 개발 통계 + 게임 시연. 글자와 통계 수치가 뚜렷해야 하고 음성이 명확해야 한다.
+  - PPT: 게임 소개 1쪽(제목·장르·핵심 규칙·조작법), Git 개발 통계 1쪽(시작일·개발 기간·총 커밋·일별 그래프), 시연 영상 1개.
+  - 제출: YouTube 링크와 GitHub 주소를 e-class에, 통계 보고서 html과 발표 자료를 저장소에. 마감은 발표 당일(12/2) 오전 11시 59분.
 
-사용: python tools/make_presentation_3rd.py
-결과: docs/presentation_3rd.pptx, docs/script_3rd.md
+통계 수치는 실행할 때 git log에서 센다(교수님의 audit.py 보고서와 같은 항목). audit.py로 만든 git-audit-report.html이
+저장소 루트에 있으면 출처 줄이 그 보고서를 가리킨다. 시연 영상은 tools/record_demo.py가 만든 것을 넣는다(없으면 그림만).
+
+사용: python tools/make_presentation_3rd.py          (--base: 1·2쪽 그림 + 시연 영상을 이어 붙인 90초 바탕 영상도 만든다. PowerPoint 필요)
+결과: docs/presentation_3rd.pptx, docs/script_3rd.md, assets/presentation_examples/git_daily_3rd.png
 """
+import collections
+import datetime
+import json
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from deckkit import (ACCENT, GREEN, MUTED, ROOT, WARN, blocks, caption_box, new_deck, new_slide,  # noqa: E402
-                     picture_slot, table, text)
+from deckkit import (ACCENT, GREEN, MUTED, PANEL, ROOT, TEXT, WARN, new_deck, new_slide, picture_slot, rect,  # noqa: E402
+                     table, text)
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN  # noqa: E402
+from pptx.util import Inches  # noqa: E402
 
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "presentation_3rd.pptx"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = Path(ARGS[0]) if ARGS else ROOT / "docs" / "presentation_3rd.pptx"
 SCRIPT_OUT = ROOT / "docs" / "script_3rd.md"
 EX = ROOT / "assets" / "presentation_examples"
+VIDEO = ROOT / "docs" / "demo_3rd.mp4"                 # PPT에 넣는 시연 영상 (tools/record_demo.py 결과를 줄인 것)
+TIMELINE = ROOT / "docs" / "demo_3rd_timeline.json"    # 장면 시작 시각 (record_demo.py의 timeline.json)
 FOOTER = "Haze | 2D 게임 프로그래밍 3차 발표 | 김동형"
-TOTAL = 10
+TOTAL = 3
 GIT = "https://github.com/donghyeong-1/2DGP-HAZE"
-TESTS = 790
+AUDIT = ROOT / "git-audit-report.html"
 
-# 영상에서 읽는 글 (PPT 두 장 + 게임 데모 네 구간)
-NARRATION_SLIDES = [
-    "헤이즈는 게이지가 0퍼센트면 죽고 100퍼센트면 터지는 횡스크롤 액션 로그라이트입니다. 그 사이를 지키며 싸웁니다.",
-    "처음 계획한 스테이지 셋, 무기 넷, 보스 둘은 11월 18일에 모두 끝냈고, 남은 기간에는 플레이해 보며 게임을 세 번 크게 넓혔습니다.",
-]
-NARRATION_DEMO = [
-    "첫째, 죽으면 은신처로 돌아와 영구 강화를 합니다. 엔피시들은 직전 판에 어디서 무엇에 쓰러졌는지에 따라 다른 말을 합니다.",
-    "둘째, 전투입니다. 한 무기로 표시하고 다른 무기로 터뜨리며, E를 쌓으면 무기마다 다른 궁극기가 나갑니다.",
-    "셋째, 구역은 판마다 새로 만들어집니다. 갈림길과 큰 방, 쉬어 가는 이벤트 방, 구역마다 다른 장치가 있습니다.",
-    "구역 끝마다 보스가 길을 막고, 마지막은 총감시관 아크와 헤이즈 심장입니다. 감사합니다.",
-]
-DEMO_STEPS = [
-    ("0:27~0:42", "은신처: 정비사·보관인에게 F. 그다음 구역 1에서 일부러 쓰러진 뒤 돌아와 다시 F (대사가 바뀐다).",),
-    ("0:42~1:02", "구역 1 전투방: 철파이프로 때려 각인 → Tab으로 사슬 교체(교체기·격발). E를 세 번 쌓아 궁극기.",),
-    ("1:02~1:16", "갈림길 문(보상이 다른 두 문) → 큰 방의 물결 전투 → 이벤트 방(헤이즈 샘 카드) → 공장의 증기 분출구.",),
-    ("1:16~1:30", "F6 → F9: 문지기 등장씬(Enter로 넘기지 않고 한 줄) → 강화 일격 막타의 임팩트 프레임 → F8 → F9: 아크 → 탈출 화면.",),
+
+# ----- Git 통계 (audit.py 보고서와 같은 항목) -----
+def git_stats():
+    out = subprocess.run(["git", "log", "--format=%ad", "--date=short"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    days = collections.Counter(out.split())
+    first = datetime.date.fromisoformat(min(days))
+    today = datetime.date.today()
+    span = (today - first).days + 1
+    busiest = max(days, key=lambda d: (days[d], d))
+    total = sum(days.values())
+    return dict(first=first, today=today, span=span, total=total, days=days, active=len(days), busiest=busiest,
+                per_day=total / span, per_active=total / len(days))
+
+
+def draw_daily(st, path):
+    """일별 커밋 막대 그래프 (0회인 날 포함). 영상에서 읽히게 크고 굵게."""
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1560, 760
+    im = Image.new("RGB", (W, H), (26, 36, 54))
+    d = ImageDraw.Draw(im)
+
+    def font(size, bold=False):
+        for name in (("malgunbd.ttf" if bold else "malgun.ttf"), "malgun.ttf"):
+            try:
+                return ImageFont.truetype("C:/Windows/Fonts/" + name, size)
+            except OSError:
+                pass
+        return ImageFont.load_default()
+    L, R, T, B = 110, 40, 90, 90
+    d.text((L - 70, 22), "일별 커밋 수", font=font(38, True), fill=(232, 238, 247))
+    n = st["span"]
+    top = max(st["days"].values())
+    grid = max(10, -(-top // 20) * 20)
+    for g in range(0, grid + 1, grid // 4):
+        y = H - B - (H - T - B) * g / grid
+        d.line([(L, y), (W - R, y)], fill=(58, 74, 100), width=2)
+        d.text((L - 16, y), str(g), font=font(28), fill=(180, 194, 216), anchor="rm")
+    step = (W - L - R) / n
+    bw = max(8, step * 0.62)
+    for i in range(n):
+        day = st["first"] + datetime.timedelta(days=i)
+        c = st["days"].get(day.isoformat(), 0)
+        x = L + step * i + (step - bw) / 2
+        if c:
+            y = H - B - (H - T - B) * c / grid
+            hot = day.isoformat() == st["busiest"]
+            d.rectangle([x, y, x + bw, H - B], fill=(255, 138, 101) if hot else (79, 195, 247))
+            if hot or c >= grid * 0.3:
+                d.text((x + bw / 2, y - 8), str(c), font=font(28, True), fill=(232, 238, 247), anchor="mb")
+        if i % 3 == 0 or i == n - 1:
+            d.text((x + bw / 2, H - B + 14), f"{day.month}/{day.day}", font=font(26), fill=(180, 194, 216), anchor="mt")
+    d.line([(L, H - B), (W - R, H - B)], fill=(180, 194, 216), width=3)
+    im.save(path)
+
+
+def stat_card(s, x, y, w, h, label, value, unit="", color=TEXT, size=36):
+    rect(s, x, y, w, h, PANEL)
+    rect(s, x, y, 0.07, h, ACCENT)
+    text(s, x + 0.22, y + 0.1, w - 0.3, 0.42, label, size=17, color=MUTED)
+    text(s, x + 0.22, y + 0.5, w - 0.3, h - 0.55, [(value + (" " + unit if unit else ""), {"size": size, "bold": True, "color": color})],
+         anchor=MSO_ANCHOR.MIDDLE)
+
+
+def fmt(day):
+    return f"{day.year}.{day.month:02d}.{day.day:02d}"
+
+
+st = git_stats()
+EX.mkdir(parents=True, exist_ok=True)
+draw_daily(st, EX / "git_daily_3rd.png")
+busy = datetime.date.fromisoformat(st["busiest"])
+
+# ----- 영상에서 읽는 글 -----
+NARR_INTRO = ("헤이즈는 게이지가 0퍼센트면 죽고 100퍼센트면 터지는 횡스크롤 액션 로그라이트입니다. "
+              "마우스로 조준해 싸우면서 게이지를 그 사이에 지킵니다.")
+NARR_GIT = (f"개발은 {st['first'].month}월 {st['first'].day}일에 시작해 {st['span']}일 동안 커밋 {st['total']}회를 올렸습니다. "
+            f"가장 많이 작업한 날은 {busy.month}월 {busy.day}일로 {st['days'][st['busiest']]}회입니다.")
+# (장면 묶음, 읽는 글). 장면 이름은 tools/demo_scenes.py의 ORDER
+NARR_DEMO = [
+    (("title", "hideout"), "판은 은신처에서 시작합니다."),
+    (("fight",), "때리면 구슬이 날아와 게이지가 오르고, 각성하면 강해집니다."),
+    (("overload",), "100퍼센트에 닿으면 오버로드로 터집니다."),
+    (("fade",), "바닥나면 페이드, 0이면 죽습니다."),
+    (("augment",), "방을 깨면 증강 셋 중 하나를 고릅니다."),
+    (("pistol", "chain", "gauntlet"), "무기는 넷 중 둘을 듭니다. E로 게이지를 세 번 쓰면 궁극기가 나갑니다. "
+                                      "쌍권총, 사슬, 건틀릿마다 다릅니다."),
+    (("boss",), "구역 끝에는 보스가 기다립니다. 공장의 크래셔입니다."),
+    (("final",), "마지막 헤이즈 심장을 부수면 탈출 성공입니다. 감사합니다."),
 ]
 
 prs = new_deck()
 n = 0
 
 
-def slide(title, notes="", tag=None, size=28):
+def slide(title, notes="", tag=None, size=30):
     global n
     n += 1
     return new_slide(prs, title, FOOTER, n, TOTAL, notes, title_size=size, tag=tag)
 
 
-# ----- 1. 제목 -----
-s = slide("헤이즈 (Haze): 게이지를 지키며 싸우는 액션 로그라이트", NARRATION_SLIDES[0], size=27)
-blocks(s, [
-    ("장르", "마우스 조준 횡스크롤 액션 로그라이트. 죽으면 은신처로 돌아가고 영구 성장만 남습니다."),
-    ("핵심 재미: 헤이즈 게이지", "0%면 사망, 100%면 오버로드. 싸우면 오르고 시간이 지나면 줄어서 그 사이를 지켜야 합니다."),
-    ("한 판", "은신처 → 슬럼(문지기) → 공장(크래셔) → 탑(아크, 헤이즈 심장) → 탈출."),
-    ("만든 것", "무기 4종, 증강 73종, 일반 적 11종, 보스 4, 방 30종. Python + pico2d, 1인 + AI 활용."),
-], 0.6, 1.5, 5.4, 20, 16, 0.1)
-picture_slot(s, EX / "demo3_detonate2.jpg", 6.2, 1.5, 6.75, 3.8)
-caption_box(s, 6.2, 5.42, 6.75, 1.5, "실제 게임 화면 (각성 구간, 격발 '일망타진')",
-            ["위: 헤이즈 게이지(구간 색 띠) / 오른쪽 위: 미니맵·물결·남은 적", "철파이프로 새긴 각인을 사슬 교체기로 한꺼번에 터뜨리는 순간"], size=15)
-
-# ----- 2. 계획 대비 진행 -----
-s = slide("개발 계획 대비 진행 상황 (11/25)", NARRATION_SLIDES[1], tag="5주 범위를 2주 차에 완료")
-W = [1.5, 4.2, 4.9, 1.5]
-rows = [
-    ["주차", "1차 발표 계획", "결과", "진행"],
-    ["1주차\n11/5~11/11", "프레임워크, 이동·2단 점프·대시, 타일 충돌", "완료", ("완료", GREEN)],
-    ["2주차\n11/12~11/18", "마우스 조준 전투, 적 2종, 게이지 기본형",
-     "완료. 같은 주에 3~5주차 범위(스테이지 3, 적 4, 보스 2, 무기 4)까지 끝냄", ("완료", GREEN)],
-    ["3주차\n11/19~11/25", "게이지 구간 효과, 방 구조",
-     "확장 1: 로그라이트(은신처·영구 성장), 증강, 새 적 7종, 헤이즈 심장", ("확장", ACCENT)],
-    ["4주차\n11/26~12/2", "적·무기·스테이지 2 확장",
-     "확장 2·3: 각인·격발·교체기, 판마다 만드는 구역, 문지기 (11/25까지 구현)", ("확장", ACCENT)],
-    ["5주차\n12/3~12/9", "최종 보스, 연출, 밸런싱", "플레이 확인에 따른 수치 조정, 새 그림 적용", ("진행 예정", WARN)],
-]
-end = table(s, 0.6, 1.5, W, rows, size=13, row_h=0.72)
-caption_box(s, 0.6, end + 0.15, 12.1, 6.95 - end - 0.15, "축소안을 쓰지 않았습니다",
-            ["기획서의 '일정이 밀리면 줄일 것'(사슬, 스테이지 3 등)은 하나도 줄이지 않았습니다.",
-             f"자동 테스트 {TESTS}개, 밸런스 봇 시뮬레이션, 무작위 입력 봇으로 매 변경을 확인했습니다."], size=14)
-
-# ----- 3. 그대로 둔 것: 게이지 -----
-s = slide("그대로 둔 것: 핵심 재미 '헤이즈 게이지'", "처음 기획의 뼈대는 그대로입니다.")
-W = [1.9, 1.7, 8.5]
-rows = [
+# ----- 1. 게임 소개 -----
+s = slide("헤이즈 (Haze)", NARR_INTRO, tag="게임 소개", size=34)
+text(s, 0.6, 1.4, 6.3, 0.95, [("장르: 마우스 조준 횡스크롤 액션 로그라이트", {"size": 22, "bold": True}),
+                              ("Python + pico2d · 1인 개발 + AI 활용", {"size": 16, "color": MUTED})], spacing=1.15)
+text(s, 0.6, 2.35, 6.3, 0.4, "핵심 규칙: 헤이즈 게이지", size=20, bold=True, color=ACCENT)
+end = table(s, 0.6, 2.8, [1.5, 1.35, 3.45], [
     ["구간", "게이지", "효과"],
-    ["페이드", "1~19%", "이동 -20%, 공격력 ×0.8. 0%가 되면 사망"],
+    [("페이드", WARN), "1~19%", "약해진다. 0%면 사망"],
     ["노멀", "20~49%", "기본"],
-    ["각성", "50~89%", "공격력 ×1.5, 속도 +25%, 무기마다 공격이 늘어남"],
-    ["위험", "90~99%", "공격력 ×1.8, 속도 +35%. 가장 강하지만 오버로드 직전"],
-    ["오버로드", "100%", "폭발하고 기절, 게이지가 떨어짐"],
-]
-end = table(s, 0.6, 1.5, W, rows, size=15, row_h=0.52)
-blocks(s, [
-    ("게이지를 움직이는 것", "타격 +3, 처치 +8, 피격 -5, 시간 경과 -1%/3초. 고농도 방에서는 오히려 오릅니다. "
-                    "적과 보스의 기술도 게이지를 위아래로 흔듭니다(간수 +15, 아크 흡수 파동 -25)."),
-    ("플레이어의 손잡이", "E 강화 일격(게이지 25% 사용), 건틀릿 충전, 헤이즈 샘. 높게 유지할수록 강하지만 한 번의 실수로 터집니다."),
-], 0.6, end + 0.15, 12.1, 17, 14, 0.06)
+    [("각성", GREEN), "50~89%", "공격력 ×1.5, 속도 +25%"],
+    [("위험", WARN), "90~99%", "공격력 ×1.8, 속도 +35%"],
+    [("오버로드", WARN), "100%", "폭발하고 기절"],
+], size=15, row_h=0.42)
+text(s, 0.6, end + 0.1, 6.3, 0.8, ["때리면 오르고, 맞거나 시간이 지나면 줄어든다.",
+                                    "죽으면 은신처에서 다시 시작하고 영구 강화만 남는다."], size=15, color=TEXT, spacing=1.2)
+text(s, 0.6, end + 0.95, 6.3, 0.45, "한 판: 은신처 → 슬럼 → 공장(크래셔) → 탑(아크·헤이즈 심장) → 탈출", size=14, color=MUTED)
+picture_slot(s, EX / "demo3_final_fight.jpg", 7.15, 1.4, 5.8, 3.27)
+text(s, 7.15, 4.8, 5.8, 0.4, "조작법", size=20, bold=True, color=ACCENT)
+table(s, 7.15, 5.22, [1.6, 1.3, 1.6, 1.3], [
+    ["키", "동작", "키", "동작"],
+    ["A / D", "이동", "Space", "점프"],
+    ["좌클릭", "공격", "우클릭·Shift", "대시"],
+    ["E", "강화·궁극기", "Tab", "무기 교체"],
+], size=14, row_h=0.42)
 
-# ----- 4. 확장 1: 로그라이트 -----
-s = slide("확장 1: 한 판짜리 로그라이크 → 다시 도전하는 로그라이트", tag="11/19 ~")
-blocks(s, [
-    ("은신처와 영구 성장", "죽으면 은신처로 돌아옵니다. 판에서 모은 헤이즈 결정으로 정비사에게 영구 강화를 받고, 보관인에게 물건 하나를 맡깁니다."),
-    ("말이 바뀌는 NPC", "정비사·보관인·기록관이 직전 판에 어디서, 무엇에, 무슨 무기로 쓰러졌는지에 따라 다른 말을 합니다 (대사 43줄)."),
-    ("증강", "방을 깰 때마다 셋 중 하나. 같은 갈래 둘이면 진화, 진화 둘이면 합성. 기본 52 · 진화 13 · 합성 8."),
-    ("이유", "처음 기획은 죽으면 아무것도 남지 않았습니다. 다시 도전할 이유와 판마다 다른 빌드를 넣었습니다."),
-], 0.6, 1.5, 5.6, 19, 15, 0.08)
-picture_slot(s, EX / "demo3_npc.jpg", 6.4, 1.5, 6.55, 2.6)
-picture_slot(s, EX / "demo3_duo_cards.jpg", 6.4, 4.25, 6.55, 2.6)
+# ----- 2. Git 개발 통계 -----
+src = "audit.py 보고서 (git-audit-report.html)" if AUDIT.exists() else "git log (main 브랜치)"
+s = slide("Git 개발 통계", NARR_GIT, tag=f"출처: {src}")
+cw, gap, x0, y0 = 2.95, 0.12, 0.6, 1.45
+cards = [("첫 커밋", fmt(st["first"]), "", TEXT, 30), ("보고서 기준일", fmt(st["today"]), "", TEXT, 30),
+         ("개발 기간", str(st["span"]), "일", ACCENT, 38), ("전체 커밋", str(st["total"]), "회", ACCENT, 38)]
+for i, (label, value, unit, color, size) in enumerate(cards):
+    stat_card(s, x0 + i * (cw + gap), y0, cw, 1.25, label, value, unit, color, size)
+picture_slot(s, EX / "git_daily_3rd.png", 0.6, 2.85, 8.3, 4.04)
+rect(s, 9.05, 2.85, 3.9, 4.04, PANEL)
+text(s, 9.25, 2.95, 3.5, 0.45, "활동 요약", size=20, bold=True, color=ACCENT)
+text(s, 9.25, 3.45, 3.5, 3.3, [
+    ("가장 활발한 날", {"size": 15, "color": MUTED}),
+    (f"{st['busiest']} · {st['days'][st['busiest']]}회", {"size": 21, "bold": True}),
+    ("활동일", {"size": 15, "color": MUTED}),
+    (f"{st['active']}일 ({st['active'] / st['span'] * 100:.1f}%)", {"size": 21, "bold": True}),
+    ("하루 평균 / 활동일 평균", {"size": 15, "color": MUTED}),
+    (f"{st['per_day']:.1f}회 / {st['per_active']:.1f}회", {"size": 21, "bold": True}),
+], spacing=1.25)
 
-# ----- 5. 확장 2: 전투 -----
-s = slide("확장 2: 버튼 하나 → 두 무기를 섞어 쓰는 전투", tag="11/24 ~")
-blocks(s, [
-    ("각인 → 격발", "한 무기로 때리면 적에게 각인이 남고, 다른 무기로 때리면 터집니다. 무기 넷 중 아무 둘을 듭니다."),
-    ("교체기와 무기 형태", "무기를 바꾸는 순간 교체기가 나갑니다. 형태 카드를 얻으면 기본 공격 자체가 달라집니다."),
-    ("E 강화", "게이지 25%로 다음 공격 한 번을 강화. 세 번 쌓으면 무기마다 다른 궁극기."),
-    ("액션", "대시 공격과 표식 처형, 띄우기·공중 연타, 저스트 대시, 결정타의 흑백 임팩트 프레임."),
-], 0.6, 1.5, 5.6, 19, 15, 0.08)
-picture_slot(s, EX / "demo3_imprint.jpg", 6.4, 1.5, 6.55, 2.6)
-picture_slot(s, EX / "demo3_detonate2.jpg", 6.4, 4.25, 6.55, 2.6)
-
-# ----- 6. 확장 3: 구역 -----
-s = slide("확장 3: 손으로 짠 방 → 판마다 다른 구역", tag="11/21 ~")
-blocks(s, [
-    ("절차 생성", "판마다 시드로 구역을 새로 만듭니다. 방 모양 30종을 문 방향에 맞춰 잇습니다."),
-    ("갈림길과 물결 전투", "짧은 길과 긴 길 중 하나를 문에 보이는 보상을 보고 고릅니다. 적은 2~3물결로 나옵니다."),
-    ("큰 방·이벤트 방·도전방", "두 화면짜리 큰 방, 헤이즈 샘과 떠돌이 죄수, 시간 안에 깨면 보상이 커지는 도전방."),
-    ("구역별 장치", "슬럼의 상자, 공장의 증기 분출구(적이 떠오릅니다), 탑의 감시 레이저."),
-], 0.6, 1.5, 5.6, 19, 15, 0.08)
-picture_slot(s, EX / "demo3_challenge.jpg", 6.4, 1.5, 6.55, 2.6)
-picture_slot(s, EX / "demo3_event_cards.jpg", 6.4, 4.25, 6.55, 2.6)
-
-# ----- 7. 적과 보스 -----
-s = slide("적과 보스: 일반 적 11종, 보스 넷")
-blocks(s, [
-    ("구역마다 다른 적", "슬럼의 쥐 떼·무당, 공장의 용접 드론·자폭 수레, 탑의 감시 눈·결정 기사·망령. 폐인·투척병·사냥개·간수는 구역을 넘나듭니다."),
-    ("읽히는 리듬", "예고 → 공격 → 빈틈을 모든 적에 통일했습니다. 겹쳐 서지 않고 줄을 섭니다."),
-    ("보스", "문지기(구역 1 관문), 크래셔(2페이즈), 아크(3페이즈), 헤이즈 심장(아크 뒤 2연전)."),
-    ("등장씬", "보스방에 들어서면 카메라가 보스로 가고 대사가 나옵니다. 페이즈가 바뀔 때와 쓰러질 때도 한 줄."),
-], 0.6, 1.5, 5.6, 19, 15, 0.08)
-picture_slot(s, EX / "demo3_gatekeeper_intro.jpg", 6.4, 1.5, 6.55, 2.6)
-picture_slot(s, EX / "demo3_crasher_fight.jpg", 6.4, 4.25, 6.55, 2.6)
-
-# ----- 8. 완성도 -----
-s = slide("완성도와 검증")
-blocks(s, [
-    ("플레이 편의", "설정(해상도·소리·흔들림·번쩍임 줄이기·키 바꾸기), 게임패드, 초보자 모드(받는 피해와 줄어드는 게이지 40% 감소), 실행 파일."),
-    (f"자동 테스트 {TESTS}개", "규칙을 바꿀 때는 테스트를 먼저 쓰고 고쳤습니다. 픽셀 규칙(1배·정수 좌표·회전 없음)도 테스트로 검사합니다."),
-    ("밸런스 봇", "무기 4종 × 구역 3개를 봇으로 돌려 승률·처치 시간·잃은 체력을 비교합니다. 수치를 바꾸기 전후를 숫자로 봅니다."),
-    ("무작위 입력 봇", "모든 화면과 보스전을 무작위로 눌러 튕김을 찾았습니다. 찾은 것은 테스트를 쓰고 고쳤습니다."),
-], 0.6, 1.5, 5.6, 19, 15, 0.08)
-picture_slot(s, EX / "demo3_options.jpg", 6.4, 1.5, 6.55, 3.7)
-caption_box(s, 6.4, 5.35, 6.55, 1.5, "AI 활용",
-            ["코드·테스트·문서: Claude Code / 캐릭터·배경 그림: Codex, Gemini, PixelLab", "출처와 프롬프트는 저장소의 docs/ASSETS.md, docs/image_prompts.md"], size=14)
-
-# ----- 9. 처음 기획 대비 변경 -----
-s = slide("처음 기획 대비 달라진 것 한눈에 보기")
-W = [1.7, 4.6, 5.8]
-rows = [
-    ["영역", "처음 기획 (11/4)", "지금 (11/25)"],
-    ["장르", "영구 성장이 없는 로그라이크", "은신처·영구 성장이 있는 로그라이트"],
-    ["맵", "스테이지당 한 화면 방 4~5개", "판마다 만드는 구역, 갈림길, 큰 방, 이벤트 방, 장치"],
-    ["무기", "철파이프 고정 + 무기 하나", "넷 중 아무 둘, 각인·격발·교체기, 무기 형태"],
-    ["E 강화", "8초 동안 무기 강화", "1회성 강화 일격, 3단계는 궁극기"],
-    ["성장", "고정 업그레이드 7종", "증강 73종(진화·합성), 영구 강화, 방 보상 선택"],
-    ["적·보스", "적 4종, 보스 2", "적 11종, 보스 4(문지기·크래셔·아크·헤이즈 심장)"],
-    ["화면", "1280×720", "1920×1080, 픽셀 규칙을 테스트로 검사"],
-]
-end = table(s, 0.6, 1.5, W, rows, size=14, row_h=0.58)
-text(s, 0.6, end + 0.15, 12.1, 0.5, "바뀌지 않은 것: 게이지 규칙과 구간, 세계관(네뷸라 교도소·N-09·슬럼 → 공장 → 탑), 마우스 조준 횡스크롤.",
-     size=15, color=MUTED)
-
-# ----- 10. 남은 일 -----
-s = slide("남은 일과 저장소")
-blocks(s, [
-    ("남은 일 (~12/9)", "직접 플레이한 손맛에 따른 수치 조정(문지기, 도전방 시간, 물약 수), 새 UI와 새 보스 그림 적용, 효과음 다듬기."),
-    ("배운 것", "핵심 규칙 하나(게이지)를 고정하고 그 둘레를 넓히니 큰 변경에도 게임이 흔들리지 않았습니다. "
-            "테스트를 먼저 쓰는 습관이 하루에 큰 변경을 여러 번 해도 버티게 해 주었습니다."),
-    ("저장소", GIT),
-], 0.6, 1.5, 5.6, 20, 16, 0.12)
-picture_slot(s, EX / "demo3_hideout.jpg", 6.4, 1.5, 6.55, 3.7)
-caption_box(s, 6.4, 5.35, 6.55, 1.5, "기록", ["처음 기획과 달라진 것: docs/changes_from_plan.md", "결정과 이유: docs/DECISIONS.md / 진행: docs/PROGRESS.md"], size=14)
+# ----- 3. 게임 시연 영상 -----
+s = slide("게임 시연", "\n".join(t for _sc, t in NARR_DEMO), tag="핵심 플레이 → 탈출")
+vx, vy, vw, vh = 1.72, 1.38, 9.9, 5.57
+poster = EX / "demo3_final_poster.jpg"
+if VIDEO.exists():
+    s.shapes.add_movie(str(VIDEO), Inches(vx), Inches(vy), Inches(vw), Inches(vh),
+                       poster_frame_image=str(poster) if poster.exists() else None, mime_type="video/mp4")
+else:
+    picture_slot(s, poster, vx, vy, vw, vh)
+    text(s, vx, vy + vh - 0.5, vw, 0.4, "시연 영상: docs/demo_3rd.mp4 (python tools/record_demo.py로 만든다)", size=14, color=MUTED,
+         align=PP_ALIGN.CENTER)
 
 assert n == TOTAL, n
 prs.save(str(OUT))
-print("saved", OUT.relative_to(ROOT))
+print("saved", OUT.relative_to(ROOT), f"({OUT.stat().st_size / 1e6:.1f}MB)")
 
-# ----- 대본·촬영 순서 -----
-total = sum(len(x) for x in NARRATION_SLIDES + NARRATION_DEMO)
-lines = ["# 3차(최종) 발표 영상 대본과 촬영 순서", "",
-         "발표일: **2026-12-02(수)**. 형식과 제출 마감은 아직 확인하지 못했다. 1·2차와 같다고 보고 썼다(영상 1분 30초, 마감 12/2 0시 1분 = 12/1 밤).",
-         "형식이 다르면 `tools/make_presentation_3rd.py`의 NARRATION과 장 수를 고쳐 다시 만든다. **녹화 뒤 반드시 직접 재생해서 들어 본다.**", "",
-         "## 구성과 시간 (합계 90초)", "",
-         "| 시간 | 화면 | 내용 |", "|---|---|---|",
-         "| 0:00~0:12 | PPT 1장 | 게임 한 줄 소개 |",
-         "| 0:12~0:27 | PPT 2장 | 계획 대비 진행 |",
-         "| 0:27~1:30 | 게임 데모 | 아래 촬영 순서 |", "",
-         "PPT 3~10장은 영상에 넣지 않아도 되는 설명 자료다(발표 자리에서 질문이 나오면 쓴다).", "",
-         "## 슬라이드 낭독", ""]
-for i, t in enumerate(NARRATION_SLIDES, 1):
-    lines += [f"**{i}장.** {t}  ({len(t)}자)", ""]
-lines += ["## 촬영 순서와 낭독 (게임 화면 녹화, 1920×1080)", "",
-          "준비: 타이틀 → 설정(O) → '테스트 모드' 켬(무적, F6·F7·F8 = 구역 1·2·3, F9 = 그 구역의 보스방). '처음 안내'는 끔.",
-          "보스 등장씬은 게임을 켠 뒤 그 보스를 처음 만날 때만 길게 나온다: 촬영 직전에 게임을 다시 켠다.",
-          "NPC 대사가 바뀌는 장면은 구역 1에서 한 번 일부러 쓰러진 뒤 찍는다(테스트 모드를 끄고).", ""]
-for i, ((when, step), narr) in enumerate(zip(DEMO_STEPS, NARRATION_DEMO), 1):
-    lines += [f"{i}. **{when}** {step}", f"   - 낭독: {narr}  ({len(narr)}자)"]
-lines += ["", f"총 낭독 {total}자 (공백 포함). 분당 320자로 약 {total / 320 * 60:.0f}초, 나머지는 데모 조작 시간이다. 길면 둘째 데모 문장을 줄인다.", "",
-          "## 제출 체크리스트", "",
-          "- [ ] 3차 발표의 형식과 마감 시각을 공지에서 확인 (이 문서는 1·2차와 같다고 가정)",
-          "- [ ] 영상 YouTube 업로드(공개 또는 일부 공개), 시크릿 창에서 열리는지 확인, 링크를 e-class에 제출",
-          f"- [ ] GitHub 저장소 링크 e-class 제출: {GIT}",
-          "- [ ] 발표 자료는 저장소에 있음: `docs/presentation_3rd.pptx`, 대본 `docs/script_3rd.md`",
-          "- [ ] 영상에 CC-BY 곡이 들리면 영상 설명란에 곡명·작가·라이선스 (`docs/ASSETS.md`)",
-          "- [ ] 영상을 직접 재생해 글자 가독성과 음성을 확인",
-          "- [ ] 그 밖의 제출 전 점검: `docs/project/submission-checklist.md`"]
-SCRIPT_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+# ----- 녹화 대본 -----
+CPS = 320 / 60                                     # 1초에 읽는 글자 수 (분당 320자)
+INTRO_T, GIT_T = 13.0, 12.0
+scenes, demo_len = {}, 0.0
+if TIMELINE.exists():
+    tl = json.loads(TIMELINE.read_text(encoding="utf-8"))
+    demo_len = tl["seconds"]
+    order = tl["scenes"]
+    for a, b in zip(order, order[1:] + [{"start": demo_len}]):
+        scenes[a["scene"]] = (a["start"], b["start"])
+
+
+def mmss(t):
+    return f"{int(t // 60)}:{t % 60:04.1f}"
+
+
+t0 = INTRO_T + GIT_T
+L = ["# 3차(최종) 발표 녹화 대본", "",
+     "발표일 **2026-12-02(수)**, 제출 마감 **12/2 오전 11시 59분**(교수님 가이드, 2026-11-30 확인).",
+     "영상 1분 30초 = 게임 소개 + Git 개발 통계 + 게임 시연. **글자와 통계 수치가 뚜렷하게 보이고 음성이 명확해야 한다.**",
+     "이 문서와 PPT는 `python tools/make_presentation_3rd.py`가 만든다(통계 수치는 그때의 git 기록).", "",
+     "## 구성과 시간", "",
+     "| 시간 | 화면 | 내용 |", "|---|---|---|",
+     f"| 0:00~{mmss(INTRO_T)} | PPT 1쪽 | 게임 소개 (제목·장르·핵심 규칙·조작법) |",
+     f"| {mmss(INTRO_T)}~{mmss(t0)} | PPT 2쪽 | Git 개발 통계 (시작일·개발 기간·총 커밋·일별 그래프) |",
+     f"| {mmss(t0)}~{mmss(t0 + demo_len)} | PPT 3쪽 | 게임 시연 영상 ({demo_len:.1f}초, 영상 안의 게임 소리는 그대로 둔다) |", "",
+     f"합계 {t0 + demo_len:.1f}초. 90초를 넘기지 않게 1·2쪽은 정해진 시간 안에 읽고 넘긴다.", "",
+     "## 읽는 글", "",
+     f"**1쪽 (0:00~{mmss(INTRO_T)}, {len(NARR_INTRO)}자)**", "", f"> {NARR_INTRO}", "",
+     f"**2쪽 ({mmss(INTRO_T)}~{mmss(t0)}, {len(NARR_GIT)}자)**", "", f"> {NARR_GIT}", "",
+     "**3쪽: 시연 영상에 맞춰 읽는다** (시각은 녹화 영상 기준. 장면이 바뀌는 순간에 다음 문장을 시작한다)", "",
+     "| 영상 시각 | 장면 | 읽는 글 | 글자 |", "|---|---|---|---|"]
+NAMES = {"title": "타이틀", "hideout": "은신처", "fight": "구역 1 전투", "overload": "오버로드", "fade": "페이드", "augment": "증강 선택",
+         "pistol": "쌍권총", "chain": "사슬", "gauntlet": "건틀릿", "boss": "보스 크래셔", "final": "헤이즈 심장 → 탈출"}
+total = len(NARR_INTRO) + len(NARR_GIT)
+tight = []
+for group, line in NARR_DEMO:
+    total += len(line)
+    a = scenes.get(group[0], (0, 0))[0]
+    b = scenes.get(group[-1], (0, 0))[1]
+    when = f"{mmss(t0 + a)}~{mmss(t0 + b)}" if scenes else "-"
+    L.append(f"| {when} | {' · '.join(NAMES[g] for g in group)} | {line} | {len(line)} |")
+    if scenes and len(line) / CPS > (b - a):
+        tight.append((NAMES[group[0]], len(line) / CPS, b - a))
+L += ["", f"읽는 글 합계 {total}자. 분당 320자로 약 {total / CPS:.0f}초(나머지는 숨 쉬는 틈)."]
+if tight:
+    L += ["", "빠듯한 곳(읽는 시간이 장면보다 길다): " + ", ".join(f"{n_} {r:.1f}초/{d:.1f}초" for n_, r, d in tight)]
+L += ["", "## 녹화하는 법", "",
+      "1. `docs/presentation_3rd.pptx`를 PowerPoint로 열고 슬라이드 쇼를 시작한다(F5). 3쪽의 영상은 클릭하면 재생된다.",
+      "2. 화면 녹화 프로그램(Windows `Win + Alt + R` 게임 바, OBS, PowerPoint의 '슬라이드 쇼 녹화' 중 하나)으로 화면 + 마이크 + 컴퓨터 소리를 함께 녹화한다.",
+      "3. 1쪽을 읽고(13초) → 2쪽을 읽고(12초) → 3쪽에서 영상을 재생하며 위 표대로 읽는다.",
+      "4. 다른 방법: `python tools/make_presentation_3rd.py --base`가 만드는 `shots/demo3/presentation_base.mp4`(1·2쪽 그림 + 시연 영상을 이미 이어 붙인 것)를 틀어 놓고 목소리만 얹어 녹화한다.",
+      "5. 녹화한 영상을 직접 재생해 글자·수치가 읽히는지, 목소리가 게임 소리에 묻히지 않는지 확인한다.", "",
+      "## 시연 영상 다시 만들기", "",
+      "```", "pip install imageio-ffmpeg soundfile",
+      "python tools/record_demo.py --out shots/demo3          # 장면은 tools/demo_scenes.py",
+      "python tools/make_presentation_3rd.py                  # PPT·대본을 다시 만든다", "```",
+      "게임을 프레임마다 돌려 찍으므로 끊김이 없고, 게임이 낸 효과음·음악을 그 프레임 자리에 합쳐 넣는다. 조작은 밸런스 봇과 정해 둔 입력이 한다.", "",
+      "## 제출 체크리스트 (마감 12/2 오전 11시 59분)", "",
+      "- [ ] **Git 통계 보고서**: 교수님의 `audit.py`를 저장소 루트에 복사 → `python audit.py` → 생긴 `git-audit-report.html`을 커밋·푸시. "
+      "PPT 2쪽의 수치(첫 커밋, 개발 기간, 전체 커밋)가 보고서와 같은지 보고, 다르면 `python tools/make_presentation_3rd.py`를 다시 돌린다.",
+      "- [ ] 영상 녹화(1분 30초) → 직접 재생해 확인",
+      "- [ ] YouTube 업로드(공개 또는 일부 공개) → 시크릿 창에서 링크가 열리는지 확인 → 링크를 e-class에 제출",
+      f"- [ ] GitHub 저장소 링크를 e-class에 제출: {GIT}",
+      "- [ ] 저장소에 들어 있는지: `docs/presentation_3rd.pptx`(발표 자료), `git-audit-report.html`(통계 보고서)",
+      "- [ ] 배경음악·효과음은 모두 코드로 만든 것이라 영상 설명란에 표기할 곡이 없다(`docs/ASSETS.md`)"]
+SCRIPT_OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
 print("saved", SCRIPT_OUT.relative_to(ROOT), f"({total}자)")
+
+
+# ----- 녹화 바탕 영상 (--base): 1쪽 INTRO_T초 + 2쪽 GIT_T초 + 시연 영상 -----
+def make_base():
+    import shutil
+    import imageio_ffmpeg
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    demo = ROOT / "shots" / "demo3" / "demo.mp4"          # 원본 화질 (없으면 PPT에 넣은 줄인 영상)
+    demo = demo if demo.exists() else VIDEO
+    slides = ROOT / "shots" / "demo3" / "slides"
+    shutil.rmtree(slides, ignore_errors=True)
+    slides.mkdir(parents=True)
+    ps = ("$ppt = New-Object -ComObject PowerPoint.Application; "
+          f"$p = $ppt.Presentations.Open('{OUT.resolve()}', $true, $true, $false); "
+          f"$p.Export('{slides.resolve()}', 'PNG', 1920, 1080); $p.Close(); $ppt.Quit()")
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
+    pngs = sorted(slides.glob("*.PNG"), key=lambda q: int("".join(c for c in q.stem if c.isdigit())))
+    out = ROOT / "shots" / "demo3" / "presentation_base.mp4"
+    cmd = [ff, "-y", "-loglevel", "error",
+           "-loop", "1", "-framerate", "60", "-t", str(INTRO_T), "-i", str(pngs[0]),
+           "-loop", "1", "-framerate", "60", "-t", str(GIT_T), "-i", str(pngs[1]),
+           "-i", str(demo),
+           "-f", "lavfi", "-t", str(INTRO_T + GIT_T), "-i", "anullsrc=r=48000:cl=stereo",
+           "-filter_complex",
+           "[0:v]scale=1920:1080,setsar=1,format=yuv420p[a];[1:v]scale=1920:1080,setsar=1,format=yuv420p[b];"
+           "[2:v]format=yuv420p,setsar=1[c];[a][b][c]concat=n=3:v=1:a=0[v];[3:a][2:a]concat=n=2:v=0:a=1[au]",
+           "-map", "[v]", "-map", "[au]", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "192k",
+           "-movflags", "+faststart", str(out)]
+    subprocess.run(cmd, check=True)
+    print("saved", out.relative_to(ROOT))
+
+
+if "--base" in sys.argv:
+    make_base()

@@ -56,9 +56,13 @@ def main():
         notes.append(f'Codex 영역 변경 {len(codex)}건(검토·적용이 끝난 것만 커밋): ' + ', '.join(codex[:4])
                      + (' ...' if len(codex) > 4 else ''))
 
+    # 과목 제출물이라 5MB를 넘어도 저장소에 넣는 파일 (2026-11-30, 가이드: 발표 자료를 저장소에 포함. 영상은 720p로 줄임)
+    BIG_OK = {'docs/presentation_3rd.pptx', 'docs/demo_3rd.mp4'}
     for f in git('diff', '--cached', '--name-only').splitlines():
         if f.endswith('source.png') or '/source/' in f:
             problems.append(f'AI 원본은 커밋하지 않는다(.gitignore): {f}')
+        elif f in BIG_OK:
+            pass
         elif os.path.isfile(f) and os.path.getsize(f) > 5 * 1024 * 1024:
             problems.append(f'5MB 넘는 파일이 스테이지에 있다: {f} ({os.path.getsize(f) // 1024 // 1024}MB)')
 

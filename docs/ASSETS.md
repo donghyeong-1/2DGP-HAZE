@@ -70,6 +70,10 @@
 | `boss_crasher.png` | Gemini (모델명 확인 필요), 2026-10-31 생성. 원본 `assets/concept/source/enemy_sheet.webp` | 생성물 이용 조건 확인 필요 | 이전 발표용 (현재 미사용) |
 | `boss_ark.png` | Gemini (모델명 확인 필요), 2026-10-31 생성. 원본 `assets/concept/source/enemy_sheet.webp` | 생성물 이용 조건 확인 필요 | 이전 발표용 (현재 미사용) |
 
+## 3차 발표 자료 (2026-11-30)
+- `docs/demo_3rd.mp4`(시연 영상 64.6초, 1080p), `assets/presentation_examples/demo3_final_*.jpg`(그 영상의 정지 화면): `tools/record_demo.py`가 실제 게임을 돌려 찍은 화면과 게임의 효과음(v5)·배경음악(v3)을 합친 것. 화면과 소리 모두 이 저장소의 에셋이며 외부 음원·영상은 없다. 영상 인코딩은 ffmpeg(`imageio-ffmpeg` 패키지에 든 실행 파일, 개발 도구로만 쓰고 저장소에 넣지 않음).
+- `assets/presentation_examples/git_daily_3rd.png`: `tools/make_presentation_3rd.py`가 git log로 그린 일별 커밋 그래프 (code-drawn).
+
 ## 새 발표용 이미지 (2026-10-31)
 
 OpenAI 내장 이미지 생성 도구로 제작. 정확한 모델명은 도구에서 제공되지 않아 확인 필요. 생성물 이용 조건 확인 필요.

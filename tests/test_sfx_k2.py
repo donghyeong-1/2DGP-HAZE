@@ -110,7 +110,7 @@ def test_sfx_room_lists_k2_sounds_under_their_own_groups():
     assert 'chain_crack' in labels['사슬'] and 'ult_ki_lance' in labels['궁극기']
     listed = {n for names in labels.values() for n in names}
     assert set(K2) <= listed
-    assert sfx_mode.listen_order('chain_crack') == ['v5']                     # 새 사건은 v5로 들려준다
+    assert sfx_mode.listen_order('chain_crack') == ['v6', 'v5']               # 새 사건은 v6(E2)과 v5로 들려준다
     sfx_mode._catalog = None
 
 

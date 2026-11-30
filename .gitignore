@@ -12,3 +12,6 @@ assets/sprites/forge/source.png
 assets/sprites/forge/**/*_source.png
 dist/
 sfx_review.json
+
+# E2 ElevenLabs API 원본 wav (크다: 목록은 assets/sfx_src/elevenlabs_api/LOG.md)
+assets/sfx_src/elevenlabs_api/*.wav

@@ -237,6 +237,9 @@ def sfx_gain(name, sfx_set=None):
             g = config.SFX_V4_LEVEL * config.SFX_GAIN_V4.get(name, 1.0)
             return g * config.FOOTSTEP_VOLUME if name == 'step' else g
         return config.SFX_V1_LEVEL * config.SFX_GAIN_V1.get(name, 1.0)
+    if folder == config.SFX_DIRS['v6']:                                     # E2 v6(ElevenLabs): v5와 같은 규칙, 제 배율
+        g = config.SFX_V6_LEVEL * config.SFX_GAIN_V6.get(name, 1.0)
+        return g * config.FOOTSTEP_VOLUME if name == 'step' else g
     if folder == config.SFX_DIRS['v5']:                                     # W-F v5: v4와 같은 규칙, 제 배율
         g = config.SFX_V5_LEVEL * config.SFX_GAIN_V5.get(name, 1.0)
         return g * config.FOOTSTEP_VOLUME if name == 'step' else g

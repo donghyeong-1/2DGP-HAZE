@@ -694,6 +694,7 @@ def _other_logs(skin_name):
 
 
 # 고치기 전(2026-11-27, 712637e)의 기록 (위 _menu_logs·_other_logs·_title_log). M1 뒤에도 이 값 그대로여야 한다
+# E2(11/30): credits_mid(세 옛 스킨) = 크레딧 'AI 도구' ElevenLabs 줄, '소리' 절 효과음 출처 두 줄 (E2 전 84f02b404495be52)
 # R2(11/27): credits_mid(세 옛 스킨) = 크레딧 '아이템 아이콘'·PixelLab 셋째 줄·'그래픽' 캐릭터 줄 (R2 전 f8b78f59f4fceb53)
 # Q1(11/27): credits_mid(세 옛 스킨) = 크레딧 PixelLab 첫 줄 끝에 ', 소품' (Q1 전 e40b84a73a1f011c)
 # I1(11/27): credits_mid(세 옛 스킨) = 크레딧 아이콘 출처 세 줄(Codex 줄 '아이템 아이콘' 뺌, PixelLab 줄 '증강 갈래·무기·아이템 아이콘', 코드 그림 줄 '무기 아이콘' 뺌) (I1 전 d19ea4512e2eaa47)
@@ -703,9 +704,9 @@ def _other_logs(skin_name):
 # mist 0_flash·2_flash = 번쩍이는 프레임에 머리글 첫 줄을 그리지 않음(묶음 1. 전 c11c65208d8510e7·683ccfdbc9a80c9c).
 # 평소·줄기·잔광 프레임(0_None·0_bolt·0_glow·0_dark 등)과 옛 스킨의 타이틀은 그대로
 MENU_DIGEST = {      # W-C(2026-11-29): 일시정지 조작표·키 설정에 '장전' 한 줄이 늘어 pause_*·keys_* 값을 다시 쟀다
-    'plate': {'pause_0': '93cbe4da8314a1a6', 'pause_build_2': '1d1a76f1825e5d88', 'pause_ask': '12f543ed1439848d', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'keys_0': '0f4478b29fc9fb6f', 'keys_listen': '4124bf2212136146', 'keys_buttons': 'f99671737a4b934b', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
-    'plate_code': {'pause_0': '6e3568cc56e4d463', 'pause_build_2': '9d1cfdcc76aa6002', 'pause_ask': 'a3546435bf40b79a', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'keys_0': '324742909a41c6a4', 'keys_listen': '28fdc3c78726ca53', 'keys_buttons': 'cd00c3abef4bb4db', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
-    'crystal': {'pause_0': 'a06a30569258b768', 'pause_build_2': '4c2f7090888d3f98', 'pause_ask': 'b005becf58e09a05', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'keys_0': 'f2ca6bb8b35105cb', 'keys_listen': '41219d201dd7977b', 'keys_buttons': '6e6a902d708691f9', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '84f02b404495be52'},
+    'plate': {'pause_0': '93cbe4da8314a1a6', 'pause_build_2': '1d1a76f1825e5d88', 'pause_ask': '12f543ed1439848d', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'keys_0': '0f4478b29fc9fb6f', 'keys_listen': '4124bf2212136146', 'keys_buttons': 'f99671737a4b934b', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
+    'plate_code': {'pause_0': '6e3568cc56e4d463', 'pause_build_2': '9d1cfdcc76aa6002', 'pause_ask': 'a3546435bf40b79a', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'keys_0': '324742909a41c6a4', 'keys_listen': '28fdc3c78726ca53', 'keys_buttons': 'cd00c3abef4bb4db', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
+    'crystal': {'pause_0': 'a06a30569258b768', 'pause_build_2': '4c2f7090888d3f98', 'pause_ask': 'b005becf58e09a05', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'keys_0': 'f2ca6bb8b35105cb', 'keys_listen': '41219d201dd7977b', 'keys_buttons': '6e6a902d708691f9', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
 }
 OTHER_DIGEST = {
     'mist': {'npc_mechanic': '36c64caa73dd7b01', 'npc_keeper': '4403ee234fef16ee', 'npc_armory': '968fa2c2210cb7c4', 'npc_archivist': '58361502e50533c1', 'practice': '0959cb55ced9d876', 'sfx': '28653647e3ffb732', 'cards_augment': '3da451f159297ebc', 'cards_form': '5d1f396d9b756037', 'cards_curse': 'e3f25c236caf0183'},
@@ -954,7 +955,7 @@ MIST_DONE_DIGEST = {      # W-C(2026-11-29): 장전 줄(일시정지·키 설정
     'pause_0': '2e6c072a11b0ca9a', 'pause_build_2': 'd0c39c932c60a19c', 'pause_ask': '5f8ada99e9498571',
     'keys_0': '6106e59560854026', 'keys_listen': 'f7c6a17d7a9ac4be', 'keys_buttons': '814a8185d28a97ca',
     'ending_dead_choose': '9b644f1cc7af2a1a', 'ending_dead': '12ef159e411d165d', 'ending_clear': 'f10f4ce355a6fb13',
-    'credits_0': 'c7ea34876ff69204', 'credits_mid': '2845c7de02c8c345',   # A1(11/27): Codex 둘째 줄·Gemini 줄 (A1 전 cb6be0f8e9e980d7, I1 전 e877d54422d17aa2, Q1 전 67cc436ab00bde72)
+    'credits_0': 'c7ea34876ff69204', 'credits_mid': 'c422f0802f5efbe7',   # E2(11/30): ElevenLabs 출처 줄 (E2 전 2845c7de02c8c345). A1(11/27): Codex 둘째 줄·Gemini 줄 (A1 전 cb6be0f8e9e980d7, I1 전 e877d54422d17aa2, Q1 전 67cc436ab00bde72)
     # H2(11/27)이 mist HUD 다섯 장면을 바꿨다: 위험·페이드 맥박이 바깥 띠 대신 게이지 테두리(critical·fade_items_curse),
     # 들지 않은 무기 칸 테두리 dim -> line·아이콘·숫자 밝게(모든 장면), 켜지 않았지만 쓸 수 있는 E 칸 테두리 e1 -> line(enhanced 밖의 장면).
     # S1 전 값: normal 8efe4fcd6336eccb, critical b31072f9b278ac7c, fade_items_curse 3bb41f6c79aa52a0, enhanced 865db9d39038e5d6, boss 00693a953f9a52ad

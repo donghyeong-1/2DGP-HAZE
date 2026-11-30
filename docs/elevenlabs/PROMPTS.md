@@ -4,6 +4,7 @@
 이 문서는 **시험용**이다. 게임에 바로 넣지 않는다. 결과를 듣고 쓸지 말지는 사용자가 정한다. 같은 시간에 코드 합성 효과음 v4(S4)도 따로 만들고 있다.
 
 - 소리 이름 **121개**(게임 파일은 변주 포함 180개)를 모두 모았다. 지금 코드가 부르지 않는 7개는 맨 끝 「만들지 않아도 되는 소리」에 적었고, 나머지는 **프롬프트 105개**로 묶었다(변주 `_v2`·`_v3`, 발소리 여섯, 흡수 다섯 단계, 연속 처치 여섯 단계는 프롬프트 하나).
+- **2026-11-30 E2**: 이 표(와 그 뒤 생긴 소리의 [`prompts_e2.csv`](prompts_e2.csv))로 API에서 원본을 만들어 기본 효과음 v6에 넣었다(`tools/elevenlabs_gen.py`, `tools/make_sfx_v6.py`, 기록 `assets/sfx_src/elevenlabs_api/LOG.md`). 실측 크레딧은 1초에 10(이 문서의 추정 40보다 싸다).
 - 같은 내용의 표: [`prompts.csv`](prompts.csv) (우선순위, 이름, 상황, 영어 프롬프트, 길이, 영향). 엑셀이나 구글 시트에서 열고 프롬프트 칸을 하나씩 복사하면 된다.
 - 모은 곳: `assets/sfx_v3/MANIFEST.json`(소리 목록과 게임 길이), `assets/sfx_v3_s2/`, `assets/sfx/`, `src/config.py`의 `SFX_VARIANTS`·`SFX_FALLBACK`·`HIT_MATERIAL`·`ENEMY_WINDUP_SOUND`, 코드의 `play_sound(` 호출, `src/ambience.py`.
 

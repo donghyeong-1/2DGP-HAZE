@@ -49,8 +49,12 @@ def test_kept_sounds_are_byte_identical_to_e2():
     with open(os.path.join(HERE, 'e3_keep_sha256.json'), encoding='utf-8') as f:
         want = json.load(f)['sha256']
     man = _man()
-    files = [f for n in E.KEEP for f in man[n]['files']]
-    assert sorted(files) == sorted(want)
+    import make_sfx_e4                                                     # E4(11/30)가 보완한 이름은 tests/test_sfx_e4.py가 지킨다
+    e4 = set(make_sfx_e4.NAMES)
+    files = [f for n in E.KEEP if n not in e4 for f in man[n]['files']]
+    with open(os.path.join(ROOT, 'assets', 'sfx_v6_e3', 'MANIFEST.json'), encoding='utf-8') as h:
+        e3 = json.load(h)['sounds']
+    assert sorted(files + [f for n in E.KEEP if n in e4 for f in e3[n]['files']]) == sorted(want)
     for f in files:
         with open(os.path.join(V6, f + '.wav'), 'rb') as h:
             assert hashlib.sha256(h.read()).hexdigest() == want[f], f
@@ -63,10 +67,11 @@ def test_kept_sounds_are_byte_identical_to_e2():
 def test_remade_sounds_are_e3_and_e2_copy_is_kept_for_v():
     import make_sfx_e3 as E
     man = _man()
-    remade = [n for n, s in man.items() if s['origin'].startswith('elevenlabs_e3')]
+    remade = [n for n, s in man.items() if s['origin'].startswith('elevenlabs_e3')
+              or s.get('e3_origin', '').startswith('elevenlabs_e3')]   # E4가 E3판 위에 겹쳐 보완한 것도 E3에서 다시 만든 이름
     assert len(remade) >= 100, len(remade)
     for n in E.P1 + E.P2 + E.P3:                                           # 사용자 지시 1~3번은 모두 다시 만들었다
-        assert man[n]['origin'].startswith('elevenlabs_e3'), n
+        assert man[n]['origin'].startswith(('elevenlabs_e3', 'elevenlabs_e4')), n   # E4: 사슬·철파이프 궁극기는 E3판 위에 보완
     with open(os.path.join(E2, 'MANIFEST.json'), encoding='utf-8') as f:
         e2 = json.load(f)['sounds']
     for n in remade:
@@ -79,7 +84,7 @@ def test_remade_sounds_are_e3_and_e2_copy_is_kept_for_v():
     import sfx_mode
     sfx_mode.listen = None
     assert sfx_mode.listen_order('chain_crack')[:2] == ['v6', 'v6e2']
-    assert sfx_mode.listen_order('impact_pipe')[:2] == ['v6', 'v5']      # 지킨 소리는 E2판이 같은 파일이라 건너뛴다
+    assert sfx_mode.listen_order('impact_pipe')[:3] == ['v6', 'v6e3', 'v5']   # 지킨 소리는 E2판이 같은 파일이라 건너뛴다 (E4: 보완 전 E3판이 둘째)
     total = sum(os.path.getsize(os.path.join(E2, f)) for f in os.listdir(E2))
     assert total < 8 * 1024 * 1024, total                                  # 다시 만든 이름만 (지킨 것은 남기지 않는다)
 

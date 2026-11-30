@@ -200,10 +200,10 @@ def test_v1_swing_makes_the_one_zone_sound_of_1118():
 def test_sfx_room_v_cycles_with_v1_kept():
     import sfx_mode
     sfx_mode.listen = None
-    assert sfx_mode.LISTEN_SETS == ('v6', 'v6e2', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')  # E2: ElevenLabs v6, 참고 v5가 앞. E3: E2판 v6
+    assert sfx_mode.LISTEN_SETS == ('v6', 'v6e3', 'v6e2', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')  # E2: ElevenLabs v6, 참고 v5가 앞. E3: E2판 v6. E4: E3판 v6
     assert sfx_mode.LISTEN_NAMES['v1'] == '2차 발표 소리'
     assert sfx_mode.listen_order('ui_move') == ['v6', 'v1', 'v4', 'v3', 'v3s2', 'v2']    # 메뉴 소리는 v5가 v4 설계 그대로라 v4 자리에서
-    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6
+    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v6e3', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6, E4: 보완 전 E3판
     assert sfx_mode.mark_key() == 'marks_v6'
 
 

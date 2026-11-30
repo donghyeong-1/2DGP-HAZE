@@ -59,12 +59,14 @@ def test_most_names_are_elevenlabs_and_sources_are_recorded():
     doc = _manifest()
     man = doc['sounds']
     assert len(man) >= 190 and len(doc['kept_v5']) <= 10, (len(man), doc['kept_v5'])
-    user = [n for n, s in man.items() if s['origin'] in ('elevenlabs_user', 'elevenlabs_mixed')]
+    user = [n for n, s in man.items() if s['origin'] in ('elevenlabs_user', 'elevenlabs_mixed')
+            or (s['origin'] == 'elevenlabs_e4' and any('sfx_src/elevenlabs/' in x for x in s['sources']))]   # E4: 사용자 원본을 얼굴로 겹쳐 구움
     assert len(user) >= 10, user                                          # 사용자가 웹에서 만든 15종에서 골랐다 (E3: 합격해 지킨 것만 남음)
     for n in ('dash', 'impact_pipe', 'swing_1', 'impact_gauntlet', 'shot'):
         assert any('sfx_src/elevenlabs/' in s for s in man[n]['sources']), n
     for n, s in man.items():
-        assert s['sources'] and all(x.startswith('assets/sfx_src/elevenlabs') for x in s['sources']), n
+        ok = ('assets/sfx_src/elevenlabs', 'code:tools/make_sfx_e4.py') if s['origin'] in ('elevenlabs_e4', 'e4_synth') else ('assets/sfx_src/elevenlabs',)
+        assert s['sources'] and all(x.startswith(ok) for x in s['sources']), n   # E4: 차징·흡수는 코드 합성(e4_synth)
         assert len(s['files']) == s['variants'], n
         if s['origin'] == 'elevenlabs_derived':
             assert s['derived_from'] in man, n
@@ -86,7 +88,7 @@ def test_files_format_peak_lead_length_and_loudness():
         assert m['lead_ms'] <= lead, (f, m['lead_ms'], s['group'])
         if n in config.SFX_VARIANTS or n in config.SFX_VARIANTS_NEW or n in config.SFX_VARIANT_COUNT:
             assert 0.1 <= m['length'] <= 0.45, (f, m['length'])
-        top = 2.5 if s['origin'].startswith('elevenlabs_e3') else 1.0     # E3: 궁극기·큰 소리는 꼬리를 길게 (make_sfx_e3.LONG_OK)
+        top = 2.5 if s['origin'].startswith(('elevenlabs_e3', 'elevenlabs_e4')) else 1.0     # E3·E4: 궁극기·큰 소리는 꼬리를 길게 (make_sfx_e3.LONG_OK)
         assert 0.05 <= m['length'] <= top, (f, m['length'])
         assert abs(m['length'] - s['length']) < 0.002, (f, m['length'], s['length'])   # v5와 같은 게임 길이
         assert abs(m['loud_db'] - s['target']) <= 1.5, (f, m['loud_db'], s['target'])
@@ -140,8 +142,8 @@ def test_sfx_room_puts_v6_first_then_v5():
     import sfx_mode
     sfx_mode.listen = None
     sfx_mode._catalog = None
-    assert sfx_mode.LISTEN_SETS[:3] == ('v6', 'v6e2', 'v5') and sfx_mode.LISTEN_NAMES['v6'] == 'ElevenLabs v6'
-    assert sfx_mode.listen_order('impact_pipe')[:2] == ['v6', 'v5']
+    assert sfx_mode.LISTEN_SETS[:4] == ('v6', 'v6e3', 'v6e2', 'v5') and sfx_mode.LISTEN_NAMES['v6'] == 'ElevenLabs v6'
+    assert sfx_mode.listen_order('impact_pipe')[:3] == ['v6', 'v6e3', 'v5']
     assert sfx_mode.listen_order('impact_knife')[0] == 'v6' and 'v5' not in sfx_mode.listen_order('impact_knife')  # 같은 파일은 한 번
     sfx_mode._catalog = None
 

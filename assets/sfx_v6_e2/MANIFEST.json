@@ -1,0 +1,3127 @@
+{
+ "about": "E2판 v6(2026-11-30 E2, tools/make_sfx_v6.py) 가운데 E3에서 다시 만든 이름의 파일을 그대로 남긴 것. 효과음 듣기의 V로 E3판과 비교한다(config.SFX_CHAIN[\"v6e2\"]). 지킨 이름은 assets/sfx_v6와 같아 여기 없다.",
+ "sounds": {
+  "jump": {
+   "group": "move",
+   "target": -21.0,
+   "length": 0.16,
+   "variants": 3,
+   "files": [
+    "jump",
+    "jump_v2",
+    "jump_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/jump__4.wav",
+    "assets/sfx_src/elevenlabs/jump__2.wav",
+    "assets/sfx_src/elevenlabs/jump__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 445.1,
+     "shift_ms": 181.6,
+     "keep": 0.851,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.12,
+     "clipped": 0,
+     "score": 1.58
+    },
+    {
+     "onset_ms": 753.3,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.16,
+     "clipped": 0,
+     "score": 2.022
+    },
+    {
+     "onset_ms": 820.9,
+     "shift_ms": 0.0,
+     "keep": 0.995,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.26,
+     "clipped": 0,
+     "score": 2.257
+    }
+   ],
+   "situation": "점프: 발로 바닥을 차는 툭 + 옷자락 휙(위로)"
+  },
+  "double_jump": {
+   "group": "move",
+   "target": -19.0,
+   "length": 0.26,
+   "variants": 1,
+   "files": [
+    "double_jump"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/double_jump__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "2단 점프: 공중에서 헤이즈를 터뜨려 한 번 더"
+  },
+  "land": {
+   "group": "move",
+   "target": -21.0,
+   "length": 0.18,
+   "variants": 3,
+   "files": [
+    "land",
+    "land_v2",
+    "land_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/land__2.wav",
+    "assets/sfx_src/elevenlabs/land__1.wav",
+    "assets/sfx_src/elevenlabs/land__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 695.6,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.1,
+     "clipped": 0,
+     "score": 1.821
+    },
+    {
+     "onset_ms": 775.4,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.08,
+     "clipped": 0,
+     "score": 2.086
+    },
+    {
+     "onset_ms": 1025.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.07,
+     "clipped": 0,
+     "score": 2.919
+    }
+   ],
+   "situation": "착지: 발이 닿는 툭 + 옷자락이 내려앉음"
+  },
+  "step": {
+   "group": "move",
+   "target": -24.0,
+   "length": 0.13,
+   "variants": 6,
+   "files": [
+    "step",
+    "step_v2",
+    "step_v3",
+    "step_v4",
+    "step_v5",
+    "step_v6"
+   ],
+   "origin": "elevenlabs_mixed",
+   "sources": [
+    "assets/sfx_src/elevenlabs/step__4.wav",
+    "assets/sfx_src/elevenlabs/step__1.wav",
+    "assets/sfx_src/elevenlabs_api/step__1.wav",
+    "assets/sfx_src/elevenlabs_api/step__3.wav",
+    "assets/sfx_src/elevenlabs/step__2.wav",
+    "assets/sfx_src/elevenlabs_api/step__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 32.5,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.11,
+     "clipped": 0,
+     "score": 0.005
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.07,
+     "clipped": 0,
+     "score": 0.008
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.08,
+     "clipped": 0,
+     "score": 0.008
+    },
+    {
+     "onset_ms": 0.1,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.04,
+     "clipped": 0,
+     "score": 0.01
+    },
+    {
+     "onset_ms": 0.1,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.06,
+     "clipped": 0,
+     "score": 0.016
+    },
+    {
+     "onset_ms": 1.2,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.36,
+     "clipped": 0,
+     "score": 0.016
+    }
+   ],
+   "situation": "달리기 발소리(발이 닿는 장마다): 작은 툭 + 모래 사각"
+  },
+  "hit": {
+   "group": "hurt",
+   "target": -9.5,
+   "length": 0.3,
+   "variants": 3,
+   "files": [
+    "hit",
+    "hit_v2",
+    "hit_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/hit__2.wav",
+    "assets/sfx_src/elevenlabs/hit__3.wav",
+    "assets/sfx_src/elevenlabs/hit__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 37.3,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.68,
+     "clipped": 0,
+     "score": 0.001
+    },
+    {
+     "onset_ms": 109.8,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.8,
+     "clipped": 0,
+     "score": 0.003
+    },
+    {
+     "onset_ms": 55.7,
+     "shift_ms": 0.0,
+     "keep": 0.98,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.72,
+     "clipped": 0,
+     "score": 0.081
+    }
+   ],
+   "situation": "주인공이 맞음: 몸에 박히는 쿵 + 찢김 + 헤이즈가 새는 쉿 + 내려가는 음"
+  },
+  "windup_slum": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "windup_slum"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_slum__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 9.5,
+     "shift_ms": 0.0,
+     "keep": 0.853,
+     "events": 7,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.589
+    }
+   ],
+   "situation": "죄수(슬럼)·망령 예고(0.45초): 힘을 모으는 신음 \"으읍\" + 옷 스침"
+  },
+  "windup_thrower": {
+   "group": "windup",
+   "target": -15.0,
+   "length": 0.26,
+   "variants": 1,
+   "files": [
+    "windup_thrower"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_thrower__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.41,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "투척병 예고(0.55초): 고철을 집어 드는 짤그락 + 작은 끙"
+  },
+  "windup_hound": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "windup_hound"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_hound__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.863,
+     "events": 5,
+     "voiced": 0.0,
+     "low": 0.07,
+     "clipped": 0,
+     "score": 0.548
+    }
+   ],
+   "situation": "사냥개·쥐 예고(0.28초): 낮은 으르렁 (덤비기 직전)"
+  },
+  "windup_guard": {
+   "group": "windup",
+   "target": -13.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "windup_guard"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_guard__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 107.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "간수·결정 기사·문지기 예고: 갑옷 삐걱 + 철컥(곤봉을 든다)"
+  },
+  "windup_drone": {
+   "group": "windup",
+   "target": -15.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "windup_drone"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_drone__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 77.5,
+     "shift_ms": 0.0,
+     "keep": 0.966,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.138
+    }
+   ],
+   "situation": "드론·감시 눈 예고: 날갯짓이 빨라지며 충전 윙(음이 오른다)"
+  },
+  "windup_cart": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.8,
+   "variants": 1,
+   "files": [
+    "windup_cart"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/windup_cart__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.11,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "수레 예고(0.8초): 엔진이 부르릉 회전을 올린다 + 덜컹"
+  },
+  "enemy_die": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "enemy_die"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/enemy_die__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.14,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "적 처치(연속 처치 소리가 없을 때): 퍽 + 헤이즈가 방울로 흩어짐"
+  },
+  "kill_streak_1": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.44,
+   "variants": 1,
+   "files": [
+    "kill_streak_1"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 1.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "처치 1번째"
+  },
+  "kill_last": {
+   "group": "big",
+   "target": -9.0,
+   "length": 0.95,
+   "variants": 1,
+   "files": [
+    "kill_last"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_last__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.65,
+     "low": 0.89,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "방의 마지막 적: 깊은 일격 + 종소리"
+  },
+  "potion": {
+   "group": "move",
+   "target": -14.0,
+   "length": 0.45,
+   "variants": 1,
+   "files": [
+    "potion"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/potion__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 98.4,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.63,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "물약 마시기: 코르크 퐁 + 꿀꺽 셋 + 회복 음"
+  },
+  "drone_torch": {
+   "group": "enemy",
+   "target": -14.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "drone_torch"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/drone_torch__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.12,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "드론 화염·감시 레이저 장치: 불이 붙는 화륵 + 타오르는 쉬이"
+  },
+  "ult_final_pipe": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "files": [
+    "ult_final_pipe"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_final_pipe__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.79,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "철파이프 궁극기 마무리: 큰 폭발 + 길게 우는 쇠파이프"
+  },
+  "ult_final_gauntlet": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "files": [
+    "ult_final_gauntlet"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_final_gauntlet__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.84,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "건틀릿 궁극기 마무리: 아주 낮은 에너지 쿵 + 긴 방전"
+  },
+  "ult_final_chain": {
+   "group": "big",
+   "target": -8.0,
+   "length": 0.95,
+   "variants": 1,
+   "files": [
+    "ult_final_chain"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_final_chain__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 5.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.03,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "사슬 궁극기 마무리: 굵은 사슬 조임 + 철컥 + 폭발"
+  },
+  "throw": {
+   "group": "enemy",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "throw",
+    "throw_v2",
+    "throw_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/throw__3.wav",
+    "assets/sfx_src/elevenlabs_api/throw__1.wav",
+    "assets/sfx_src/elevenlabs_api/throw__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.3,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.35,
+     "clipped": 0,
+     "score": 0.001
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.39,
+     "clipped": 0,
+     "score": 0.003
+    }
+   ],
+   "situation": "투척병이 고철을 던짐(포물선·직선): 휙 + 손을 떠나는 딸깍"
+  },
+  "throw_fade": {
+   "group": "enemy",
+   "target": -17.0,
+   "length": 0.2,
+   "variants": 1,
+   "files": [
+    "throw_fade"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/throw_fade__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.986,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.68,
+     "clipped": 0,
+     "score": 0.056
+    }
+   ],
+   "situation": "던지기(페이드 구간): 먹먹한 휙"
+  },
+  "throw_awake": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.2,
+   "variants": 1,
+   "files": [
+    "throw_awake"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/throw_awake__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.013
+    }
+   ],
+   "situation": "던지기(각성 구간): 빠르고 밝은 휙"
+  },
+  "throw_critical": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.2,
+   "variants": 1,
+   "files": [
+    "throw_critical"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/throw_critical__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.13,
+     "clipped": 0,
+     "score": 0.01
+    }
+   ],
+   "situation": "던지기(위험 구간): 거친 휙"
+  },
+  "throw_enhanced": {
+   "group": "enemy",
+   "target": -14.0,
+   "length": 0.2,
+   "variants": 1,
+   "files": [
+    "throw_enhanced"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/throw_enhanced__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 9.3,
+     "shift_ms": 0.0,
+     "keep": 0.979,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.52,
+     "clipped": 0,
+     "score": 0.084
+    }
+   ],
+   "situation": "던지기(강화): 무거운 휙 + 기운 음"
+  },
+  "swing": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "swing",
+    "swing_v2",
+    "swing_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing__3.wav",
+    "assets/sfx_src/elevenlabs_api/swing__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 34.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.47,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 51.5,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.35,
+     "clipped": 0,
+     "score": 0.001
+    },
+    {
+     "onset_ms": 36.6,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.39,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "쇠파이프를 가볍게 휘두르는 바람(기본 구간)"
+  },
+  "swing_air": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.24,
+   "variants": 3,
+   "files": [
+    "swing_air",
+    "swing_air_v2",
+    "swing_air_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_air__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_air__6.wav",
+    "assets/sfx_src/elevenlabs_api/swing_air__7.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.11,
+     "clipped": 0,
+     "score": 0.011
+    },
+    {
+     "onset_ms": 52.2,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 1,
+     "voiced": 0.17,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.016
+    },
+    {
+     "onset_ms": 56.4,
+     "shift_ms": 0.0,
+     "keep": 0.995,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.1,
+     "clipped": 0,
+     "score": 0.02
+    }
+   ],
+   "situation": "공중 베기: 몸을 돌리며 휘두름"
+  },
+  "swing_dash": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "swing_dash",
+    "swing_dash_v2",
+    "swing_dash_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_dash__1.wav",
+    "assets/sfx_src/elevenlabs_api/swing_dash__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_dash__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 89.2,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.24,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 68.5,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.12,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 94.6,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "대시 베기: 빠르게 지나가며 베는 바람(짧고 날카롭다)"
+  },
+  "swing_plunge": {
+   "group": "swing",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "swing_plunge"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_plunge__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.52,
+     "clipped": 0,
+     "score": 0.003
+    }
+   ],
+   "situation": "찍기: 공중에서 아래로 내리꽂는 바람(음이 내려간다)"
+  },
+  "swing_fade": {
+   "group": "swing",
+   "target": -18.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "swing_fade",
+    "swing_fade_v2",
+    "swing_fade_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_fade__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_fade__3.wav",
+    "assets/sfx_src/elevenlabs_api/swing_fade__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.99,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.16,
+     "clipped": 0,
+     "score": 0.039
+    },
+    {
+     "onset_ms": 22.9,
+     "shift_ms": 0.0,
+     "keep": 0.965,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.11,
+     "clipped": 0,
+     "score": 0.139
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.948,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.207
+    }
+   ],
+   "situation": "페이드 구간(1~19%): 힘 빠진 휘두르기(먹먹하고 느리다)"
+  },
+  "swing_awake": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.24,
+   "variants": 3,
+   "files": [
+    "swing_awake",
+    "swing_awake_v2",
+    "swing_awake_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_awake__1.wav",
+    "assets/sfx_src/elevenlabs_api/swing_awake__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_awake__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 85.0,
+     "shift_ms": 0.0,
+     "keep": 0.995,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.4,
+     "clipped": 0,
+     "score": 0.02
+    },
+    {
+     "onset_ms": 92.7,
+     "shift_ms": 0.0,
+     "keep": 0.994,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.44,
+     "clipped": 0,
+     "score": 0.026
+    },
+    {
+     "onset_ms": 93.7,
+     "shift_ms": 0.0,
+     "keep": 0.991,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.18,
+     "clipped": 0,
+     "score": 0.037
+    }
+   ],
+   "situation": "각성 구간(50~89%): 빠르고 밝은 휘두르기 + 청록 반짝임"
+  },
+  "swing_critical": {
+   "group": "swing",
+   "target": -15.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "swing_critical",
+    "swing_critical_v2",
+    "swing_critical_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_critical__4.wav",
+    "assets/sfx_src/elevenlabs_api/swing_critical__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_critical__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 92.9,
+     "shift_ms": 0.0,
+     "keep": 0.88,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.48
+    },
+    {
+     "onset_ms": 66.1,
+     "shift_ms": 0.0,
+     "keep": 0.87,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.52
+    },
+    {
+     "onset_ms": 32.7,
+     "shift_ms": 31.9,
+     "keep": 0.827,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.693
+    }
+   ],
+   "situation": "위험 구간(90~99%): 거칠고 찢어지는 휘두르기"
+  },
+  "swing_enh1": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.38,
+   "variants": 1,
+   "files": [
+    "swing_enh1"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_enh1__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 33.9,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.9,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "E 강화 1단계 휘두르기(보라)"
+  },
+  "swing_enh2": {
+   "group": "swing",
+   "target": -12.5,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "swing_enh2"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_enh2__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 35.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.47,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "E 강화 2단계(금): 음이 단3도 오르고 5도가 겹친다"
+  },
+  "swing_enh3": {
+   "group": "swing",
+   "target": -12.0,
+   "length": 0.54,
+   "variants": 1,
+   "files": [
+    "swing_enh3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_enh3__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.8,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "E 강화 3단계(진홍): 낮은 옥타브까지, 가장 거칠다"
+  },
+  "accent_awake": {
+   "group": "accent",
+   "target": -21.0,
+   "length": 0.24,
+   "variants": 1,
+   "files": [
+    "accent_awake"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/accent_awake__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.963,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.149
+    }
+   ],
+   "situation": "각성 구간 색(휘두르기 위에 겹침): 청록 반짝임"
+  },
+  "accent_critical": {
+   "group": "accent",
+   "target": -21.0,
+   "length": 0.24,
+   "variants": 1,
+   "files": [
+    "accent_critical"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/accent_critical__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "위험 구간 색: 붉은 지직임 + 낮은 으르렁"
+  },
+  "impact_pipe_dash": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "impact_pipe_dash",
+    "impact_pipe_dash_v2",
+    "impact_pipe_dash_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/impact_pipe_dash__4.wav",
+    "assets/sfx_src/elevenlabs_api/impact_pipe_dash__1.wav",
+    "assets/sfx_src/elevenlabs_api/impact_pipe_dash__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.007
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.011
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.04,
+     "clipped": 0,
+     "score": 0.011
+    }
+   ],
+   "situation": "대시 베기 명중: 지나가며 긁는 쇠 소리"
+  },
+  "impact_pipe_air": {
+   "group": "impact",
+   "target": -10.5,
+   "length": 0.22,
+   "variants": 3,
+   "files": [
+    "impact_pipe_air",
+    "impact_pipe_air_v2",
+    "impact_pipe_air_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/impact_pipe_air__1.wav",
+    "assets/sfx_src/elevenlabs_api/impact_pipe_air__4.wav",
+    "assets/sfx_src/elevenlabs_api/impact_pipe_air__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.976,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.094
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.989,
+     "events": 1,
+     "voiced": 0.6,
+     "low": 0.09,
+     "clipped": 0,
+     "score": 0.643
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.953,
+     "events": 1,
+     "voiced": 0.6,
+     "low": 0.1,
+     "clipped": 0,
+     "score": 0.786
+    }
+   ],
+   "situation": "공중 베기 명중: 가볍고 밝은 쇠 타격"
+  },
+  "impact_pipe_plunge": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "impact_pipe_plunge"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/impact_pipe_plunge__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "찍기 명중: 땅까지 내리찍는 쾅 + 돌 부스러기"
+  },
+  "gauntlet_rush": {
+   "group": "swing",
+   "target": -13.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "gauntlet_rush"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/gauntlet_rush__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.55,
+     "clipped": 0,
+     "score": 0.003
+    }
+   ],
+   "situation": "건틀릿 돌진(대시·공중·E 강화): 박차는 쿵 + 몸째 날아가는 바람 + 헤이즈 불꽃"
+  },
+  "gauntlet_burst": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 3,
+   "files": [
+    "gauntlet_burst",
+    "gauntlet_burst_v2",
+    "gauntlet_burst_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/gauntlet_burst__6.wav",
+    "assets/sfx_src/elevenlabs_api/gauntlet_burst__7.wav",
+    "assets/sfx_src/elevenlabs_api/gauntlet_burst__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.85,
+     "clipped": 0,
+     "score": 0.004
+    },
+    {
+     "onset_ms": 0.6,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.45,
+     "clipped": 0,
+     "score": 0.004
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.985,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.89,
+     "clipped": 0,
+     "score": 0.059
+    }
+   ],
+   "situation": "건틀릿이 부딪힌 자리의 헤이즈 폭발(돌진 명중·내리꽂기 착지)"
+  },
+  "gauntlet_wall": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.28,
+   "variants": 1,
+   "files": [
+    "gauntlet_wall"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/gauntlet_wall__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.68,
+     "clipped": 0,
+     "score": 0.005
+    }
+   ],
+   "situation": "건틀릿 돌진이 벽에 막힘: 둔한 쿵 + 부스러기"
+  },
+  "charge_pipe": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "charge_pipe"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_pipe__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.13,
+     "clipped": 0,
+     "score": 0.004
+    }
+   ],
+   "situation": "철파이프 지상 차징: 두 손으로 머리 위로 들어 올리는 무거운 바람 (내리치는 순간은 charge_pipe_smash)"
+  },
+  "charge_pipe_smash": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "charge_pipe_smash"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_pipe_smash__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "철파이프 지상 차징 내려찍기: 바닥을 강타하는 쾅 + 돌 파편 + 쇠 울림"
+  },
+  "pipe_enh2_blur": {
+   "group": "accent",
+   "target": -15.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "pipe_enh2_blur"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/pipe_enh2_blur__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.003
+    }
+   ],
+   "situation": "철파이프 강화 2단계 명중 블러: 맞은 적이 가로로 번졌다 모이는 쉬이익-"
+  },
+  "charge_gauntlet": {
+   "group": "swing",
+   "target": -12.5,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "charge_gauntlet"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_gauntlet__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "건틀릿 지상 차징: 모은 기운을 터뜨리며 돌진하는 강타"
+  },
+  "charge_chain": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "charge_chain"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_chain__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 177.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.09
+    }
+   ],
+   "situation": "사슬 지상 차징: 몸 둘레를 한 바퀴 크게 휘두름(사슬이 원을 그리며 운다)"
+  },
+  "charge_land_chain": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "charge_land_chain"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_land_chain__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.006
+    }
+   ],
+   "situation": "사슬 점프 차징 착지 덧붙임: 사슬이 바닥에 흩어져 묶는 짤랑"
+  },
+  "chain_swing_1": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "chain_swing_1",
+    "chain_swing_1_v2",
+    "chain_swing_1_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_swing_1__2.wav",
+    "assets/sfx_src/elevenlabs_api/chain_swing_1__3.wav",
+    "assets/sfx_src/elevenlabs_api/chain_swing_1__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 88.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 79.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 30.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.004
+    }
+   ],
+   "situation": "사슬 1타: 감긴 사슬이 앞으로 뻗음 (0.10초의 딱은 chain_crack)"
+  },
+  "chain_swing_2": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "chain_swing_2",
+    "chain_swing_2_v2",
+    "chain_swing_2_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_swing_2__4.wav",
+    "assets/sfx_src/elevenlabs_api/chain_swing_2__1.wav",
+    "assets/sfx_src/elevenlabs_api/chain_swing_2__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.002
+    },
+    {
+     "onset_ms": 74.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.003
+    },
+    {
+     "onset_ms": 1.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.011
+    }
+   ],
+   "situation": "사슬 2타: 아래로 감았다 뻗음 (0.11·0.20초의 딱 둘은 chain_crack)"
+  },
+  "chain_swing_3": {
+   "group": "chain",
+   "target": -14.5,
+   "length": 0.44,
+   "variants": 1,
+   "files": [
+    "chain_swing_3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_swing_3__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 53.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.005
+    }
+   ],
+   "situation": "사슬 3타 회오리: 0.42초 동안 한 바퀴 반, 천천히 돌기 시작해 빨라짐 (끝의 조임은 chain_cinch)"
+  },
+  "chain_swing_air": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.28,
+   "variants": 1,
+   "files": [
+    "chain_swing_air"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_swing_air__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 75.9,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.04,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "사슬 점프 평타: 공중에서 마우스 쪽으로 뻗는 채찍 (딱·땅에 튕김은 chain_crack·chain_crack_ground)"
+  },
+  "chain_sweep": {
+   "group": "chain",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_sweep"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_sweep__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.905,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.378
+    }
+   ],
+   "situation": "사슬 대시 평타: 지나가며 사슬을 바닥에 쓸어 거는 쉬익-짤랑"
+  },
+  "chain_reel": {
+   "group": "chain",
+   "target": -11.5,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "chain_reel"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_reel__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.2,
+     "shift_ms": 0.0,
+     "keep": 0.872,
+     "events": 4,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.513
+    }
+   ],
+   "situation": "사슬 대시 평타 끌어오기: 건 적을 한꺼번에 당겨 오는 철컥-좌르륵"
+  },
+  "chain_throw": {
+   "group": "chain",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_throw"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_throw__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 58.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "사슬 갈고리 던지기(3타·E 강화): 풀리는 짤랑 + 가르는 쉬익"
+  },
+  "chain_throw_fade": {
+   "group": "chain",
+   "target": -16.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_throw_fade"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_throw_fade__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.017
+    }
+   ],
+   "situation": "페이드 구간 갈고리: 먹먹하고 느리다"
+  },
+  "chain_throw_awake": {
+   "group": "chain",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_throw_awake"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_throw_awake__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 35.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.004
+    }
+   ],
+   "situation": "각성 구간 갈고리: 밝게 + 청록 반짝"
+  },
+  "chain_throw_critical": {
+   "group": "chain",
+   "target": -13.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_throw_critical"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_throw_critical__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "위험 구간 갈고리: 거칠게"
+  },
+  "chain_throw_enhanced": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "chain_throw_enhanced"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_throw_enhanced__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 76.6,
+     "shift_ms": 0.0,
+     "keep": 0.922,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.313
+    }
+   ],
+   "situation": "E 강화 갈고리: 무겁고 기운이 실린다"
+  },
+  "chain_latch": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.22,
+   "variants": 1,
+   "files": [
+    "chain_latch"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_latch__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.972,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.113
+    }
+   ],
+   "situation": "사슬이 적을 처음 물음: 철컥 + 짧은 쇠 울림"
+  },
+  "chain_latch_heavy": {
+   "group": "chain",
+   "target": -10.5,
+   "length": 0.32,
+   "variants": 1,
+   "files": [
+    "chain_latch_heavy"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_latch_heavy__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.58,
+     "clipped": 0,
+     "score": 0.006
+    }
+   ],
+   "situation": "위험·강화 갈고리가 물음: 묵직한 철컹"
+  },
+  "chain_clash": {
+   "group": "chain",
+   "target": -10.0,
+   "length": 0.36,
+   "variants": 1,
+   "files": [
+    "chain_clash"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_clash__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.004
+    }
+   ],
+   "situation": "사슬이 부딪힘·끌려온 적이 부딪힘: 쇠끼리 쨍 + 쿵"
+  },
+  "ult_gauntlet_gather": {
+   "group": "gauge",
+   "target": -11.0,
+   "length": 0.56,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_gather"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_gather__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 55.8,
+     "shift_ms": 23.9,
+     "keep": 0.835,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.54,
+     "clipped": 0,
+     "score": 0.66
+    }
+   ],
+   "situation": "건틀릿 궁극기 모으기(X4 0.5초): 제자리에 떠서 주먹을 당긴다 (박동 셋은 ult_gauntlet_pulse_1~3)"
+  },
+  "ult_gauntlet_rush": {
+   "group": "swing",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_rush"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_rush__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.992,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.77,
+     "clipped": 0,
+     "score": 0.03
+    }
+   ],
+   "situation": "건틀릿 궁극기 유성 돌진: 박차고 나가는 쾅 + 긴 바람"
+  },
+  "ult_gauntlet_punch": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_punch"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_punch__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.89,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "건틀릿 궁극기 강펀치(처음 만난 적, 블러): 가장 큰 주먹 쾅"
+  },
+  "ult_gauntlet_crash": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.32,
+   "variants": 3,
+   "files": [
+    "ult_gauntlet_crash",
+    "ult_gauntlet_crash_v2",
+    "ult_gauntlet_crash_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_crash__2.wav",
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_crash__4.wav",
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_crash__7.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.9,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.85,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.89,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "건틀릿 궁극기 연쇄 추돌: 날아가는 적이 다른 적과 부딪힘"
+  },
+  "ult_gauntlet_wall": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_wall"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_wall__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.82,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "건틀릿 궁극기 벽 충돌: 날아간 적들이 벽에 처박힘"
+  },
+  "ult_chain_release": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "ult_chain_release"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_chain_release__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.984,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.2,
+     "clipped": 0,
+     "score": 0.064
+    }
+   ],
+   "situation": "사슬 궁극기 첫 방출(블러): 양손으로 사슬을 풀어 사방으로 터뜨림"
+  },
+  "ult_chain_volley": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_chain_volley"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_chain_volley__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 52.8,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.009
+    }
+   ],
+   "situation": "사슬 궁극기 난사(0.09초마다): 사방으로 뻗는 채찍 짝 + 짤랑"
+  },
+  "ult_chain_pull": {
+   "group": "boss",
+   "target": -9.5,
+   "length": 0.44,
+   "variants": 1,
+   "files": [
+    "ult_chain_pull"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_chain_pull__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 75.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "사슬 궁극기 회오리 끌어당김: 0.30초 동안 양쪽 땅을 따라 사슬이 감겨 오며 맞은 적들을 양옆으로 끌어옴 (끝의 둘째 블러는 ult_chain_gather)"
+  },
+  "chain_crack": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.12,
+   "variants": 3,
+   "files": [
+    "chain_crack",
+    "chain_crack_v2",
+    "chain_crack_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_crack__2.wav",
+    "assets/sfx_src/elevenlabs_api/chain_crack__4.wav",
+    "assets/sfx_src/elevenlabs_api/chain_crack__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 51.0,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.04,
+     "clipped": 0,
+     "score": 0.017
+    },
+    {
+     "onset_ms": 70.8,
+     "shift_ms": 0.0,
+     "keep": 0.989,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.043
+    },
+    {
+     "onset_ms": 12.0,
+     "shift_ms": 0.0,
+     "keep": 0.987,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.053
+    }
+   ],
+   "situation": "사슬 평타 1·2타·점프 평타: 끝이 다 펴져 튕기는 순간(ChainSwing._crack, 1타 0.10초·2타 0.11·0.20초)"
+  },
+  "chain_crack_ground": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "chain_crack_ground"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_crack_ground__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "사슬 점프 평타 채찍이 땅 윗면에 닿아 튕김(H3, ChainSwing._crack의 땅 자리)"
+  },
+  "chain_cinch": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "chain_cinch"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_cinch__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "사슬 3타 회오리 끝 조임(Chain._finisher_snap): 감긴 적을 한 번에 조여 침"
+  },
+  "chain_serpent": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "chain_serpent"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_serpent__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "사슬 지상 차징 serpent: 발 앞 땅에 내리꽂혀 바닥을 따라 0.43초 기어감(ChainSerpent, 속도 1300px/s·사거리 560)"
+  },
+  "chain_bite": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.24,
+   "variants": 1,
+   "files": [
+    "chain_bite"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_bite__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 52.2,
+     "shift_ms": 0.0,
+     "keep": 0.848,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.07,
+     "clipped": 0,
+     "score": 0.608
+    }
+   ],
+   "situation": "serpent 머리가 지나는 적을 물어 그 자리에 묶음(첫 물기)"
+  },
+  "chain_squeeze": {
+   "group": "chain",
+   "target": -10.5,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "chain_squeeze"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_squeeze__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.015
+    }
+   ],
+   "situation": "serpent가 멈춘 뒤 묶인 적을 한꺼번에 조이며 0.22초 끌어옴(ChainSerpent._squeeze_hit)"
+  },
+  "chain_spread": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "chain_spread"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_spread__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 31.2,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.008
+    }
+   ],
+   "situation": "사슬 지상 차징 spread: 손(가슴 높이)에서 두 줄이 양옆 공중으로 0.31초 날아감(ChainSpreadAirArm, H7, 1800px/s·사거리 560)"
+  },
+  "chain_reel_in": {
+   "group": "chain",
+   "target": -11.0,
+   "length": 0.36,
+   "variants": 1,
+   "files": [
+    "chain_reel_in"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_reel_in__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.861,
+     "events": 5,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.556
+    }
+   ],
+   "situation": "spread 두 줄이 팽팽해져 걸린 적을 주인공 앞까지 끌어옴(ChainSpread pull, 2400px/s·최대 0.26초, H7부터 공중에서 감겨 옴)"
+  },
+  "chain_quake": {
+   "group": "chain",
+   "target": -10.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "chain_quake"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/chain_quake__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.002
+    }
+   ],
+   "situation": "사슬 점프 차징 착지: 박힌 사슬이 땅을 가르며 여덟 줄로 뻗고(0.12초) 적을 묶었다가 0.34초부터 땅으로 감겨 듦"
+  },
+  "exec_start": {
+   "group": "accent",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "exec_start"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_start__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 250.4,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.335
+    }
+   ],
+   "situation": "대시 3타 처형 예고(초승달이 적을 감쌈, 0~0.14초) - 철파이프·공통"
+  },
+  "exec_chain_wrap": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "exec_chain_wrap"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_chain_wrap__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 117.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "사슬 처형 예고: 손에서 사슬이 뻗어(0.06초) 적 몸을 고리 넷으로 휘감음(0~0.24초)"
+  },
+  "exec_chain_cinch": {
+   "group": "chain",
+   "target": -9.5,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "exec_chain_cinch"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_chain_cinch__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.803,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.79
+    }
+   ],
+   "situation": "사슬 처형 둘째 일격(0.24초): 감은 고리 넷이 한꺼번에 조여 몸에 붙음 + 떨림"
+  },
+  "exec_pipe_clang": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.56,
+   "variants": 1,
+   "files": [
+    "exec_pipe_clang"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_pipe_clang__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.73,
+     "low": 0.16,
+     "clipped": 0,
+     "score": 0.984
+    }
+   ],
+   "situation": "철파이프 처형 둘째 일격: 금속 섬광(흰 별 + 회청 방사선) + 짧은 정지 0.07초"
+  },
+  "exec_gauntlet_pulse": {
+   "group": "gauge",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "exec_gauntlet_pulse"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_gauntlet_pulse__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.86,
+     "clipped": 0,
+     "score": 0.013
+    }
+   ],
+   "situation": "건틀릿 처형 예고: 주황 충격 고리가 세 번 박동하며 좁혀 듦(0·0.08·0.16초)"
+  },
+  "exec_gauntlet_uppercut": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.66,
+   "variants": 1,
+   "files": [
+    "exec_gauntlet_uppercut"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/exec_gauntlet_uppercut__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.85,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "건틀릿 처형 둘째 일격: 돌진 어퍼컷 - 적 발밑에서 주황 불기둥이 비스듬히 치솟고 적이 떠오름"
+  },
+  "charge_land_pipe": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "charge_land_pipe"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_land_pipe__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.03,
+     "clipped": 0,
+     "score": 0.601
+    }
+   ],
+   "situation": "철파이프 점프 차징 착지 덧붙임(Y3 plunge-pipe): 앞뒤로 갈라지는 바닥 균열 + 튀는 돌 조각 + 먼지 파도"
+  },
+  "pipe_ult_blink": {
+   "group": "boss",
+   "target": -11.5,
+   "length": 0.3,
+   "variants": 3,
+   "files": [
+    "pipe_ult_blink",
+    "pipe_ult_blink_v2",
+    "pipe_ult_blink_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/pipe_ult_blink__3.wav",
+    "assets/sfx_src/elevenlabs_api/pipe_ult_blink__2.wav",
+    "assets/sfx_src/elevenlabs_api/pipe_ult_blink__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.0
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.002
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.28,
+     "clipped": 0,
+     "score": 0.007
+    }
+   ],
+   "situation": "철파이프 궁극기 순간이동 베기 한 번(0.085초마다): 구간이 빛줄기로 쏘아지듯 그어짐 + 벰"
+  },
+  "pipe_ult_surge": {
+   "group": "boss",
+   "target": -12.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "pipe_ult_surge"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/pipe_ult_surge__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.994,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.022
+    }
+   ],
+   "situation": "철파이프 궁극기 마무리: 제자리로 돌아온 순간 경로 전체가 0.18초 한꺼번에 빛나고 0.45초 끊어지며 사라짐(PipeUltPath)"
+  },
+  "charge_land_gauntlet": {
+   "group": "impact",
+   "target": -8.0,
+   "length": 0.66,
+   "variants": 1,
+   "files": [
+    "charge_land_gauntlet"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_land_gauntlet__5.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.64,
+     "clipped": 0,
+     "score": 0.001
+    }
+   ],
+   "situation": "건틀릿 점프 차징 착지(Y3 plunge-gauntlet): 주먹을 내리꽂은 자리에서 주황 충격파 기둥이 솟고 바닥이 들림"
+  },
+  "ult_gauntlet_pulse_1": {
+   "group": "gauge",
+   "target": -14.0,
+   "length": 0.22,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_pulse_1"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_pulse_1__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 1.0,
+     "clipped": 0,
+     "score": 1.015
+    }
+   ],
+   "situation": "건틀릿 궁극기 모으기 박동 1(0.1초): 주먹 둘레 고리"
+  },
+  "ult_gauntlet_pulse_3": {
+   "group": "gauge",
+   "target": -10.5,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_pulse_3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_pulse_3__5.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.99,
+     "clipped": 0,
+     "score": 0.923
+    }
+   ],
+   "situation": "건틀릿 궁극기 모으기 박동 3(0.4초): 가장 큰 고리 + 땅에 있으면 발밑이 갈라짐(그 뒤 0.1초에 돌진)"
+  },
+  "ult_gauntlet_combo_2": {
+   "group": "accent",
+   "target": -17.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_combo_2"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_combo_2__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 1.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.013
+    }
+   ],
+   "situation": "건틀릿 궁극기 연쇄 추돌 '2 연쇄' 글자와 같이"
+  },
+  "ult_gauntlet_collapse": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.7,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_collapse"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_collapse__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.35,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "건틀릿 궁극기 마무리 벽 붕괴: 벽을 따라 세로 균열 빛 + 아래에서 위로 폭발 셋(0.06초 간격) (ult_final_gauntlet 위에 겹친다)"
+  },
+  "ult_chain_unbind": {
+   "group": "chain",
+   "target": -13.0,
+   "length": 0.26,
+   "variants": 1,
+   "files": [
+    "ult_chain_unbind"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_chain_unbind__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 27.9,
+     "keep": 0.807,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.773
+    }
+   ],
+   "situation": "사슬 궁극기 해방 0.2초: 두 손에서 빛나는 사슬이 풀려 몸 곁에서 반대로 돈다(그 끝에 첫 방출 ult_chain_release)"
+  },
+  "ult_chain_gather": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 0.56,
+   "variants": 1,
+   "files": [
+    "ult_chain_gather"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_chain_gather__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 311.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.539
+    }
+   ],
+   "situation": "사슬 궁극기 둘째 블러: 땅을 따라 감겨 온 사슬이 다 몸에 닿고 끌려온 적들이 번지는 순간(G1, 그 뒤 0.18초에 조임)"
+  },
+  "kill_streak_2": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.48,
+   "variants": 1,
+   "files": [
+    "kill_streak_2"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "derived_from": "kill_streak_1",
+   "semitones": 2,
+   "situation": "연속 처치 2"
+  },
+  "kill_streak_3": {
+   "group": "enemy",
+   "target": -10.5,
+   "length": 0.52,
+   "variants": 1,
+   "files": [
+    "kill_streak_3"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "derived_from": "kill_streak_1",
+   "semitones": 4,
+   "situation": "연속 처치 3"
+  },
+  "kill_streak_4": {
+   "group": "enemy",
+   "target": -10.5,
+   "length": 0.56,
+   "variants": 1,
+   "files": [
+    "kill_streak_4"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "derived_from": "kill_streak_1",
+   "semitones": 5,
+   "situation": "연속 처치 4"
+  },
+  "kill_streak_5": {
+   "group": "enemy",
+   "target": -10.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "kill_streak_5"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "derived_from": "kill_streak_1",
+   "semitones": 7,
+   "situation": "연속 처치 5"
+  },
+  "kill_streak_6": {
+   "group": "enemy",
+   "target": -10.0,
+   "length": 0.64,
+   "variants": 1,
+   "files": [
+    "kill_streak_6"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/kill_streak_1__1.wav"
+   ],
+   "derived_from": "kill_streak_1",
+   "semitones": 9,
+   "situation": "연속 처치 6 이상"
+  },
+  "ult_gauntlet_pulse_2": {
+   "group": "gauge",
+   "target": -12.5,
+   "length": 0.24,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_pulse_2"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_pulse_1__3.wav"
+   ],
+   "derived_from": "ult_gauntlet_pulse_1",
+   "semitones": 2,
+   "situation": "건틀릿 궁극기 모으기 박동 2(0.25초): 고리가 커진다"
+  },
+  "ult_gauntlet_combo_3": {
+   "group": "accent",
+   "target": -16.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_combo_3"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_combo_2__1.wav"
+   ],
+   "derived_from": "ult_gauntlet_combo_2",
+   "semitones": 3,
+   "situation": "'3 연쇄'"
+  },
+  "ult_gauntlet_combo_4": {
+   "group": "accent",
+   "target": -16.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_combo_4"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_combo_2__1.wav"
+   ],
+   "derived_from": "ult_gauntlet_combo_2",
+   "semitones": 5,
+   "situation": "'4 연쇄'"
+  },
+  "ult_gauntlet_combo_5": {
+   "group": "accent",
+   "target": -15.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_gauntlet_combo_5"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_gauntlet_combo_2__1.wav"
+   ],
+   "derived_from": "ult_gauntlet_combo_2",
+   "semitones": 7,
+   "situation": "'5 연쇄' 이상(그 위는 같은 음)"
+  },
+  "swing_enhanced": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.38,
+   "variants": 1,
+   "files": [
+    "swing_enhanced"
+   ],
+   "origin": "elevenlabs_derived",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_enh1__4.wav"
+   ],
+   "derived_from": "swing_enh1",
+   "semitones": 0,
+   "situation": "강화(예전 공통 이름): 1단계와 같은 설계"
+  }
+ }
+}

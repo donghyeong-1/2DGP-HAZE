@@ -721,7 +721,9 @@ class DashExecution(FinisherCut):
                 game_world.add_object(CutHalves(self.frame, *self.efoot, self.eface, side), game_world.LAYER_EFFECT)
         if config.EXEC_TEXT:                     # H1 (11/29 사용자 "3타 공격시 나오는 처형 문구는 안나오도록"): 기본은 글자 없음
             effects.float_text(self.ex, self.ey + 150, '처형!', self.color, big=True, life=0.7)
-        assets.play_sound('impact_enh2')
+        # E3 (11/30 사용자 "대쉬 공격도 너무 작고, 타격감도 안좋고", 쌍권총은 합격): 처형 둘째 일격의 몸통 쾅을 무기마다
+        # exec_hit_<무기>로. 쌍권총(과 예전 묶음)은 공통 impact_enh2 그대로
+        assets.play_new(f'exec_hit_{w.weapon_id}', 'impact_enh2')
 
 
 # ----- Y3 (2026-11-29 사용자 "각 무기 별로 찍기( 공중 차징 공격)과 대시 평타 3타효과를 변경하자") 무기마다 다른 처형 -----
@@ -5416,7 +5418,9 @@ class Ultimate:
         p.active_ult = self                                           # F1 1-6: 살아 있는 동안 교체·평타·차징을 막는다 (Player.ult_alive)
         p.invuln_left = max(p.invuln_left, config.ULT_INVULN)
         p.steady_left = max(p.steady_left, config.ULT_INVULN)   # 무적이지만 깜빡이지 않는다
-        assets.play_sound('ult_cast')
+        # E3 (11/30 사용자 "궁극기도 너무 웅장하지도 않고", 쌍권총은 합격): 철파이프·건틀릿·사슬은 제 시전 소리 ult_cast_<무기>,
+        # 쌍권총(과 그 파일이 없는 예전 묶음)은 공통 ult_cast 그대로
+        assets.play_new(f'ult_cast_{self.weapon.weapon_id}', 'ult_cast')
         effects.float_text(p.x, p.y + config.PLAYER_HB_H + self.NAME_LIFT, self.name, self.color, big=True, life=0.9)
         self._cast_fx(p)
 

@@ -15,6 +15,13 @@
   python tools/elevenlabs_gen.py --budget 3500        (아직 없는 원본을 우선순위대로 만든다)
   python tools/elevenlabs_gen.py --only step --takes 3
   python tools/elevenlabs_gen.py --only swing dash --takes 3 --bright --budget 100   (2차: 저음 쏠림을 밝게 다시)
+
+E3 (2026-11-30, 사용자 "권총은 합격, 파이프랑 건틀릿 기본공격은 합격 나머지는 불합격이다 ... 다시 제작바람"):
+  python tools/elevenlabs_gen.py --e3 --plan                      (E3 표 docs/elevenlabs/prompts_e3.csv, 우선순위 1->4 순)
+  python tools/elevenlabs_gen.py --e3 --priority 1 --budget 1200  (1 사슬 평타 / 2 대시 공격 / 3 궁극기 / 4 나머지 / 5 덜 중요한 것)
+  python tools/elevenlabs_gen.py --e3 --only chain_crack --more 2 --extra " Very deep and heavy." --budget 40   (가벼우면 문장을 더해 더)
+  원본은 assets/sfx_src/elevenlabs_e3/<이름>__<겹>__<n>.wav (커밋하지 않음), 기록은 같은 폴더 log.jsonl·LOG.md.
+  지킬 소리(make_sfx_e3.KEEP)는 표에 없어 만들지 않는다.
 """
 import argparse
 import csv
@@ -34,6 +41,9 @@ LOG = os.path.join(RAW, 'log.jsonl')
 URL = 'https://api.elevenlabs.io/v1/sound-generation?output_format=wav_48000'
 MODEL = 'eleven_text_to_sound_v3'
 TAIL = ' Isolated one-shot, dry close-mic, no music, no voice.'
+RAW_E3 = os.path.join(ROOT, 'assets', 'sfx_src', 'elevenlabs_e3')
+LOG_E3 = os.path.join(RAW_E3, 'log.jsonl')
+TAIL_E3 = ' High quality professionally recorded game sound effect, no music, no voice.'      # E3: 마른 소리 강요(dry close-mic)를 뺐다
 CREDITS_PER_SEC = 10            # 2026-11-30 실측 (0.5초 5, 1.0초 10, v2·v3 같다)
 
 # 사용자가 웹에서 만든 원본(각 4개)이 있는 소리
@@ -120,8 +130,9 @@ def raw_path(name, i):
 
 
 def one(key, job, budget):
-    name, i, text, dur, infl, src = job
-    path = raw_path(name, i)
+    name, i, text, dur, infl, src = job[:6]
+    path = job[6] if len(job) > 6 else raw_path(name, i)
+    log = job[7] if len(job) > 7 else LOG
     if os.path.exists(path):
         return 'have'
     with _lock:
@@ -153,11 +164,13 @@ def one(key, job, budget):
         f.write(data)
     rec = dict(name=name, take=i, model=MODEL, duration=dur, influence=infl, prompt=text, table=src, cost=cost,
                time=time.strftime('%Y-%m-%d %H:%M:%S'))
+    if len(job) > 8:
+        rec['layer'] = job[8]
     with _lock:
         _spent[0] += cost
-        with open(LOG, 'a', encoding='utf-8') as f:
+        with open(log, 'a', encoding='utf-8') as f:
             f.write(json.dumps(rec, ensure_ascii=False) + '\n')
-        print(f'{name}__{i} {dur}s cost {cost} (누계 {_spent[0]})', flush=True)
+        print(f'{os.path.basename(path)[:-4]} {dur}s cost {cost} (누계 {_spent[0]})', flush=True)
     return 'made'
 
 
@@ -190,8 +203,63 @@ def write_log_md():
     return total
 
 
+def e3_path(name, layer, i):
+    return os.path.join(RAW_E3, f'{name}__{layer}__{i}.wav')
+
+
+def jobs_e3(only=None, takes=None, more=0, extra='', prio=None):
+    """E3 요청 [(이름, 번호, 프롬프트, 길이, 영향, 표, 경로, 기록, 겹)] 우선순위 순.
+    겹 a: 변주가 여럿이면 변주 수 + 2 (발소리 8), 하나면 3. 겹 b: 2. more = 이미 있는 원본 뒤로 더 만들 수."""
+    import make_sfx_e3 as E3
+    out = []
+    rows = E3.prompt_rows()
+    rows.sort(key=lambda r: E3.priority(r[0]))
+    for name, layer, dur, infl, text in rows:
+        if only and name not in only:
+            continue
+        if prio and E3.priority(name)[0] not in prio:
+            continue
+        k = E3.spec_of(name)['variants']
+        want = takes or (2 if layer != 'a' else (8 if name == 'step' else (k + 2 if k > 1 else 3)))
+        first = 1
+        if more:
+            while os.path.exists(e3_path(name, layer, first)):
+                first += 1
+            want = more
+        full = text + (extra or '') + TAIL_E3
+        for i in range(first, first + want):
+            out.append((name, i, full, dur, infl, 'E3' + ('+extra' if extra else ''), e3_path(name, layer, i), LOG_E3, layer))
+    return out
+
+
+def write_log_md_e3():
+    with open(LOG_E3, encoding='utf-8') as f:
+        recs = [json.loads(line) for line in f if line.strip()]
+    by = {}
+    for r in recs:
+        by.setdefault((r['name'], r.get('layer', 'a'), r['prompt'], r['duration'], r['influence']), []).append(r)
+    total = sum(r['cost'] for r in recs)
+    lines = ['# ElevenLabs API 원본 기록 (E3, 2026-11-30)', '',
+             '`tools/elevenlabs_gen.py --e3`가 `log.jsonl`에서 만든다. 원본 wav(48kHz 16비트 스테레오)는 커밋하지 않는다',
+             '(이 컴퓨터의 `assets/sfx_src/elevenlabs_e3/`에만 있다). 게임 파일은 `tools/make_sfx_e3.py`가 고르고 겹쳐 구운 `assets/sfx_v6/`.', '',
+             f'- 엔드포인트 `POST /v1/sound-generation`, 모델 `{MODEL}`, 받은 형식 `wav_48000`, 반복(loop) 끔, 길이 직접 지정',
+             f'- 요청 {len(recs)}개, 크레딧 {total} (응답 머리글 character-cost 합)',
+             '- 프롬프트 표 `docs/elevenlabs/prompts_e3.csv` + 끝에 공통 꼬리. `+extra` = 무게가 모자라 문장을 더 붙여 다시 만든 것.', '',
+             '| 이름 | 겹 | 원본 번호 | 길이(초) | 영향 | 표 | 크레딧 | 프롬프트 |', '|---|---|---|---|---|---|---|---|']
+    for (name, layer, prompt, dur, infl), rs in by.items():
+        takes = ','.join(str(r['take']) for r in sorted(rs, key=lambda r: r['take']))
+        lines.append(f"| {name} | {layer} | {takes} | {dur} | {infl} | {rs[0]['table']} | {sum(r['cost'] for r in rs)} | {prompt} |")
+    with open(os.path.join(RAW_E3, 'LOG.md'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+    return total
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--e3', action='store_true', help='E3 표로 만든다 (assets/sfx_src/elevenlabs_e3)')
+    ap.add_argument('--priority', type=int, nargs='*', help='E3: 이 우선순위만 (1 사슬, 2 대시, 3 궁극기, 4 나머지, 5 덜 중요)')
+    ap.add_argument('--more', type=int, default=0, help='E3: 있는 원본 뒤로 이만큼 더')
+    ap.add_argument('--extra', default='', help='E3: 프롬프트 끝(공통 꼬리 앞)에 더 붙일 문장')
     ap.add_argument('--plan', action='store_true')
     ap.add_argument('--budget', type=int, default=0, help='이번 실행에서 쓸 최대 크레딧')
     ap.add_argument('--only', nargs='*')
@@ -200,25 +268,31 @@ def main():
     ap.add_argument('--bright', action='store_true', help='프롬프트 끝에 BRIGHT를 붙여 새 번호로 더 만든다 (--only와 같이)')
     ap.add_argument('--log-md', action='store_true', help='log.jsonl로 LOG.md만 다시 쓴다')
     a = ap.parse_args()
-    if a.log_md:
+    if a.log_md and not a.e3:
         print('LOG.md, 크레딧', write_log_md())
         return
-    js = jobs(set(a.only) if a.only else None, a.takes, a.bright)
-    todo = [j for j in js if not os.path.exists(raw_path(j[0], j[1]))]
+    if a.e3:
+        js = jobs_e3(set(a.only) if a.only else None, a.takes, a.more, a.extra, set(a.priority) if a.priority else None)
+        if a.log_md:
+            print('E3 LOG.md, 크레딧', write_log_md_e3())
+            return
+    else:
+        js = jobs(set(a.only) if a.only else None, a.takes, a.bright)
+    todo = [j for j in js if not os.path.exists(j[6] if len(j) > 6 else raw_path(j[0], j[1]))]
     est = sum(j[3] * CREDITS_PER_SEC for j in todo)
     print(f'요청 {len(js)}개 (남은 것 {len(todo)}개), 예상 {est:.0f} 크레딧, 소리 이름 {len({j[0] for j in js})}개')
     if a.plan or not todo:
         return
     if a.budget <= 0:
         raise SystemExit('--budget을 정한다')
-    os.makedirs(RAW, exist_ok=True)
+    os.makedirs(RAW_E3 if a.e3 else RAW, exist_ok=True)
     key = api_key()
     with ThreadPoolExecutor(a.threads) as ex:
         res = list(ex.map(lambda j: one(key, j, a.budget), todo))
     print('만듦', res.count('made'), '건너뜀', res.count('skip'), '오류', res.count('error'), '쓴 크레딧', _spent[0])
     if _stop[0]:
         print('멈춘 까닭:', _stop[0])
-    write_log_md()
+    print('기록 크레딧 합', write_log_md_e3() if a.e3 else write_log_md())
 
 
 if __name__ == '__main__':

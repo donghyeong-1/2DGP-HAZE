@@ -2961,3 +2961,52 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 1. 연습장 F -> '효과음 듣기'에서 v6를 들어 보고 B(다시 만들기)로 표시: 표시한 것만 프롬프트를 고쳐 다시 만든다(한 소리 0.5초 = 5 크레딧).
 2. 별로면 `config.SFX_SET = 'v5'`(코드 합성)로 돌아간다. 둘을 섞어(예: 타격은 v6, 메뉴는 v5) 쓸 수도 있다.
 3. 무료 플랜 조건(비상업·출처 표기)이 과제 제출·유튜브 공개에 괜찮은지: 도움말 본문을 한 번 읽기(`docs/elevenlabs/PROMPTS.md` 2절 링크).
+
+## E3 ElevenLabs 효과음 v6 다시 만들기 (2026-11-30, Orca 작업 에이전트 Claude Code)
+사용자 (E2 검토): "권총은 합격, 파이프랑 건틀릿 기본공격은 합격 나머지는 불합격이다. 사슬 기본공격은 무슨 무겁고 둔탁한 사슬로 내려 찍는 느낌이 아니라 목걸이 체인 흔들리는 소리가 난다. 다른 무기들 대쉬 공격도 너무 작고, 타격감도 안좋고 궁극기도 너무 웅장하지도 않고 전체적으로 문제가 있음. 다시 제작바람"
+
+### 원인 (수치로 찾음)
+- **E2 사슬 소리는 4kHz 위 고역이 에너지의 73~98%**(목걸이 짤랑)였다. 사용자가 합격이라 한 소리는 4kHz 위 3~11%, 1kHz 아래 47~84%(`impact_pipe` w0.84 h0.03, `impact_gauntlet` w0.47 h0.11, `swing_1` w0.80 h0.03). E2 프롬프트의 "rattling links·light rattle", `dry close-mic`, 사슬 무리의 100Hz 덜기가 무게를 뺐다.
+- 대시 명중 `impact_pipe_dash`도 E2는 4kHz 위 96%였다. 궁극기 마무리는 0.95초에 잘렸고, ElevenLabs의 '거대한 붐'은 반대로 120Hz 아래가 97%이고 쇠 울림이 없었다(작은 스피커에서 거의 안 들린다).
+
+### 지킨 것 57종 (바이트 그대로, `tests/e3_keep_sha256.json`에 E2 커밋 b0d53e30의 파일 97개 sha256)
+- 쌍권총 23: shot·shot_fade/awake/critical/big/rail, impact_pistol, pistol_reload·reload_done·shell, charge_pistol, charge_land_pistol, pistol_dive_volley·dive_shot, ult_ki_sight/seed/gather/shot/lance/burst, ult_final_pistol, exec_pistol_seeds·pop.
+- 철파이프 평타 5: swing_1·2·3, impact_pipe, impact_pipe_heavy. 건틀릿 평타 4: punch_1·2·3, impact_gauntlet.
+- 합격한 사건에 겹쳐 나는 공통 소리 25: 적 재질 12(enemy_hit·hit_flesh 등, 모든 명중에 겹친다), impact_enh1~3(쌍권총 강화 탄·처형), ult_cast(쌍권총 궁극기), ult_hit(처형 첫 일격 공통), charge_start·charge_full·charge_dive·charge_land(쌍권총 차징·찍기), mark_1~3(쌍권총 대시 공격), dash(쌍권총 대시 공격).
+- **공통 소리를 다른 무기만 바꾸려고 이름을 나눴다**(`src/weapon.py`): 궁극기 시전 `play_new(f'ult_cast_{무기}', 'ult_cast')`, 처형 둘째 일격 `play_new(f'exec_hit_{무기}', 'impact_enh2')`. 철파이프·건틀릿·사슬은 새 소리 6개, 쌍권총과 예전 묶음은 공통 소리 그대로.
+
+### 다시 만든 것 111종 (파일 152개) / E2판으로 남은 것 40종
+- 1 사슬 평타·차징·찍기 23종: chain_swing_1·2·3·air, chain_crack(·ground), chain_cinch, chain_latch(·heavy), chain_clash, chain_throw 5종, charge_chain, chain_serpent·bite·squeeze·spread·reel_in, charge_land_chain, chain_quake.
+- 2 대시 공격·처형 16종: swing_dash, impact_pipe_dash, gauntlet_rush·burst·wall, chain_sweep·reel, exec_start, exec_pipe_clang, exec_gauntlet_pulse·uppercut, exec_chain_wrap·cinch, 새 exec_hit_pipe·gauntlet·chain.
+- 3 궁극기 22종: 새 ult_cast_pipe·gauntlet·chain, pipe_ult_blink·surge, ult_final_pipe·gauntlet·chain, 건틀릿 gather·pulse_1·3·rush·punch·crash·combo_2·wall·collapse, 사슬 unbind·release·volley·pull·gather.
+- 4 그 밖 50종: 휘두르기(swing·air·plunge·fade·awake·critical·enh1~3·enhanced), accent 2, impact_pipe_air·plunge, charge_pipe(·smash), charge_land_pipe·gauntlet, charge_gauntlet, pipe_enh2_blur, 움직임(jump·double_jump·land·step·potion), 주인공 맞음 hit, 적 예고 6, enemy_die, kill_streak_1~6, kill_last, throw 5, drone_torch, 사다리(pulse_2·combo_3~5).
+- **크레딧이 바닥나 E2판 그대로 남은 40종**: 함정 3(enemy_trap_spike·vent·laser), 보상(pickup·absorb_1~5·absorb_done·orb_absorb·orb_swoop), 게이지(enhance·enhance_1~3·warn_low·warn_high·zone_awake·heartbeat·overload_zap·stun_end), 큰 소리(overload·death), 메뉴 6, 아크 보스 6, 환경음 4. 프롬프트는 표에 있다: 크레딧이 생기면 `python tools/elevenlabs_gen.py --e3 --priority 4 5 --budget <n>` 뒤 `python tools/make_sfx_e3.py`.
+
+### 만든 법 (`tools/make_sfx_e3.py`, 원본 `tools/elevenlabs_gen.py --e3`, 표 `docs/elevenlabs/prompts_e3.csv`)
+- 프롬프트: 재질("massive heavy iron anchor chain with thick fist-sized steel links"), 무게("deep, dull, crushing thud"), "no light jingling", 공간(궁극기 "long reverb tail in a vast hall"), 공통 꼬리 "High quality professionally recorded game sound effect, no music, no voice"(E2의 dry close-mic을 뺌). 영향 0.5~0.65.
+- 소리마다 원본 3개(변주 셋은 5개, 발소리 8개), 얼굴 겹 후보마다 **다 겹쳐 구운 결과**의 무게로 고른다: E2 점수(앞 무음·창 밖 에너지·사건 수·목소리 주기성·잘림) + 무게 벌점(합격 소리 기준 무거운 타격 1kHz 아래 0.6 이상·4kHz 위 0.15 이하, 무거운 휘두르기 0.55/0.2, 120Hz 아래 85% 넘음·1kHz 위 8% 미만도 벌점).
+- 겹 쌓기: 공용 몸통 층 8종(둔탁한 쿵 `_thud`, 큰 붐 `_boom`, 낮은 휙 `_lowwhoosh`, 굵은 쇠고리 쿵 `_clunk`, 파열음 `_crunch`, 쇠 종소리 `_steelring`, 방전 `_energy`, 궁극기 긴 꼬리 `_ulttail`)을 여러 소리가 나눠 쓴다(크레딧 절약). 사슬 타격 = 얼굴 + 쇠고리 쿵 + 쿵, 사슬 휘두르기 = 얼굴 + 낮은 휙 + 쇠고리, 처형·궁극기 = 얼굴 + 파열음 + 쇠 종소리(철파이프)/방전(건틀릿)/쇠고리(사슬) + 긴 꼬리, v5식 코드 합성 저음 붐(빨리 내려가는 사인)을 필요한 곳에, 궁극기·큰 타격은 합성 잔향(홀).
+- 사슬은 음을 2~3반음 내리고 3~3.5kHz 위를 9dB 덜어 '굵은 쇠사슬'로. 끌기·긁기 사슬은 1.5kHz 위를 9dB 덜고 쿵을 크게.
+- 길이: 사슬 '딱' 0.12 -> 0.32초, 대시 명중 0.26 -> 0.34초, 처형 0.6~0.9초, 궁극기 시전 1.6초·마무리 2.4초(E2까지 1초 상한, 테스트는 E3 소리만 2.5초까지).
+- 크기: 파일 목표 크기를 올리고(사슬 타격 -13 -> -9.5dB 등) `config.SFX_GAIN_V6`(27종, 1.2~1.4배)로 재생 크기를 올렸다. 대시 명중 재생 -7.1 -> -3.3dB(합격한 평타 명중 -7.1보다 3.8dB 큼), 철파이프 궁극기 마무리 -5.1 -> -1.7dB. 볼륨 상한 128 안(64 x 1.4 x 1.4 = 125).
+
+### 크레딧
+- E3에서 쓴 양 **3,183 크레딧**(요청 417개, `assets/sfx_src/elevenlabs_e3/LOG.md`). 순서: 사슬 493 -> 공용 층 276 -> 사슬 다시(무게 문장 더함) 171 -> 대시·궁극기 1,206 -> 파열음·종소리·방전 층 148 -> 나머지 889에서 멈춤.
+- **API가 `quota_exceeded`(10,000 중 0 남음)로 멈췄다.** E2 2,927 + E3 3,183 = 6,110이므로 나머지 약 3,900은 사용자가 웹 화면에서 쓴 것으로 보인다(확인 못 함). 남은 40종과 다시 만들고 싶은 소리는 크레딧이 다시 생겨야 한다(무료 플랜은 달마다 다시 찬다고 문서에 있다).
+
+### 확인한 것
+- `tests/test_sfx_e3.py` 7개: 지킨 파일 97개 sha256이 E2 커밋과 같다, 1~3번 소리는 모두 E3, E2판 사본이 있고 V가 E3 -> E2판, 사슬 평타 10종 4kHz 위 0.2 이하·1kHz 아래 0.45 이상(E2판보다 0.2 넘게 낮음), 대시·처형·궁극기 9+5종 재생 크기가 E2판보다 1dB 넘게 크고 궁극기 시전·마무리 1.5초 넘음, 쌍권총은 공통 소리 그대로·다른 무기는 새 이름, 배율이 볼륨 상한 안, 기록에 키 없음. 기존 테스트(V 순서, 크레딧 효과음 210종, 궁극기 시전 소리 이름, 길이 상한, 사용자 원본 수)를 고쳤다. 전체 `tests/run_all.py` 통과.
+- 비교판 `shots/review/E3_*.png` 19장(E2판 | E3판 파형·스펙트로그램·무게 막대, 맨 위 줄은 합격 기준 세 소리), 표 `shots/review/E3_sfx_table.md`(이름·사건·재생 크기·무게 E2 -> E3·겹·고른 이유·프롬프트, 지킨 소리 표). 실제 창 `shots/review/E3_sfx_room.png`(사슬 chain_crack '지금 듣는 소리: ElevenLabs v6'), `E3_sfx_room_e2.png`(V 한 번: 'E2판 v6'). 실제 오디오(SDL_mixer)로 295개를 모두 읽었다(못 읽음 0).
+- E2판은 다시 만든 105종 146개만 `assets/sfx_v6_e2/`(4.7MB, 실행 파일에는 넣지 않음)에 남겼다. `config.SFX_CHAIN['v6e2']`.
+
+### 귀로 확인하지 못한 것
+- **아무도 듣지 않았다.** 수치로 고역(짤랑)을 걸렀지만 사슬이 정말 '굵은 쇠사슬이 내려찍는' 소리로 들리는지, 겹친 층(쿵·쇠고리·붐)이 따로 놀지 않고 한 소리로 붙는지, 음을 내린 사슬이 늘어진 소리로 들리지 않는지.
+- 저음을 많이 깔아(사슬 '딱' 120Hz 아래 약 60%) 노트북 스피커에서 기대만큼 크지 않을 수 있다. 반대로 헤드폰에서 대시·궁극기가 너무 클 수도 있다(배율 `config.SFX_GAIN_V6`에서 고친다).
+- 궁극기 마무리 2.4초 꼬리가 다음 전투 소리와 겹쳐 지저분하지 않은지. 철파이프 궁극기 순간이동 베기(0.085초마다)와 사슬 난사(0.09초마다)가 연달아 날 때 시끄럽지 않은지.
+
+### 사용자가 들어 볼 순서 (연습장 F -> 효과음 듣기, V = E3 <-> E2판)
+1. '사슬': chain_swing_1·2 -> chain_crack(평타 딱) -> chain_swing_3 -> chain_cinch -> chain_swing_air·chain_crack_ground -> charge_chain·chain_serpent·chain_spread·chain_quake. 그다음 연습장에서 사슬 평타 1·2·3타와 점프 평타를 실제로.
+2. 대시 공격: swing_dash + impact_pipe_dash(철파이프), gauntlet_rush + gauntlet_burst(건틀릿), chain_sweep + chain_reel(사슬), 대시 3타 처형(exec_*). 연습장에서 무기마다 대시 평타 -> 표식 셋 처형.
+3. 궁극기: 무기마다 E 3단계(연습장 테스트 모드)로 철파이프·건틀릿·사슬 궁극기를 처음부터 끝까지.
+4. 나머지(휘두르기 구간 소리·움직임·적 예고·처치 소리). 별로인 것은 B로 표시 -> 크레딧이 생기면 그것만 다시.
+- 되돌리기: 한 소리만 E2판으로 돌리려면 `assets/sfx_v6_e2/<이름>.wav`를 `assets/sfx_v6/`에 복사, 전체는 git으로 E2 커밋(b0d53e30)의 `assets/sfx_v6`.

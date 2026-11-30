@@ -199,7 +199,7 @@ def test_sfx_room_v_cycles_v4_v3_s2_old():
         config.SFX_SET = 'v4'
         assert sfx_mode.listen_order('ui_move') == ['v4', 'v6', 'v1', 'v3', 'v3s2', 'v2']     # E2: ElevenLabs v6이 둘째
         assert sfx_mode.listen_order('impact_pipe') == ['v4', 'v6', 'v5', 'v1', 'v3', 'v2']   # W-F: 참고 v5, E2: v6이 그 앞
-        assert sfx_mode.listen_order('step') == ['v4', 'v6', 'v5', 'v3']             # v1의 발소리는 v4 파일 그대로
+        assert sfx_mode.listen_order('step') == ['v4', 'v6', 'v6e2', 'v5', 'v3']     # v1의 발소리는 v4 파일 그대로, E3: E2판 발소리
         assert '합성 v4' in sfx_mode.listen_label()
         assert sfx_mode.toggle_listen('ui_move') == 'v6' and 'ElevenLabs v6' in sfx_mode.listen_label()
         assert sfx_mode.toggle_listen('ui_move') == 'v1' and '2차 발표 소리' in sfx_mode.listen_label()
@@ -210,7 +210,7 @@ def test_sfx_room_v_cycles_v4_v3_s2_old():
         assert sfx_mode.mark_key() == 'marks_v4'
     finally:
         config.SFX_SET = old
-    assert sfx_mode.LISTEN_NAMES == {'v6': 'ElevenLabs v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리',
+    assert sfx_mode.LISTEN_NAMES == {'v6': 'ElevenLabs v6', 'v6e2': 'E2판 v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리',
                                      'v2': '예전 소리'}
     sfx_mode.listen = None
 

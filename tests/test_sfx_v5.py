@@ -220,7 +220,7 @@ def test_sfx_room_puts_v5_first_after_the_game_set():
     import sfx_mode
     sfx_mode.listen = None
     sfx_mode._catalog = None
-    assert sfx_mode.LISTEN_SETS[:2] == ('v6', 'v5') and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'   # E2: v6 다음 v5
+    assert sfx_mode.LISTEN_SETS[:3] == ('v6', 'v6e2', 'v5') and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'   # E2: v6 다음 v5, E3: 그 사이 E2판
     assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6
     assert sfx_mode.listen_order('ui_move') == ['v6', 'v1', 'v4', 'v3', 'v3s2', 'v2']      # v4 설계 그대로인 것은 v4 자리에서
     listed = {n for _, names in sfx_mode.catalog() for n in names}

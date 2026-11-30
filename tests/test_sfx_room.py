@@ -59,7 +59,7 @@ def test_v_switches_between_new_and_old_sounds():
     assert sfx_mode.listening() == config.SFX_SET == 'v6' and 'ElevenLabs v6' in sfx_mode.listen_label()
     name = sfx_mode.current()
     order = sfx_mode.listen_order(name)
-    assert order[0] == 'v6' and order[1] == 'v5' and order[-1] == 'v2', order
+    assert order[0] == 'v6' and order[1] in ('v6e2', 'v5') and order[-1] == 'v2', order   # E3: 다시 만든 소리는 E2판이 둘째
     for nxt in order[1:]:
         assert sfx_mode.toggle_listen() == nxt
     assert '예전 소리' in sfx_mode.listen_label()

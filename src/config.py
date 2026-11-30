@@ -819,13 +819,15 @@ SFX_VOLUME = 64            # 0~128
 # E2 (2026-11-30, 사용자 "ElevenLabs api 키 연결했는데 이걸로 효과음들 제작하고 적용해봐"): 기본 'v6' = ElevenLabs Sound Effects로
 # 만든 원본을 다듬은 묶음(assets/sfx_v6, tools/make_sfx_v6.py). v6에 없는 이름은 v5 합성을 쓴다. 'v5'로 바꾸면 코드 합성 묶음으로 돌아간다.
 SFX_SET = 'v6'
-SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4', 'v5': 'sfx_v5', 'v6': 'sfx_v6'}
+SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4', 'v5': 'sfx_v5', 'v6': 'sfx_v6',
+            'v6e2': 'sfx_v6_e2'}
 # 묶음마다 찾는 폴더 순서 (앞에 없으면 뒤). 'v3s2' = S2판 메뉴·착지 소리(S3에서 바꾸기 전)를 남긴 묶음, 그 밖은 v3와 같다
 # 'v4'는 제 폴더만 본다: 빠진 소리가 녹음으로 채워지면 안 된다(모든 이름이 v4에 있다, tests/test_sfx_v4.py)
 # 'v1'도 제 폴더만 본다 (모든 이름이 sfx_v1 안에 있다, tests/test_sfx_v1.py)
 SFX_CHAIN = {'v1': ('sfx_v1',), 'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',),
              'v5': ('sfx_v5',),   # W-F: v5도 제 폴더만 본다 (모든 이름이 sfx_v5 안에 있다, tests/test_sfx_v5.py)
-             'v6': ('sfx_v6', 'sfx_v5')}   # E2: v6에 없는 이름(예전 식칼 소리 등)은 v5 합성 (tests/test_sfx_v6.py)
+             'v6': ('sfx_v6', 'sfx_v5'),   # E2: v6에 없는 이름(예전 식칼 소리 등)은 v5 합성 (tests/test_sfx_v6.py)
+             'v6e2': ('sfx_v6_e2', 'sfx_v6', 'sfx_v5')}   # E3: 다시 만들기 전 E2판(다시 만든 이름만 남김, 나머지는 v6과 같다). 효과음 듣기 V 비교용
 # 묶음에 그 이름이 없을 때 대신 쓰는 소리: 예전 묶음의 물약 = 강화 소리, S3 메뉴 소리 이름 = 예전에 메뉴에 빌려 쓰던 소리
 # (v4에는 모두 제 소리가 있어 쓰이지 않는다. 예전 묶음 v2에서만)
 SFX_FALLBACK = {'potion': 'enhance', 'ui_value': 'pickup', 'ui_start': 'pickup', 'ui_title_move': 'swing_fade'}
@@ -854,7 +856,15 @@ SFX_GAIN_V1 = {'impact_pipe': 0.75, 'impact_knife': 0.7, 'impact_gauntlet': 0.8,
 # 무기 개편(W-A~W-E)의 새 사건은 v5에만 제 소리가 있다(assets.play_new): 다른 묶음에서는 예전에 빌리던 소리(없던 곳은 조용히) 그대로.
 SFX_GAIN_V5 = {}                         # v5도 종류별 목표 크기(v4와 같은 표)를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
 SFX_V5_LEVEL = 1.4                       # v5 파일 전체 배율 (v4와 같다: V로 비교할 때 크기가 같다)
-SFX_GAIN_V6 = {}                         # E2 v6도 v5와 같은 종류별 목표 크기를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
+# E2 v6도 v5와 같은 종류별 목표 크기를 파일에 구웠다. E3(11/30 사용자 "대쉬 공격도 너무 작고 ... 궁극기도 너무 웅장하지도 않고"):
+# 대시 공격·처형·궁극기·사슬 타격은 재생 배율을 올려 게임 안에서 확실히 크게 (tools/make_sfx_e3.GAIN과 같은 표, 파일 최대값 규칙은 그대로)
+SFX_GAIN_V6 = {'impact_pipe_dash': 1.3, 'swing_dash': 1.2, 'gauntlet_rush': 1.25, 'gauntlet_burst': 1.25,
+               'chain_sweep': 1.2, 'chain_reel': 1.2, 'exec_hit_pipe': 1.3, 'exec_hit_gauntlet': 1.3, 'exec_hit_chain': 1.3,
+               'exec_pipe_clang': 1.25, 'exec_gauntlet_uppercut': 1.25, 'exec_chain_cinch': 1.25, 'chain_crack': 1.2,
+               'chain_crack_ground': 1.2, 'chain_cinch': 1.2, 'ult_cast_pipe': 1.3, 'ult_cast_gauntlet': 1.3,
+               'ult_cast_chain': 1.3, 'ult_final_pipe': 1.4, 'ult_final_gauntlet': 1.4, 'ult_final_chain': 1.4,
+               'ult_gauntlet_punch': 1.35, 'ult_chain_release': 1.3, 'ult_gauntlet_wall': 1.25, 'ult_chain_gather': 1.25,
+               'pipe_ult_surge': 1.2, 'ult_gauntlet_collapse': 1.25}
 SFX_V6_LEVEL = 1.4                       # v6 파일 전체 배율 (v5와 같다: V로 비교할 때 크기가 같다)
 SFX_VARIANTS_NEW = ('punch_1', 'punch_2', 'chain_swing_1', 'chain_swing_2', 'pistol_shell', 'orb_absorb',
                     'gauntlet_burst', 'ult_gauntlet_crash',   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)

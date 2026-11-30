@@ -127,8 +127,8 @@ def listening():
     return listen or config.SFX_SET
 
 
-LISTEN_SETS = ('v6', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # E2: ElevenLabs v6 -> 참고 v5 -> 2차 발표 v1 -> 합성 v4 -> 녹음 v3 -> S2 -> 예전
-LISTEN_NAMES = {'v6': 'ElevenLabs v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
+LISTEN_SETS = ('v6', 'v6e2', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # E2: ElevenLabs v6 -> (E3: E2판 v6) -> 참고 v5 -> 2차 발표 v1 -> 합성 v4 -> 녹음 v3 -> S2 -> 예전
+LISTEN_NAMES = {'v6': 'ElevenLabs v6', 'v6e2': 'E2판 v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
 
 
 def listen_order(name):

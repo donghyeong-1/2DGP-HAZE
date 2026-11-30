@@ -220,12 +220,12 @@ def test_sfx_room_puts_v5_first_after_the_game_set():
     import sfx_mode
     sfx_mode.listen = None
     sfx_mode._catalog = None
-    assert sfx_mode.LISTEN_SETS[:3] == ('v6', 'v6e2', 'v5') and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'   # E2: v6 다음 v5, E3: 그 사이 E2판
-    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6
+    assert sfx_mode.LISTEN_SETS[:4] == ('v6', 'v6e3', 'v6e2', 'v5') and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'   # E2: v6 다음 v5, E3: 그 사이 E2판, E4: 그 앞 E3판
+    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v6e3', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6, E4: 보완 전 E3판
     assert sfx_mode.listen_order('ui_move') == ['v6', 'v1', 'v4', 'v3', 'v3s2', 'v2']      # v4 설계 그대로인 것은 v4 자리에서
     listed = {n for _, names in sfx_mode.catalog() for n in names}
     assert {'charge_full', 'punch_1', 'pistol_reload', 'orb_absorb', 'chain_swing_3'} <= listed
-    assert sfx_mode.listen_order('charge_full') == ['v6', 'v5'] and sfx_mode.heard_set('charge_full') == 'v6'
+    assert sfx_mode.listen_order('charge_full') == ['v6', 'v6e3', 'v5'] and sfx_mode.heard_set('charge_full') == 'v6'   # E4: 차징은 새로, E3판이 둘째
     labels = dict(sfx_mode.catalog())
     assert 'charge_full' in labels['차징'] and 'punch_1' in labels['주먹'] and 'orb_absorb' in labels['게이지 구슬']
     sfx_mode._catalog = None

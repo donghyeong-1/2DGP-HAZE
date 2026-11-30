@@ -1,0 +1,1498 @@
+{
+ "about": "E3판 v6(2026-11-30 E3, tools/make_sfx_e3.py. 쌍권총·철파이프 평타·차징·흡수는 E2판 그대로였다) 가운데 E4에서 바꾼 이름의 파일을 그대로 남긴 것. 효과음 듣기의 V로 E4판과 비교한다(config.SFX_CHAIN[\"v6e3\"], 크기는 config.SFX_GAIN_V6_E3). E4가 바꾸지 않은 이름은 assets/sfx_v6와 같아 여기 없다.",
+ "sounds": {
+  "shot": {
+   "group": "shot",
+   "target": -14.0,
+   "length": 0.17,
+   "variants": 3,
+   "files": [
+    "shot",
+    "shot_v2",
+    "shot_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/shot__3.wav",
+    "assets/sfx_src/elevenlabs/shot__2.wav",
+    "assets/sfx_src/elevenlabs/shot__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.9,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.05,
+     "clipped": 0,
+     "score": 0.399
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.886,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.03,
+     "clipped": 0,
+     "score": 0.457
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.826,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.04,
+     "clipped": 0,
+     "score": 0.697
+    }
+   ],
+   "situation": "쌍권총 한 발(기본): 짧고 단단한 탕 + 노리쇠 딸깍"
+  },
+  "shot_fade": {
+   "group": "shot",
+   "target": -16.0,
+   "length": 0.17,
+   "variants": 1,
+   "files": [
+    "shot_fade"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/shot_fade__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.93,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.11,
+     "clipped": 0,
+     "score": 0.279
+    }
+   ],
+   "situation": "페이드 구간 사격: 힘 빠진 탕"
+  },
+  "shot_awake": {
+   "group": "shot",
+   "target": -14.0,
+   "length": 0.18,
+   "variants": 1,
+   "files": [
+    "shot_awake"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/shot_awake__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.887,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.453
+    }
+   ],
+   "situation": "각성 구간 사격: 밝은 탕 + 청록 반짝임"
+  },
+  "shot_critical": {
+   "group": "shot",
+   "target": -13.5,
+   "length": 0.18,
+   "variants": 1,
+   "files": [
+    "shot_critical"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/shot_critical__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.847,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.08,
+     "clipped": 0,
+     "score": 0.613
+    }
+   ],
+   "situation": "위험 구간 사격: 거칠고 지직이는 탕"
+  },
+  "shot_big": {
+   "group": "shot",
+   "target": -10.0,
+   "length": 0.52,
+   "variants": 1,
+   "files": [
+    "shot_big"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/shot_big__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.992,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.41,
+     "clipped": 0,
+     "score": 0.033
+    }
+   ],
+   "situation": "강화 큰 한 발: 두 총을 모은 쾅 + 기운 꼬리"
+  },
+  "ult_ki_lance": {
+   "group": "shot",
+   "target": -8.5,
+   "length": 0.92,
+   "variants": 1,
+   "files": [
+    "ult_ki_lance"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/ult_ki_lance__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.4,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "쌍권총 궁극기 기탄포(H6 다시 설계): 두 총구 폭발 + 일자 빛줄기 + 빛줄기 위아래로 공간이 찢어졌다(0.035초) 닫힘(0.26초), 느려짐 0.28초"
+  },
+  "ult_cast_chain": {
+   "group": "boss",
+   "target": -9.5,
+   "length": 1.6,
+   "variants": 1,
+   "files": [
+    "ult_cast_chain"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_cast_chain__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__4.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__6.wav",
+    "assets/sfx_src/elevenlabs_e3/_ulttail__a__4.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ],
+     [
+      "_ulttail",
+      0.3
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": -2.0,
+    "shelf": [
+     3500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 84.5,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.98,
+     "clipped": 0,
+     "score": -0.01,
+     "base": -0.01,
+     "sub": 0.95,
+     "weight": 0.999,
+     "high": 0.0,
+     "attack": 0.307,
+     "loud_db": -8.744,
+     "final": {
+      "sub": 0.799,
+      "weight": 0.939,
+      "high": 0.003,
+      "attack": 0.236,
+      "loud_db": -9.504
+     },
+     "total": 0.275,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__4.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__6.wav",
+      "assets/sfx_src/elevenlabs_e3/_ulttail__a__4.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.799,
+     "weight": 0.939,
+     "high": 0.003,
+     "attack": 0.236,
+     "loud_db": -9.504
+    }
+   ],
+   "situation": "사슬 궁극기 시전(E3): 모으기 상승음 -> 터지는 강타 -> 긴 꼬리 (쌍권총은 공통 ult_cast)"
+  },
+  "ult_chain_unbind": {
+   "group": "chain",
+   "target": -12.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "ult_chain_unbind"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "hwhoosh",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_chain_unbind__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__4.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__5.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_lowwhoosh",
+      0.7
+     ],
+     [
+      "_clunk",
+      0.35
+     ]
+    ],
+    "sub": null,
+    "verb": null,
+    "pitch": -3.0,
+    "shelf": [
+     3000,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 81.5,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 0.724,
+     "base": 0.004,
+     "sub": 0.007,
+     "weight": 0.508,
+     "high": 0.248,
+     "attack": 0.128,
+     "loud_db": -26.0,
+     "final": {
+      "sub": 0.095,
+      "weight": 0.671,
+      "high": 0.16,
+      "attack": 0.493,
+      "loud_db": -12.0
+     },
+     "total": 0.004,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__4.wav",
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__5.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.095,
+     "weight": 0.671,
+     "high": 0.16,
+     "attack": 0.493,
+     "loud_db": -12.0
+    }
+   ],
+   "situation": "사슬 궁극기 해방 0.2초: 두 손에서 빛나는 사슬이 풀려 몸 곁에서 반대로 돈다(그 끝에 첫 방출 ult_chain_release)"
+  },
+  "ult_chain_release": {
+   "group": "boss",
+   "target": -8.0,
+   "length": 1.2,
+   "variants": 1,
+   "files": [
+    "ult_chain_release"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_chain_release__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": -2.0,
+    "shelf": [
+     3500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 33.1,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.7,
+     "clipped": 0,
+     "score": 0.0,
+     "base": 0.0,
+     "sub": 0.667,
+     "weight": 0.903,
+     "high": 0.008,
+     "attack": 0.711,
+     "loud_db": -13.807,
+     "final": {
+      "sub": 0.525,
+      "weight": 0.848,
+      "high": 0.005,
+      "attack": 1.0,
+      "loud_db": -8.029
+     },
+     "total": 0.0,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__5.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.525,
+     "weight": 0.848,
+     "high": 0.005,
+     "attack": 1.0,
+     "loud_db": -8.029
+    }
+   ],
+   "situation": "사슬 궁극기 첫 방출(블러): 양손으로 사슬을 풀어 사방으로 터뜨림"
+  },
+  "ult_chain_volley": {
+   "group": "boss",
+   "target": -10.5,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "ult_chain_volley"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_chain_volley__a__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__6.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__6.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      0.55
+     ],
+     [
+      "_thud",
+      0.6
+     ]
+    ],
+    "sub": null,
+    "verb": null,
+    "pitch": -2.0,
+    "shelf": [
+     3500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 65.8,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.12,
+     "clipped": 0,
+     "score": 4.896,
+     "base": 0.0,
+     "sub": 0.195,
+     "weight": 0.353,
+     "high": 0.515,
+     "attack": 1.0,
+     "loud_db": -19.282,
+     "final": {
+      "sub": 0.854,
+      "weight": 0.908,
+      "high": 0.053,
+      "attack": 1.0,
+      "loud_db": -10.525
+     },
+     "total": 0.024,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__6.wav",
+      "assets/sfx_src/elevenlabs_e3/_thud__a__6.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.854,
+     "weight": 0.908,
+     "high": 0.053,
+     "attack": 1.0,
+     "loud_db": -10.525
+    }
+   ],
+   "situation": "사슬 궁극기 난사(0.09초마다): 사방으로 뻗는 채찍 짝 + 짤랑"
+  },
+  "ult_chain_pull": {
+   "group": "boss",
+   "target": -9.5,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "ult_chain_pull"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_chain_pull__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      0.8
+     ],
+     [
+      "_thud",
+      1.0
+     ]
+    ],
+    "sub": null,
+    "verb": null,
+    "pitch": -2.0,
+    "shelf": [
+     1500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 48.3,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.02,
+     "clipped": 0,
+     "score": 2.974,
+     "base": 0.6,
+     "sub": 0.012,
+     "weight": 0.408,
+     "high": 0.118,
+     "attack": 0.181,
+     "loud_db": -22.88,
+     "final": {
+      "sub": 0.041,
+      "weight": 0.427,
+      "high": 0.11,
+      "attack": 1.0,
+      "loud_db": -9.522
+     },
+     "total": 0.6,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__3.wav",
+      "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.041,
+     "weight": 0.427,
+     "high": 0.11,
+     "attack": 1.0,
+     "loud_db": -9.522
+    }
+   ],
+   "situation": "사슬 궁극기 회오리 끌어당김: 0.30초 동안 양쪽 땅을 따라 사슬이 감겨 오며 맞은 적들을 양옆으로 끌어옴 (끝의 둘째 블러는 ult_chain_gather)"
+  },
+  "ult_chain_gather": {
+   "group": "boss",
+   "target": -8.5,
+   "length": 0.9,
+   "variants": 1,
+   "files": [
+    "ult_chain_gather"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_chain_gather__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": -2.0,
+    "shelf": [
+     3500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 28.3,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.2,
+     "clipped": 0,
+     "score": 0.008,
+     "base": 0.0,
+     "sub": 0.17,
+     "weight": 0.599,
+     "high": 0.057,
+     "attack": 1.0,
+     "loud_db": -15.037,
+     "final": {
+      "sub": 0.344,
+      "weight": 0.745,
+      "high": 0.022,
+      "attack": 0.999,
+      "loud_db": -8.525
+     },
+     "total": 0.0,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__3.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.344,
+     "weight": 0.745,
+     "high": 0.022,
+     "attack": 0.999,
+     "loud_db": -8.525
+    }
+   ],
+   "situation": "사슬 궁극기 둘째 블러: 땅을 따라 감겨 온 사슬이 다 몸에 닿고 끌려온 적들이 번지는 순간(G1, 그 뒤 0.18초에 조임)"
+  },
+  "ult_final_chain": {
+   "group": "big",
+   "target": -7.5,
+   "length": 2.4,
+   "variants": 1,
+   "files": [
+    "ult_final_chain"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_final_chain__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__6.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_ulttail__a__4.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_clunk",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ],
+     [
+      "_ulttail",
+      0.3
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": -2.0,
+    "shelf": [
+     3500,
+     -9.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 31.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.98,
+     "clipped": 0,
+     "score": -0.045,
+     "base": -0.045,
+     "sub": 0.952,
+     "weight": 0.999,
+     "high": 0.0,
+     "attack": 1.0,
+     "loud_db": -7.133,
+     "final": {
+      "sub": 0.891,
+      "weight": 0.977,
+      "high": 0.0,
+      "attack": 0.998,
+      "loud_db": -7.508
+     },
+     "total": 1.056,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_clunk__a__6.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__2.wav",
+      "assets/sfx_src/elevenlabs_e3/_ulttail__a__4.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.891,
+     "weight": 0.977,
+     "high": 0.0,
+     "attack": 0.998,
+     "loud_db": -7.508
+    }
+   ],
+   "situation": "사슬 궁극기 마무리: 굵은 사슬 조임 + 철컥 + 폭발"
+  },
+  "swing_1": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "swing_1",
+    "swing_1_v2",
+    "swing_1_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/swing_1__3.wav",
+    "assets/sfx_src/elevenlabs/swing_1__4.wav",
+    "assets/sfx_src/elevenlabs/swing_1__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 196.5,
+     "shift_ms": 25.9,
+     "keep": 0.723,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.09,
+     "clipped": 0,
+     "score": 1.263
+    },
+    {
+     "onset_ms": 288.4,
+     "shift_ms": 18.0,
+     "keep": 0.647,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.07,
+     "clipped": 0,
+     "score": 1.874
+    },
+    {
+     "onset_ms": 267.3,
+     "shift_ms": 149.7,
+     "keep": 0.597,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.13,
+     "clipped": 0,
+     "score": 2.003
+    }
+   ],
+   "situation": "철파이프 1타: 앞으로 내려치는 바람"
+  },
+  "swing_2": {
+   "group": "swing",
+   "target": -16.0,
+   "length": 0.22,
+   "variants": 3,
+   "files": [
+    "swing_2",
+    "swing_2_v2",
+    "swing_2_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/swing_2__3.wav",
+    "assets/sfx_src/elevenlabs_api/swing_2__2.wav",
+    "assets/sfx_src/elevenlabs_api/swing_2__4.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 54.8,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.52,
+     "clipped": 0,
+     "score": 0.005
+    },
+    {
+     "onset_ms": 74.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.83,
+     "clipped": 0,
+     "score": 0.006
+    },
+    {
+     "onset_ms": 86.8,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.7,
+     "clipped": 0,
+     "score": 0.008
+    }
+   ],
+   "situation": "철파이프 2타: 되돌려 치는 바람(1타보다 높고 끝이 끌린다)"
+  },
+  "swing_3": {
+   "group": "swing",
+   "target": -14.5,
+   "length": 0.3,
+   "variants": 3,
+   "files": [
+    "swing_3",
+    "swing_3_v2",
+    "swing_3_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/swing_3__2.wav",
+    "assets/sfx_src/elevenlabs/swing_3__1.wav",
+    "assets/sfx_src/elevenlabs/swing_3__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 157.0,
+     "shift_ms": 0.0,
+     "keep": 0.794,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.51,
+     "clipped": 0,
+     "score": 0.848
+    },
+    {
+     "onset_ms": 186.1,
+     "shift_ms": 77.8,
+     "keep": 0.755,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.76,
+     "clipped": 0,
+     "score": 1.1
+    },
+    {
+     "onset_ms": 353.2,
+     "shift_ms": 0.0,
+     "keep": 0.879,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.93,
+     "clipped": 0,
+     "score": 1.479
+    }
+   ],
+   "situation": "철파이프 3타(마무리): 크게 젖혔다 휘두르는 무거운 바람"
+  },
+  "impact_pipe": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.24,
+   "variants": 3,
+   "files": [
+    "impact_pipe",
+    "impact_pipe_v2",
+    "impact_pipe_v3"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/impact_pipe__2.wav",
+    "assets/sfx_src/elevenlabs/impact_pipe__4.wav",
+    "assets/sfx_src/elevenlabs/impact_pipe__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 11.9,
+     "shift_ms": 0.0,
+     "keep": 0.944,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.76,
+     "clipped": 0,
+     "score": 0.223
+    },
+    {
+     "onset_ms": 6.6,
+     "shift_ms": 0.0,
+     "keep": 0.94,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.69,
+     "clipped": 0,
+     "score": 0.239
+    },
+    {
+     "onset_ms": 11.5,
+     "shift_ms": 0.0,
+     "keep": 0.901,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.71,
+     "clipped": 0,
+     "score": 0.397
+    }
+   ],
+   "situation": "철파이프 1·2타 명중: 또렷한 팍 + 둔탁한 퍽 + 짧은 쇠 울림"
+  },
+  "impact_pipe_heavy": {
+   "group": "impact",
+   "target": -8.5,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "impact_pipe_heavy"
+   ],
+   "origin": "elevenlabs_user",
+   "sources": [
+    "assets/sfx_src/elevenlabs/impact_pipe_heavy__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 29.3,
+     "shift_ms": 0.0,
+     "keep": 0.913,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.72,
+     "clipped": 0,
+     "score": 0.349
+    }
+   ],
+   "situation": "철파이프 3타 마무리: 가장 무거운 쿵, 쇠가 길게 운다"
+  },
+  "ult_cast_pipe": {
+   "group": "boss",
+   "target": -9.5,
+   "length": 1.6,
+   "variants": 1,
+   "files": [
+    "ult_cast_pipe"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_cast_pipe__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/_ulttail__a__3.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_steelring",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ],
+     [
+      "_ulttail",
+      0.3
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": 0.0,
+    "shelf": [
+     5000,
+     -4.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 66.0,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.85,
+     "clipped": 0,
+     "score": 0.012,
+     "base": 0.012,
+     "sub": 0.606,
+     "weight": 0.966,
+     "high": 0.003,
+     "attack": 0.328,
+     "loud_db": -18.646,
+     "final": {
+      "sub": 0.571,
+      "weight": 0.876,
+      "high": 0.015,
+      "attack": 0.307,
+      "loud_db": -9.508
+     },
+     "total": 0.012,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav",
+      "assets/sfx_src/elevenlabs_e3/_ulttail__a__3.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.571,
+     "weight": 0.876,
+     "high": 0.015,
+     "attack": 0.307,
+     "loud_db": -9.508
+    }
+   ],
+   "situation": "철파이프 궁극기 시전(E3): 모으기 상승음 -> 터지는 강타 -> 긴 꼬리 (쌍권총은 공통 ult_cast)"
+  },
+  "pipe_ult_blink": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.3,
+   "variants": 3,
+   "files": [
+    "pipe_ult_blink",
+    "pipe_ult_blink_v2",
+    "pipe_ult_blink_v3"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/pipe_ult_blink__a__4.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/pipe_ult_blink__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/pipe_ult_blink__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__2.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_crunch",
+      0.6
+     ],
+     [
+      "_thud",
+      0.35
+     ]
+    ],
+    "sub": null,
+    "verb": null,
+    "pitch": 0.0,
+    "shelf": [
+     5000,
+     -4.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 33.1,
+     "shift_ms": 0.0,
+     "keep": 0.999,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.22,
+     "clipped": 0,
+     "score": 0.828,
+     "base": 0.006,
+     "sub": 0.33,
+     "weight": 0.689,
+     "high": 0.131,
+     "attack": 0.189,
+     "loud_db": -14.498,
+     "final": {
+      "sub": 0.232,
+      "weight": 0.689,
+      "high": 0.121,
+      "attack": 0.907,
+      "loud_db": -11.005
+     },
+     "total": 0.006,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav",
+      "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav"
+     ]
+    },
+    {
+     "onset_ms": 45.7,
+     "shift_ms": 0.0,
+     "keep": 0.997,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.4,
+     "clipped": 0,
+     "score": 0.404,
+     "base": 0.012,
+     "sub": 0.256,
+     "weight": 0.768,
+     "high": 0.103,
+     "attack": 0.404,
+     "loud_db": -15.101,
+     "final": {
+      "sub": 0.294,
+      "weight": 0.783,
+      "high": 0.089,
+      "attack": 0.937,
+      "loud_db": -11.001
+     },
+     "total": 0.012,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__3.wav",
+      "assets/sfx_src/elevenlabs_e3/_thud__a__5.wav"
+     ]
+    },
+    {
+     "onset_ms": 14.4,
+     "shift_ms": 0.0,
+     "keep": 0.99,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.19,
+     "clipped": 0,
+     "score": 1.035,
+     "base": 0.041,
+     "sub": 0.281,
+     "weight": 0.657,
+     "high": 0.178,
+     "attack": 0.215,
+     "loud_db": -15.794,
+     "final": {
+      "sub": 0.344,
+      "weight": 0.715,
+      "high": 0.129,
+      "attack": 0.978,
+      "loud_db": -11.009
+     },
+     "total": 0.041,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__5.wav",
+      "assets/sfx_src/elevenlabs_e3/_thud__a__2.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.232,
+     "weight": 0.689,
+     "high": 0.121,
+     "attack": 0.907,
+     "loud_db": -11.005
+    },
+    {
+     "sub": 0.294,
+     "weight": 0.783,
+     "high": 0.089,
+     "attack": 0.937,
+     "loud_db": -11.001
+    },
+    {
+     "sub": 0.344,
+     "weight": 0.715,
+     "high": 0.129,
+     "attack": 0.978,
+     "loud_db": -11.009
+    }
+   ],
+   "situation": "철파이프 궁극기 순간이동 베기 한 번(0.085초마다): 구간이 빛줄기로 쏘아지듯 그어짐 + 벰"
+  },
+  "pipe_ult_surge": {
+   "group": "boss",
+   "target": -10.0,
+   "length": 1.0,
+   "variants": 1,
+   "files": [
+    "pipe_ult_surge"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/pipe_ult_surge__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__2.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_steelring",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": 0.0,
+    "shelf": [
+     5000,
+     -4.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 15.4,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.69,
+     "clipped": 0,
+     "score": 0.0,
+     "base": 0.0,
+     "sub": 0.588,
+     "weight": 0.967,
+     "high": 0.012,
+     "attack": 0.573,
+     "loud_db": -16.923,
+     "final": {
+      "sub": 0.604,
+      "weight": 0.908,
+      "high": 0.009,
+      "attack": 0.985,
+      "loud_db": -10.005
+     },
+     "total": 0.0,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_steelring__a__1.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__2.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.604,
+     "weight": 0.908,
+     "high": 0.009,
+     "attack": 0.985,
+     "loud_db": -10.005
+    }
+   ],
+   "situation": "철파이프 궁극기 마무리: 제자리로 돌아온 순간 경로 전체가 0.18초 한꺼번에 빛나고 0.45초 끊어지며 사라짐(PipeUltPath)"
+  },
+  "ult_final_pipe": {
+   "group": "big",
+   "target": -7.5,
+   "length": 2.4,
+   "variants": 1,
+   "files": [
+    "ult_final_pipe"
+   ],
+   "origin": "elevenlabs_e3",
+   "kind": "heavy",
+   "sources": [
+    "assets/sfx_src/elevenlabs_e3/ult_final_pipe__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav",
+    "assets/sfx_src/elevenlabs_e3/_ulttail__a__3.wav"
+   ],
+   "layers": {
+    "b": null,
+    "pool": [
+     [
+      "_steelring",
+      1.0
+     ],
+     [
+      "_crunch",
+      0.8
+     ],
+     [
+      "_ulttail",
+      0.3
+     ]
+    ],
+    "sub": null,
+    "verb": [
+     0.9,
+     0.35
+    ],
+    "pitch": 0.0,
+    "shelf": [
+     5000,
+     -4.0
+    ]
+   },
+   "picked": [
+    {
+     "onset_ms": 24.1,
+     "shift_ms": 0.0,
+     "keep": 0.996,
+     "events": 3,
+     "voiced": 0.0,
+     "low": 0.97,
+     "clipped": 0,
+     "score": 0.632,
+     "base": 0.632,
+     "sub": 0.925,
+     "weight": 1.0,
+     "high": 0.0,
+     "attack": 0.911,
+     "loud_db": -8.492,
+     "final": {
+      "sub": 0.795,
+      "weight": 0.948,
+      "high": 0.005,
+      "attack": 1.0,
+      "loud_db": -7.536
+     },
+     "total": 1.052,
+     "pools": [
+      "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+      "assets/sfx_src/elevenlabs_e3/_crunch__a__4.wav",
+      "assets/sfx_src/elevenlabs_e3/_ulttail__a__3.wav"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "sub": 0.795,
+     "weight": 0.948,
+     "high": 0.005,
+     "attack": 1.0,
+     "loud_db": -7.536
+    }
+   ],
+   "situation": "철파이프 궁극기 마무리: 큰 폭발 + 길게 우는 쇠파이프"
+  },
+  "charge_start": {
+   "group": "charge",
+   "target": -21.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "charge_start"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_start__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 229.5,
+     "shift_ms": 0.0,
+     "keep": 0.989,
+     "events": 2,
+     "voiced": 0.0,
+     "low": 0.24,
+     "clipped": 0,
+     "score": 0.31
+    }
+   ],
+   "situation": "차징 게이지가 차오르기 시작: 쥐는 소리 + 오르는 낮은 기운 (가득 차기 전에 저절로 사라진다)"
+  },
+  "charge_full": {
+   "group": "charge",
+   "target": -15.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "charge_full"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/charge_full__1.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 1.0,
+     "events": 1,
+     "voiced": 0.67,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.0
+    }
+   ],
+   "situation": "차징 게이지가 가득 참(곧 차징 공격): 밝은 반짝 두 음 + 짧은 바람"
+  },
+  "orb_absorb": {
+   "group": "reward",
+   "target": -24.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "orb_absorb",
+    "orb_absorb_v2",
+    "orb_absorb_v3"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/orb_absorb__1.wav",
+    "assets/sfx_src/elevenlabs_api/orb_absorb__4.wav",
+    "assets/sfx_src/elevenlabs_api/orb_absorb__3.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.998,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.007
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.976,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.097
+    },
+    {
+     "onset_ms": 0.0,
+     "shift_ms": 0.0,
+     "keep": 0.97,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.01,
+     "clipped": 0,
+     "score": 0.119
+    }
+   ],
+   "situation": "게이지 구슬이 몸에 닿음(타격 한 번의 구슬 묶음 마지막): 작은 청록 반짝 + 빨려 드는 숨"
+  },
+  "orb_swoop": {
+   "group": "reward",
+   "target": -27.0,
+   "length": 0.28,
+   "variants": 1,
+   "files": [
+    "orb_swoop"
+   ],
+   "origin": "elevenlabs_api",
+   "sources": [
+    "assets/sfx_src/elevenlabs_api/orb_swoop__2.wav"
+   ],
+   "picked": [
+    {
+     "onset_ms": 113.9,
+     "shift_ms": 71.8,
+     "keep": 0.838,
+     "events": 1,
+     "voiced": 0.0,
+     "low": 0.0,
+     "clipped": 0,
+     "score": 0.649
+    }
+   ],
+   "situation": "H8 게이지 구슬이 멈칫했다가 주인공에게 빨려 들기 시작: 가속하는 슈웅 (첫 구슬이 닿는 0.2초 근처가 꼭대기)"
+  }
+ }
+}

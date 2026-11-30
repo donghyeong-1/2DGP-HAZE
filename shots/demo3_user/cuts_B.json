@@ -1,0 +1,160 @@
+{
+ "_note": "B: 소개 없이 플레이만으로 보여 주는 단독 약 90초판. 원본 시각은 초.",
+ "out": "shots/demo3_user/demo_user_B.mp4",
+ "timeline": "shots/demo3_user/demo_user_B_timeline.json",
+ "check": "shots/demo3_user/check_B.png",
+ "xfade": 0.25,
+ "lufs": -16,
+ "fade_in": 0.4,
+ "fade_out": 1.2,
+ "sources": {
+  "v1": "C:/Users/ohama/OneDrive/Desktop/한국공학대/2026/2D 게임 프로그래밍/3차발표-쌍권총, 사슬.mp4",
+  "v2": "C:/Users/ohama/OneDrive/Desktop/한국공학대/2026/2D 게임 프로그래밍/3차발표-파이프,건틀릿.mp4"
+ },
+ "crop": {
+  "v1": "1920:1080:1:31",
+  "v2": "1920:1080:1:31"
+ },
+ "mask": {
+  "v1": [
+   712,
+   1043,
+   496,
+   28
+  ],
+  "v2": [
+   712,
+   1043,
+   496,
+   28
+  ]
+ },
+ "clips": [
+  {
+   "scene": "title",
+   "src": "v2",
+   "in": 499.7,
+   "dur": 1.45,
+   "label": "타이틀"
+  },
+  {
+   "scene": "hideout",
+   "src": "v1",
+   "in": 3.3,
+   "dur": 4.25,
+   "label": "은신처에서 출발"
+  },
+  {
+   "scene": "fight",
+   "src": "v1",
+   "in": 16.5,
+   "dur": 6.0,
+   "label": "전투 · 게이지 구슬 · 각성"
+  },
+  {
+   "scene": "dash",
+   "src": "v2",
+   "in": 15.6,
+   "dur": 3.55,
+   "label": "대시 공격"
+  },
+  {
+   "scene": "pipe_fight",
+   "src": "v2",
+   "in": 125.5,
+   "dur": 3.25,
+   "label": "철파이프 전투"
+  },
+  {
+   "scene": "overload",
+   "src": "v2",
+   "in": 87.0,
+   "dur": 5.25,
+   "label": "오버로드"
+  },
+  {
+   "scene": "pipe",
+   "src": "v2",
+   "in": 95.0,
+   "dur": 3.4,
+   "label": "철파이프 궁극기 · 안개 난무"
+  },
+  {
+   "scene": "augment",
+   "src": "v2",
+   "in": 241.0,
+   "dur": 5.35,
+   "label": "증강 선택"
+  },
+  {
+   "scene": "pistol_fight",
+   "src": "v1",
+   "in": 59.6,
+   "dur": 2.8,
+   "label": "쌍권총 전투"
+  },
+  {
+   "scene": "pistol",
+   "src": "v1",
+   "in": 160.6,
+   "dur": 5.6,
+   "label": "쌍권총 궁극기 · 기탄 포격"
+  },
+  {
+   "scene": "chain",
+   "src": "v1",
+   "in": 467.2,
+   "dur": 5.2,
+   "label": "사슬 궁극기 · 사슬 감옥"
+  },
+  {
+   "scene": "awaken",
+   "src": "v1",
+   "in": 491.7,
+   "dur": 3.4,
+   "label": "궁극기 각성 · 폭주"
+  },
+  {
+   "scene": "gauntlet_fight",
+   "src": "v2",
+   "in": 24.4,
+   "dur": 2.2,
+   "label": "건틀릿 강화 돌진"
+  },
+  {
+   "scene": "gauntlet",
+   "src": "v2",
+   "in": 257.4,
+   "dur": 4.25,
+   "label": "건틀릿 궁극기 · 유성 돌진"
+  },
+  {
+   "scene": "boss_gate",
+   "src": "v2",
+   "in": 144.0,
+   "dur": 6.5,
+   "label": "보스 · 문지기"
+  },
+  {
+   "scene": "boss",
+   "src": "v2",
+   "in": 294.3,
+   "dur": 9.15,
+   "label": "보스 · 크래셔"
+  },
+  {
+   "scene": "boss_arc",
+   "src": "v2",
+   "in": 410.5,
+   "dur": 6.0,
+   "label": "보스 · 감시관 아크"
+  },
+  {
+   "scene": "final",
+   "src": "v2",
+   "in": 471.0,
+   "dur": 16.7,
+   "label": "헤이즈 심장 → 탈출"
+  }
+ ]
+}

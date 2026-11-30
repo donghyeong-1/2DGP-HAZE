@@ -1,0 +1,32 @@
+{
+ "_note": "A: 발표 대본 시연 구간 맞춤판 (docs/demo_3rd_timeline.json과 같은 장면 이름·시작 시각). 원본 시각은 초.",
+ "out": "shots/demo3_user/demo_user_A.mp4",
+ "timeline": "shots/demo3_user/demo_user_A_timeline.json",
+ "check": "shots/demo3_user/check_A.png",
+ "xfade": 0.25,
+ "lufs": -16,
+ "fade_in": 0.4,
+ "fade_out": 1.2,
+ "sources": {
+  "v1": "C:/Users/ohama/OneDrive/Desktop/한국공학대/2026/2D 게임 프로그래밍/3차발표-쌍권총, 사슬.mp4",
+  "v2": "C:/Users/ohama/OneDrive/Desktop/한국공학대/2026/2D 게임 프로그래밍/3차발표-파이프,건틀릿.mp4",
+  "codex": "docs/demo_3rd.mp4"
+ },
+ "crop": {"v1": "1920:1080:1:31", "v2": "1920:1080:1:31"},
+ "mask": {"v1": [712, 1043, 496, 28], "v2": [712, 1043, 496, 28]},
+ "clips": [
+  {"scene": "title",    "src": "v2",    "in": 499.70, "dur": 1.45, "label": "타이틀"},
+  {"scene": "hideout",  "src": "v1",    "in": 3.30,   "dur": 4.25, "label": "은신처에서 출발"},
+  {"scene": "fight",    "src": "v1",    "in": 16.50,  "dur": 4.95, "label": "전투 · 게이지 구슬 · 각성"},
+  {"scene": "dash",     "src": "v2",    "in": 15.60,  "dur": 3.55, "label": "대시 공격"},
+  {"scene": "overload", "src": "v2",    "in": 87.00,  "dur": 5.25, "label": "오버로드"},
+  {"scene": "fade",     "src": "codex", "in": 18.20,  "dur": 4.55, "hold": 0.25, "label": "페이드", "_note": "사용자 녹화는 테스트 모드(무적)라 페이드에서 쓰러지는 장면이 없어 Codex 촬영본 docs/demo_3rd.mp4 18.2~22.5초로 채움"},
+  {"scene": "augment",  "src": "v2",    "in": 241.00, "dur": 5.35, "label": "증강 선택"},
+  {"scene": "pipe",     "src": "v2",    "in": 95.75,  "dur": 2.40, "label": "철파이프 궁극기 · 안개 난무"},
+  {"scene": "pistol",   "src": "v1",    "in": 160.60, "dur": 5.60, "label": "쌍권총 궁극기 · 기탄 포격"},
+  {"scene": "chain",    "src": "v1",    "in": 467.20, "dur": 4.65, "label": "사슬 궁극기 · 사슬 감옥"},
+  {"scene": "gauntlet", "src": "v2",    "in": 257.40, "dur": 4.25, "label": "건틀릿 궁극기 · 유성 돌진"},
+  {"scene": "boss",     "src": "v2",    "in": 294.30, "dur": 9.15, "label": "보스 · 크래셔"},
+  {"scene": "final",    "src": "v2",    "in": 474.50, "dur": 12.18, "label": "헤이즈 심장 → 탈출"}
+ ]
+}

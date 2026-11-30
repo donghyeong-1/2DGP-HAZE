@@ -23,6 +23,7 @@ from deckkit import (ACCENT, GREEN, MUTED, PANEL, ROOT, TEXT, WARN, new_deck, ne
                      table, text)
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN  # noqa: E402
 from pptx.util import Inches  # noqa: E402
+from pptx.dml.color import RGBColor  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0]) if ARGS else ROOT / "docs" / "presentation_3rd.pptx"
@@ -50,7 +51,7 @@ def git_stats():
 
 
 def draw_daily(st, path):
-    """일별 커밋 막대 그래프 (0회인 날 포함). 영상에서 읽히게 크고 굵게."""
+    """일별 커밋 막대 그래프 (0회인 날 포함). 영상에서 읽히게 크고 굵게 (2026-11-30 사용자 "글씨 잘 보이게")."""
     from PIL import Image, ImageDraw, ImageFont
     W, H = 1560, 760
     im = Image.new("RGB", (W, H), (26, 36, 54))
@@ -63,17 +64,17 @@ def draw_daily(st, path):
             except OSError:
                 pass
         return ImageFont.load_default()
-    L, R, T, B = 110, 40, 90, 90
-    d.text((L - 70, 22), "일별 커밋 수", font=font(38, True), fill=(232, 238, 247))
+    L, R, T, B = 120, 50, 110, 105
+    d.text((30, 18), "일별 커밋 수", font=font(52, True), fill=(240, 245, 252))
     n = st["span"]
     top = max(st["days"].values())
     grid = max(10, -(-top // 20) * 20)
     for g in range(0, grid + 1, grid // 4):
         y = H - B - (H - T - B) * g / grid
         d.line([(L, y), (W - R, y)], fill=(58, 74, 100), width=2)
-        d.text((L - 16, y), str(g), font=font(28), fill=(180, 194, 216), anchor="rm")
+        d.text((L - 16, y), str(g), font=font(38, True), fill=(215, 225, 240), anchor="rm")
     step = (W - L - R) / n
-    bw = max(8, step * 0.62)
+    bw = max(8, step * 0.66)
     for i in range(n):
         day = st["first"] + datetime.timedelta(days=i)
         c = st["days"].get(day.isoformat(), 0)
@@ -82,19 +83,27 @@ def draw_daily(st, path):
             y = H - B - (H - T - B) * c / grid
             hot = day.isoformat() == st["busiest"]
             d.rectangle([x, y, x + bw, H - B], fill=(255, 138, 101) if hot else (79, 195, 247))
-            if hot or c >= grid * 0.3:
-                d.text((x + bw / 2, y - 8), str(c), font=font(28, True), fill=(232, 238, 247), anchor="mb")
-        if i % 3 == 0 or i == n - 1:
-            d.text((x + bw / 2, H - B + 14), f"{day.month}/{day.day}", font=font(26), fill=(180, 194, 216), anchor="mt")
-    d.line([(L, H - B), (W - R, H - B)], fill=(180, 194, 216), width=3)
+            if hot or c >= grid * 0.6:
+                d.text((x + bw / 2, y - 6), str(c), font=font(44, True), fill=(255, 255, 255), anchor="mb")
+        if i % 4 == 0 or i == n - 1:
+            d.text((x + bw / 2, H - B + 12), f"{day.month}/{day.day}", font=font(38, True), fill=(215, 225, 240), anchor="mt")
+    d.line([(L, H - B), (W - R, H - B)], fill=(215, 225, 240), width=3)
     im.save(path)
+
+
+LABEL = RGBColor(0xD2, 0xDC, 0xEC)                 # 작은 제목 글자: MUTED보다 밝게 (영상에서 읽히게)
+
+
+def tag(s, words):
+    """오른쪽 위 꼬리표 (deckkit의 14pt보다 크게)."""
+    text(s, 8.3, 0.42, 4.7, 0.6, words, size=20, color=ACCENT, bold=True, align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
 
 
 def stat_card(s, x, y, w, h, label, value, unit="", color=TEXT, size=36):
     rect(s, x, y, w, h, PANEL)
     rect(s, x, y, 0.07, h, ACCENT)
-    text(s, x + 0.22, y + 0.1, w - 0.3, 0.42, label, size=17, color=MUTED)
-    text(s, x + 0.22, y + 0.5, w - 0.3, h - 0.55, [(value + (" " + unit if unit else ""), {"size": size, "bold": True, "color": color})],
+    text(s, x + 0.22, y + 0.08, w - 0.3, 0.45, label, size=21, color=LABEL, bold=True)
+    text(s, x + 0.22, y + 0.52, w - 0.3, h - 0.56, [(value + (" " + unit if unit else ""), {"size": size, "bold": True, "color": color})],
          anchor=MSO_ANCHOR.MIDDLE)
 
 
@@ -135,53 +144,56 @@ def slide(title, notes="", tag=None, size=30):
     return new_slide(prs, title, FOOTER, n, TOTAL, notes, title_size=size, tag=tag)
 
 
-# ----- 1. 게임 소개 -----
-s = slide("헤이즈 (Haze)", NARR_INTRO, tag="게임 소개", size=34)
-text(s, 0.6, 1.4, 6.3, 0.95, [("장르: 마우스 조준 횡스크롤 액션 로그라이트", {"size": 22, "bold": True}),
-                              ("Python + pico2d · 1인 개발 + AI 활용", {"size": 16, "color": MUTED})], spacing=1.15)
-text(s, 0.6, 2.35, 6.3, 0.4, "핵심 규칙: 헤이즈 게이지", size=20, bold=True, color=ACCENT)
-end = table(s, 0.6, 2.8, [1.5, 1.35, 3.45], [
+# ----- 1. 게임 소개 ----- (11/30 사용자 "글씨 잘 보이게": 본문 18~19pt 이상)
+s = slide("헤이즈 (Haze)", NARR_INTRO, size=36)
+tag(s, "게임 소개")
+text(s, 0.6, 1.38, 6.4, 0.52, "횡스크롤 액션 로그라이트 (마우스 조준)", size=25, bold=True)
+text(s, 0.6, 1.9, 6.4, 0.42, "Python + pico2d · 1인 개발 + AI 활용", size=19, color=LABEL)
+text(s, 0.6, 2.38, 6.4, 0.45, "핵심 규칙: 헤이즈 게이지", size=23, bold=True, color=ACCENT)
+end = table(s, 0.6, 2.88, [1.5, 1.3, 3.6], [
     ["구간", "게이지", "효과"],
     [("페이드", WARN), "1~19%", "약해진다. 0%면 사망"],
     ["노멀", "20~49%", "기본"],
     [("각성", GREEN), "50~89%", "공격력 ×1.5, 속도 +25%"],
     [("위험", WARN), "90~99%", "공격력 ×1.8, 속도 +35%"],
     [("오버로드", WARN), "100%", "폭발하고 기절"],
-], size=15, row_h=0.42)
-text(s, 0.6, end + 0.1, 6.3, 0.8, ["때리면 오르고, 맞거나 시간이 지나면 줄어든다.",
-                                    "죽으면 은신처에서 다시 시작하고 영구 강화만 남는다."], size=15, color=TEXT, spacing=1.2)
-text(s, 0.6, end + 0.95, 6.3, 0.45, "한 판: 은신처 → 슬럼 → 공장(크래셔) → 탑(아크·헤이즈 심장) → 탈출", size=14, color=MUTED)
+], size=19, row_h=0.47)
+text(s, 0.6, end + 0.06, 6.4, 0.72, ["때리면 오르고, 맞거나 시간이 지나면 줄어든다.",
+                                     "죽으면 은신처에서 다시, 영구 강화만 남는다."], size=18, spacing=1.12)
+text(s, 0.6, end + 0.8, 6.4, 0.4, "한 판: 은신처 → 슬럼 → 공장 → 탑 → 탈출", size=18, color=LABEL)
 picture_slot(s, EX / "demo3_final_fight.jpg", 7.15, 1.4, 5.8, 3.27)
-text(s, 7.15, 4.8, 5.8, 0.4, "조작법", size=20, bold=True, color=ACCENT)
-table(s, 7.15, 5.22, [1.6, 1.3, 1.6, 1.3], [
+text(s, 7.15, 4.76, 5.8, 0.45, "조작법", size=23, bold=True, color=ACCENT)
+table(s, 7.15, 5.25, [1.25, 1.65, 1.45, 1.45], [
     ["키", "동작", "키", "동작"],
     ["A / D", "이동", "Space", "점프"],
-    ["좌클릭", "공격", "우클릭·Shift", "대시"],
+    ["좌클릭", "공격", "우클릭", "대시"],
     ["E", "강화·궁극기", "Tab", "무기 교체"],
-], size=14, row_h=0.42)
+], size=19, row_h=0.43)
 
 # ----- 2. Git 개발 통계 -----
-src = "audit.py 보고서 (git-audit-report.html)" if AUDIT.exists() else "git log (main 브랜치)"
-s = slide("Git 개발 통계", NARR_GIT, tag=f"출처: {src}")
-cw, gap, x0, y0 = 2.95, 0.12, 0.6, 1.45
-cards = [("첫 커밋", fmt(st["first"]), "", TEXT, 30), ("보고서 기준일", fmt(st["today"]), "", TEXT, 30),
-         ("개발 기간", str(st["span"]), "일", ACCENT, 38), ("전체 커밋", str(st["total"]), "회", ACCENT, 38)]
+src = "audit.py 보고서" if AUDIT.exists() else "git log (main)"
+s = slide("Git 개발 통계", NARR_GIT, size=36)
+tag(s, f"출처: {src}")
+cw, gap, x0, y0 = 2.95, 0.12, 0.6, 1.42
+cards = [("첫 커밋", fmt(st["first"]), "", TEXT, 34), ("보고서 기준일", fmt(st["today"]), "", TEXT, 34),
+         ("개발 기간", str(st["span"]), "일", ACCENT, 44), ("전체 커밋", str(st["total"]), "회", ACCENT, 44)]
 for i, (label, value, unit, color, size) in enumerate(cards):
-    stat_card(s, x0 + i * (cw + gap), y0, cw, 1.25, label, value, unit, color, size)
-picture_slot(s, EX / "git_daily_3rd.png", 0.6, 2.85, 8.3, 4.04)
-rect(s, 9.05, 2.85, 3.9, 4.04, PANEL)
-text(s, 9.25, 2.95, 3.5, 0.45, "활동 요약", size=20, bold=True, color=ACCENT)
-text(s, 9.25, 3.45, 3.5, 3.3, [
-    ("가장 활발한 날", {"size": 15, "color": MUTED}),
-    (f"{st['busiest']} · {st['days'][st['busiest']]}회", {"size": 21, "bold": True}),
-    ("활동일", {"size": 15, "color": MUTED}),
-    (f"{st['active']}일 ({st['active'] / st['span'] * 100:.1f}%)", {"size": 21, "bold": True}),
-    ("하루 평균 / 활동일 평균", {"size": 15, "color": MUTED}),
-    (f"{st['per_day']:.1f}회 / {st['per_active']:.1f}회", {"size": 21, "bold": True}),
-], spacing=1.25)
+    stat_card(s, x0 + i * (cw + gap), y0, cw, 1.32, label, value, unit, color, size)
+picture_slot(s, EX / "git_daily_3rd.png", 0.6, 2.88, 8.3, 4.04)
+rect(s, 9.05, 2.88, 3.9, 4.04, PANEL)
+text(s, 9.25, 2.98, 3.5, 0.5, "활동 요약", size=24, bold=True, color=ACCENT)
+text(s, 9.25, 3.5, 3.6, 3.35, [
+    ("가장 활발한 날", {"size": 19, "color": LABEL, "bold": True}),
+    (f"{st['busiest'][5:].replace('-', '/')} · {st['days'][st['busiest']]}회", {"size": 28, "bold": True}),
+    ("활동일", {"size": 19, "color": LABEL, "bold": True}),
+    (f"{st['active']}일 ({st['active'] / st['span'] * 100:.0f}%)", {"size": 28, "bold": True}),
+    ("하루 평균 / 활동일 평균", {"size": 19, "color": LABEL, "bold": True}),
+    (f"{st['per_day']:.1f} / {st['per_active']:.1f}회", {"size": 28, "bold": True}),
+], spacing=1.2)
 
 # ----- 3. 게임 시연 영상 -----
-s = slide("게임 시연", "\n".join(t for _sc, t in NARR_DEMO), tag="핵심 플레이 → 탈출")
+s = slide("게임 시연", "\n".join(t for _sc, t in NARR_DEMO), size=36)
+tag(s, "핵심 플레이 → 탈출")
 vx, vy, vw, vh = 1.72, 1.38, 9.9, 5.57
 poster = EX / "demo3_final_poster.jpg"
 if VIDEO.exists():

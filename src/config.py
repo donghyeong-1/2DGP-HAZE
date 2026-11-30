@@ -816,13 +816,16 @@ SFX_VOLUME = 64            # 0~128
 # 기본 'v1' = 2차 발표(11/18) 때의 소리(assets/sfx_v1, tools/make_sfx_v1.py가 git 기록에서 바이트 그대로 꺼냈다).
 # 그때 없던 사건은 Kenney 이전 코드 합성 판, 그것도 없으면 v4. 모두 코드 합성이다. 'v4'로 바꾸면 S4 묶음으로 돌아간다.
 # 2026-11-29 사용자 "기본 효과음 v5로 바꿔줘": 기본 'v5' = 참고 게임 소리 문법으로 코드 합성한 묶음(assets/sfx_v5, W-F). 'v1'로 바꾸면 2차 발표 소리.
-SFX_SET = 'v5'
-SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4', 'v5': 'sfx_v5'}
+# E2 (2026-11-30, 사용자 "ElevenLabs api 키 연결했는데 이걸로 효과음들 제작하고 적용해봐"): 기본 'v6' = ElevenLabs Sound Effects로
+# 만든 원본을 다듬은 묶음(assets/sfx_v6, tools/make_sfx_v6.py). v6에 없는 이름은 v5 합성을 쓴다. 'v5'로 바꾸면 코드 합성 묶음으로 돌아간다.
+SFX_SET = 'v6'
+SFX_DIRS = {'v1': 'sfx_v1', 'v2': 'sfx', 'v3': 'sfx_v3', 'v3s2': 'sfx_v3_s2', 'v4': 'sfx_v4', 'v5': 'sfx_v5', 'v6': 'sfx_v6'}
 # 묶음마다 찾는 폴더 순서 (앞에 없으면 뒤). 'v3s2' = S2판 메뉴·착지 소리(S3에서 바꾸기 전)를 남긴 묶음, 그 밖은 v3와 같다
 # 'v4'는 제 폴더만 본다: 빠진 소리가 녹음으로 채워지면 안 된다(모든 이름이 v4에 있다, tests/test_sfx_v4.py)
 # 'v1'도 제 폴더만 본다 (모든 이름이 sfx_v1 안에 있다, tests/test_sfx_v1.py)
 SFX_CHAIN = {'v1': ('sfx_v1',), 'v2': ('sfx',), 'v3': ('sfx_v3', 'sfx'), 'v3s2': ('sfx_v3_s2', 'sfx_v3', 'sfx'), 'v4': ('sfx_v4',),
-             'v5': ('sfx_v5',)}   # W-F: v5도 제 폴더만 본다 (모든 이름이 sfx_v5 안에 있다, tests/test_sfx_v5.py)
+             'v5': ('sfx_v5',),   # W-F: v5도 제 폴더만 본다 (모든 이름이 sfx_v5 안에 있다, tests/test_sfx_v5.py)
+             'v6': ('sfx_v6', 'sfx_v5')}   # E2: v6에 없는 이름(예전 식칼 소리 등)은 v5 합성 (tests/test_sfx_v6.py)
 # 묶음에 그 이름이 없을 때 대신 쓰는 소리: 예전 묶음의 물약 = 강화 소리, S3 메뉴 소리 이름 = 예전에 메뉴에 빌려 쓰던 소리
 # (v4에는 모두 제 소리가 있어 쓰이지 않는다. 예전 묶음 v2에서만)
 SFX_FALLBACK = {'potion': 'enhance', 'ui_value': 'pickup', 'ui_start': 'pickup', 'ui_title_move': 'swing_fade'}
@@ -851,6 +854,8 @@ SFX_GAIN_V1 = {'impact_pipe': 0.75, 'impact_knife': 0.7, 'impact_gauntlet': 0.8,
 # 무기 개편(W-A~W-E)의 새 사건은 v5에만 제 소리가 있다(assets.play_new): 다른 묶음에서는 예전에 빌리던 소리(없던 곳은 조용히) 그대로.
 SFX_GAIN_V5 = {}                         # v5도 종류별 목표 크기(v4와 같은 표)를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
 SFX_V5_LEVEL = 1.4                       # v5 파일 전체 배율 (v4와 같다: V로 비교할 때 크기가 같다)
+SFX_GAIN_V6 = {}                         # E2 v6도 v5와 같은 종류별 목표 크기를 파일에 구웠다: 들어 보고 튀는 소리만 여기서 보정
+SFX_V6_LEVEL = 1.4                       # v6 파일 전체 배율 (v5와 같다: V로 비교할 때 크기가 같다)
 SFX_VARIANTS_NEW = ('punch_1', 'punch_2', 'chain_swing_1', 'chain_swing_2', 'pistol_shell', 'orb_absorb',
                     'gauntlet_burst', 'ult_gauntlet_crash',   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)
                     'chain_crack', 'pipe_ult_blink', 'pistol_dive_shot', 'ult_ki_seed', 'ult_ki_burst')   # K2 (11/29) 새 동작

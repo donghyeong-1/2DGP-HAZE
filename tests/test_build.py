@@ -41,7 +41,8 @@ def test_included_size_is_small():
     for folder in build_exe.INCLUDE:
         for dirpath, _dirs, files in os.walk(os.path.join(ROOT, folder)):
             total += sum(os.path.getsize(os.path.join(dirpath, f)) for f in files)
-    assert total < 70 * 1024 * 1024, f'{total // 1024 // 1024}MB'               # 원화가 섞여 들어가지 않았다 (S4: 효과음 v4 6MB를 더해 60 -> 70MB)
+    assert total < 90 * 1024 * 1024, f'{total // 1024 // 1024}MB'               # 원화가 섞여 들어가지 않았다 (S4: 효과음 v4 6MB를 더해 60 -> 70MB,
+    #                                                                              E2: 기본 효과음 v6 9MB + 대신 소리 v5 9MB를 더해 70 -> 90MB)
 
 
 def test_title_logo_is_store_logo_at_1x():

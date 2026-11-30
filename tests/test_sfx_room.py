@@ -38,7 +38,7 @@ def test_marks_are_saved_and_come_back():
     sfx_mode.mark(names[0], 'bad')
     sfx_mode.mark(names[1], 'good')
     data = json.load(open(sfx_mode.PATH, encoding='utf-8'))
-    assert data['marks_v5'] == {names[0]: 'bad', names[1]: 'good'} and data['redo_v5'] == {label: [names[0]]}
+    assert data['marks_v6'] == {names[0]: 'bad', names[1]: 'good'} and data['redo_v6'] == {label: [names[0]]}
     sfx_mode.marks = {}
     assert sfx_mode.load() == {names[0]: 'bad', names[1]: 'good'}
     sfx_mode.mark(names[0], None)                                        # 표시 지우기
@@ -49,21 +49,21 @@ def test_marks_are_saved_and_come_back():
         assert sfx_mode.load() == {}
         sfx_mode.mark(names[2], 'good')
         data = json.load(open(sfx_mode.PATH, encoding='utf-8'))
-        assert data['marks'] == {names[2]: 'good'} and data['marks_v5'] == {names[1]: 'good'}
+        assert data['marks'] == {names[2]: 'good'} and data['marks_v6'] == {names[1]: 'good'}
     finally:
         config.SFX_SET = old
 
 
 def test_v_switches_between_new_and_old_sounds():
     sfx_mode.listen = None
-    assert sfx_mode.listening() == config.SFX_SET == 'v5' and '참고 v5' in sfx_mode.listen_label()
+    assert sfx_mode.listening() == config.SFX_SET == 'v6' and 'ElevenLabs v6' in sfx_mode.listen_label()
     name = sfx_mode.current()
     order = sfx_mode.listen_order(name)
-    assert order[0] == 'v5' and order[-1] == 'v2', order
+    assert order[0] == 'v6' and order[1] == 'v5' and order[-1] == 'v2', order
     for nxt in order[1:]:
         assert sfx_mode.toggle_listen() == nxt
     assert '예전 소리' in sfx_mode.listen_label()
-    assert sfx_mode.toggle_listen() == 'v5'                              # 한 바퀴 돌면 게임 묶음(11/29 기본 v5)으로
+    assert sfx_mode.toggle_listen() == 'v6'                              # 한 바퀴 돌면 게임 묶음(11/30 기본 ElevenLabs v6)으로
     assert ('V', '예전과 비교') in sfx_mode.FOOTER
 
 

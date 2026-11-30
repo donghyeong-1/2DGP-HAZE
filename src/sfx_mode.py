@@ -9,6 +9,8 @@ S4 (11/29): 기본은 코드 합성 v4. V는 합성 v4 -> 녹음 v3 -> S2 소리
 S6 (11/29): 기본은 2차 발표 소리 v1. V는 v1 -> v4 -> v3 -> S2 -> 예전.
 W-F (11/29): 참고 게임의 문법으로 새로 합성한 v5('참고 v5')를 V 순서 맨 앞에 넣는다(게임이 쓰는 묶음 다음 첫째).
 무기 개편의 새 사건 소리(v5에만 있는 이름)도 목록에 보인다: 지금 묶음에 그 파일이 없으면 v5로 들려준다.
+E2 (11/30): 기본은 ElevenLabs로 만든 v6('ElevenLabs v6'). V는 v6 -> 참고 v5 -> v1 -> v4 -> v3 -> S2 -> 예전.
+v6에 없는 이름은 게임이 v5 합성을 쓴다(같은 파일이라 V 순서에서 한 번만 나온다).
 표시는 게임이 쓰는 묶음(config.SFX_SET)의 것으로 남는다: v2는 'marks', 그 밖은 'marks_<묶음>'.
 """
 import json
@@ -125,8 +127,8 @@ def listening():
     return listen or config.SFX_SET
 
 
-LISTEN_SETS = ('v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # W-F: 참고 v5 -> 2차 발표 소리 v1 -> 합성 v4 -> 녹음 v3 -> S2판 -> 예전
-LISTEN_NAMES = {'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
+LISTEN_SETS = ('v6', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # E2: ElevenLabs v6 -> 참고 v5 -> 2차 발표 v1 -> 합성 v4 -> 녹음 v3 -> S2 -> 예전
+LISTEN_NAMES = {'v6': 'ElevenLabs v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
 
 
 def listen_order(name):
@@ -195,6 +197,8 @@ def listen_label():
         return ''
     s = heard_set(current())
     label = '지금 듣는 소리: ' + LISTEN_NAMES.get(s, s)
+    if s == 'v6' and os.path.basename(os.path.dirname(assets.sfx_path(current(), 'v6') or '')) != config.SFX_DIRS['v6']:
+        label += ' (v6에 없어 v5 합성)'                             # E2: 예전 식칼 소리 등
     if s == 'v1' and assets.v1_origin(current()) == 'v4':          # S6: 11/18에 없던 소리라 v4 파일을 그대로 쓴다
         label += ' (그때 없던 소리: v4와 같음)'
     if s == 'v5' and not assets.has_own(current(), config.SFX_SET):  # W-F: 무기 개편의 새 사건, 게임 묶음에는 제 소리가 없다

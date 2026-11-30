@@ -53,7 +53,7 @@ def _git(rev, path):
 
 
 def test_v1_stays_selectable_and_never_falls_back():
-    assert config.SFX_SET == 'v5'                                     # 11/29 사용자 "기본 효과음 v5로 바꿔줘": v1은 비교용으로 남는다
+    assert config.SFX_SET == 'v6'                                     # 11/29 기본 v5, 11/30 E2 기본 ElevenLabs v6: v1은 비교용으로 남는다
     assert config.SFX_DIRS['v1'] == 'sfx_v1'
     assert config.SFX_CHAIN['v1'] == ('sfx_v1',)
     assert config.SFX_CHAIN['v4'] == ('sfx_v4',)                     # 예전 묶음은 그대로 남는다
@@ -200,11 +200,11 @@ def test_v1_swing_makes_the_one_zone_sound_of_1118():
 def test_sfx_room_v_cycles_with_v1_kept():
     import sfx_mode
     sfx_mode.listen = None
-    assert sfx_mode.LISTEN_SETS == ('v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')        # W-F: 참고 v5가 맨 앞 (게임 묶음 다음)
+    assert sfx_mode.LISTEN_SETS == ('v6', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')  # E2: ElevenLabs v6, 참고 v5가 앞 (게임 묶음 다음)
     assert sfx_mode.LISTEN_NAMES['v1'] == '2차 발표 소리'
-    assert sfx_mode.listen_order('ui_move') == ['v1', 'v4', 'v3', 'v3s2', 'v2']    # 메뉴 소리는 v5가 v4 설계 그대로라 v4 자리에서
-    assert sfx_mode.listen_order('impact_pipe') == ['v5', 'v1', 'v4', 'v3', 'v2']   # 11/29 기본 v5
-    assert sfx_mode.mark_key() == 'marks_v5'
+    assert sfx_mode.listen_order('ui_move') == ['v6', 'v1', 'v4', 'v3', 'v3s2', 'v2']    # 메뉴 소리는 v5가 v4 설계 그대로라 v4 자리에서
+    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6
+    assert sfx_mode.mark_key() == 'marks_v6'
 
 
 if __name__ == '__main__':

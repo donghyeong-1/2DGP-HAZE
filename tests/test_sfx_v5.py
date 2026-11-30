@@ -63,7 +63,8 @@ def expected_names():
 
 
 def test_v5_is_default_and_reads_only_its_folder():
-    assert config.SFX_SET == 'v5'                                         # 11/29 사용자 "기본 효과음 v5로 바꿔줘"
+    assert config.SFX_SET in ('v5', 'v6')                                 # 11/29 기본 v5, 11/30 E2 기본 v6(v6에 없는 이름은 v5)
+    assert config.SFX_CHAIN['v6'][-1] == 'sfx_v5'
     assert config.SFX_DIRS['v5'] == 'sfx_v5' and config.SFX_CHAIN['v5'] == ('sfx_v5',)
     assert abs(assets.sfx_gain('impact_pipe', 'v5') - config.SFX_V5_LEVEL * config.SFX_GAIN_V5.get('impact_pipe', 1.0)) < 1e-9
 
@@ -219,12 +220,12 @@ def test_sfx_room_puts_v5_first_after_the_game_set():
     import sfx_mode
     sfx_mode.listen = None
     sfx_mode._catalog = None
-    assert sfx_mode.LISTEN_SETS[0] == 'v5' and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'
-    assert sfx_mode.listen_order('impact_pipe') == ['v5', 'v1', 'v4', 'v3', 'v2']   # 11/29 기본 v5
-    assert sfx_mode.listen_order('ui_move') == ['v1', 'v4', 'v3', 'v3s2', 'v2']      # v4 설계 그대로인 것은 v4 자리에서
+    assert sfx_mode.LISTEN_SETS[:2] == ('v6', 'v5') and sfx_mode.LISTEN_NAMES['v5'] == '참고 v5'   # E2: v6 다음 v5
+    assert sfx_mode.listen_order('impact_pipe') == ['v6', 'v5', 'v1', 'v4', 'v3', 'v2']   # 11/30 기본 v6
+    assert sfx_mode.listen_order('ui_move') == ['v6', 'v1', 'v4', 'v3', 'v3s2', 'v2']      # v4 설계 그대로인 것은 v4 자리에서
     listed = {n for _, names in sfx_mode.catalog() for n in names}
     assert {'charge_full', 'punch_1', 'pistol_reload', 'orb_absorb', 'chain_swing_3'} <= listed
-    assert sfx_mode.listen_order('charge_full') == ['v5'] and sfx_mode.heard_set('charge_full') == 'v5'
+    assert sfx_mode.listen_order('charge_full') == ['v6', 'v5'] and sfx_mode.heard_set('charge_full') == 'v6'
     labels = dict(sfx_mode.catalog())
     assert 'charge_full' in labels['차징'] and 'punch_1' in labels['주먹'] and 'orb_absorb' in labels['게이지 구슬']
     sfx_mode._catalog = None

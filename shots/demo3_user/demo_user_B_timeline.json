@@ -1,0 +1,78 @@
+{
+ "fps": 60,
+ "seconds": 90.05,
+ "scenes": [
+  {
+   "scene": "title",
+   "start": 0.0
+  },
+  {
+   "scene": "hideout",
+   "start": 1.2
+  },
+  {
+   "scene": "fight",
+   "start": 5.2
+  },
+  {
+   "scene": "dash",
+   "start": 10.95
+  },
+  {
+   "scene": "pipe_fight",
+   "start": 14.25
+  },
+  {
+   "scene": "overload",
+   "start": 17.25
+  },
+  {
+   "scene": "pipe",
+   "start": 22.25
+  },
+  {
+   "scene": "augment",
+   "start": 25.4
+  },
+  {
+   "scene": "pistol_fight",
+   "start": 30.5
+  },
+  {
+   "scene": "pistol",
+   "start": 33.05
+  },
+  {
+   "scene": "chain",
+   "start": 38.4
+  },
+  {
+   "scene": "awaken",
+   "start": 43.35
+  },
+  {
+   "scene": "gauntlet_fight",
+   "start": 46.5
+  },
+  {
+   "scene": "gauntlet",
+   "start": 48.45
+  },
+  {
+   "scene": "boss_gate",
+   "start": 52.45
+  },
+  {
+   "scene": "boss",
+   "start": 58.7
+  },
+  {
+   "scene": "boss_arc",
+   "start": 67.6
+  },
+  {
+   "scene": "final",
+   "start": 73.35
+  }
+ ]
+}

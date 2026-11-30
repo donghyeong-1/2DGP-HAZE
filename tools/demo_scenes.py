@@ -10,11 +10,11 @@ import sdl2
 import record_demo as rd
 from record_demo import P, bot, clear_enemies, foes, key, scene, seconds, set_gauge, spawn, start_run, tick
 
-ORDER = ['title', 'hideout', 'fight', 'overload', 'fade', 'augment', 'pistol', 'chain', 'gauntlet', 'boss', 'final']
+ORDER = ['title', 'hideout', 'fight', 'dash', 'overload', 'fade', 'augment', 'pipe', 'pistol', 'chain', 'gauntlet', 'boss', 'final']
 
 
 def _skip_cards(n=200):
-    """구역 제목 카드·보스 등장씬을 Enter로 넘긴다 (찍지 않는 프레임이 아니라 그대로 찍힌다: 짧게만)."""
+    """구역 제목 카드·보스 등장씬을 Enter로 넘긴다."""
     import boss_intro
     import zone_card
     for _ in range(n):
@@ -35,22 +35,78 @@ def _hide_zone_card():
     zone_card.showing = zone_card.freezing = False
 
 
+def _encounter(weapon, zone, seed, x, gauge, enemies):
+    """같은 바닥에 적을 배치해 무기와 적이 한 화면에 들어오게 한다."""
+    import camera
+    import play_mode
+    import transition
+    other = 'pistol' if weapon == 'pipe' else 'pipe'
+    p = start_run(weapon, other, zone=zone, seed=seed)
+    clear_enemies()
+    _hide_zone_card()
+    transition.tick(transition.DURATION)
+    p.x = x
+    camera.snap(p, play_mode.stage.room)
+    set_gauge(gauge)
+    for kind, dx, hp in enemies:
+        spawn(kind, dx, hp=hp)
+    play_mode.stage.room.locked = bool(enemies)
+    return p
+
+
+def _aim(target=None, direction=1):
+    p = P()
+    p.mouse_x, p.mouse_y = target.center if target else (p.x + direction * 600, p.center[1])
+
+
+def _nearest():
+    p = P()
+    return min(foes(), key=lambda e: abs(e.x - p.x), default=None)
+
+
+def _click():
+    P().request_attack()
+
+
+def _held(down):
+    P().attack_held = down
+    if down:
+        _click()
+
+
+def _enhance(i, at, fire):
+    if i in at:
+        if P().gauge.enhance_level == 0 and P().gauge.value + P().gauge.pending_total < 80:
+            set_gauge(84)                 # 다음 무기를 시연할 수 있도록 E 3회분을 준비한다
+        P().request_enhance()
+    if i == fire:
+        _click()
+
+
+def _ready_ultimate():
+    with rd.unrecorded():
+        for _ in range(3):
+            if not P().request_enhance():
+                raise RuntimeError('궁극기 시연에 필요한 강화 3단계를 준비하지 못했다')
+
+
 @scene
 def scene_title():
     """타이틀: 번개 한 번, 게임 시작."""
     import game_framework
     import title_mode
+    import transition
     while game_framework.stack:
         game_framework.stack.pop().exit()
     game_framework.stack.append(title_mode)
+    random.seed(2)
     title_mode.enter()
+    transition.tick(transition.DURATION)
     tick(1)
     storm = title_mode._get_storm()
     storm.wait = 0.9                             # 0.9초 뒤 센 번개
     storm.roll_weak = lambda: False
-    seconds(2.7)
-    key(sdl2.SDLK_RETURN)
-    tick(2)
+    tick(161)
 
 
 @scene
@@ -58,54 +114,87 @@ def scene_hideout():
     """은신처: 판이 시작하는 곳. NPC 앞을 지나 출발 문 쪽으로 걷는다."""
     import game_framework
     import play_mode
-    if not game_framework.stack or game_framework.stack[-1] is not play_mode:
+    import title_mode
+    if game_framework.stack and game_framework.stack[-1] is title_mode:
+        key(sdl2.SDLK_RETURN)
+        tick(1)
+        frames = 149
+    else:
         start_run('pipe', 'chain')
-    P().set_loadout('pipe', 'chain')
-    P().swap_weapon(0)
-
+        frames = 150
     def walk(i):
         P().right = True
-    seconds(2.5, walk)
+    tick(frames, walk)
     P().right = False
 
 
 @scene
 def scene_fight():
-    """구역 1 전투: 철파이프로 때리면 구슬이 날아와 게이지가 오른다. E로 게이지를 써서 강화."""
-    p = start_run('pipe', 'chain', zone='stage1')
-    clear_enemies()
-    p.swap_weapon(0)
-    set_gauge(34)
-    for kind, dx in (('slum', 460), ('hound', 700), ('slum', -420), ('thrower', 900), ('slum', 1100), ('guard', -760), ('slum', 1300),
-                     ('hound', -1000)):
-        spawn(kind, dx, hp=90)
-    seconds(8.0, bot('dodge', enhance_at=(250,), keep_gauge=(20, 86)))      # 오버로드는 다음 장면에서만
+    """구역 1 전투: 타격과 구슬 흡수, 지상 차징, 점프 차징 내려찍기."""
+    p = _encounter('pipe', 'stage1', 7, 510, 40, (('slum', 125, 60), ('guard', 345, 190), ('hound', 590, 145)))
+    follow = bot('dodge', god=False)
+
+    def fight(i):
+        _aim(_nearest())
+        p.invuln_left = max(p.invuln_left, 0.08)
+        p.right = (i < 86 and p.mouse_x - p.x > 140) or 140 <= i < 151
+        if i == 12:
+            _click()
+        elif i == 31:
+            _held(True)
+        elif i == 119:
+            _held(False)
+        elif i == 157:
+            p.request_jump()
+        elif i == 164:
+            _aim()
+            _held(True)
+        elif i == 218:
+            _held(False)
+        elif i >= 245:
+            follow(i)
+    seconds(4.7, fight)
+
+
+@scene
+def scene_dash():
+    """같은 적에게 대시 공격을 세 번 맞혀 표식이 채워지고 처형이 나가는 장면."""
+    p = _encounter('pipe', 'stage1', 8, 580, 55, (('guard', 170, 185), ('slum', 680, 90)))
+    guard = foes()[0]
+
+    def dash(i):
+        p.invuln_left = max(p.invuln_left, 0.08)
+        if i in (20, 75, 130):
+            _aim(direction=1 if guard.x >= p.x else -1)
+            p.request_dash()
+            _click()
+        elif i > 171:
+            _aim(_nearest())
+    seconds(3.3, dash)
 
 
 @scene
 def scene_overload():
     """게이지가 100%에 닿으면 오버로드 폭발."""
-    p = start_run('pipe', 'chain', zone='stage1', seed=11)
-    clear_enemies()
-    _hide_zone_card()
-    p.swap_weapon(0)
-    set_gauge(88)
-    for kind, dx in (('slum', 300), ('slum', 420), ('hound', 560), ('slum', -340), ('thrower', 760)):
-        spawn(kind, dx, hp=400)
-    seconds(5.0, bot('stand'))
+    _encounter('pipe', 'stage1', 11, 550, 89, (('slum', 175, 400), ('slum', 300, 400),
+                                              ('hound', 460, 400), ('thrower', 700, 400)))
+    seconds(5.0, bot('stand', god=False))
 
 
 @scene
 def scene_fade():
-    """게이지가 바닥나면 페이드: 화면이 바래고 힘이 빠진다. 때려서 되찾는다."""
-    p = start_run('pipe', 'chain', zone='stage1', seed=5)
-    clear_enemies()
-    _hide_zone_card()
-    p.swap_weapon(0)
-    set_gauge(9)
-    for kind, dx in (('slum', 700), ('slum', 880), ('hound', -700)):
-        spawn(kind, dx)
-    seconds(4.2, bot('dodge'))
+    """페이드 상태에서 시간 경과로 0%가 되어 쓰러지는 흐름."""
+    p = _encounter('pipe', 'stage1', 5, 770, 1, (('guard', 800, 90),))
+    p.room.is_high_haze = False
+    p.gauge._timer = 1.4         # 이미 줄던 게이지. 사망 결과를 읽을 시간도 남긴다.
+
+    def falter(i):
+        p.left = i < 48
+        p.right = 60 <= i < 91
+        _aim(_nearest())
+        if i == 69:
+            _click()
+    seconds(4.3, falter)
 
 
 @scene
@@ -116,107 +205,188 @@ def scene_augment():
     import mutation_mode
     import mutations
     import play_mode
-    p = start_run('pipe', 'chain', zone='stage1', seed=3)
-    clear_enemies()
-    _hide_zone_card()
-    set_gauge(55)
-    seconds(0.4)
+    p = _encounter('pipe', 'stage1', 3, 560, 55, ())
     cards = mutations.offer(p, random.Random(4))[:2] + [curse.CARD + 'frail']
     play_mode._on_mutation(cards)
-    seconds(1.3)
+    opening = rd.R.frame
+    seconds(1.5)
     key(sdl2.SDLK_d)
     seconds(0.9)
     key(sdl2.SDLK_d)
-    seconds(1.2)
+    seconds(1.4)
     key(sdl2.SDLK_a)
-    seconds(0.8)
+    seconds(0.85)
     key(sdl2.SDLK_RETURN)
-    for _ in range(90):                          # 고른 뒤 창이 닫힐 때까지
+    for _ in range(36):                          # 고른 카드가 밝아지고 창이 닫힌다
         if game_framework.stack[-1] is not mutation_mode:
             break
         tick(1)
-    seconds(0.5)
+    tick(max(0, 306 - (rd.R.frame - opening)))
 
 
-def _weapon_scene(first, second, zone, seed, kinds, secs, enhance_at, gauge=96, hp=None):
-    p = start_run(first, second, zone=zone, seed=seed)
-    clear_enemies()
-    _hide_zone_card()
-    p.swap_weapon(0)
-    set_gauge(gauge)
-    for kind, dx in kinds:
-        spawn(kind, dx, hp=hp)
-    seconds(secs, bot('dodge', enhance_at=enhance_at, keep_gauge=(45, 88)))
+@scene
+def scene_pipe():
+    """철파이프 궁극기: 적 사이를 잇는 순간이동 베기와 마지막 빛줄기."""
+    p = _encounter('pipe', 'stage1', 19, 820, 87, (('slum', -290, 115), ('guard', 195, 235),
+                                                 ('hound', 380, 175), ('slum', -465, 140)))
+
+    def attack(i):
+        _aim()
+        p.invuln_left = max(p.invuln_left, 0.08)
+        _enhance(i, (8, 18, 28), 39)
+    seconds(2.15, attack)
 
 
 @scene
 def scene_pistol():
-    """쌍권총: E를 세 번 쌓으면 궁극기."""
-    _weapon_scene('pistol', 'pipe', 'stage2', 21, (('guard', 520), ('thrower', 760), ('hound', 940), ('drone', 640), ('guard', 1150)),
-                  5.5, (20, 50, 80), hp=260)
+    """쌍권총 평타·수동 장전·차징 관통탄·궁극기 기탄 포격."""
+    p = _encounter('pistol', 'stage2', 21, 510, 79, (('guard', 460, 320), ('thrower', 690, 240),
+                                                    ('guard', 960, 350)))
+
+    def attack(i):
+        p.invuln_left = max(p.invuln_left, 0.08)
+        _aim(_nearest() if i < 198 else None)
+        if i in (6, 16):
+            _click()
+        elif i == 26:
+            p.request_reload()
+        elif i == 78:
+            _held(True)
+        elif i == 157:
+            _held(False)
+        _enhance(i, (158, 169, 180), 198)
+    seconds(5.35, attack)
 
 
 @scene
 def scene_chain():
-    """사슬: 멀리서 끌어오고 묶는다."""
-    _weapon_scene('chain', 'pipe', 'stage2', 22, (('hound', 520), ('guard', 700), ('thrower', 900), ('cart', -700)),
-                  5.2, (120, 150, 180), hp=260)
+    """사슬 채찍·3타 회오리·공중에 펼치는 차징·빛나는 사슬 궁극기."""
+    p = _encounter('chain', 'stage2', 22, 900, 51, (('guard', 290, 320), ('thrower', 515, 250),
+                                                   ('guard', -385, 320), ('hound', 430, 240)))
+
+    def attack(i):
+        p.invuln_left = max(p.invuln_left, 0.08)
+        _aim(_nearest())
+        if i == 6:
+            _click()
+        elif i == 32:
+            _held(True)
+        elif i == 124:
+            _held(False)
+    tick(176, attack)
+
+    _encounter('chain', 'stage2', 24, 845, 86, (('guard', -335, 235), ('thrower', 315, 230),
+                                                 ('hound', 445, 240), ('guard', -185, 220)))
+    _ready_ultimate()
+    _aim(_nearest())
+    tick(4)
+    _click()
+    tick(84)
 
 
 @scene
 def scene_gauntlet():
-    """건틀릿: 주먹 연타와 돌진."""
-    _weapon_scene('gauntlet', 'pipe', 'stage3', 23, (('knight', 420), ('hound', 640), ('eye', 820), ('wraith', -600), ('knight', -820), ('hound', 1000)),
-                  5.2, (150, 180, 210), hp=420)
+    """건틀릿 주먹 3연타·차징 돌진·궁극기 연쇄 추돌."""
+    p = _encounter('gauntlet', 'stage3', 23, 700, 55, (('knight', 120, 350), ('hound', 340, 290),
+                                                       ('knight', 615, 320), ('slum', 800, 220)))
+
+    def attack(i):
+        p.invuln_left = max(p.invuln_left, 0.08)
+        _aim(_nearest())
+        p.right = i < 19 and p.mouse_x - p.x > 120
+        if i in (4, 24):
+            _click()
+        elif i == 45:
+            _held(True)
+        elif i == 132:
+            _held(False)
+    tick(139, attack)
+
+    _encounter('gauntlet', 'stage3', 25, 930, 87, (('knight', 158, 290), ('hound', 326, 245),
+                                                   ('slum', 486, 210)))
+    _ready_ultimate()
+    _aim()
+    tick(4)
+    _click()
+    tick(97)
 
 
 @scene
 def scene_boss():
-    """구역 2의 보스 크래셔: 등장씬 뒤 싸움."""
+    """구역 2 보스 크래셔의 착지, 관통 일섬, 무기 교체와 근접전."""
     import boss_intro
+    import camera
     import play_mode
-    p = start_run('pipe', 'chain', zone='stage2', seed=31)
+    import transition
+    p = start_run('pistol', 'pipe', zone='stage2', seed=31)
     boss_intro.seen.clear()
     set_gauge(70)
     play_mode._test_jump('boss')
-    p.swap_weapon(0)
-    seconds(2.8)                                 # 등장씬
+    boss = play_mode.stage.boss
+    p.x = boss.x - 640
+    camera.snap(p, p.room)
+    transition.tick(transition.DURATION)
+    start = rd.R.frame
+    seconds(2.8)                                 # 크래셔가 위에서 떨어지는 등장씬
     _skip_cards()
-    seconds(6.0, bot('dodge', enhance_at=(60, 100, 140), keep_gauge=(45, 88)))
+    fight = bot('dodge', god=False, keep_gauge=(20, 89))
+
+    def attack(i):
+        _aim(boss)
+        if i in (12, 26):
+            p.request_enhance()
+        elif i == 41:
+            _click()
+        elif i == 84:
+            p.request_jump()
+        elif i == 92:
+            _held(True)
+        elif i == 132:
+            _held(False)
+        elif i == 146:
+            p.swap_weapon(1, strike=True)
+        elif i > 146:
+            fight(i)
+    tick(534 - (rd.R.frame - start), attack)
 
 
 @scene
 def scene_final():
     """탑 꼭대기: 헤이즈 심장을 쓰러뜨리고 탈출 화면까지."""
     import game_framework
+    import game_world
+    import impact_frame
     import play_mode
     import transition
-    rd.R.skip = True                             # 아크를 쓰러뜨려 심장이 내려올 때까지는 찍지 않는다
-    start_run('pipe', 'pistol', zone='stage3', seed=41)
-    set_gauge(72)
-    play_mode._test_jump('boss')
-    _skip_cards()
-    st = play_mode.stage
     each = bot('dodge', keep_gauge=(50, 85))
-    for _ in range(3000):
-        b = st.boss
-        if b is not None and getattr(b, 'kind', '') == 'heart':
-            break
-        if b is not None and getattr(b, 'kind', '') == 'ark' and b.alive:
-            b.hp = min(b.hp, 1)
-        _skip_cards(2)
-        tick(1, each)
-    _skip_cards()
-    tick(60, each)
-    rd.R.skip = False
-    transition.reveal()
+    with rd.unrecorded():                        # 아크를 쓰러뜨려 심장이 내려오는 부분을 준비한다
+        start_run('pistol', 'pipe', zone='stage3', seed=41)
+        set_gauge(72)
+        play_mode._test_jump('boss')
+        st = play_mode.stage
+        for _ in range(3000):
+            boss = st.boss
+            if boss is not None and boss.kind == 'heart':
+                break
+            if boss is not None and boss.kind == 'ark' and boss.alive:
+                boss.hp = min(boss.hp, 1)
+            _skip_cards(2)
+            tick(1, each)
+        else:
+            raise RuntimeError('헤이즈 심장이 나타나지 않았다')
+        _skip_cards()
+        tick(60, each)
+        if (impact := impact_frame._current()) is not None:
+            game_world.remove_object(impact)       # 준비 중에 아크를 맞힌 컷은 촬영 시작에 남기지 않는다
+    transition.tick(transition.DURATION)
     st.boss.hp = min(st.boss.hp, 420)
+    opening = rd.R.frame
     for i in range(240):                         # 4초 싸운다
         _skip_cards(2)
         tick(1, each)
     if st.boss is not None and st.boss.alive:
         st.boss.hp = 1
-    for i in range(900):                         # 쓰러뜨리고 출구로 걸어 탈출 화면(ending_mode)이 뜰 때까지
+    while rd.R.frame - opening < 551:            # 결과 화면을 읽을 수 있게 마지막 1.5초 이상을 남긴다
         if game_framework.stack[-1] is not play_mode:
             break
         _skip_cards(2)
@@ -225,4 +395,6 @@ def scene_final():
             tick(1)
         else:
             tick(1, each)
-    seconds(3.6)
+    if game_framework.stack[-1] is play_mode:
+        raise RuntimeError('시연 시간 안에 헤이즈 심장 방을 나가지 못했다')
+    tick(731 - (rd.R.frame - opening))

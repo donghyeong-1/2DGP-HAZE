@@ -9,11 +9,12 @@
 실행
   pip install imageio-ffmpeg soundfile
   python tools/record_demo.py --out shots/demo3                 # 전체 (모니터 2: HAZE_DISPLAY=2)
-  python tools/record_demo.py --out shots/demo3 --preview        # 영상 없이 30프레임마다 한 장씩 모아 보기만
-  python tools/record_demo.py --out shots/demo3 --scene fight ult   # 장면 몇 개만
+  python tools/record_demo.py --out shots/demo3 --preview        # 영상 없이 15프레임마다 한 장씩 모아 보기만
+  python tools/record_demo.py --out shots/demo3 --scene fight dash   # 장면 몇 개만
 결과: <out>/demo.mp4, 장면마다 모아 보기 <out>/sheet_<장면>.png, 장면 시간표 <out>/timeline.json
 """
 import argparse
+from contextlib import contextmanager
 import ctypes
 import json
 import os
@@ -29,6 +30,7 @@ os.chdir(ROOT)
 
 FPS = 60
 RATE = 48000
+SHEET_INTERVAL = 15
 
 
 class R:
@@ -39,7 +41,6 @@ class R:
     music = []          # (프레임, 곡 이름 또는 None)
     duck = []           # (프레임, 배율)
     pipe = None
-    preview = False
     tiles = []
     out = ''
     W = H = 0
@@ -65,10 +66,13 @@ def key(k, up=False):
 def grab_and_present():
     import pico2d.pico2d as p2
     import sdl2
-    sdl2.SDL_RenderReadPixels(p2.renderer, None, sdl2.SDL_PIXELFORMAT_RGBA32, R.buf, R.W * 4)
+    sample = (R.frame - R.marks[-1][1]) % SHEET_INTERVAL == 0
+    if R.pipe is not None or sample:
+        if sdl2.SDL_RenderReadPixels(p2.renderer, None, sdl2.SDL_PIXELFORMAT_RGBA32, R.buf, R.W * 4) != 0:
+            raise RuntimeError(f'촬영 프레임을 읽지 못했다: {sdl2.SDL_GetError().decode()}')
     if R.pipe is not None:
         R.pipe.stdin.write(R.buf)
-    if R.frame % 30 == 0:
+    if sample:
         from PIL import Image
         im = Image.frombuffer('RGBA', (R.W, R.H), bytes(R.buf), 'raw', 'RGBA', 0, 1).convert('RGB')
         R.tiles.append(im.resize((R.W // 4, R.H // 4), Image.BILINEAR))
@@ -107,12 +111,19 @@ def hook_sound():
         if name == assets.current_music:
             return
         assets.current_music = name
-        R.music.append((R.frame, name))
+        record_change(R.music, name)
 
     def set_music_duck(k):
         if abs(k - assets.music_duck) > 1e-6:
             assets.music_duck = k
-            R.duck.append((R.frame, k))
+            record_change(R.duck, k)
+
+    def record_change(events, value):
+        # 같은 프레임에 은신처를 거쳐 구역을 여는 등 여러 곡을 요청하면 마지막 상태만 남긴다.
+        if events and events[-1][0] == R.frame:
+            events.pop()
+        if not events or events[-1][1] != value:
+            events.append((R.frame, value))
 
     def stop_music():
         play_music(None)
@@ -124,22 +135,39 @@ def hook_sound():
 def tick(n=1, each=None):
     """n프레임을 돌린다. each(i)가 있으면 프레임마다 먼저 부른다(봇·입력)."""
     import game_framework
+    import sdl2
+    import transition
     for i in range(n):
         patch()
+        sdl2.SDL_PumpEvents()
         if each is not None:
             each(i)
         game_framework.frame_time = 1 / FPS
         top = game_framework.stack[-1]
         top.handle_events()
         top.update()
+        transition.tick(1 / FPS)
         if R.skip:
             continue
-        game_framework.stack[-1].draw()          # 모드가 바뀌었으면 새 모드를 그린다 (빈 화면 한 장을 찍지 않게)
+        current = game_framework.stack[-1]
+        if current is not top:
+            patch()                             # 이 프레임에 처음 불러온 사망·탈출 모드의 첫 화면도 찍는다
+        current.draw()
         R.frame += 1
 
 
 def seconds(s, each=None):
     tick(round(s * FPS), each)
+
+
+@contextmanager
+def unrecorded():
+    """장면 준비 중에는 시간을 찍지 않고 효과음도 기록하지 않는다."""
+    was_skipping, R.skip = R.skip, True
+    try:
+        yield
+    finally:
+        R.skip = was_skipping
 
 
 # ----- 장면 도우미 -----
@@ -153,16 +181,15 @@ def start_run(first='pipe', second=None, zone=None, seed=7):
     import game_framework
     import play_mode
     random.seed(seed)
-    if game_framework.stack and game_framework.stack[-1] is play_mode:
-        play_mode.exit()
-        game_framework.stack.pop()
-    while game_framework.stack:
-        game_framework.stack.pop().exit()
-    game_framework.stack.append(play_mode)
-    play_mode.enter()
-    P().set_loadout(first, second)
-    if zone:
-        play_mode._test_jump(zone)
+    with unrecorded():
+        while game_framework.stack:
+            game_framework.stack.pop().exit()
+        game_framework.stack.append(play_mode)
+        play_mode.enter()
+        P().set_loadout(first, second)
+        P().swap_weapon(0)
+        if zone:
+            play_mode._test_jump(zone)
     play_mode.message_time = 0.0                 # 은신처 이름 알림이 다음 구역 화면에 남지 않게
     return P()
 
@@ -229,15 +256,18 @@ def mark(name):
 
 
 def sheet(name):
-    from PIL import Image
+    from PIL import Image, ImageDraw
     if not R.tiles:
         return
     tw, th = R.tiles[0].size
-    cols = 6
+    cols = 4
     rows = (len(R.tiles) + cols - 1) // cols
-    im = Image.new('RGB', (tw * cols, th * rows))
+    im = Image.new('RGB', (tw * cols, (th + 18) * rows))
+    draw = ImageDraw.Draw(im)
     for i, t in enumerate(R.tiles):
-        im.paste(t, ((i % cols) * tw, (i // cols) * th))
+        x, y = (i % cols) * tw, (i // cols) * (th + 18)
+        im.paste(t, (x, y))
+        draw.text((x + 4, y + th + 2), f'{name}  +{i * SHEET_INTERVAL / FPS:.2f}s')
     im.save(os.path.join(R.out, f'sheet_{name}.png'))
 
 
@@ -353,6 +383,8 @@ def mux(a, silent, frames):
 
 
 def remix(a):
+    import options
+    options.reset()
     with open(os.path.join(a.out, f'_{a.name}_audio_log.json'), encoding='utf-8') as f:
         log = json.load(f)
     R.sfx, R.music, R.duck = log['sfx'], log['music'], log['duck']
@@ -360,40 +392,51 @@ def remix(a):
 
 
 def main():
-    global _real_update_canvas, _real_get_events
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
     ap.add_argument('--scene', nargs='*', help='찍을 장면 이름들 (기본: 전부, 순서는 demo_scenes.ORDER)')
     ap.add_argument('--preview', action='store_true', help='영상 없이 모아 보기만')
     ap.add_argument('--name', default='demo', help='결과 파일 이름 (기본 demo -> demo.mp4)')
     ap.add_argument('--remix', action='store_true', help='다시 찍지 않고, 적어 둔 소리 기록으로 소리만 다시 합쳐 붙인다')
+    ap.add_argument('--crf', type=int, choices=range(52), default=22, metavar='0..51', help='H.264 화질 값 (기본 22, 작을수록 고화질)')
     a = ap.parse_args()
-    R.out, R.preview = a.out, a.preview
+    R.out = a.out
     os.makedirs(a.out, exist_ok=True)
     if a.remix:
         return remix(a)
 
-    import pico2d
-    import pico2d.pico2d as p2
-    import sdl2
-    from pico2d import SDL_HINT_RENDER_SCALE_QUALITY, SDL_SetHint, close_canvas, open_canvas
-    import config
     import meta
     import options
-    _real_update_canvas, _real_get_events = pico2d.update_canvas, pico2d.get_events
-    meta.PATH = os.path.join(tempfile.mkdtemp(), 'save.json')    # 사용자 저장·설정을 건드리지 않는다
-    meta.reset()
-    options.PATH = os.path.join(tempfile.mkdtemp(), 'opt.json')
-    options.show_hints = False
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, b'0')
-    open_canvas(config.SCREEN_W, config.SCREEN_H)
-    from window_place import place_window
-    place_window()
+    with tempfile.TemporaryDirectory(prefix='haze-demo-') as scratch:
+        meta.PATH = os.path.join(scratch, 'save.json')
+        options.PATH = os.path.join(scratch, 'opt.json')
+        meta.reset()
+        options.load()
+        options.show_hints = False
+        capture(a)
+
+
+def capture(a):
+    global _real_update_canvas, _real_get_events
+    import config
+    import pico2d as pico
+    import pico2d.pico2d as p2
+    import sdl2
+    from window_place import place_window, wanted_display
+    _real_update_canvas, _real_get_events = pico.update_canvas, pico.get_events
+    pico.SDL_SetHint(pico.SDL_HINT_RENDER_SCALE_QUALITY, b'0')
+    pico.open_canvas(config.SCREEN_W, config.SCREEN_H)
+    placed = place_window()
+    display = sdl2.SDL_GetWindowDisplayIndex(p2.window) + 1
+    if wanted_display() is not None and (placed is None or display != placed):
+        pico.close_canvas()
+        raise SystemExit(f'요청한 모니터 {wanted_display()}에서 창을 열지 못했다 (현재 {display})')
     p2.print_fps = lambda: None
     w, h = ctypes.c_int(), ctypes.c_int()
     sdl2.SDL_GetRendererOutputSize(p2.renderer, ctypes.byref(w), ctypes.byref(h))
     R.W, R.H = w.value, h.value
     if (R.W, R.H) != (config.SCREEN_W, config.SCREEN_H):
+        pico.close_canvas()
         raise SystemExit(f'창 크기가 {R.W}x{R.H}: {config.SCREEN_W}x{config.SCREEN_H}로 뜨는 모니터에서 찍어야 한다')
     R.buf = (ctypes.c_ubyte * (R.W * R.H * 4))()
     import assets
@@ -402,13 +445,15 @@ def main():
     load_scenes()
     import demo_scenes
     names = a.scene or demo_scenes.ORDER
+    print(f'모니터 {display}, {R.W}x{R.H}, {FPS}fps, 효과음 {config.SFX_SET}, 음악 {config.MUSIC_SET}', flush=True)
     silent = os.path.join(a.out, f'_{a.name}_video.mp4')
     if not a.preview:
         import imageio_ffmpeg
         ff = imageio_ffmpeg.get_ffmpeg_exe()
         R.pipe = subprocess.Popen(
             [ff, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{R.W}x{R.H}', '-r', str(FPS),
-             '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', silent],
+             '-i', '-', '-c:v', 'libx264', '-preset', 'fast', '-crf', str(a.crf),
+             '-maxrate', '3500k', '-bufsize', '7000k', '-pix_fmt', 'yuv420p', silent],
             stdin=subprocess.PIPE)
     try:
         for name in names:
@@ -420,15 +465,16 @@ def main():
         if R.pipe is not None:
             R.pipe.stdin.close()
             R.pipe.wait()
-        close_canvas()
+        pico.close_canvas()
+    if R.pipe is not None and R.pipe.returncode:
+        raise RuntimeError(f'ffmpeg 영상 인코딩 실패 (종료 코드 {R.pipe.returncode})')
     timeline = [{'scene': n, 'start': round(f / FPS, 2)} for n, f in R.marks]
     with open(os.path.join(a.out, 'timeline.json'), 'w', encoding='utf-8') as f:
         json.dump({'fps': FPS, 'seconds': round(R.frame / FPS, 2), 'scenes': timeline}, f, ensure_ascii=False, indent=1)
-    if a.preview:
-        return
     with open(os.path.join(a.out, f'_{a.name}_audio_log.json'), 'w', encoding='utf-8') as f:   # 다시 합칠 때 쓴다 (--remix)
         json.dump({'frames': R.frame, 'sfx': R.sfx, 'music': R.music, 'duck': R.duck}, f)
-    mux(a, silent, R.frame)
+    if not a.preview:
+        mux(a, silent, R.frame)
 
 if __name__ == '__main__':
     main()

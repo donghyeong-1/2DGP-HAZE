@@ -18,7 +18,7 @@
   {"scene": "title",    "src": "v2",    "in": 499.70, "dur": 1.45, "label": "타이틀"},
   {"scene": "hideout",  "src": "v1",    "in": 3.30,   "dur": 4.25, "label": "은신처에서 출발"},
   {"scene": "fight",    "src": "v1",    "in": 16.50,  "dur": 4.95, "label": "전투 · 게이지 구슬 · 각성"},
-  {"scene": "dash",     "src": "v2",    "in": 15.60,  "dur": 3.55, "label": "대시 공격"},
+  {"scene": "dash",     "src": "v2",    "in": 326.10, "dur": 3.55, "label": "대시 3타 처형", "_note": "V3(12/1): v2 5:26.1~ 탑 첫 방, 철파이프 대시 공격으로 표식(다이아몬드 칸) 1·2·3 -> 5:28.4 처형(화면 어두워짐 -> 긴 가로 빛줄기) -> 방 클리어. 5:30.0부터 증강 화면이라 그 앞에서 끊는다. 예전 V2 구간은 v2 15.60(완벽 회피, 처형 없음)"},
   {"scene": "overload", "src": "v2",    "in": 87.00,  "dur": 5.25, "label": "오버로드"},
   {"scene": "fade",     "src": "codex", "in": 18.20,  "dur": 4.55, "hold": 0.25, "label": "페이드", "_note": "사용자 녹화는 테스트 모드(무적)라 페이드에서 쓰러지는 장면이 없어 Codex 촬영본(옛 docs/demo_3rd.mp4, 12/1 P1부터 shots/demo3_old/demo_3rd_codex.mp4) 18.2~22.5초로 채움"},
   {"scene": "augment",  "src": "v2",    "in": 241.00, "dur": 5.35, "label": "증강 선택"},

@@ -124,7 +124,7 @@ busy = datetime.date.fromisoformat(st["busiest"])
 
 # ----- 영상에서 읽는 글 -----
 NARR_INTRO = ("헤이즈는 게이지가 0퍼센트면 죽고 100퍼센트면 터지는 횡스크롤 액션 로그라이트입니다. "
-              "마우스로 조준해 싸우면서 게이지를 그 사이에 지킵니다.")      # 12/1 P1: 그대로 (13초에 맞춘 길이)
+              "마우스로 적을 조준하며 싸우면서 게이지를 유지하는 횡스크롤 액션 로그라이트 입니다.")   # 12/1 사용자가 대본에서 직접 고친 문장 그대로
 NARR_GIT = (f"개발은 {st['first'].month}월 {st['first'].day}일에 시작해 {st['span']}일 동안 커밋 {st['total']}회를 올렸습니다. "
             f"가장 많이 작업한 날은 {busy.month}월 {busy.day}일로 {st['days'][st['busiest']]}회입니다.")
 # (장면 묶음, 읽는 글). 장면 이름은 docs/demo_3rd_timeline.json의 scene (편집본 A: 화면 왼쪽 아래 자막과 같은 장면)

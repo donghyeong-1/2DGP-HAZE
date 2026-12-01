@@ -1,4 +1,4 @@
-"""3차(최종) 발표 자료: PPT 3쪽(게임 소개, Git 개발 통계, 시연 영상)과 녹화 대본(docs/script_3rd.md)을 만든다.
+"""3차(최종) 발표 자료: PPT 3쪽(게임 소개, Git 개발 통계, 시연 영상) + 부록 2쪽과 녹화 대본(docs/script_3rd.md)을 만든다.
 
 형식은 교수님의 '3차 프로젝트 발표 가이드'(2026-11-30 사용자 전달)를 따른다:
   - 영상 1분 30초 = 게임 소개 + Git 개발 통계 + 게임 시연. 글자와 통계 수치가 뚜렷해야 하고 음성이 명확해야 한다.
@@ -6,9 +6,13 @@
   - 제출: YouTube 링크와 GitHub 주소를 e-class에, 통계 보고서 html과 발표 자료를 저장소에. 마감은 발표 당일(12/2) 오전 11시 59분.
 
 통계 수치는 실행할 때 git log에서 센다(교수님의 audit.py 보고서와 같은 항목). audit.py로 만든 git-audit-report.html이
-저장소 루트에 있으면 출처 줄이 그 보고서를 가리킨다. 시연 영상은 tools/record_demo.py가 만든 것을 넣는다(없으면 그림만).
+저장소 루트에 있으면 출처 줄이 그 보고서를 가리킨다.
+시연 영상(docs/demo_3rd.mp4)은 2026-12-01 P1부터 사용자가 직접 플레이한 녹화를 대본 시간에 맞춰 자른 편집본 A다
+(tools/edit_user_demo.py shots/demo3_user/cuts_A.json, 장면 시각 docs/demo_3rd_timeline.json). 없으면 그림만 넣는다.
+4·5쪽은 영상에 나오지 않는 부록(처음 기획 대비 바뀐 것, AI 도구와 에셋 출처): 발표 자리에서 질문이 나오면 이 쪽으로 답한다.
 
 사용: python tools/make_presentation_3rd.py          (--base: 1·2쪽 그림 + 시연 영상을 이어 붙인 90초 바탕 영상도 만든다. PowerPoint 필요)
+      --no-appendix: 부록 없이 가이드의 3쪽만
 결과: docs/presentation_3rd.pptx, docs/script_3rd.md, assets/presentation_examples/git_daily_3rd.png
 """
 import collections
@@ -29,10 +33,11 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = Path(ARGS[0]) if ARGS else ROOT / "docs" / "presentation_3rd.pptx"
 SCRIPT_OUT = ROOT / "docs" / "script_3rd.md"
 EX = ROOT / "assets" / "presentation_examples"
-VIDEO = ROOT / "docs" / "demo_3rd.mp4"                 # PPT에 넣는 시연 영상 (tools/record_demo.py 결과를 줄인 것)
-TIMELINE = ROOT / "docs" / "demo_3rd_timeline.json"    # 장면 시작 시각 (record_demo.py의 timeline.json)
+VIDEO = ROOT / "docs" / "demo_3rd.mp4"                 # PPT에 넣는 시연 영상 (사용자 녹화 편집본 A, 1920x1080 60fps 64.58초)
+TIMELINE = ROOT / "docs" / "demo_3rd_timeline.json"    # 장면 시작 시각 (편집본 A의 timeline, 형식은 record_demo.py와 같다)
 FOOTER = "Haze | 2D 게임 프로그래밍 3차 발표 | 김동형"
-TOTAL = 3
+APPENDIX = "--no-appendix" not in sys.argv
+TOTAL = 3                                              # 영상에 나오는 쪽 (부록은 '부록 1 / 2'로 따로 센다)
 GIT = "https://github.com/donghyeong-1/2DGP-HAZE"
 AUDIT = ROOT / "git-audit-report.html"
 
@@ -112,25 +117,28 @@ def fmt(day):
 
 
 st = git_stats()
+TESTS = 1342      # 자동 테스트 수: PYTHONUTF8=1 python tests/run_all.py (12/1 P1에 셈)
 EX.mkdir(parents=True, exist_ok=True)
 draw_daily(st, EX / "git_daily_3rd.png")
 busy = datetime.date.fromisoformat(st["busiest"])
 
 # ----- 영상에서 읽는 글 -----
 NARR_INTRO = ("헤이즈는 게이지가 0퍼센트면 죽고 100퍼센트면 터지는 횡스크롤 액션 로그라이트입니다. "
-              "마우스로 조준해 싸우면서 게이지를 그 사이에 지킵니다.")
+              "마우스로 조준해 싸우면서 게이지를 그 사이에 지킵니다.")      # 12/1 P1: 그대로 (13초에 맞춘 길이)
 NARR_GIT = (f"개발은 {st['first'].month}월 {st['first'].day}일에 시작해 {st['span']}일 동안 커밋 {st['total']}회를 올렸습니다. "
             f"가장 많이 작업한 날은 {busy.month}월 {busy.day}일로 {st['days'][st['busiest']]}회입니다.")
-# (장면 묶음, 읽는 글). 장면 이름은 tools/demo_scenes.py의 ORDER
+# (장면 묶음, 읽는 글). 장면 이름은 docs/demo_3rd_timeline.json의 scene (편집본 A: 화면 왼쪽 아래 자막과 같은 장면)
+# 12/1 P1: 대시 공격·철파이프 장면이 생겨 묶음을 나눴다. 궁극기 이름은 영상 자막에 나오므로 읽지 않는다.
 NARR_DEMO = [
     (("title", "hideout"), "판은 은신처에서 시작합니다."),
-    (("fight",), "때리면 구슬이 날아와 게이지가 오르고, 각성하면 강해집니다."),
+    (("fight",), "때리면 구슬이 날아와 게이지가 오릅니다."),
+    (("dash",), "대시 공격은 적을 꿰뚫습니다."),
     (("overload",), "100퍼센트에 닿으면 오버로드로 터집니다."),
     (("fade",), "바닥나면 페이드, 0이면 죽습니다."),
     (("augment",), "방을 깨면 증강 셋 중 하나를 고릅니다."),
-    (("pistol", "chain", "gauntlet"), "무기는 넷 중 둘을 듭니다. E로 게이지를 세 번 쓰면 궁극기가 나갑니다. "
-                                      "쌍권총, 사슬, 건틀릿마다 다릅니다."),
-    (("boss",), "구역 끝에는 보스가 기다립니다. 공장의 크래셔입니다."),
+    (("pipe", "pistol"), "무기는 넷 중 둘을 들고, E를 세 번 쓰면 궁극기가 나갑니다."),
+    (("chain", "gauntlet"), "철파이프, 쌍권총, 사슬, 건틀릿마다 궁극기가 다릅니다."),
+    (("boss",), "구역 끝에는 보스가 기다립니다. 공장의 크래셔에게 건틀릿으로 돌진합니다."),
     (("final",), "마지막 헤이즈 심장을 부수면 탈출 성공입니다. 감사합니다."),
 ]
 
@@ -141,6 +149,8 @@ n = 0
 def slide(title, notes="", tag=None, size=30):
     global n
     n += 1
+    if n > TOTAL:                                      # 부록: 쪽 번호를 '부록 1 / 2'로
+        return new_slide(prs, title, FOOTER, f"부록 {n - TOTAL}", 2, notes, title_size=size, tag=tag)
     return new_slide(prs, title, FOOTER, n, TOTAL, notes, title_size=size, tag=tag)
 
 
@@ -157,18 +167,21 @@ end = table(s, 0.6, 2.88, [1.5, 1.3, 3.6], [
     [("각성", GREEN), "50~89%", "공격력 ×1.5, 속도 +25%"],
     [("위험", WARN), "90~99%", "공격력 ×1.8, 속도 +35%"],
     [("오버로드", WARN), "100%", "폭발하고 기절"],
-], size=19, row_h=0.47)
-text(s, 0.6, end + 0.06, 6.4, 0.72, ["때리면 오르고, 맞거나 시간이 지나면 줄어든다.",
-                                     "죽으면 은신처에서 다시, 영구 강화만 남는다."], size=18, spacing=1.12)
-text(s, 0.6, end + 0.8, 6.4, 0.4, "한 판: 은신처 → 슬럼 → 공장 → 탑 → 탈출", size=18, color=LABEL)
-picture_slot(s, EX / "demo3_final_fight.jpg", 7.15, 1.4, 5.8, 3.27)
-text(s, 7.15, 4.76, 5.8, 0.45, "조작법", size=23, bold=True, color=ACCENT)
-table(s, 7.15, 5.25, [1.25, 1.65, 1.45, 1.45], [
+], size=19, row_h=0.44)
+# 12/1 P1: 게이지 구슬(W-E·H8), 네 무기 공통 차징(W-A)·궁극기·대시 표식 처형(H1)을 한 줄로
+text(s, 0.6, end + 0.04, 6.4, 0.7, ["때리면 적에게서 구슬이 날아와 오르고, 맞으면 준다.",
+                                    "죽으면 은신처에서 다시, 영구 강화만 남는다."], size=17, spacing=1.1)
+text(s, 0.6, end + 0.76, 6.4, 0.36, "한 판: 은신처 → 슬럼 → 공장 → 탑 → 탈출", size=17, color=LABEL)
+text(s, 0.6, end + 1.12, 6.4, 0.36, "무기 넷 중 둘 · 차징 · 궁극기 · 대시 표식 처형", size=17, color=GREEN, bold=True)
+picture_slot(s, EX / "demo3_user_gauntlet.jpg", 7.55, 1.4, 5.0, 2.81)       # 편집본 A 41.2초 (건틀릿 궁극기)
+text(s, 7.15, 4.3, 5.8, 0.45, "조작법", size=23, bold=True, color=ACCENT)
+table(s, 7.15, 4.78, [1.1, 1.45, 1.6, 1.65], [
     ["키", "동작", "키", "동작"],
-    ["A / D", "이동", "Space", "점프"],
-    ["좌클릭", "공격", "우클릭", "대시"],
-    ["E", "강화·궁극기", "Tab", "무기 교체"],
-], size=19, row_h=0.43)
+    ["A / D", "이동", "Space", "점프 (2단)"],
+    ["좌클릭", "공격", "좌클릭 유지", "차징 공격"],
+    ["우클릭", "대시", "E", "강화·궁극기"],
+    ["Tab", "무기 교체", "R", "장전"],
+], size=18, row_h=0.42)
 
 # ----- 2. Git 개발 통계 -----
 src = "audit.py 보고서" if AUDIT.exists() else "git log (main)"
@@ -193,18 +206,53 @@ text(s, 9.25, 3.5, 3.6, 3.35, [
 
 # ----- 3. 게임 시연 영상 -----
 s = slide("게임 시연", "\n".join(t for _sc, t in NARR_DEMO), size=36)
-tag(s, "핵심 플레이 → 탈출")
+tag(s, "직접 플레이한 녹화 편집")
 vx, vy, vw, vh = 1.72, 1.38, 9.9, 5.57
-poster = EX / "demo3_final_poster.jpg"
+poster = EX / "demo3_user_poster.jpg"                 # 편집본 A 0.8초 (타이틀)
 if VIDEO.exists():
     s.shapes.add_movie(str(VIDEO), Inches(vx), Inches(vy), Inches(vw), Inches(vh),
                        poster_frame_image=str(poster) if poster.exists() else None, mime_type="video/mp4")
 else:
     picture_slot(s, poster, vx, vy, vw, vh)
-    text(s, vx, vy + vh - 0.5, vw, 0.4, "시연 영상: docs/demo_3rd.mp4 (python tools/record_demo.py로 만든다)", size=14, color=MUTED,
+    text(s, vx, vy + vh - 0.5, vw, 0.4, "시연 영상: docs/demo_3rd.mp4", size=14, color=MUTED,
          align=PP_ALIGN.CENTER)
 
-assert n == TOTAL, n
+# ----- 부록 (영상에 나오지 않는다. 발표 자리의 질문용, docs/changes_from_plan.md·docs/ASSETS.md 요약) -----
+APPX_A = [
+    ["영역", "처음 기획 (11/04)", "지금 (12/01)"],
+    ["장르", "로그라이크 (영구 성장 없음)", "로그라이트: 은신처 영구 강화·보관인, 직전 판에 따라 말이 바뀌는 NPC"],
+    ["맵", "손으로 짠 방, 스테이지당 4~5개", "판마다 새로 만드는 구역: 갈림길·큰 방·물결 전투·이벤트 방·장치"],
+    ["무기", "철파이프 고정 + 하나", "넷 중 아무 둘, 각인 → 격발·교체기, 네 무기 공통 차징, 쌍권총 장전"],
+    ["E 강화", "8초 동안 무기 강화", "한 번 강화 일격, 세 번 쌓으면 무기마다 다른 궁극기"],
+    ["공격", "무기별 기본 공격", "대시 공격 + 표식 3칸 처형, 공중 찍기, 띄우기, 완벽 회피"],
+    ["게이지", "때리면 바로 오름", "적에게서 구슬이 날아와 닿을 때 오름 (오르는 양은 같다)"],
+    ["성장", "고정 업그레이드 7종", "방마다 증강 셋 중 하나 (기본 → 진화 → 합성), 저주 증강"],
+    ["적·보스", "일반 적 4종, 보스 2", "일반 적 11종(구역마다 다름), 보스 넷 + 등장씬·페이즈 컷인"],
+    ["그림·소리", "AI 원화를 줄인 그림, 무료 음원", "PixelLab 도트(2px), 효과음 ElevenLabs, 배경음악은 코드로 작곡"],
+    [("그대로", GREEN), "", "게이지 규칙(0% 사망·100% 오버로드), 세계관, 마우스 조준 횡스크롤"],
+]
+APPX_B = [
+    ["도구", "만든 것", "조건"],
+    ["Claude Code (Anthropic)", "게임 코드·테스트, 코드로 그린 타일·이펙트·HUD, 배경음악 8곡", "-"],
+    ["PixelLab (pixellab.ai)", "주인공(무기별)·적·보스·NPC 동작, 대화 초상화, 소품·아이콘·UI", "구독"],
+    ["Codex (OpenAI)", "배경판, 방 장식·소품, 구역 카드, 장면 배경", "내장 이미지 생성"],
+    ["Gemini (Google)", "주인공 디자인 시안·초상화 원화·장면 일러스트, 코드 검토", "-"],
+    ["ElevenLabs", "효과음 원본 (Sound Effects)", ("무료 플랜: 비상업, 출처 elevenlabs.io", WARN)],
+    ["Galmuri 글꼴", "게임 안 한글 글자", "SIL OFL 1.1"],
+]
+if APPENDIX:
+    s = slide("부록: 처음 기획 대비 바뀐 것", "발표 영상에는 나오지 않는다. 질문이 나오면 docs/changes_from_plan.md로 답한다.", size=32)
+    tag(s, "docs/changes_from_plan.md")
+    table(s, 0.6, 1.42, [1.55, 3.55, 7.0], APPX_A, size=15, row_h=0.5)
+    s = slide("부록: AI 도구와 에셋 출처", "발표 영상에는 나오지 않는다. 엔딩 크레딧·docs/ASSETS.md와 같은 내용.", size=32)
+    tag(s, "docs/ASSETS.md · 엔딩 크레딧")
+    end = table(s, 0.6, 1.42, [2.65, 6.25, 3.2], APPX_B, size=15, row_h=0.62)
+    text(s, 0.6, end + 0.15, 12.1, 1.2, [
+        "AI 생성 그림은 색 고정·효과 지우기·최근접 2배로 다듬어 쓴다 (도트 규칙은 자동 테스트로 검사).",
+        f"검증: 자동 테스트 {TESTS}개 · 밸런스 봇 · 무작위 입력 봇. 출처 전체와 생성 기록은 docs/ASSETS.md.",
+    ], size=16, color=LABEL, spacing=1.15)
+
+assert n == TOTAL + (2 if APPENDIX else 0), n
 prs.save(str(OUT))
 print("saved", OUT.relative_to(ROOT), f"({OUT.stat().st_size / 1e6:.1f}MB)")
 
@@ -229,6 +277,16 @@ L = ["# 3차(최종) 발표 녹화 대본", "",
      "발표일 **2026-12-02(수)**, 제출 마감 **12/2 오전 11시 59분**(교수님 가이드, 2026-11-30 확인).",
      "영상 1분 30초 = 게임 소개 + Git 개발 통계 + 게임 시연. **글자와 통계 수치가 뚜렷하게 보이고 음성이 명확해야 한다.**",
      "이 문서와 PPT는 `python tools/make_presentation_3rd.py`가 만든다(통계 수치는 그때의 git 기록).", "",
+     "## 바뀐 점 요약 (2026-12-01 P1, 11/30판 대비)", "",
+     "- **시연 영상 교체**: Codex 자동 촬영본 → 사용자가 직접 플레이한 녹화 두 편을 대본 시간에 맞춰 자른 **편집본 A**(64.58초, 1920x1080 60fps). "
+     "장면 이름·시작 시각은 11/30판과 같고 은신처만 2.7초 → 1.2초(타이틀과 은신처를 한 문장으로 읽어 읽는 때는 같다). "
+     "페이드 장면만 Codex 촬영본(녹화가 무적 테스트 모드라 쓰러지는 장면이 없다). 화면 왼쪽 아래에 장면 자막이 있다.",
+     "- **읽는 글**: 대시 공격·철파이프 장면에 맞춰 줄을 나눴다(전투 → 대시 공격, 무기 소개에 철파이프 추가 = Codex V1 제안). "
+     "보스 장면에 건틀릿 돌진 한마디(건틀릿·보스 장면 모두 유성 돌진). 1쪽 글은 그대로, 2쪽 수치는 다시 셌다.",
+     "- **PPT**: 1쪽 그림을 새 영상의 건틀릿 궁극기 장면으로, 조작법에 차징(좌클릭 유지)·장전(R)·2단 점프, "
+     "새 기능 한 줄(무기 넷 중 둘·차징·궁극기·대시 표식 처형), 게이지 구슬. 3쪽 영상과 첫 화면 교체. "
+     "**영상에 나오지 않는 부록 2쪽**(4쪽 처음 기획 대비 바뀐 것, 5쪽 AI 도구와 에셋 출처)을 더했다. 가이드대로 3쪽만 두려면 `--no-appendix`.",
+     "- **제출 체크리스트**: 유튜브 설명란에 ElevenLabs 출처 문구. 배경음악은 코드로 작곡해 표기할 곡이 없다(CC-BY 곡은 쓰지 않는다).", "",
      "## 구성과 시간", "",
      "| 시간 | 화면 | 내용 |", "|---|---|---|",
      f"| 0:00~{mmss(INTRO_T)} | PPT 1쪽 | 게임 소개 (제목·장르·핵심 규칙·조작법) |",
@@ -240,8 +298,9 @@ L = ["# 3차(최종) 발표 녹화 대본", "",
      f"**2쪽 ({mmss(INTRO_T)}~{mmss(t0)}, {len(NARR_GIT)}자)**", "", f"> {NARR_GIT}", "",
      "**3쪽: 시연 영상에 맞춰 읽는다** (시각은 녹화 영상 기준. 장면이 바뀌는 순간에 다음 문장을 시작한다)", "",
      "| 영상 시각 | 장면 | 읽는 글 | 글자 |", "|---|---|---|---|"]
-NAMES = {"title": "타이틀", "hideout": "은신처", "fight": "구역 1 전투", "overload": "오버로드", "fade": "페이드", "augment": "증강 선택",
-         "pistol": "쌍권총", "chain": "사슬", "gauntlet": "건틀릿", "boss": "보스 크래셔", "final": "헤이즈 심장 → 탈출"}
+NAMES = {"title": "타이틀", "hideout": "은신처", "fight": "구역 1 전투", "dash": "대시 공격", "overload": "오버로드", "fade": "페이드",
+         "augment": "증강 선택", "pipe": "철파이프 안개 난무", "pistol": "쌍권총 기탄 포격", "chain": "사슬 감옥",
+         "gauntlet": "건틀릿 유성 돌진", "boss": "보스 크래셔 (유성 돌진)", "final": "헤이즈 심장 → 탈출"}
 total = len(NARR_INTRO) + len(NARR_GIT)
 tight = []
 for group, line in NARR_DEMO:
@@ -256,16 +315,21 @@ L += ["", f"읽는 글 합계 {total}자. 분당 320자로 약 {total / CPS:.0f}
 if tight:
     L += ["", "빠듯한 곳(읽는 시간이 장면보다 길다): " + ", ".join(f"{n_} {r:.1f}초/{d:.1f}초" for n_, r, d in tight)]
 L += ["", "## 녹화하는 법", "",
-      "1. `docs/presentation_3rd.pptx`를 PowerPoint로 열고 슬라이드 쇼를 시작한다(F5). 3쪽의 영상은 클릭하면 재생된다.",
+      "1. `docs/presentation_3rd.pptx`를 PowerPoint로 열고 슬라이드 쇼를 시작한다(F5). 3쪽의 영상은 클릭하면 재생된다. "
+      "4·5쪽 부록은 녹화하지 않는다(3쪽 영상이 끝나면 녹화를 멈춘다).",
       "2. 화면 녹화 프로그램(Windows `Win + Alt + R` 게임 바, OBS, PowerPoint의 '슬라이드 쇼 녹화' 중 하나)으로 화면 + 마이크 + 컴퓨터 소리를 함께 녹화한다.",
       "3. 1쪽을 읽고(13초) → 2쪽을 읽고(12초) → 3쪽에서 영상을 재생하며 위 표대로 읽는다.",
       "4. 다른 방법: `python tools/make_presentation_3rd.py --base`가 만드는 `shots/demo3/presentation_base.mp4`(1·2쪽 그림 + 시연 영상을 이미 이어 붙인 것)를 틀어 놓고 목소리만 얹어 녹화한다.",
       "5. 녹화한 영상을 직접 재생해 글자·수치가 읽히는지, 목소리가 게임 소리에 묻히지 않는지 확인한다.", "",
       "## 시연 영상 다시 만들기", "",
-      "```", "pip install imageio-ffmpeg soundfile",
-      "python tools/record_demo.py --out shots/demo3          # 장면은 tools/demo_scenes.py",
-      "python tools/make_presentation_3rd.py                  # PPT·대본을 다시 만든다", "```",
-      "게임을 프레임마다 돌려 찍으므로 끊김이 없고, 게임이 낸 효과음·음악을 그 프레임 자리에 합쳐 넣는다. 조작은 밸런스 봇과 정해 둔 입력이 한다.", "",
+      "지금 영상은 사용자가 직접 플레이한 녹화 두 편(쌍권총·사슬 / 철파이프·건틀릿, 바탕 화면 `2D 게임 프로그래밍` 폴더)에서 고른 구간이다. "
+      "구간 목록 `shots/demo3_user/cuts_A.json`, 장면 출처 `shots/demo3_user/catalog.md`.", "",
+      "```", "pip install imageio-ffmpeg",
+      "python tools/edit_user_demo.py shots/demo3_user/cuts_A.json   # -> shots/demo3_user/demo_user_A.mp4 + 시간표",
+      "# 결과를 docs/demo_3rd.mp4, 시간표를 docs/demo_3rd_timeline.json으로 복사한 뒤",
+      "python tools/make_presentation_3rd.py                         # PPT·대본을 다시 만든다", "```",
+      "페이드 장면은 11/30 Codex 촬영본(`shots/demo3_old/demo_3rd_codex.mp4`, 커밋하지 않음)에서 가져온다. "
+      "Codex 촬영본을 처음부터 다시 찍으려면 `python tools/record_demo.py --out shots/demo3`(장면은 `tools/demo_scenes.py`).", "",
       "## 제출 체크리스트 (마감 12/2 오전 11시 59분)", "",
       "- [ ] **Git 통계 보고서**: 교수님의 `audit.py`를 저장소 루트에 복사 → `python audit.py` → 생긴 `git-audit-report.html`을 커밋·푸시. "
       "PPT 2쪽의 수치(첫 커밋, 개발 기간, 전체 커밋)가 보고서와 같은지 보고, 다르면 `python tools/make_presentation_3rd.py`를 다시 돌린다.",
@@ -273,7 +337,11 @@ L += ["", "## 녹화하는 법", "",
       "- [ ] YouTube 업로드(공개 또는 일부 공개) → 시크릿 창에서 링크가 열리는지 확인 → 링크를 e-class에 제출",
       f"- [ ] GitHub 저장소 링크를 e-class에 제출: {GIT}",
       "- [ ] 저장소에 들어 있는지: `docs/presentation_3rd.pptx`(발표 자료), `git-audit-report.html`(통계 보고서)",
-      "- [ ] 배경음악·효과음은 모두 코드로 만든 것이라 영상 설명란에 표기할 곡이 없다(`docs/ASSETS.md`)"]
+      "- [ ] **YouTube 설명란**에 아래 문구를 넣는다(효과음 ElevenLabs 무료 플랜의 출처 표기 조건, `docs/ASSETS.md`). "
+      "배경음악은 코드로 작곡·합성한 곡이라 표기할 곡이 없다(예전 OpenGameArt CC-BY 곡은 쓰지 않는다).",
+      "", "  ```", "  헤이즈 (Haze) - 2D 게임 프로그래밍 3차 발표",
+      f"  GitHub: {GIT}",
+      "  일부 효과음은 ElevenLabs(elevenlabs.io) Sound Effects로 만들었습니다 (무료 플랜, 비상업).", "  ```"]
 SCRIPT_OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
 print("saved", SCRIPT_OUT.relative_to(ROOT), f"({total}자)")
 
@@ -283,8 +351,7 @@ def make_base():
     import shutil
     import imageio_ffmpeg
     ff = imageio_ffmpeg.get_ffmpeg_exe()
-    demo = ROOT / "shots" / "demo3" / "demo.mp4"          # 원본 화질 (없으면 PPT에 넣은 줄인 영상)
-    demo = demo if demo.exists() else VIDEO
+    demo = VIDEO                                          # 12/1 P1: 편집본 A가 원본 화질 그대로 (예전 shots/demo3/demo.mp4는 Codex판이라 쓰지 않는다)
     slides = ROOT / "shots" / "demo3" / "slides"
     shutil.rmtree(slides, ignore_errors=True)
     slides.mkdir(parents=True)

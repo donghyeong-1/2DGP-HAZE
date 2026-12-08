@@ -39,6 +39,11 @@ def _run(n):
         tc.step(1)
 
 
+def _meteor():
+    """K3 (12/09): 건틀릿 궁극기를 되돌림 값 'meteor'(유성 돌진)로. 이 파일의 테스트가 끝날 때마다 원래 값으로 돌린다 (아래 __main__)."""
+    config.ULT_GAUNTLET_STYLE = 'meteor'
+
+
 def _clear_effects():
     """방을 옮길 때 Stage.enter_room이 하는 것과 같이 이펙트 층을 통째로 비운다 (훅 없이)."""
     for o in list(game_world.world[game_world.LAYER_EFFECT]):
@@ -85,6 +90,7 @@ def test_putting_the_chain_away_also_drops_its_hook():
 
 
 def test_gauntlet_ult_gather_wiped_by_a_room_change_releases_the_weapon():
+    _meteor()                                       # K3: 유성 돌진(되돌림 값)의 상태. '천 개의 주먹'은 tests/test_k3_ults.py
     room, p, foes, u = tu.cast('gauntlet', [], player_x=600.0)
     _run(3)
     w = p.weapon
@@ -95,6 +101,7 @@ def test_gauntlet_ult_gather_wiped_by_a_room_change_releases_the_weapon():
 
 
 def test_gauntlet_ult_rush_wiped_by_a_room_change_stops_the_rush():
+    _meteor()                                       # K3: 유성 돌진(되돌림 값)의 상태. '천 개의 주먹'은 tests/test_k3_ults.py
     room, p, foes, u = tu.cast('gauntlet', [], player_x=600.0)
     w = p.weapon
     _run(frames(config.ULT_GAUNTLET_GATHER) + 2)
@@ -348,12 +355,14 @@ def test_queued_dash_strike_is_dropped_on_swap():
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     failed = 0
+    style = config.ULT_GAUNTLET_STYLE
     for t in tests:
         try:
             t()
         except Exception as ex:                    # 처음(고치기 전)에는 어느 것이 실패하는지 모두 본다
             failed += 1
             print('실패', t.__name__, type(ex).__name__, ex)
+        config.ULT_GAUNTLET_STYLE = style
     if failed:
         raise SystemExit(f'{failed}개 실패')
     print(f'{len(tests)}개 통과')

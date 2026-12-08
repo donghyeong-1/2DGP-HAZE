@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- (없음. 작업을 시작하면 `[도구명] 작업 내용 / 수정 중인 파일`을 적는다.)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -39,6 +38,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- (사용자) **pixelcore 방 그림을 전체로 넓힐지** (PC1, 12/09): 슬럼 전투방 하나(pillars_08)만 구워 `config.ROOM_ART = 'baked'`일 때 붙였다(기본값은 지금 타일 그대로). 전·후 비교판 `shots/review/PC1_*.png`, 결과와 넓힐 때의 견적은 `docs/opus/TASKS.md` 'PC1'. 넓힌다면 (가) 방마다 굽기(조합 67개, 약 30MB) 또는 (나) pixelcore 재질로 타일 세트만 다시 굽기 중 고른다.
 - (사용자) A1 화면 일러스트(11/27) 확인: 비교판 `shots/review/A1_*.png`. **게임 밖에 옛 주인공이 남아 있다**: 실행 파일 아이콘(`tools/build_exe.py`의 `ICON_SOURCE`가 옛 `n09_idle_1.png`), 상점 그림 `assets/store/capsule_*`. exe를 다시 만들 때(발표 준비) 아이콘을 지금 주인공으로 바꿀지 정한다.
 - (사용자) I1 아이콘(11/27) 확인: 비교판 `shots/review/I1_*.png`, I1-fix `shots/review/I1fix_hud.png`·`I1fix_items.png`(무기 밝기를 예전 아이콘 이상의 칸 대비로, 공격력·균열의 분노·흡수·결핍 방지 손질).
 - (사용자) U1-2의 결정 셋은 N1에서 추천대로 반영(설정은 고른 줄 설명만, 패드 키 안내, 해상도 960x540 추가). 패드 물약 버튼은 십자 위로 정해 넣었다(S2-1, 11/27). **사용자가 확인할 것: 게임패드로 메뉴·플레이를 오가며 안내가 바뀌는지**(비교판 `shots/review/N1_pad.png`).
@@ -521,3 +521,4 @@
 2026-12-01 [Claude Code] P1 R2 검사 14건 반영(사용자: 1쪽 '제안 1', 나머지 전부): 대본 1쪽·3쪽 다섯 줄, 구간별 읽는 속도 표(1·2쪽 포함, 모두 초당 6자 안), 녹화는 바탕 영상 권장(--base 결과 89.58초 확인), 2쪽 그래프 날짜 겹침(12/2) 수정, 1쪽 게이지 감소·명사형·여백·Tab·1·2, 부록 표 오른쪽 맞춤·표기, 부록 2 출처표(확인 안 된 약관은 '약관 확인'·Galmuri 제작자·라이브러리), DECISIONS 조작 요약을 지금 기본 키로, changes_from_plan 테스트 수 / tools/make_presentation_3rd.py, docs/presentation_3rd.pptx, docs/script_3rd.md, docs/DECISIONS.md, docs/changes_from_plan.md, assets/presentation_examples/git_daily_3rd.png, shots/review/P1_slides.png, docs/opus/TASKS.md
 2026-12-01 [Claude Code] V3 시연 영상(편집본 A)의 대시 장면을 대시 3타 처형으로: 사용자 녹화 v2 5:26.10~5:29.65(철파이프, 표식 ◆◆◇ → 세 번째 대시 → 5:28.4 긴 가로 빛줄기 처형 → 방 클리어), 길이 64.58초·장면 시작 시각 그대로, 자막 '대시 3타 처형', 대본 대시 줄 '대시 공격 세 번이면 처형됩니다.', PPT·녹화 바탕 영상 다시 생성, 바탕 화면 편집본 A 교체(예전 판 _이전) / shots/demo3_user/(cuts_A.json, check_dash.png, check_A.png, check_A_wave.png, catalog.md), docs/(demo_3rd.mp4, presentation_3rd.pptx, script_3rd.md, opus/TASKS.md, PROGRESS.md), tools/make_presentation_3rd.py, assets/presentation_examples/git_daily_3rd.png
 2026-12-09 [Claude Code] 사용자가 알려 준 외부 스킬을 받아 읽고 다섯 묶음(lumina-sfx, pixelcore, unprompted 8개, sculta, blueprint)을 `~/.claude/skills`에 설치, oil-slide는 유료 서비스 권유·폴더 올리기 때문에 보류, Notion 글 둘은 읽지 못함 / docs/SKILLS.md(9절), docs/PROGRESS.md
+2026-12-09 [Claude Code] PC1 pixelcore 방 하나 시험: 슬럼 전투방 pillars_08을 격자에서 직접 구움(방·얇은 발판·문 막이·빛 지도·새 원경·중경), `config.ROOM_ART`('tiles' 기본 / 'baked')·`ROOM_LIGHTMAP`, 빛 지도는 이펙트 층 앞에서 곱하기 후 주인공 오라 더하기, 구운 방에서는 벽 장식·등 소품·빛줄기 끔, 무너지는 발판은 칸마다, 테스트 10개, 실제 창 비교판 `shots/review/PC1_*` / src/(config, room, assets, play_mode, player, effects, light_shafts), tools/(bake_room.py, pc1_shots.py, pixelcore/pillars_08/), assets/rooms/, assets/backgrounds/*_pc*.png, tests/test_baked_room.py, docs/(ASSETS, DECISIONS, PROGRESS, SKILLS, pixel_rules, opus/TASKS)

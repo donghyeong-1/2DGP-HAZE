@@ -490,6 +490,21 @@ def draw_loop(name, x, y, t, flip=False, variant=0):
     assets.draw_clip(img, left, bottom, fw, fh, dx, dy, 'h' if flip else '', s)
 
 
+def draw_loop_added(name, x, y, t, flip=False, alpha=1.0):
+    """draw_loop과 같은 프레임을 더하기 섞기로 (PC1 구운 빛 지도 위에서 오라 빛을 되살린다). 번쩍임 줄이기면 절반."""
+    info = sheet_info(name)
+    fw, fh = info['frameSize']
+    px, py = info['pivot']
+    per = info['frames'] // info.get('variants', 1)
+    i = int(t * info['fps']) % per
+    cols = info['columns']
+    img = assets.image(f'effects/{name}.png')
+    s = info.get('scale', 1)
+    left, bottom = (i % cols) * fw, img.h - (i // cols + 1) * fh
+    dx, dy = x - ((fw - px) if flip else px) * s, y - (fh - py) * s
+    assets.draw_clip_added(img, left, bottom, fw, fh, dx, dy, 'h' if flip else '', s, alpha * (0.5 if options.reduce_flash else 1.0))
+
+
 # ----- 2026-11-26: 사각형으로 그리던 것들을 구운 시트로 (tools/make_fx2.py의 반복 시트·둥근 점) -----
 def dir_variant(dx, dy, n=32):
     """방향 벡터에 가장 가까운 방향 변형 번호 (0 = 오른쪽, 반시계로 360/n도씩). 탄환·총구 섬광 시트가 쓴다."""

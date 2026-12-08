@@ -20,6 +20,7 @@ from haze_gauge import DEAD, HazeGauge
 from weapon import Pipe
 
 STATE_NAMES = ['IDLE', 'RUN', 'JUMP', 'FALL', 'DASH', 'HIT', 'DEAD']
+GLOW_AFTER_LIGHT = 0.45      # PC1: 구운 빛 지도 다음 오라를 더하기로 다시 그리는 세기 (어두운 구석에서 헤이즈 빛이 죽지 않게)
 
 
 def _easy_damage(damage):
@@ -1173,6 +1174,14 @@ class Player(TileBody):
         # 머리 위 차징 게이지는 play_mode의 층 훅이 세계 층 맨 위에서 그린다 (X4: 여기서 그리면 이펙트에 가렸다)
         if config.DEBUG:
             self._draw_debug()
+
+    def draw_glow(self):
+        """PC1 구운 빛 지도 다음에 부른다: 오라를 더하기로 한 번 더 그려 어두운 구석에서도 헤이즈 빛이 보이게."""
+        if self.state == 'DEAD':
+            return
+        stunned = self.stunned
+        for name in effects.aura_names(self.gauge.zone, self.gauge.enhanced, stunned, self.gauge.enhance_level):
+            effects.draw_loop_added(name, self.x, self.y, self.aura_time, flip=self.draw_face() < 0, alpha=GLOW_AFTER_LIGHT)
 
     def _draw_debug(self):
         import assets

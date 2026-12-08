@@ -8,6 +8,10 @@ TILE = 60
 ROOM_COLS = SCREEN_W // TILE  # 32
 ROOM_ROWS = SCREEN_H // TILE  # 18
 # 픽셀 아트는 확대·축소하지 않고 1배(원본 크기)로만 그린다. docs/pixel_rules.md 참고
+# PC1 (2026-12-09 시험, 확정 아님): 방 그림. 'tiles' 지금의 타일 세트 / 'baked' pixelcore로 구운 방 그림이 있는 방만 그것으로
+#   (assets/rooms/<템플릿>_<테마>.png, tools/bake_room.py). ROOM_LIGHTMAP은 'baked'인 방에 구운 빛 지도를 곱해 그릴지
+ROOM_ART = 'tiles'
+ROOM_LIGHTMAP = True
 
 # 물리
 GRAVITY = 3600.0           # px/s^2

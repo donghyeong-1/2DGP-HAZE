@@ -113,6 +113,23 @@ def template_exits(template):
     return _exit_cache[template]
 
 
+def rescue_stalled(room, enemies):
+    """E1 (2026-12-09): 쫓는 중인데 STALL_REPATH_TIME의 두 배 동안 거의 못 움직이고 공격도 못 한 적(보스 제외)을
+    연기와 함께 설 수 있는 자리로 옮긴다 (길을 다시 구해도 안 된 경우). 적의 stall_spot이 자리를 고른다."""
+    for e in enemies:
+        if (not getattr(e, 'alive', False) or getattr(e, 'BOSS', False) or not hasattr(e, 'stall_spot')
+                or e.stall_time < config.STALL_REPATH_TIME * 2):
+            continue
+        spot = e.stall_spot()
+        e.stall_time, e.stall_anchor = 0.0, None
+        if spot is None:
+            continue
+        effects.spawn('puff', e.x, e.y + 20, duration=0.3)
+        e.x, e.y = float(spot[0]), float(spot[1])
+        e.vx = e.vy = 0.0
+        effects.spawn('puff', e.x, e.y + 20, duration=0.3)
+
+
 class Stage:
     def __init__(self, player, layout=None, start=None, seed=None, name='stage1'):
         self.name = name
@@ -691,6 +708,11 @@ class Stage:
                 import enemy_kinds
                 rise = enemy_kinds.WRAITH_RISE if e.kind == 'wraith' else enemy_kinds.DRONE_RISE   # F2 1-12: 스폰 때와 같은 높이
                 y += enemy_kinds.headroom(e.kind, x, y, self.room, rise) if e.kind in config.ENEMY_STATS else 0
+            from body import fit_body
+            if hasattr(e, 'hb_w') and not getattr(e, 'IGNORES_WALLS', False):     # E1: 그 자리에 몸이 들어가는 가장 가까운 곳
+                spot = fit_body(self.room, x, y, e.hb_w, e.hb_h, grounded=not getattr(e, 'FLOATS', False))
+                if spot is not None:
+                    x, y = spot
             e.x, e.y, e.vx, e.vy = float(x), float(y), 0.0, 0.0
             e.lost_time = 0.0
             effects.spawn('puff', e.x, e.y + 20, duration=0.3)
@@ -786,6 +808,7 @@ class Stage:
                 self._say('도전 실패 · 보상은 그대로입니다')
         if self.room.locked:
             self._rescue_lost(dt)                  # Y1: 방 밖·벽 속에 갇힌 적을 안으로 (남은 적은 있는데 찾을 수 없는 방이 없게)
+            rescue_stalled(self.room, game_world.world[game_world.LAYER_ENEMY])   # E1: 오래 멈춘 적을 옮긴다
         if self.room.locked and self.enemy_count() == 0 and (self.waves or self.wave_timer is not None):
             self._advance_wave(dt)                 # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
         elif self.room.locked and self.enemy_count() == 0:

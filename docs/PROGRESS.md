@@ -4,6 +4,7 @@
 
 ## 진행 중
 - [Claude Code, E2 보스 개편, 브랜치 `donghyeong-1/e2-boss-rework`] 문지기·크래셔·아크의 끼임·교착·높이 대응·패턴·이펙트. 고치는 파일: `src/boss.py`, `src/gatekeeper.py`, `src/ark.py`, `src/boss_terrain.py`, `src/projectile.py`(보스 투사체), 새 `src/boss_brain.py`, `src/config.py`(보스 수치), `tools/make_fx2.py`(보스 이펙트), `tools/ai_probe.py`, `tests/test_e2_*.py`
+- [Claude Code] E1 일반 적 AI 개편 (브랜치 donghyeong-1/e1-enemy-ai): src/body.py, src/enemy.py, src/enemy_kinds.py, src/enemy_nav.py(새), src/stage.py, src/projectile.py, src/config.py, tests/, tools/ai_probe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -526,3 +527,4 @@
 2026-12-09 [Claude Code] 사용자가 알려 준 외부 스킬을 받아 읽고 다섯 묶음(lumina-sfx, pixelcore, unprompted 8개, sculta, blueprint)을 `~/.claude/skills`에 설치, oil-slide는 유료 서비스 권유·폴더 올리기 때문에 보류, Notion 글 둘은 읽지 못함 / docs/SKILLS.md(9절), docs/PROGRESS.md
 2026-12-09 [Claude Code] PC1 pixelcore 방 하나 시험: 슬럼 전투방 pillars_08을 격자에서 직접 구움(방·얇은 발판·문 막이·빛 지도·새 원경·중경), `config.ROOM_ART`('tiles' 기본 / 'baked')·`ROOM_LIGHTMAP`, 빛 지도는 이펙트 층 앞에서 곱하기 후 주인공 오라 더하기, 구운 방에서는 벽 장식·등 소품·빛줄기 끔, 무너지는 발판은 칸마다, 테스트 10개, 실제 창 비교판 `shots/review/PC1_*` / src/(config, room, assets, play_mode, player, effects, light_shafts), tools/(bake_room.py, pc1_shots.py, pixelcore/pillars_08/), assets/rooms/, assets/backgrounds/*_pc*.png, tests/test_baked_room.py, docs/(ASSETS, DECISIONS, PROGRESS, SKILLS, pixel_rules, opus/TASKS)
 2026-12-09 [Claude Code] B0 적·보스 조사(고치지 않음): 적 11종·정예·보스 셋의 기술·움직임·이펙트 표, 창 없는 조사 도구로 전투방 20개 2,640판 + 보스방 1,004판 + 밀기·끌기 + 보스 봇 144판. 급한 열 가지(크래셔 계단 옆 도약 교착 봇 12/48판, 문지기 발판 22칸 무피격, 아크 결정 벽 속 순간이동, 크래셔 발판 아래 헛치기, 간수 통로 스폰 방 밖 튕김, 가시 자살, 길찾기 없음 멈춤 46%, 벽 너머 발견 39%, 드론 떨림, 크래셔 게이지 처형), 다시 만들 이펙트 11개, 심장 없앨 곳 목록, 길찾기 제안. 사진 `shots/review/B0_*.png`(커밋 안 함) / `docs/project/enemy_audit_1209.md`, `tools/ai_probe.py`, `tools/ai_probe_base.json`, `tools/b0_shots.py`, `tests/test_ai_probe.py`, `docs/opus/TASKS.md`, `docs/PROGRESS.md`
+2026-12-09 [Claude Code] E1 1부 기반: 몸이 벽을 뚫지 않게(_resolve_x 앞쪽 벽만·지나온 길 전체, 박힌 몸 _unstick), body.fit_body·fits, 스폰·무리·기사 순간이동·구출에 적용, 오래 멈춘 적 옮기기(stage.rescue_stalled), 테스트 18개 / src/(body, enemy, enemy_kinds, stage, config), tests/(test_e1_body, test_combat), docs/(PROGRESS, opus/TASKS)

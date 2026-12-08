@@ -529,7 +529,8 @@ class Eye(Enemy):
     def _beam_angle(self):
         """발사 중 레이저 방향: 고정한 조준선에서 시작해 바닥을 훑는다."""
         k = min(1.0, max(0.0, (self.attack_time - self._windup_time()) / max(0.05, self._active_time())))
-        return self.aim + self.sweep_dir * self.stats['sweep'] * k
+        import enemy_fx
+        return enemy_fx.snap_angle(self.aim + self.sweep_dir * self.stats['sweep'] * k)   # E1: 그림(128방향 마디)과 판정이 같은 방향
 
     def _do_hit(self, dt):
         self.hit_left -= dt
@@ -560,24 +561,41 @@ class Eye(Enemy):
         super().draw()
 
     def _draw_aim(self):
-        """예고: 렌즈에서 조준선 (점점 진하게, 고정되면 또렷하게)."""
+        """예고: 렌즈에서 가는 조준선이 목표 쪽으로 흐른다 (노랑 = 따라감, 빨강 = 고정: 이제 피할 때). E1 구운 마디 eye-aim."""
+        import enemy_fx
         windup = self._windup_time()
-        k = self.attack_time / windup
         locked = self.attack_time >= windup - EYE_LOCK
-        for i, (x, y) in enumerate(self.beam_path(self.aim)):
-            if i % 3 == 0 and (locked or (i // 3 + int(self.attack_time * 10)) % 2 == 0):
-                effects.draw_dot(x, y, (255, 90, 70) if locked else (255, 200, 120), 0, 0.35 + 0.55 * k, glow=locked)
+        frame = ('lock' if locked else 'aim') + str(int(self.attack_time * 30) % 4)
+        self._draw_ray('eye-aim', frame, enemy_fx.snap_angle(self.aim))
 
     def _draw_beam(self):
-        """발사: 청록 레이저. 방향이 실행 중에 정해져, 구운 둥근 점(흰 심 + 번지는 빛)을 길을 따라 촘촘히 놓는다."""
-        flick = int(self.attack_time * 30) % 2
-        pts = self.beam_path(self._beam_angle())
-        for (x, y), (nx, ny) in zip(pts, pts[1:]):                                    # 사이를 메워 한 줄기로 이어 보이게
-            effects.draw_dot((x + nx) / 2, (y + ny) / 2, (60, 230, 214), 2, glow=False)
-        for i, (x, y) in enumerate(pts):
-            effects.draw_dot(x, y, (60, 230, 214), 3 if (i + flick) % 4 == 0 else 2)
+        """발사: 판정 폭(beam_w 34)과 같은 굵기의 청록 광선. 터지는 첫 장 -> 흐르는 몸 -> 끝에 가늘어진다 (E1 eye-beam)."""
+        import enemy_fx
+        after = self.attack_time - self._windup_time()
+        left = self._active_time() - after
+        if after < 0.034:
+            frame = 'burst'
+        elif left < 0.06:
+            frame = 'w20'
+        elif left < 0.12:
+            frame = 'w40'
+        elif left < 0.18:
+            frame = 'w66'
+        else:
+            frame = f'full{int(after * 30) % 4}'
+        angle = self._beam_angle()
+        self._draw_ray('eye-beam', frame, angle)
+        pts = self.beam_path(angle)
         if pts:
             effects.draw_dot(*pts[-1], (190, 255, 245), 3)                            # 닿은 자리
+
+    def _draw_ray(self, sheet, frame, angle):
+        import enemy_fx
+        pts = self.beam_path(angle)
+        mx, my = self.muzzle()
+        length = math.hypot(pts[-1][0] - mx, pts[-1][1] - my) if pts else 0.0
+        if length > 4:
+            enemy_fx.draw_segments(sheet, frame, mx, my, angle, length)
 
 
 # ----- 결정 기사 (탑) -----
@@ -660,13 +678,14 @@ class Knight(Enemy):
                 self.finish_attack()
 
     def _teleport(self):
-        effects.spawn('death-burst', self.x, self.y + 60, duration=0.4)
+        effects.spawn('knight-shards', self.x, self.y, duration=0.5)             # E1: 결정 조각이 흩어진다
         spot = self._blink_spot()
         if spot is not None:
             self.x, self.y = spot
             self.vy = 0.0
         if self.player.x != self.x:
             self.face_dir = 1 if self.player.x > self.x else -1
+        effects.spawn('knight-shards', self.x, self.y, duration=0.5, flip=True)
         effects.spawn('puff', self.x, self.y + 20, duration=0.35)
 
     def telegraph(self):

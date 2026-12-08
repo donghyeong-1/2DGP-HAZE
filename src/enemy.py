@@ -833,24 +833,17 @@ class Enemy(TileBody):
         return None, 0
 
     def _draw_telegraph(self):
-        """강한 기술 예고: 머리 위에 깜빡이는 '!', 돌진 기술은 바닥에 가는 방향으로 점선."""
+        """강한 기술 예고: 머리 위에 깜빡이는 '!', 돌진 기술은 바닥에 가는 방향으로 흐르는 띠 (E1: 구운 시트, src/enemy_fx.py)."""
         move = self.telegraph()
         if move is None:
             return
-        blink = int(self.attack_time * 12) % 2 == 0
-        top = self.y + self.hb_h + 34
-        color = (255, 90, 70) if blink else (255, 220, 120)
-        assets.draw_rect_color(int(self.x - 5), int(top + 14), 10, 30, (20, 10, 16))     # '!' (테두리 + 몸)
-        assets.draw_rect_color(int(self.x - 3), int(top + 16), 6, 26, color)
-        assets.draw_rect_color(int(self.x - 5), int(top - 2), 10, 10, (20, 10, 16))
-        assets.draw_rect_color(int(self.x - 3), int(top), 6, 6, color)
+        import enemy_fx
+        big = getattr(self, 'BOSS', False) or self.hb_h >= 150
+        enemy_fx.draw_bang(self.x, self.y + self.hb_h + (40 if big else 34), self.attack_time, big)
         length = config.RUSH_MOVES.get(move)
         if length:
             k = min(1.0, self.attack_time / max(0.05, self._windup_time()))   # 예고가 끝날수록 길어진다
-            x0 = self.x + self.face_dir * self.hb_w / 2
-            for i in range(0, int(length * k), 22):
-                assets.draw_rect_color(int(x0 + self.face_dir * i - (14 if self.face_dir < 0 else 0)), int(self.y + 2), 14, 6,
-                                       (255, 90, 70))
+            enemy_fx.draw_rush(self.x + self.face_dir * self.hb_w / 2, self.y, length * k, self.face_dir, self.attack_time)
 
     def _attack_frame(self):
         """공격 동작의 프레임 번호. 1 예고(당김), 2 타격, 3 회수. 두 장짜리(덮치기·돌진)는 1 웅크림, 2 뛰어듦."""

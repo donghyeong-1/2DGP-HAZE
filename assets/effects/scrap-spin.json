@@ -1,0 +1,19 @@
+{
+ "id": "fx/scrap-spin",
+ "frames": 128,
+ "frameSize": [
+  36,
+  36
+ ],
+ "columns": 4,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  18,
+  18
+ ],
+ "scale": 2,
+ "source": "tools/make_enemy_fx.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 32,
+ "directions": 32
+}

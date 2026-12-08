@@ -3202,3 +3202,14 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 ### 확인하지 못한 것
 - 게임의 길 잃음 구조(`stage._rescue_lost`)를 켠 채 재지 않았다(1.5초 뒤 스폰으로 옮겨진다. `well_room` 간수가 다시 튕기는지는 확인 못 함).
 - 섞인 적 무리, 날아다니는 적의 밀기·끌기, 보스 지형(기둥·결정 벽)에 갇히는 일반 적, 사람 플레이에서의 보스 승률.
+
+## E1 일반 적 AI 개편 (2026-12-09, Orca 작업 에이전트 Claude Code, 브랜치 `donghyeong-1/e1-enemy-ai`)
+
+### 기반 (보스 E2가 가져다 쓴다)
+- **1부 커밋 `b134ad47`** (몸 충돌·fit_body). 쓰는 법:
+  - `from body import fit_body, fits, body_rect`
+  - `fits(room, x, y, w, h, spikes=False, bounds=True)`: (x, y)=발 아래 가운데에 너비 w·키 h의 몸이 벽(임시 벽 `room.extra_solids`, 잠긴 문 포함)에 겹치지 않는가. `bounds`면 방 안이어야 한다.
+  - `fit_body(room, x, y, w, h, grounded=True, max_dist=600, avoid=(), spikes=True, bounds=True)`: 그 자리가 되면 `(x, y)`, 아니면 가장 가까운 설 수 있는 자리 `(x, y)`, `max_dist` 안에 없으면 `None`. `grounded`면 발 아래에 바닥(벽·얇은 발판)이 있어야 하고 y는 바닥 윗면만 후보다. `avoid`=겹치면 안 되는 몸 사각형 목록(`body_rect(obj)`), `spikes`=가시 칸에 겹치지 않는다.
+  - 보기: 아크 순간이동 `spot = fit_body(room, p.x - side * 150, floor_y, self.hb_w, self.hb_h, max_dist=60)` → `None`이면 다른 쪽·다른 패턴. 문지기 증원 `enemy_kinds.make(kind, x, y, room, p, avoid=[body_rect(o) for o in 이미_세운_것])`(make가 fit_body로 세운다). 기둥·결정 벽을 세운 뒤 그 칸에 있던 몸은 다음 프레임에 `TileBody._unstick`이 가장 가까운 빈자리로 빼낸다.
+  - 몸 충돌의 바뀐 점: `TileBody._resolve_x`는 움직이기 전 몸 가운데보다 **앞**에 있는 벽만 막고 지나온 길 전체를 본다(크게 끌려도 벽을 건너뛰지 않는다). 이미 박힌 몸은 `move_with_tiles` 끝에서 `_unstick()`이 최소 거리만 빼낸다(2.5칸 안에 빈자리가 없으면 그대로). 보스도 TileBody라 같은 규칙을 받는다.
+  - 끼임 구조: `Enemy.note_stall`(쫓는 중 `STALL_REPATH_TIME` 3초 동안 24px도 못 가고 공격도 못 함 → `repath()`), 두 배(6초)면 `stage.rescue_stalled`가 `stall_spot()`으로 옮긴다. **`BOSS`는 옮기지 않는다.**

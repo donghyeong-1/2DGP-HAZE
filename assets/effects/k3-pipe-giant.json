@@ -1,0 +1,18 @@
+{
+ "id": "fx/k3-pipe-giant",
+ "frames": 20,
+ "frameSize": [
+  340,
+  470
+ ],
+ "columns": 20,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  40,
+  300
+ ],
+ "scale": 2,
+ "duration": 0.6666666666666666,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

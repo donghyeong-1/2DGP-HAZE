@@ -12,12 +12,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
 sys.path.insert(0, HERE)
 
+import config  # noqa: E402
 import game_world  # noqa: E402
 import weapon as weapon_mod  # noqa: E402
 import test_combat as tc  # noqa: E402
 import test_pipe_x1 as x1  # noqa: E402
 
 SPEED_LINES = ('DashStreak', 'PathSlash', 'ScreenLine')
+# K3 (2026-12-09): 지금 철파이프 궁극기의 마무리는 거대한 파이프 내려찍기(tests/test_k3_ults.py). 이 파일은 K1 마무리(FinisherCut)를
+# 되돌림 값 PIPE_ULT_FINALE = 'cut'으로 계속 지킨다 (run_all은 파일마다 따로 돌므로 다른 파일에 번지지 않는다).
+config.PIPE_ULT_FINALE = 'cut'
 
 
 def _finale_cuts(w):

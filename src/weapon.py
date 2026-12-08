@@ -866,19 +866,25 @@ class ExecDim:
     """처형 순간 배경을 어둡고 붉게 (타일 층에 그려서 적·주인공·이펙트는 밝게 남는다)."""
     LIFE = 0.45
 
-    def __init__(self, color=(34, 0, 8), strength=0.8, life=None):
+    def __init__(self, color=(34, 0, 8), strength=0.8, life=None, instant=False):
         self.t = 0.0
         self.color, self.strength, self.life = color, strength, life or self.LIFE     # 궁극기는 푸른 어둠으로 옅게
+        self.instant = instant           # K3 시전 정지: 멈춘 첫 장면부터 가장 어둡다 (멈춘 동안은 t가 흐르지 않는다)
 
     def update(self, dt):
         self.t += dt
         if self.t >= self.life:
             game_world.remove_object(self)
 
+    def alpha(self):
+        k = self.t / self.life
+        if self.instant:
+            return self.strength * (1.0 if k < 0.35 else max(0.0, 1.0 - (k - 0.35) / 0.65))
+        return self.strength * (min(1.0, k * 6) if k < 0.2 else 1.0 - (k - 0.2) / 0.8)
+
     def draw(self):
         import camera
-        k = self.t / self.life
-        a = self.strength * (min(1.0, k * 6) if k < 0.2 else 1.0 - (k - 0.2) / 0.8)
+        a = self.alpha()
         left, bottom = camera.to_world(0, 0)
         assets.draw_rect_color(left - 16, bottom - 16, config.SCREEN_W + 32, config.SCREEN_H + 32, self.color, a)
 
@@ -5432,6 +5438,43 @@ class Ultimate:
         game_world.add_object(ExecDim(color=(6, 8, 26), strength=config.ULT_DIM * 2, life=0.7), game_world.LAYER_TILES)
         self._nova(*p.center, duration=0.4)
 
+    def _cast_stop(self, p):
+        """K3 시전 순간 (철파이프 'slam'·건틀릿 'fists'): 짧은 정지(ULT_CAST_STOP, 0.3초 안쪽) + 멈춘 첫 장면부터 어두워짐
+        (타일 층: 주인공·적·이펙트는 밝게) + 주인공 둘레 빛과 광역 폭발. 화면을 가리는 컷인 그림은 없다 (12/9 사용자 '짧게만 허용')."""
+        effects.request_hit_stop(config.ULT_CAST_STOP)
+        self._warm_sheets()                                            # 멈춘 동안 새 시트를 읽어 둔다 (찍는 순간 처음 읽으며 끊기지 않게)
+        effects.add_trauma(0.45)
+        game_world.add_object(ExecDim(color=(4, 6, 20), strength=config.ULT_CAST_DIM, life=config.ULT_CAST_DIM_LIFE, instant=True),
+                              game_world.LAYER_TILES)
+        cx, cy = p.center
+        effects.spawn_bloom(cx, cy, self.color, big=True, life=0.3, strength=0.9)
+        effects.spawn_ring(cx, cy, self.color, radius_max=220, life=0.3)
+        effects.spawn_blur(cx, cy, self.color, p if self._ghosts() else None, lines=self._lines())   # 예전 시전 블러도 남긴다
+        self._nova(cx, cy, duration=0.45)
+
+    K3_SHEETS = {'pipe': ('k3-cut-mark', 'k3-cut-burst', 'k3-pipe-giant', 'k3-pipe-slam', 'k3-pillar', 'k3-crack'),
+                 'gauntlet': ('k3-fist', 'k3-fist-hit', 'k3-fist-arms', 'k3-giant-fist', 'k3-giant-impact', 'k3-ground-wave', 'k3-crack')}
+
+    def _warm_sheets(self):
+        """K3 궁극기가 쓸 색 시트·빛 시트를 미리 읽는다 (assets.preload는 effects만 읽고 light는 처음 쓸 때 읽는다).
+        창(렌더러)이 없으면(창 없는 시험·봇 시뮬레이션) 읽지 않는다."""
+        import pico2d.pico2d as p2
+        if getattr(p2, 'renderer', None) is None:
+            return
+        for name in self.K3_SHEETS.get(self.weapon.weapon_id, ()):
+            effects.sheet_info(name)
+            assets.image(f'effects/{name}.png')
+            g = effects.glow_of(name)
+            if g is not None:
+                assets.image(g)
+
+    def _victim_blur(self, x, y, enemies):
+        """마무리 일격 순간: 맞은 적들이 가로로 번졌다 모인다 (11/24 사용자 '맞은 적들도 같이 번져야'). 주인공은 번지지 않는다."""
+        near = sorted([e for e in enemies if e.alive], key=lambda e: abs(e.x - x))[:FinisherCut.MAX_VICTIMS]
+        snaps = [s for s in (_enemy_snap(e) for e in near) if s]
+        if snaps:
+            effects.spawn_blur(x, y, self.color, None, victims=snaps, centers=[e.center for e in near], lines=False)
+
     # ----- 공통 도구 -----
     def _ghosts(self):
         """블러가 주인공을 번지게 하고 순간이동 자리에 잔상을 남기는가 (W-D: 철파이프는 config.PIPE_ULT_GHOSTS)."""
@@ -5450,8 +5493,9 @@ class Ultimate:
         effects.spawn(self.nova_name, x, y, duration=duration)
         self.nova_count += 1
 
-    def _deal(self, e, share, last=False):
-        """적 하나에게 궁극기 피해 합의 share만큼. 보스는 상한까지만. 죽였으면 True."""
+    def _deal(self, e, share, last=False, knock=1.0, merge=None, quiet=False):
+        """적 하나에게 궁극기 피해 합의 share만큼. 보스는 상한까지만. 죽였으면 True.
+        K3: knock = 밀림 배율(난타는 0: 제자리에 묶인다), merge = 피해 숫자를 하나로 합쳐 올린다, quiet = 타격 이펙트를 부르는 쪽이 그린다."""
         p = self.weapon.owner
         damage = (config.ULT_BASE_DAMAGE * p.gauge.zone_multipliers()['attack'] * p.attack_bonus *
                   config.ULT_HIT_MULT * config.ULT_HITS * share)
@@ -5466,11 +5510,15 @@ class Ultimate:
             return False
         fx = config.ENHANCED_FX_BY_LEVEL[3]             # 궁극기(3단계): 진홍
         import drama
-        with drama.hit_style(big=last, color=self.color):
-            killed = e.take_damage(damage, from_x=p.x)
+        with drama.hit_style(big=last, color=self.color, merge=merge):
+            killed = e.take_damage(damage, from_x=p.x, knock=knock)
         self.dealt[id(e)] = self.dealt.get(id(e), 0.0) + damage
         self.struck[id(e)] = e                         # 마무리의 블러가 맞은 적들도 번지게 한다
         ex, ey = e.center
+        if quiet:
+            if killed:
+                p.gauge.add(p.kill_gain(), 'kill')
+            return killed
         effects.spawn(fx['spark'], ex, ey, duration=fx['spark_time'])
         effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], config.IMPACT_RAYS['enhanced'], self.color, big=last)
         effects.spawn_slash_marks(ex, ey, ex - p.x, ey - p.center[1], self.color, big=True, count=2 if last else 1)
@@ -5529,14 +5577,33 @@ class Ultimate:
 
 
 class PipeUlt(Ultimate):
-    """철파이프 '안개 난무': 둘레 적들 사이를 순간이동하며 벤다. 한 번 벨 때마다 걸린 적 모두에게 베기가 들어가고,
-    마지막에 제자리로 돌아오며 한꺼번에 터진다.
+    """철파이프 '안개 난무': 둘레 적들 사이를 순간이동하며 벤다. 한 번 벨 때마다 걸린 적 모두에게 베기가 들어간다.
     X1 (11/29 사용자 "원래 있던 위치로부터 적들 위치로 이동할 때 경로를 파랑색 빛으로 다 연결해서 더 화려하게",
     참고 docs/reference/X1_pipe_ult.md): 시전 자리에 빛 표식을 남기고(잔영) -> 순간이동할 때마다 그 구간이 빛줄기로
-    쏘아지듯 번쩍 그어지고 빛으로 남는다(땅·공중을 번갈아 꺾인다) -> 제자리로 돌아오면 경로 전체가 한꺼번에 강하게
-    빛났다가 끊어지며 사라진다. 잔상·가로 속도선은 없다."""
+    쏘아지듯 번쩍 그어지고 빛으로 남는다(땅·공중을 번갈아 꺾인다). 잔상·가로 속도선은 없다.
+    K3 (12/9 사용자 "파이프 ... 대쉬 처형이랑 비슷한 느낌이거나 너무 단조로움", 지휘 안 '지금 것을 다듬기',
+    참고 docs/reference/K3_ults.md). config.PIPE_ULT_FINALE = 'slam':
+      0. 시전: 짧은 정지(ULT_CAST_STOP) + 어둠 -> 파이프에 헤이즈가 모인다 (PIPE_ULT_GATHER)
+      1. 난무: 순간이동 베기 ULT_HITS번 (피해 PIPE_ULT_SHARES['slash']를 나눠). 벨 때마다 맞은 적 몸에 베인 자국(CutMarks)이 한 겹씩 쌓인다
+      2. 제자리로 돌아와 솟구친다(PIPE_ULT_RISE, 천장이 낮으면 0): 머리 위에 거대한 헤이즈 파이프(GiantPipe)가 맺힌다
+      3. 머리 위에서 앞 아래로 내려찍는다: 순간 정지 + 흑백 섬광 + 빛 경로가 한꺼번에 끊어진다
+      4. 내려찍은 자리에서 바닥이 갈라지며 헤이즈 기둥이 좌우로 가까운 것부터 차례로 솟는다(방 폭, 벽에서 멈춘다).
+         기둥이 지나가는 적의 베인 자국이 연달아 터진다(기둥 + 자국 폭발 몫). 가로 빛줄기가 아니라 세로 기둥의 물결로 끝난다.
+    'cut'은 예전 마무리(마지막 베기에서 FinisherCut, 시전 정지 없음) 그대로."""
     BLINK = 0.085
     path = None                  # 지나간 길을 잇는 빛줄기 (PipeUltPath). config.PIPE_ULT_PATH가 꺼지면 None
+    HAND = 66                    # 내려찍는 자세에서 손 높이 (발에서, px)
+    SWING_END = 31.0             # 거대한 파이프가 바닥을 찍는 각도 (수평 아래로, 도). k3-pipe-giant 시트의 마지막 각도와 같다
+
+    def __init__(self, weapon, kind, ax, ay):
+        self.slam = config.PIPE_ULT_FINALE == 'slam'
+        super().__init__(weapon, kind, ax, ay)
+
+    def _cast_fx(self, p):
+        if self.slam:
+            self._cast_stop(p)
+        else:
+            super()._cast_fx(p)
 
     def _ghosts(self):
         return config.PIPE_ULT_GHOSTS            # W-D (11/29 사용자 "잔상효과 ... 삭제한다")
@@ -5557,6 +5624,18 @@ class PipeUlt(Ultimate):
             self.path = PipeUltPath(p.center)
             # 이펙트 층 맨 아래: 마무리의 어둠(타일 층)에 덮이지 않고, 불꽃·폭발은 그 위에 그린다
             game_world.world[game_world.LAYER_EFFECT].insert(0, self.path)
+        self.marks = {}                           # K3: {적 id: CutMarks}
+        self.bursts = {}                          # K3: {적 id: 터진 자국 수}
+        self.pillars = []                         # K3: [(x, 쪽, 솟은 시각)]
+        self.rise = 0
+        self.slam_at = None
+        self.giant = None
+        self.phase = 'gather' if self.slam else 'flurry'
+        self.phase_t = 0.0
+        self.flurry_start = 0.0
+        if self.slam:
+            p.ult_pose_left = config.ULT_POSE_TIME                     # 모으는 자세
+            game_world.add_object(PipeGather(self), game_world.LAYER_EFFECT)
 
     def _free(self, x, y):
         """그 자리에 주인공 몸이 벽에 끼지 않고 설 수 있나."""
@@ -5573,19 +5652,274 @@ class PipeUlt(Ultimate):
     def _step(self, dt):
         p = self.weapon.owner
         p.motion_lock = max(p.motion_lock, dt * 2)                    # 난무하는 동안은 입력·중력으로 움직이지 않는다
+        if not self.slam:
+            self._step_cut()
+            return
+        p.invuln_left = max(p.invuln_left, 0.2)                        # K3: 끝까지 무적 (예전 ULT_INVULN 1.3초보다 길다)
+        p.steady_left = max(p.steady_left, 0.2)
+        self.phase_t += dt
+        getattr(self, '_step_' + self.phase)(dt)
+
+    # ----- 예전 마무리 ('cut') -----
+    def _step_cut(self):
+        p = self.weapon.owner
         while self.hits_done < config.ULT_HITS and self.time >= 0.06 + self.hits_done * self.BLINK:
             self._blink()
         if self.hits_done >= config.ULT_HITS and self.time >= 0.06 + config.ULT_HITS * self.BLINK + 0.08:
-            sx, sy = p.center
-            p.x, p.y = self.home                                       # 제자리로
-            if config.PIPE_ULT_STREAKS:
-                game_world.add_object(DashStreak((sx, sy, *p.center), life=0.35, width=14, color=self.color),
-                                      game_world.LAYER_EFFECT)
+            self._return_home()
             if self.path is not None:
-                self.path.add(*p.center)
                 self.path.finish()                                     # 돌아오는 구간이 그어지면 경로 전체가 한꺼번에 빛난다
-            p.vx = p.vy = 0.0
             self._end()
+
+    def _return_home(self):
+        p = self.weapon.owner
+        sx, sy = p.center
+        p.x, p.y = self.home                                           # 제자리로
+        if config.PIPE_ULT_STREAKS:
+            game_world.add_object(DashStreak((sx, sy, *p.center), life=0.35, width=14, color=self.color),
+                                  game_world.LAYER_EFFECT)
+        if self.path is not None:
+            self.path.add(*p.center)
+        p.vx = p.vy = 0.0
+
+    # ----- K3 단계 -----
+    def _go(self, phase):
+        self.phase, self.phase_t = phase, 0.0
+
+    def _step_gather(self, dt):
+        if self.phase_t >= config.PIPE_ULT_GATHER:
+            self.weapon.owner.ult_pose_left = 0.0
+            self.flurry_start = self.time
+            self._go('flurry')
+
+    def _step_flurry(self, dt):
+        ft = self.time - self.flurry_start
+        while self.hits_done < config.ULT_HITS and ft >= 0.06 + self.hits_done * self.BLINK:
+            self._blink()
+        if self.hits_done >= config.ULT_HITS and ft >= 0.06 + config.ULT_HITS * self.BLINK + 0.08:
+            self._return_home()
+            self._begin_rise()
+
+    def _room_tile(self, x, y):
+        room = self.weapon.owner.room
+        return '.' if room is None else room.tile_at_world(x, y)
+
+    def _floor_below(self, x, y):
+        """(x, y)에서 아래로 처음 만나는 바닥(벽·얇은 바닥)의 윗면 y. PIPE_ULT_DROP_MAX 안에 없으면 y."""
+        room = self.weapon.owner.room
+        if room is None:
+            return y
+        import room as room_mod
+        col = room.col_of(x)
+        row = room.row_of(y - 1)
+        last = room.row_of(y - config.PIPE_ULT_DROP_MAX)
+        for r in range(row, last + 1):
+            if room.tile_at(col, r) in (room_mod.SOLID, room_mod.ONEWAY):
+                return room.tile_top(r)
+        return y
+
+    def _headroom(self, x, y):
+        """머리 위로 천장까지 남은 높이(px, PIPE_ULT_RISE + 몇 칸까지만 잰다)."""
+        top = y + config.PLAYER_HB_H
+        limit = config.PIPE_ULT_RISE + 3 * config.TILE
+        hw = config.PLAYER_HB_W / 2 - 2
+        h = 0
+        while h < limit:
+            if any(self._room_tile(px, top + h + 2) == '#' for px in (x - hw, x, x + hw)):
+                break
+            h += 6
+        return h
+
+    def _begin_rise(self):
+        p = self.weapon.owner
+        p.face_dir = self.side
+        head = self._headroom(p.x, p.y)
+        rise = min(config.PIPE_ULT_RISE, head - 12)
+        self.rise = int(rise) if rise >= config.PIPE_ULT_RISE_MIN else 0
+        self.top_y = p.y + self.rise
+        floor = self._floor_below(p.x, p.y + 1)
+        self.floor_y = floor
+        if self.rise:
+            L = config.PIPE_ULT_GIANT
+            ang = math.radians(self.SWING_END)
+            hand_end = floor + L * math.sin(ang)                      # 파이프 끝이 바닥에 닿게: 찍는 순간 손 높이
+            self.swing_y = min(self.top_y, hand_end - self.HAND)       # 공중에서 썼으면 찍으며 내려온다 (그보다 높으면)
+            self.swing_y = max(self.swing_y, floor)
+            reach = L * math.cos(ang)
+            self.giant = GiantPipe(self)
+            game_world.add_object(self.giant, game_world.LAYER_EFFECT)
+            assets.play_sound('swing_plunge')                      # K3: 있는 소리만 (새 소리 목록은 docs/reference/K3_ults.md)
+            effects.spawn('dust-land', p.x, p.y, duration=0.3)
+        else:                                                          # 천장이 낮다: 솟구치지 않고 제자리에서 찍는다
+            self.swing_y = p.y
+            reach = config.PIPE_ULT_SLAM_REACH
+        self.slam_x = self._clear_ahead(p.x, floor, reach)
+        p.ult_pose_left = config.ULT_POSE_TIME - config.ULT_POSE_GATHER - 1e-3   # 해방 자세: 쳐든다
+        self._go('rise' if self.rise else 'swing')
+        if not self.rise:
+            self._swing_pose()
+
+    def _clear_ahead(self, x, floor, reach):
+        """앞쪽 reach까지 바닥 높이에서 벽에 막히면 벽 앞에서 찍는다."""
+        step = 20
+        d = 0
+        while d + step <= reach and self._room_tile(x + self.side * (d + step), floor + 30) != '#':
+            d += step
+        return x + self.side * d
+
+    def _swing_pose(self):
+        p = self.weapon.owner
+        p.ult_pose_left = 0.0
+        p.swing_dir = 's2slam'                                         # T24 내려찍기 그림: 들고 뜸 -> 45도 -> 바닥 타격
+        p.swing_anim = None
+        p.swing_connected = False
+        p.swing_total = p.swing_left = config.PIPE_ULT_SWING + config.PIPE_ULT_SLAM_STOP + 0.2
+
+    @staticmethod
+    def _ease(k):
+        k = max(0.0, min(1.0, k))
+        return 1.0 - (1.0 - k) ** 3
+
+    def _step_rise(self, dt):
+        p = self.weapon.owner
+        k = self.phase_t / config.PIPE_ULT_RISE_TIME
+        p.y = self.home[1] + self.rise * self._ease(k)
+        if k >= 1.0:
+            p.y = self.top_y
+            self._go('hang')
+
+    def _step_hang(self, dt):
+        if self.phase_t >= config.PIPE_ULT_HANG:
+            self._swing_pose()
+            assets.play_new('charge_pipe_smash', 'swing_critical')
+            self._go('swing')
+
+    def _step_swing(self, dt):
+        p = self.weapon.owner
+        k = min(1.0, self.phase_t / config.PIPE_ULT_SWING)
+        p.y = self.top_y + (self.swing_y - self.top_y) * k * k
+        if k >= 1.0:
+            p.y = self.swing_y
+            self._slam()
+
+    def _slam(self):
+        """내려찍는 순간: 정지 + 흑백 섬광 + 빛 경로가 끊어진다 -> 바닥이 갈라지고 기둥 물결이 시작된다."""
+        import camera
+        import impact_frame
+        import postfx
+        p = self.weapon.owner
+        x, y = self.slam_x, self.floor_y
+        self.slam_at = (x, y)
+        self.phase = 'slam'                                      # 찍는 한 순간 (끝에서 'wave'로 넘어간다)
+        effects.request_hit_stop(config.PIPE_ULT_SLAM_STOP)
+        for e in list(self.marked_alive())[:impact_frame.MAX_VICTIMS]:
+            impact_frame.trigger(p, e, from_x=p.x)
+        self._victim_blur(x, y + 80, list(self.marked_alive()))
+        effects.add_trauma(1.0)
+        effects.add_kick(0, -1, config.KICK_BIG * 1.5)
+        postfx.pulse(*camera.to_screen(x, y + 40), strength=0.9, life=0.5)
+        if self.path is not None:
+            self.path.finish(surge=0.05, fade=0.3)                     # 빛 경로가 내려찍는 순간 한꺼번에 끊어진다
+        self._nova(x, y + 40, duration=0.5)
+        effects.spawn('k3-pipe-slam', x, y, duration=0.55)
+        game_world.add_object(FloorCrack(x, y, ULT_DEEP['pipe'], wide=True), game_world.LAYER_EFFECT)
+        assets.play_sound('ult_final_pipe')
+        assets.play_sound('impact_pipe_plunge')
+        if self.giant is not None:
+            self.giant.hit()
+        self._plan_pillars(x, y)
+        self._go('wave')
+
+    def marked_alive(self):
+        return [m.enemy for m in self.marks.values() if m.enemy.alive]
+
+    def _plan_pillars(self, x, y):
+        """가운데 하나 + 좌우로 PIPE_ULT_PILLARS개씩, 가까운 것부터 PIPE_ULT_PILLAR_STEP 간격. 벽에 닿은 쪽은 거기서 멈춘다.
+        바닥이 비어 있는 칸(구멍)은 건너뛴다 (물결은 이어진다)."""
+        gap, step = config.PIPE_ULT_PILLAR_GAP, config.PIPE_ULT_PILLAR_STEP
+        self.schedule = [(x, 0, 0.0, 0)]
+        self.reach_k = {-1: 0, 1: 0}
+        for side in (-1, 1):
+            for k in range(1, config.PIPE_ULT_PILLARS + 1):
+                px = x + side * (k * gap + (((k * 7 + (side > 0) * 3) % 5) - 2) * 11)   # 고른 울타리로 보이지 않게 조금씩 어긋난다
+                if any(self._room_tile(x + side * d, y + 30) == '#' for d in range((k - 1) * gap, k * gap + 1, 20)):
+                    break                                              # 벽: 이 쪽 물결은 여기까지
+                self.reach_k[side] = k
+                if self._room_tile(px, y - 10) not in ('#', '='):
+                    continue                                           # 발밑이 구멍이면 솟지 않는다
+                size = 0 if k <= 2 else 1 if k <= 4 else 2              # 가까울수록 높다
+                self.schedule.append((px, side, k * step, size))
+        self.schedule.sort(key=lambda s: s[2])
+        self.wave_i = 0
+        self.burst_due = {}
+        for key, m in self.marks.items():
+            e = m.enemy
+            d = abs(e.x - x)
+            side = 1 if e.x >= x else -1
+            k = min(d / gap, self.reach_k[side])
+            self.burst_due[key] = k * step
+        self.pillar_hit = set(self.marks)
+
+    def _step_wave(self, dt):
+        p = self.weapon.owner
+        t = self.phase_t
+        if p.y > self.floor_y:                                         # 공중에서 찍었으면 바닥으로 내려선다
+            k = min(1.0, t / config.PIPE_ULT_LAND)
+            p.y = max(self.floor_y, self.swing_y + (self.floor_y - self.swing_y) * k * k)
+        while self.wave_i < len(self.schedule) and t >= self.schedule[self.wave_i][2]:
+            px, side, when, size = self.schedule[self.wave_i]
+            self.wave_i += 1
+            self.pillars.append((px, side, when))
+            effects.spawn('k3-pillar', px, self.floor_y, duration=0.5, variant=size)
+            if side:
+                game_world.add_object(FloorCrack(px, self.floor_y, ULT_DEEP['pipe']), game_world.LAYER_EFFECT)
+            if self.wave_i % 3 == 1:
+                assets.play_new('chain_crack_ground')
+            effects.add_trauma(0.12)
+            self._pillar_hits(px)
+        for key in list(self.burst_due):
+            if t >= self.burst_due[key]:
+                self._burst(key)
+                del self.burst_due[key]
+        if self.wave_i >= len(self.schedule) and not self.burst_due and t >= config.PIPE_ULT_LAND:
+            p.y = self.floor_y if p.y > self.floor_y else p.y
+            self._go('done')
+            self._end()
+
+    def _pillar_hits(self, px):
+        """자국 없는 적(난무에 걸리지 않은 적)이 기둥에 닿으면 기둥 몫만. 기본은 끔 (config.PIPE_ULT_PILLAR_SPLASH):
+        궁극기의 범위는 예전처럼 난무가 고른 적이고, 기둥은 그 적들의 자국을 터뜨리는 연출이다."""
+        if not config.PIPE_ULT_PILLAR_SPLASH:
+            return
+        w, h = config.PIPE_ULT_PILLAR_HIT
+        box = (px - w / 2, self.floor_y, px + w / 2, self.floor_y + h)
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if e.alive and id(e) not in self.pillar_hit and _overlap(box, e.rect()):
+                self.pillar_hit.add(id(e))
+                self._deal(e, config.PIPE_ULT_SHARES['pillar'], last=True)
+
+    def _burst(self, key):
+        """기둥이 지나가며 베인 자국이 한꺼번에 터진다: 기둥 몫 + 자국 몫."""
+        m = self.marks.pop(key, None)
+        if m is None or not m.enemy.alive:
+            if m is not None:
+                m.fade()
+            return
+        shares = config.PIPE_ULT_SHARES
+        self.bursts[key] = m.count
+        m.burst()
+        self._deal(m.enemy, shares['pillar'] + shares['burst'], last=True)
+        assets.play_sound('impact_enh3')
+
+    def _step_done(self, dt):
+        self._end()
+
+    def _end(self):
+        for m in list((self.marks or {}).values()):                    # 방을 옮기거나 끊기면 자국도 걷는다
+            m.fade()
+        if self.giant is not None:
+            self.giant.release()
+        super()._end()
 
     def _spot(self, e, side, air):
         """적 e 옆 순간이동 자리 (벽에 끼지 않는 쪽). air면 적 머리 위 공중 (X1: 경로가 한 줄로 겹치지 않고 꺾인다)."""
@@ -5622,12 +5956,19 @@ class PipeUlt(Ultimate):
                 p.start_plunge_pose()                                  # 공중에서는 내려찍는 자세
             else:
                 p.start_dash_cut()
+        share = config.PIPE_ULT_SHARES['slash'] / config.ULT_HITS if self.slam else 1.0 / config.ULT_HITS
         for e in alive:
             ex, ey = e.center
-            self._deal(e, 1.0 / config.ULT_HITS, last)
+            self._deal(e, share, last and not self.slam)
             effects.spawn_slash_marks(ex, ey, random.uniform(-1, 1), random.uniform(-0.6, 0.6), (255, 255, 255), big=True)
+            if self.slam and e.alive:                                  # K3: 베인 자국이 한 겹 쌓인다
+                m = self.marks.get(id(e))
+                if m is None:
+                    m = self.marks[id(e)] = CutMarks(e)
+                    game_world.add_object(m, game_world.LAYER_EFFECT)
+                m.add(i)
         effects.add_trauma(0.3)
-        if last:
+        if last and not self.slam:
             if alive:
                 cx = sum(e.x for e in alive) / len(alive)
                 cy = sum(e.center[1] for e in alive) / len(alive)
@@ -5660,27 +6001,30 @@ class PipeUltPath:
         self.t = 0.0
         self.done_at = None
         self.surge_at = None
+        self.surge, self.fade_t = config.PIPE_ULT_PATH_SURGE, config.PIPE_ULT_PATH_FADE
 
     def add(self, x, y):
         self.points.append(((x, y), self.t))
 
-    def finish(self):
+    def finish(self, surge=None, fade=None):
+        """마무리: 경로 전체가 한꺼번에 빛났다가 끊어지며 사라진다. K3 내려찍기는 surge·fade를 짧게 준다(찍는 순간 끊어진다)."""
         if self.done_at is None:
             self.done_at = self.t
             self.surge_at = self.t + config.PIPE_ULT_PATH_GROW         # 돌아오는 구간이 다 그어진 순간 한꺼번에
+            self.surge = config.PIPE_ULT_PATH_SURGE if surge is None else surge
+            self.fade_t = config.PIPE_ULT_PATH_FADE if fade is None else fade
             assets.play_new('pipe_ult_surge')                          # K2: 경로 전체가 빛났다 끊어짐 (예전 묶음은 조용히)
 
     def update(self, dt):
         self.t += dt / max(0.05, effects.time_scale())                # 실제 시간
-        if self.surge_at is not None and self.t - self.surge_at >= config.PIPE_ULT_PATH_SURGE + config.PIPE_ULT_PATH_FADE:
+        if self.surge_at is not None and self.t - self.surge_at >= self.surge + self.fade_t:
             game_world.remove_object(self)
 
-    @classmethod
-    def width_at(cls, age, surging):
+    def width_at(self, age, surging):
         """빛줄기 굵기(px): 갓 그은 구간이면 생긴 지 age초, surging이면 마무리 번쩍임이 시작된 지 age초."""
         if surging:
-            return 28 if age < config.PIPE_ULT_PATH_SURGE else 14
-        return 20 if age < cls.FRESH else 14
+            return 28 if age < self.surge else 14
+        return 20 if age < self.FRESH else 14
 
     # ----- 그리기 -----
     def _phase(self):
@@ -5688,9 +6032,9 @@ class PipeUltPath:
         if self.surge_at is None or self.t < self.surge_at:
             return False, 0.0
         a = self.t - self.surge_at
-        if a < config.PIPE_ULT_PATH_SURGE:
+        if a < self.surge:
             return True, 0.0
-        return False, min(1.0, (a - config.PIPE_ULT_PATH_SURGE) / config.PIPE_ULT_PATH_FADE)
+        return False, min(1.0, (a - self.surge) / self.fade_t)
 
     @staticmethod
     def _bloom(x, y, color, alpha):
@@ -5712,7 +6056,7 @@ class PipeUltPath:
         for s_ in range(0, int(length) + 1, 44):                       # 번지는 빛 (빛 층): 줄기를 따라 촘촘히 (촬영 2차: 84px는 구슬처럼 뭉쳤다)
             self._bloom(x0 + dx * s_, y0 + dy * s_, self.glow, glow_a * 0.6)
         size = max(0, sum(1 for w in self.DOT_W if w <= width) - 1)
-        step = 2 if size <= 1 else 4
+        step = 2 if size <= 1 and fade == 0 else 4                     # K3: 사라지는 동안은 4px 간격 (점 6px 이상이라 끊기지 않는다, 그리기 시간 절반)
         rows = (0,) if width <= 20 else (-4, 0, 4)                     # 가장 굵을 때는 세 줄을 겹친다
         nx, ny = -dy, dx
         n = int(length // step)
@@ -5757,10 +6101,159 @@ class PipeUltPath:
             self._segment(i, x0, y0, x1, y1, width, grow, fade, glow_a, hot)
         for i, ((x, y), born) in enumerate(self.points):                # 자리마다 별빛: 도착할 때 작게, 마무리에 크게
             if surging:
-                k = (self.t - self.surge_at) / config.PIPE_ULT_PATH_SURGE
+                k = (self.t - self.surge_at) / self.surge
                 effects.draw_tint_sheet('flare', x, y, min(0.999, k), self.color, 0, 2)
             elif i and fade == 0.0 and 0 <= self.t - born < 0.2:
                 effects.draw_tint_sheet('flare-s', x, y, min(0.999, (self.t - born) / 0.2), self.color)
+
+
+class PipeGather:
+    """K3 철파이프 궁극기 모으기: 둘레의 헤이즈(구운 점 시트)가 파이프를 쥔 손으로 빨려든다 (PIPE_ULT_GATHER 동안)."""
+    COUNT = 16
+
+    def __init__(self, ult):
+        self.ult = ult
+        self.t = 0.0
+        self.seed = random.uniform(0, math.tau)
+
+    def update(self, dt):
+        self.t += dt
+        if getattr(self.ult, 'phase', 'gather') != 'gather':
+            game_world.remove_object(self)
+
+    def draw(self):
+        p = self.ult.weapon.owner
+        fx, fy = p.x + self.ult.side * 26, p.y + 78
+        k = min(1.0, self.t / max(0.01, config.PIPE_ULT_GATHER))
+        for i in range(self.COUNT):
+            ang = self.seed + i * math.tau / self.COUNT
+            prog = (k * 1.6 + i / self.COUNT * 0.8) % 1.0
+            r = 210 * (1.0 - prog) ** 1.4
+            effects.draw_dot(fx + math.cos(ang) * r, fy + math.sin(ang) * r * 0.85,
+                             self.ult.color if i % 3 else (255, 255, 255), size=2 if i % 4 == 0 else 1, alpha=0.35 + 0.65 * prog)
+        effects.draw_dot(fx, fy, ULT_DEEP['pipe'], size=3, alpha=0.5 + 0.5 * k)
+
+
+class CutMarks:
+    """K3 철파이프 궁극기: 맞은 적 몸에 겹겹이 쌓이는 베인 자국 (k3-cut-mark 시트, 각도 변형 VARIANTS줄).
+    벨 때마다 한 겹(흰 섬광으로 그어짐 -> 파란 빛 자국으로 남아 일렁임). 마무리의 기둥이 지나가면 한꺼번에 터진다(burst).
+    시간은 실제 시간 (마무리 정지·느려짐에도 자국은 그대로 보인다)."""
+    VARIANTS = 6
+    APPEAR = 0.12
+
+    def __init__(self, enemy):
+        self.enemy = enemy
+        self.items = []               # [(각도 줄, dx, dy, 생긴 시각)]
+        self.t = 0.0
+        self.gone = None
+        self.at = enemy.center
+
+    @property
+    def count(self):
+        return len(self.items)
+
+    def add(self, i):
+        v = (i * 2 + len(self.items)) % self.VARIANTS
+        dx = ((i * 37) % 5 - 2) * 6
+        dy = ((i * 53) % 5 - 2) * 8
+        self.items.append((v, dx, dy, self.t))
+
+    def fade(self):
+        if self.gone is None:
+            self.gone = self.t
+
+    def burst(self):
+        """자국이 한꺼번에 터진다: 겹 수만큼 큰 폭발 (k3-cut-burst) + 별빛, 그리고 사라진다."""
+        ex, ey = self.at
+        effects.spawn('k3-cut-burst', ex, ey, duration=0.45)
+        effects.spawn_flare(ex, ey, ULT_DEEP['pipe'], big=self.count >= 3)
+        game_world.remove_object(self)
+
+    def update(self, dt):
+        self.t += dt / max(0.05, effects.time_scale())
+        if self.enemy.alive:
+            self.at = self.enemy.center
+        elif self.gone is None:
+            self.fade()
+        if self.gone is not None and self.t - self.gone > 0.15:
+            game_world.remove_object(self)
+
+    def draw(self):
+        ex, ey = self.at
+        for k, (v, dx, dy, born) in enumerate(self.items):
+            age = self.t - born
+            if age < self.APPEAR:
+                tt = 0.5 * age / self.APPEAR                           # 그어짐 (앞쪽 절반 프레임)
+            else:
+                tt = 0.5 + 0.49 * (0.5 + 0.5 * math.sin(self.t * 10 + k * 1.9))   # 남아 일렁임 (뒤쪽 절반)
+            glow = 1.0 if self.gone is None else max(0.0, 1.0 - (self.t - self.gone) / 0.15)
+            if glow <= 0:
+                continue
+            effects.draw_sheet_frame('k3-cut-mark', ex + dx, ey + dy, tt, variant=v, glow=glow)
+
+
+class GiantPipe:
+    """K3 철파이프 궁극기의 거대한 헤이즈 파이프 (k3-pipe-giant): 솟구치는 동안 손 위에 세로로 맺히고(form) -> 쳐든 채 빛나고(hold)
+    -> 앞 아래로 내려찍어(swing, 마지막 각도 PipeUlt.SWING_END) -> 찍힌 뒤 헤이즈로 흩어진다(hit 뒤 0.32초).
+    손(주인공 발 + PipeUlt.HAND)에 붙어 그린다. 왼쪽이면 좌우로 뒤집는다. 시간은 실제 시간."""
+    AFTER = 0.32
+
+    def __init__(self, ult):
+        self.ult = ult
+        self.rt = 0.0
+        self.t_hit = None
+        self.done = False
+
+    def hit(self):
+        self.t_hit = self.rt
+        p = self.ult.weapon.owner
+        self.anchor = (p.x, p.y)
+
+    def release(self):
+        if self.t_hit is None:
+            self.done = True
+
+    def update(self, dt):
+        self.rt += dt / max(0.05, effects.time_scale())
+        if self.done or (self.t_hit is not None and self.rt - self.t_hit > self.AFTER):
+            game_world.remove_object(self)
+
+    def frame_t(self):
+        u = self.ult
+        if self.t_hit is not None:
+            return 0.86 + 0.14 * min(1.0, (self.rt - self.t_hit) / self.AFTER)
+        if u.phase == 'rise':
+            return 0.42 * min(1.0, u.phase_t / config.PIPE_ULT_RISE_TIME)
+        if u.phase == 'hang':
+            return 0.42 + 0.14 * min(1.0, u.phase_t / config.PIPE_ULT_HANG)
+        if u.phase == 'swing':
+            return 0.56 + 0.30 * min(1.0, u.phase_t / config.PIPE_ULT_SWING)
+        return 0.86
+
+    def draw(self):
+        p = self.ult.weapon.owner
+        x, y = (self.anchor if self.t_hit is not None else (p.x, p.y))
+        side = self.ult.side
+        effects.draw_sheet_frame('k3-pipe-giant', x + side * 6, y + PipeUlt.HAND, self.frame_t(), flip=side < 0)
+
+
+class FloorCrack:
+    """K3 바닥 균열 (k3-crack 두 겹 시트에 색을 입힌다): 쩍 갈라짐 -> 빛나는 틈 -> 식어 끊어지며 사라진다.
+    wide면 큰 균열(내려찍은 자리·거대한 주먹), 아니면 기둥 발밑의 작은 균열. life는 config.ULT_FISTS_CRACK."""
+
+    def __init__(self, x, y, color, wide=False, life=None):
+        self.x, self.y, self.color = x, y, color
+        self.variant = 1 if wide else 0
+        self.life = life or config.ULT_FISTS_CRACK
+        self.t = 0.0
+
+    def update(self, dt):
+        self.t += dt
+        if self.t >= self.life:
+            game_world.remove_object(self)
+
+    def draw(self):
+        effects.draw_tint_sheet('k3-crack', self.x, self.y, self.t / self.life, self.color, self.variant)
 
 
 class PistolUlt(Ultimate):

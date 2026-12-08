@@ -1,0 +1,19 @@
+{
+ "id": "fx/k3-pillar",
+ "frames": 45,
+ "frameSize": [
+  60,
+  212
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  30,
+  204
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3
+}

@@ -855,6 +855,38 @@ def draw_sheet_at(name, x, y, t):
     assets.draw_clip(img, left, bottom, fw, fh, dx, dy, '', s)
 
 
+def draw_sheet_frame(name, x, y, t, flip=False, variant=0, glow=1.0, color=None):
+    """K3: 색 시트(fxkit.export)의 variant 줄, t(0~1) 시점 한 장을 (x, y)에 그린다. flip이면 좌우를 뒤집는다(기준점도 같이).
+    빛 시트가 있으면 아래에 더하기로(번쩍임 줄이기면 절반). color를 주면 그 색을 곱한다(두 겹 시트가 아닌 회색 시트용).
+    연출 객체가 자기 시간·자리로 여러 장을 직접 그릴 때 (주먹 수십 개를 객체 하나가 그린다)."""
+    info = sheet_info(name)
+    fw, fh = info['frameSize']
+    cols, (px, py) = info['columns'], info['pivot']
+    s = info.get('scale', config.EFFECT_SCALE)
+    n = info['frames'] // info.get('variants', 1)
+    i = variant * n + min(n - 1, max(0, int(t * n)))
+    img = assets.image(f'effects/{name}.png')
+    left, bottom = (i % cols) * fw, img.h - (i // cols + 1) * fh
+    dx = int(x - ((fw - px) if flip else px) * s) // 2 * 2
+    dy = int(y - (fh - py) * s) // 2 * 2
+    f = 'h' if flip else ''
+    g = glow_of(name) if glow > 0 else None
+    if g is not None:
+        gi = assets.image(g)
+        k = max(1, img.w // gi.w)
+        assets.draw_clip_added(gi, left // k, bottom // k, fw // k, fh // k, dx, dy, f, s * k,
+                               GLOW_ALPHA * glow * (0.5 if options.reduce_flash else 1.0), color)
+    if color is None:
+        assets.draw_clip(img, left, bottom, fw, fh, dx, dy, f, s)
+        return
+    from sdl2 import SDL_SetTextureColorMod
+    SDL_SetTextureColorMod(img.texture, *color)
+    try:
+        assets.draw_clip(img, left, bottom, fw, fh, dx, dy, f, s)
+    finally:
+        SDL_SetTextureColorMod(img.texture, 255, 255, 255)
+
+
 class OverloadPop:
     """오버로드 연출 (2026-11-24 사용자 요청): 기운이 주인공에게 빨려들며 화면이 어두워지고(OVERLOAD_GATHER) -> 팡 터지며 빛과 블러,
     공간이 일렁인다(postfx). 실제 시간으로 흐른다(느려진 dt를 시간 배율로 나눈다). 화면은 멈추지 않고 느려진다."""

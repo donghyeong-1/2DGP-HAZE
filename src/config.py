@@ -1099,3 +1099,30 @@ EXEC_TEXT = False                 # 처형 순간 '처형!' 글자 (사용자 "3
 # 대시 표식 모양 (사용자 "x 표시 대신에 다른 거 ... 다른 모양이면 좋을듯"). 그림은 tools/make_dash_marks.py가 굽는다
 MARK_STYLES = ('diamond', 'chevron', 'ring')   # 다이아몬드 칸 셋이 하나씩 채워짐 / 아래를 가리키는 꺾쇠가 쌓임 / 고리가 1/3씩 닫힘
 MARK_STYLE = 'diamond'
+
+# ----- K3 궁극기 개편 (2026-12-09 사용자 "파이프, 건틀릿 지금 대쉬 처형이랑 비슷한 느낌이거나 너무 단조로움. 메이플 스토리 하이퍼나
+# 5차 스킬보고 반영해서 제작하자", docs/opus/TASKS.md 'K3', 참고 docs/reference/K3_ults.md) -----
+# 컷인·멈춤 '짧게만 허용' (11/24 '화면 멈춤·컷인 띠는 없앤다'를 일부 바꾼다): 철파이프·건틀릿만 시전 순간 짧게 멈추고 어두워진다.
+ULT_CAST_STOP = 0.2               # 시전 순간 정지(초, 0.3 안쪽). 쌍권총·사슬은 그대로 멈추지 않는다
+ULT_CAST_DIM = 0.62               # 시전 순간의 어둠 세기 (타일 층: 주인공·적·이펙트는 밝게 남는다). 멈춘 첫 장면부터 어둡다
+ULT_CAST_DIM_LIFE = 0.55          # 그 어둠이 걷히는 시간(초, 게임 시간)
+# 철파이프 '안개 난무' 다듬기: 순간이동 베기(자국이 쌓인다) -> 솟구쳐 거대한 헤이즈 파이프 -> 내려찍기 -> 헤이즈 기둥 물결
+PIPE_ULT_FINALE = 'slam'          # 'slam' = K3 내려찍기와 기둥 / 'cut' = 예전 마무리(FinisherCut, 시전 정지 없음)
+PIPE_ULT_SHARES = dict(slash=0.5, pillar=0.2, burst=0.3)   # 적 하나가 받는 궁극기 피해 합(1.0)의 나눔: 베기 5번 합 / 기둥 / 자국 폭발
+PIPE_ULT_GATHER = 0.14            # 정지가 풀린 뒤 파이프에 헤이즈가 모이는 시간(초)
+PIPE_ULT_RISE = 220               # 제자리로 돌아온 뒤 솟구치는 높이(px)
+PIPE_ULT_RISE_MIN = 90            # 천장까지 이만큼도 안 남으면 솟구치지 않고 제자리에서 내려찍는다(px)
+PIPE_ULT_RISE_TIME = 0.16         # 솟구치는 시간(초). 그동안 거대한 파이프가 머리 위에 맺힌다
+PIPE_ULT_HANG = 0.12              # 꼭대기에서 거대한 파이프를 쳐든 채 머무는 시간(초)
+PIPE_ULT_SWING = 0.07             # 머리 위에서 앞 아래로 내려찍는 시간(초)
+PIPE_ULT_GIANT = 560              # 거대한 파이프 길이(화면 px, 손에서 끝까지 = k3-pipe-giant 시트 280 논리 px x 2). 화면 높이(1080)의 절반 이상
+PIPE_ULT_SLAM_REACH = 160         # 솟구치지 못할 때(낮은 천장) 내려찍는 자리: 앞쪽 이만큼(px)
+PIPE_ULT_SLAM_STOP = 0.12         # 내려찍는 순간 정지(초)
+PIPE_ULT_LAND = 0.14              # 내려찍은 뒤 바닥으로 내려서는 시간(초)
+PIPE_ULT_DROP_MAX = 1400          # 공중에서 썼을 때 아래 바닥을 찾는 깊이(px). 없으면 그 높이에서 내려찍는다
+PIPE_ULT_PILLARS = 7              # 기둥 수 (한쪽). 가운데 하나를 더해 모두 15
+PIPE_ULT_PILLAR_GAP = 130         # 기둥 사이(px): 한쪽 7 x 130 = 910 -> 방 폭 대부분 (궁극기 둘레 ULT_FLURRY_RADIUS 520보다 넓게)
+PIPE_ULT_PILLAR_STEP = 0.045      # 기둥이 하나씩 솟는 간격(초, 가까운 것부터)
+PIPE_ULT_PILLAR_HIT = (96, 380)   # 기둥 하나의 판정 (너비, 높이 px)
+PIPE_ULT_PILLAR_SPLASH = False    # True면 자국 없는 적도 기둥에 닿을 때 기둥 몫을 받는다 (범위가 방 전체로 넓어진다. 기본은 끔)
+ULT_FISTS_CRACK = 1.0             # 바닥 균열이 남는 시간(초)

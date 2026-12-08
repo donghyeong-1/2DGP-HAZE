@@ -3,6 +3,7 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
+- [Claude Code] E1 일반 적 AI 개편 (브랜치 donghyeong-1/e1-enemy-ai): src/body.py, src/enemy.py, src/enemy_kinds.py, src/enemy_nav.py(새), src/stage.py, src/projectile.py, src/config.py, tests/, tools/ai_probe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.

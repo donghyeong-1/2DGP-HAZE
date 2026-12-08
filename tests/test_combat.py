@@ -288,12 +288,12 @@ def test_dash_through_spikes_is_safe():
 
 
 def test_slum_leaps_up_to_chase_player_on_higher_ground():
-    room, p = make_world_in('hall_01', 14 * config.TILE + 30)    # 입구 홀의 낮은 단(14~15줄) 위로 올라간다
-    p.y = 1080 - 14 * config.TILE                                  # 단 윗면
+    room, p = make_world_in('hall_01', 12 * config.TILE)         # 입구 홀의 낮은 단(13~15줄, 14~19열) 위로 올라간다
+    p.x, p.y = 16 * config.TILE + 30, 1080 - 13 * config.TILE      # 단 윗면 (E1: 예전에는 단 속 한 줄 아래에 세워 몸이 단에 박혀 있었다)
     step(30)
     e = Enemy('slum', 10 * config.TILE + 30, FLOOR_Y, room, p)
     game_world.add_object(e, game_world.LAYER_ENEMY)
-    top = 1080 - 14 * config.TILE
+    top = 1080 - 13 * config.TILE
     for _ in range(60 * 6):
         step(1)
         if e.y >= top - 1:

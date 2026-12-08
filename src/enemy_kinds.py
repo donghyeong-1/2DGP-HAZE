@@ -68,27 +68,50 @@ def headroom(kind, x, y, room, rise):
     return 0
 
 
-def make(kind, x, y, room, player):
+def make(kind, x, y, room, player, avoid=()):
+    """종류에 맞는 적을 만들고, 몸이 벽·가시·다른 몸(avoid)에 겹치지 않는 가장 가까운 자리에 세운다 (E1 fit_body)."""
     if kind == 'drone':
-        return Drone(kind, x, y + headroom(kind, x, y, room, DRONE_RISE), room, player)
-    if kind == 'cart':
-        return Cart(kind, x, y, room, player)
-    if kind == 'eye':
-        return Eye(kind, x, y, room, player)
-    if kind == 'knight':
-        return Knight(kind, x, y, room, player)
-    if kind == 'wraith':
-        return Wraith(kind, x, y + headroom(kind, x, y, room, WRAITH_RISE), room, player)
-    if kind == 'shaman':
-        return Shaman(kind, x, y, room, player)
-    return Enemy(kind, x, y, room, player)
+        e = Drone(kind, x, y + headroom(kind, x, y, room, DRONE_RISE), room, player)
+    elif kind == 'cart':
+        e = Cart(kind, x, y, room, player)
+    elif kind == 'eye':
+        return Eye(kind, x, y, room, player)                       # 벽에 붙는다 (자리는 _mount가 정한다)
+    elif kind == 'knight':
+        e = Knight(kind, x, y, room, player)
+    elif kind == 'wraith':
+        return Wraith(kind, x, y + headroom(kind, x, y, room, WRAITH_RISE), room, player)   # 벽을 지나다닌다
+    elif kind == 'shaman':
+        e = Shaman(kind, x, y, room, player)
+    else:
+        e = Enemy(kind, x, y, room, player)
+    place(e, avoid)
+    return e
+
+
+def place(e, avoid=(), max_dist=600.0):
+    """E1: 몸이 설 수 있는 가장 가까운 자리로 옮긴다 (스폰·증원·구출). 떠다니는 적은 바닥 없이도 된다. 옮겼으면 True."""
+    room = e.room
+    if room is None:
+        return False
+    from body import fit_body
+    spot = fit_body(room, e.x, e.y, e.hb_w, e.hb_h, grounded=not e.FLOATS, max_dist=max_dist, avoid=avoid)
+    if spot is None or spot == (e.x, e.y):
+        return False
+    e.x, e.y = spot
+    e.home_x = e.x
+    return True
 
 
 def make_pack(kind, x, y, room, player):
-    """스폰 칸 하나에서 나오는 적들: 무리 종류(config.PACK_SIZE)는 여러 마리가 나란히, 그 밖은 한 마리."""
+    """스폰 칸 하나에서 나오는 적들: 무리 종류(config.PACK_SIZE)는 여러 마리가 나란히, 그 밖은 한 마리.
+    E1: 무리는 서로·벽에 겹치지 않게 하나씩 자리를 잡는다 (예전에는 벽에 걸쳐 생겼다, B0 3-5 6번)."""
+    from body import body_rect
     n = config.PACK_SIZE.get(kind, 1)
     spacing = config.ENEMY_STATS[kind]['hb'][0] + 8
-    return [make(kind, x + (i - (n - 1) / 2) * spacing, y, room, player) for i in range(n)]
+    out = []
+    for i in range(n):
+        out.append(make(kind, x + (i - (n - 1) / 2) * spacing, y, room, player, avoid=[body_rect(o) for o in out]))
+    return out
 
 
 def blast(x, y, radius, player, player_damage, enemy_damage, source, skip=None, gauge_delta=0):
@@ -575,16 +598,21 @@ class Knight(Enemy):
         super().update(dt)
 
     def _blink_spot(self):
-        """플레이어 옆에 설 수 있는 x (발밑에 바닥이 있고 몸이 벽에 박히지 않는 곳). 없으면 None."""
+        """플레이어 옆에 설 수 있는 자리 (x, y): 플레이어가 선 바닥에서 KNIGHT_SIDE 떨어진 곳에 몸이 들어가고(E1 fit_body),
+        그 자리에서 플레이어가 보이는 곳. 기사가 있던 쪽을 먼저. 없으면 None."""
+        from body import fit_body
         p = self.player
+        room = self.room
+        floor = projectile.floor_below(room, p.x, p.y + 30)
+        if floor is None:
+            return None
         first = 1 if self.x > p.x else -1                       # 기사가 있던 쪽을 먼저
         for side in (first, -first):
-            x = p.x + side * KNIGHT_SIDE
-            room = self.room
-            if (room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
-                    and room.tile_at_world(x, self.y + 30) != room_module.SOLID
-                    and room.tile_at_world(x, self.y + 100) != room_module.SOLID):
-                return x
+            spot = fit_body(room, p.x + side * KNIGHT_SIDE, floor, self.hb_w, self.hb_h, max_dist=45)
+            if spot is None or (spot[0] - p.x) * side < 40:
+                continue
+            if not room.line_blocked(spot[0], spot[1] + self.hb_h * 0.6, p.x, p.y + 50):
+                return spot
         return None
 
     def _pick_move(self, d, dy):
@@ -633,9 +661,10 @@ class Knight(Enemy):
 
     def _teleport(self):
         effects.spawn('death-burst', self.x, self.y + 60, duration=0.4)
-        x = self._blink_spot()
-        if x is not None:
-            self.x = x
+        spot = self._blink_spot()
+        if spot is not None:
+            self.x, self.y = spot
+            self.vy = 0.0
         if self.player.x != self.x:
             self.face_dir = 1 if self.player.x > self.x else -1
         effects.spawn('puff', self.x, self.y + 20, duration=0.35)

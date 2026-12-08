@@ -1,6 +1,6 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-11-30 [Claude Code]
+마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
 - (없음. 작업을 시작하면 `[도구명] 작업 내용 / 수정 중인 파일`을 적는다.)
@@ -520,3 +520,4 @@
 2026-12-01 [Gemini 4 Neon High / Antigravity CLI] 3차 발표 대본·PPT 검사(읽기 전용, 14건) / docs/project/presentation_review_1201.md
 2026-12-01 [Claude Code] P1 R2 검사 14건 반영(사용자: 1쪽 '제안 1', 나머지 전부): 대본 1쪽·3쪽 다섯 줄, 구간별 읽는 속도 표(1·2쪽 포함, 모두 초당 6자 안), 녹화는 바탕 영상 권장(--base 결과 89.58초 확인), 2쪽 그래프 날짜 겹침(12/2) 수정, 1쪽 게이지 감소·명사형·여백·Tab·1·2, 부록 표 오른쪽 맞춤·표기, 부록 2 출처표(확인 안 된 약관은 '약관 확인'·Galmuri 제작자·라이브러리), DECISIONS 조작 요약을 지금 기본 키로, changes_from_plan 테스트 수 / tools/make_presentation_3rd.py, docs/presentation_3rd.pptx, docs/script_3rd.md, docs/DECISIONS.md, docs/changes_from_plan.md, assets/presentation_examples/git_daily_3rd.png, shots/review/P1_slides.png, docs/opus/TASKS.md
 2026-12-01 [Claude Code] V3 시연 영상(편집본 A)의 대시 장면을 대시 3타 처형으로: 사용자 녹화 v2 5:26.10~5:29.65(철파이프, 표식 ◆◆◇ → 세 번째 대시 → 5:28.4 긴 가로 빛줄기 처형 → 방 클리어), 길이 64.58초·장면 시작 시각 그대로, 자막 '대시 3타 처형', 대본 대시 줄 '대시 공격 세 번이면 처형됩니다.', PPT·녹화 바탕 영상 다시 생성, 바탕 화면 편집본 A 교체(예전 판 _이전) / shots/demo3_user/(cuts_A.json, check_dash.png, check_A.png, check_A_wave.png, catalog.md), docs/(demo_3rd.mp4, presentation_3rd.pptx, script_3rd.md, opus/TASKS.md, PROGRESS.md), tools/make_presentation_3rd.py, assets/presentation_examples/git_daily_3rd.png
+2026-12-09 [Claude Code] 사용자가 알려 준 외부 스킬을 받아 읽고 다섯 묶음(lumina-sfx, pixelcore, unprompted 8개, sculta, blueprint)을 `~/.claude/skills`에 설치, oil-slide는 유료 서비스 권유·폴더 올리기 때문에 보류, Notion 글 둘은 읽지 못함 / docs/SKILLS.md(9절), docs/PROGRESS.md

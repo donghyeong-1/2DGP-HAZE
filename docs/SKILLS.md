@@ -128,3 +128,21 @@
   `python tools/make_fx2.py --look <이름>`으로 모아 보기(`shots/fx/`)를 보고 세 번 이상 고친 뒤 굽는다. 기준: 선과 빛으로, 단계가 있는 연출, 점무늬 금지.
 - **haze-inari** (2026-11-24, **보류**): INARI 상점 영상을 프레임마다 재서 정리한 연출 문법·분석 자료(`references/inari-analysis.md`)·영상 측정 스크립트(`scripts/video_probe.js`).
   이 절차로 만든 시안(붓질 초승달, 맞부딪침 반짝임)을 사용자가 보고 "퀄리티 차이가 너무 난다. 스킬은 두되 쓰지 말자"고 결정했다. 사용자가 이름으로 부를 때만 쓰고, 이펙트는 haze-fx로 만든다.
+
+## 9. 외부 스킬 다섯 묶음 설치 (2026-12-09, [Claude Code])
+사용자가 Threads 글 둘과 저장소 주소로 알려 준 스킬을 받아 원문을 읽고 `~/.claude/skills/`에 복사했다(`npx skills add`는 쓰지 않았다. 저장소를 임시 폴더에 받아 실행하지 않고 읽은 뒤 스킬 폴더만 복사). Codex 쪽에는 넣지 않았다. 라이선스 문구는 `~/.claude/skills/_licenses/<이름>-LICENSE`.
+
+| 스킬 | 출처 (받은 커밋) | 라이선스 | 하는 일 | 이 프로젝트에 쓸 곳 |
+|---|---|---|---|---|
+| lumina-sfx | github.com/LuminaBench/lumina-sfx (`81939e5`) | 코드 MIT / 소리 Lumina Open Game Audio License 1.0 (게임에 넣어 배포 가능, 출처 표기 의무 없음, 소리 묶음으로 재배포 금지) / 원본 녹음 443개는 CC0 (freesound.org 442, bigsoundbank.com 1, `sources/recordings.json`에 주소) | 오프라인 효과음 작업실: 소리 2,882종을 찾아 WAV로 굽고 겹친다. Node 22.12+ | **있다.** 효과음 다시 만들기(타격·총성·쇠사슬·발소리·폭발·메뉴). 못 구한 BigSoundBank 소리를 대신할 수 있다 |
+| pixelcore | github.com/xikhar/pixelcore (`d6ed15e`) | MIT | 브라우저(WebGL2)에서 코드로 조명 있는 픽셀 아트 장면·움직이는 그림을 만든다. 머리 없는 Chrome으로 찍는다 | 조금. 게임 안에서는 못 돈다(pico2d). 타이틀 배경·상점 그림·발표용 그림을 구운 PNG로 만들 때. 영상 내보내기는 ffmpeg가 있어야 한다(이 PC에 없음) |
+| unprompted (+ `-a11y` `-code` `-copywriting` `-direction` `-mobile` `-telegram` `-ui`, 모두 8개) | github.com/mocasus/unprompted (`f95fbbe`) | MIT | 웹 UI의 'AI 티'를 막는 점검 67개와 방향 선언 | 거의 없다. 웹 화면용이다. 발표 페이지나 HTML 문서를 만들 때 정도 |
+| sculta | github.com/wrong-nebula/forma (`61123a3`), `SKILL.md`만 | GPL-3.0-or-later | 3D 모델링 엔진(`npx sculta-3d`) | 없다 (2D 게임) |
+| blueprint | github.com/Nyxera0x/blueprint (`2d3463e`) | MIT | 평면도·스케치로 Blender 3D 집과 영상을 만든다 | 없다 (Blender 필요) |
+
+- 점검한 것: 설치 때 저절로 도는 스크립트(npm `preinstall`·`postinstall`)가 없다. 사용자 몰래 하라거나 권한 확인을 건너뛰라는 글이 없다. 바깥 통신은 pixelcore·lumina-sfx는 자기 컴퓨터(localhost)와 자기 파일뿐이고, blueprint는 Poly Haven(CC0 재질)과 선택 사항인 ElevenLabs(키가 있을 때만), sculta는 쓸 때 `npx`로 npm에서 받는다. 지우는 코드는 자기 출력·임시 폴더만.
+- 점검하지 못한 것: 스크립트를 실제로 돌려 보지 않았다(글과 코드의 해당 줄만 읽었다). lumina-sfx의 `recipes/` 3,360개 파일은 내용을 하나하나 읽지 않았다(녹음을 담은 자료 파일).
+- unprompted는 자기 설치 프로그램(`scripts/install.mjs`: 여러 도구의 홈 폴더에 규칙 파일을 쓰고 git 훅을 만들 수 있다)을 쓰지 않고 스킬 폴더만 복사했다. 이 스킬은 불리면 "세션 시작 때 방식을 한 번 묻고, 차례마다 보고서를 붙이라"고 한다.
+- **설치하지 않은 것: oil-slide** (github.com/oil-oil/oil-slide `381211c`, MIT, 발표 자료 생성). 유료 그림 생성 서비스(slide.oiloil.org, 한 장에 포인트 차감)를 '추천'으로 먼저 권하게 돼 있고, 내 폴더를 그 서비스의 웹 작업대에 연결해 파일을 올리는 스크립트(`oiloil-connect.mjs`)가 들어 있다. 사용자가 알고 정하도록 보류했다.
+- **읽지 못한 것: Notion 글 둘** (`zircon-yard-378.notion.site/find-skills-…`, `aquamarine-dry-ee0.notion.site/…`). 자바스크립트로만 그려지는 페이지라 내용을 가져오지 못했다.
+- 새 스킬은 Claude Code를 다시 시작해야 목록에 나타난다. 지우려면 `~/.claude/skills/<이름>` 폴더를 지운다.

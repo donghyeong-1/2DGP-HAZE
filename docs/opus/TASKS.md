@@ -3178,3 +3178,27 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 
 ### 다시 굽는 법
 `python tools/bake_room.py setup <작업 폴더> pillars_08 cell` → `shoot <작업 폴더>` → `finish <작업 폴더> pillars_08 cell`(검사까지). 엔진은 저장소에 없고 `~/.claude/skills/pixelcore`의 것을 쓴다. 이 PC는 Chrome + `PX_GPU=vulkan`(bake_room이 기본으로 넣는다). 게임에서 보기: `src/config.py`의 `ROOM_ART = 'baked'`로 바꾸고 슬럼에서 pillars_08 방을 만나거나, `python tools/pc1_shots.py <폴더> baked`(같은 시드·같은 순간 9장, 두 번째 모니터, 설정·저장은 임시 폴더).
+## B0 적·보스 조사 (2026-12-09, Orca 작업 에이전트 Claude Code)
+사용자 "보스, 몬스터들 개편 하고 싶다 ... 맵에 끼는 등의 버그 방지(똑똑하게 주인공을 공격) ... 헤이즈 심장 없애고 강력한 보스" → 지휘 쪽: 먼저 고치지 않고 조사만. 결과 문서 `docs/project/enemy_audit_1209.md`.
+
+### 만든 것
+- `tools/ai_probe.py`: 창 없이 실제 게임 코드로 적을 돌려 끼임·멈춤·떨림·벽 너머 발견·가시 사망·헛던짐·보스 안전 자리·보스 같은 패턴 반복을 잡는다. 사건마다 방·적·시드·주인공 자리·시각과 한 줄 재현 명령(`--trace`)을 남긴다. `--displace`(밀기·끌기), `--bossbot`(balance_sim 봇으로 보스방 실전, 무기 4), `--merge`(나눠 돌린 결과 합치기), `--compare`(기준과 비교).
+- `tools/ai_probe_base.json`: 고치기 전 사건 수 기준(전투방 2,640판 + 보스방 1,004판).
+- `tools/b0_shots.py`: 모니터 2 실제 창 촬영(보스 패턴마다 예고·+0.05·+0.3·+0.7초, 적 기술 20개 + 정예, 사건 다시 일으켜 찍기). 설정·저장은 임시 폴더(`x4_shots.Shooter`).
+- `tests/test_ai_probe.py`: 가벼운 테스트 3개(자리 고르기, 알려진 낭떠러지 멈춤, 보스 한 판·밀기·표 순서).
+- 게임 코드(`src/`)는 바꾸지 않았다.
+
+### 나온 것 (자세한 것은 문서)
+- 급한 열 가지: 크래셔 계단 옆 도약 교착(봇 12/48판), 문지기 발판 22칸 무피격, 아크 3페이즈 결정 벽 속 순간이동, 크래셔 발판 아래 헛치기, 간수 `well_room` 통로 스폰에서 방 밖으로 튕김(`TileBody._resolve_x`), 가시 자살·가시 앞 대기, 길찾기 없어 멈춤(전투방 판 46%), 벽 너머 발견(39%), 드론 떼 떨림(드론 판 77%), 크래셔전 게이지 처형 + 사냥개·간수 게이지 규칙 없음.
+- 보스 봇 승률: 문지기 100%(6.6~10.7초), 크래셔 쇠파이프 0%·권총 50~83%·건틀릿 17%·사슬 17~33%, 아크 83~100%(권총 버티기 50%). 한 번도 못 맞힌 패턴: 문지기 증원, 크래셔 돌진.
+- 다시 만들 이펙트 11개(실행 중 사각형 4개). 헤이즈 심장 없앨 곳: 코드 18개 파일, 데이터 2, 테스트 10, 도구 13, 그림·이펙트·소리 6묶음, 문서 30.
+- 사진: `shots/review/B0_boss_gatekeeper.png`, `B0_boss_crasher.png`, `B0_boss_ark.png`, `B0_enemies.png`, `B0_stuck_01~10.png`(커밋 안 함). 주인공은 게임 화면 그대로(`hero6_*`).
+
+### 다시 돌리는 법
+- 전체(약 20분): `python tools/ai_probe.py --seeds 2 --events shots/review/b0/ev.json --md shots/review/b0/probe.md`. 빨리: 방을 다섯 묶음·보스 셋으로 나눠 8개 프로세스로 돌리고(`--room ... --kind ... --events ev_N.json`) `--merge ev_*.json --save ...`로 합친다(약 4분).
+- 비교: 고친 뒤 같은 방법으로 돌려 `--compare tools/ai_probe_base.json`.
+- 사진: `python tools/b0_shots.py stuck --cases shots/review/b0/stuck_cases.json --review shots/review --display 2`.
+
+### 확인하지 못한 것
+- 게임의 길 잃음 구조(`stage._rescue_lost`)를 켠 채 재지 않았다(1.5초 뒤 스폰으로 옮겨진다. `well_room` 간수가 다시 튕기는지는 확인 못 함).
+- 섞인 적 무리, 날아다니는 적의 밀기·끌기, 보스 지형(기둥·결정 벽)에 갇히는 일반 적, 사람 플레이에서의 보스 승률.

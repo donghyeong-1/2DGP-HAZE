@@ -207,6 +207,34 @@ class Room:
         self.anim_props = props_anim.place(self, self.theme)       # 움직이는 배경 소품 (Codex T28)
         self.decor_props = props_anim.place_decor(self, self.theme, self.anim_props)   # 멈춘 장식 (Codex T31)
         self.anim_time = 0.0
+        self.baked = self._load_baked()
+
+    def _load_baked(self):
+        """PC1: config.ROOM_ART == 'baked'이고 이 방·테마의 구운 그림(tools/bake_room.py)이 있으면 그 정보 dict, 아니면 None.
+        구운 방은 벽·발판·등·벽 장식을 한 장으로 그리고, 빛 지도를 캐릭터 위에 곱한다 (draw_lightmap)."""
+        if config.ROOM_ART != 'baked' or not self.name:
+            return None
+        key = f'{self.name}_{self.theme}'
+        path = os.path.join(assets.ASSET_DIR, 'rooms', key + '.json')
+        if not os.path.exists(path):
+            return None
+        import json
+        with open(path, encoding='utf-8') as f:
+            meta = json.load(f)
+        meta['key'] = key
+        meta['light'] = f'rooms/{key}_light.png'
+        return meta
+
+    def baked_path(self, part=''):
+        """구운 방 그림 경로. part: '' 방, '_planks' 얇은 발판, '_plug' 문 막이. 빛 지도를 켜면 빛 지도로 미리 나눈 판(_lm)을 쓴다
+        (빛 지도가 방 위에도 곱해지므로: 곱하면 구운 색 그대로)."""
+        lm = '_lm' if config.ROOM_LIGHTMAP else ''
+        return f'rooms/{self.baked["key"]}{part}{lm}.png'
+
+    def baked_bg(self, which):
+        """구운 방과 짝인 새 원경·중경 ('far' | 'mid'). 빛 지도를 켜면 빛 지도에 어두워지는 만큼 미리 밝힌 판(_lm)."""
+        path = self.baked[which]
+        return path[:-4] + '_lm.png' if config.ROOM_LIGHTMAP else path
 
     @classmethod
     def load(cls, name, links=None, high_haze=False, theme='cell'):
@@ -292,6 +320,8 @@ class Room:
         import atmosphere
         import props_anim
         out = []
+        if self.baked is not None:
+            return out                      # 구운 방: 등 빛은 구운 그림과 빛 지도에 이미 있다
         for p in self.anim_props + self.decor_props:
             key = p.name.split('_', 1)[1]
             if key not in atmosphere.LIGHT_COLORS:
@@ -341,7 +371,8 @@ class Room:
             assets.draw_image(assets.image(self.far_over), config.SCREEN_W // 2, 0)
             assets.draw_offset = screen_offset
             return
-        assets.draw_image(assets.image(f'backgrounds/far_{self.theme}.png'), config.SCREEN_W // 2, 0)
+        far = self.baked_bg('far') if self.baked is not None else f'backgrounds/far_{self.theme}.png'
+        assets.draw_image(assets.image(far), config.SCREEN_W // 2, 0)
         if self.has_mid:
             self._draw_mid()
         if self.far_over is not None and self.far_mix > 0:
@@ -349,7 +380,7 @@ class Room:
         assets.draw_offset = screen_offset
 
     def _draw_mid(self):
-        mid = assets.image(f'backgrounds/mid_{self.theme}.png')
+        mid = assets.image(self.baked_bg('mid') if self.baked is not None else f'backgrounds/mid_{self.theme}.png')
         shift = int(camera.x * MID_PARALLAX[0]) % mid.w
         drop = min(mid.h - config.SCREEN_H, max(0, int(camera.y * MID_PARALLAX[1])))
         for left in (-shift, mid.w - shift):
@@ -382,6 +413,52 @@ class Room:
         c1 = min(self.cols - 1, int((camera.x + config.SCREEN_W) // t) + 1)
         r0 = max(0, self.row_of(camera.y + config.SCREEN_H) - 1)
         r1 = min(self.nrows - 1, self.row_of(camera.y) + 1)
+        if self.baked is not None:
+            self._draw_baked(atlas, c0, c1, r0, r1)
+        else:
+            self._draw_tiles(atlas, c0, c1, r0, r1)
+        self._draw_outside()
+
+    def _draw_baked(self, atlas, c0, c1, r0, r1):
+        """PC1 구운 방: 바닥 소품 -> 방 한 장 -> 문·가시 (벽 장식·등·전구 소품은 구운 그림에 있다)."""
+        import props_anim
+        t = config.TILE
+        view_l, view_b = camera.x - 200, camera.y - 200
+        for p in self.decor_props:                                   # 바닥에 놓인 것(누더기 더미)만: 벽 장식은 구운 그림이 맡는다
+            if props_anim.KIND.get(p.name.split('_', 1)[1]) != 'floor':
+                continue
+            if p.left + p.w < view_l or p.left > view_l + config.SCREEN_W + 400 or p.bottom + p.h < view_b or p.bottom > view_b + config.SCREEN_H + 400:
+                continue
+            assets.draw_clip(assets.image(f'decor/{p.name}.png'), 0, 0, p.w, p.h, p.left, p.bottom)
+        assets.draw_image(assets.image(self.baked_path()), self.width // 2, 0)
+        planks = assets.image(self.baked_path('_planks'))                   # 얇은 발판은 칸마다 (무너진 발판은 빠진다)
+        for row in range(r0, r1 + 1):
+            for col in range(c0, c1 + 1):
+                if self.rows[row][col] != ONEWAY or (self.removed and (col, row) in self.removed):
+                    continue
+                y0 = max(0, self.height - (row + 4) * t)              # 칸 + 받침이 내려가는 3칸 + 위 1칸 (그림 px는 0/255라 겹쳐 그려도 같다)
+                y1 = min(self.height, self.height - (row - 1) * t)
+                assets.draw_clip(planks, col * t, y0, t, y1 - y0, col * t, y0)
+        for row in range(r0, r1 + 1):
+            line = self.rows[row]
+            bottom = self.height - (row + 1) * t
+            for col in range(c0, c1 + 1):
+                ch = line[col]
+                if ch in DOOR_CHARS:
+                    if ch in self.links:
+                        self._draw_door(ch, col, row, col * t + t // 2, bottom, atlas)
+                    else:                                            # 이어진 방이 없는 문: 구운 벽 조각으로 막는다
+                        assets.draw_clip(assets.image(self.baked_path('_plug')), col * t, bottom, t, t, col * t, bottom)
+                elif ch == SPIKE:
+                    self._cell(atlas, ATLAS_SPIKE + _hash(col, row) % 2, ROW_MISC, col, bottom)
+
+    def draw_lightmap(self):
+        """PC1 구운 빛 지도를 곱하기로 (play_mode가 캐릭터 뒤·이펙트 앞에서 부른다)."""
+        if self.baked is not None:
+            assets.draw_image_mod(assets.image(self.baked['light']), self.width // 2, 0)
+
+    def _draw_tiles(self, atlas, c0, c1, r0, r1):
+        t = config.TILE
         # 1) 램프 빛과 뒤쪽 소품
         for kind, col, row in self.decor:
             if kind == DECOR_LAMP and c0 - 2 <= col <= c1 + 2 and r0 - 2 <= row <= r1 + 2:
@@ -422,6 +499,8 @@ class Room:
                     self._cell(atlas, ATLAS_ONEWAY + kind, ROW_MISC, col, bottom)
                 elif ch == SPIKE:
                     self._cell(atlas, ATLAS_SPIKE + _hash(col, row) % 2, ROW_MISC, col, bottom)
+
+    def _draw_outside(self):
         # 방이 화면보다 작으면 방 바깥을 어둡게 덮는다 (바깥으로 배경이 새어 보이지 않게)
         ink = (6, 9, 18)
         if self.width < config.SCREEN_W:

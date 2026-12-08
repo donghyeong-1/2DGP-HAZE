@@ -3,7 +3,7 @@
 2026-11-19 사용자 결정(docs/plan_v4.md 1절): E를 누를 때마다 강화 단계가 쌓인다(최대 3, 단계마다 게이지 25%).
 다음 공격 한 번에 쌓인 단계가 모두 쓰인다. 1단계 = 지금의 강화 일격, 2단계 = 더 강한 판, 3단계 = 궁극기.
 2026-11-24 궁극기 v2: 무기마다 기술 하나, 구성이 다르다 (철파이프 안개 난무 = 적마다 순간이동 베기 / 쌍권총 록온 난사 =
-보이는 적 모두 조준, 움직이며 / 건틀릿 유성 돌진 = 첫 적 강펀치, 연쇄 추돌로 벽까지(W-A 11/29) / 사슬 감옥 = 끌어모아 묶어 둔다).
+보이는 적 모두 조준, 움직이며 / 건틀릿 천 개의 주먹 = 제자리에서 주먹 난타 + 거대한 주먹(K3 12/09, tests/test_k3_ults.py. 되돌림 값 'meteor'는 유성 돌진 = 첫 적 강펀치, 연쇄 추돌로 벽까지(W-A 11/29)) / 사슬 감옥 = 끌어모아 묶어 둔다).
 화면 멈춤과 컷인 띠는 없앴다(흐름 방해). 적 하나가 받는 피해 합은 무기와 상관없이 같고, 보스에게는 최대 체력의 15%까지만.
 """
 import os
@@ -150,9 +150,10 @@ def test_ultimate_never_freezes_the_screen_or_shows_a_cutin():
     import weapon
     for wid in ('pipe', 'pistol', 'gauntlet', 'chain'):
         room, p, foes, u = cast(wid, [300])
-        assert effects.hit_stop_left == 0, wid                           # 시전 순간 화면이 멈추지 않는다
+        stop = config.ULT_CAST_STOP if wid in ('pipe', 'gauntlet') else 0   # K3 (12/09 사용자 '짧게만 허용'): 철파이프·건틀릿만 0.3초 안쪽
+        assert effects.hit_stop_left <= stop <= 0.3, wid                 # 시전 순간 화면이 (길게) 멈추지 않는다
         assert not hasattr(u, 'born'), wid                               # 컷인 띠(실제 시간으로 움직이던 그림)가 없다
-        assert u.name == weapon.ULT_NAMES[wid]                           # 무기마다 기술 하나, 이름은 주인공 위 글자로만
+        assert u.name == weapon.ult_name(wid)                            # 무기마다 기술 하나, 이름은 주인공 위 글자로만
         assert p.invuln_left > 0
     assert not hasattr(config, 'ULT_FREEZE') and not hasattr(config, 'ULT_BANNER_TIME')
 
@@ -195,15 +196,21 @@ def test_finale_blur_also_smears_the_enemies_that_were_hit():
 
 
 def test_finale_bursts_on_every_enemy_that_was_hit_not_between_them():
-    """2026-11-24 사용자: 궁극기 마무리가 대시 마무리처럼 적에게 터져야 한다. 예전에는 적들의 가운데(빈 자리)에서 한 번만 터졌다."""
-    room, p, (a, b, far), u = cast('pipe', [220, -380, 900])
-    cut = []
+    """2026-11-24 사용자: 궁극기 마무리가 대시 마무리처럼 적에게 터져야 한다. 예전에는 적들의 가운데(빈 자리)에서 한 번만 터졌다.
+    K3 (12/09): 철파이프의 새 마무리(내려찍기)는 맞은 적마다 자국이 터진다 (tests/test_k3_ults.py). 여기는 되돌림 값 'cut'을 본다."""
+    old = config.PIPE_ULT_FINALE
+    config.PIPE_ULT_FINALE = 'cut'
+    try:
+        room, p, (a, b, far), u = cast('pipe', [220, -380, 900])
+        cut = []
 
-    def watch():
-        for o in game_world.world[game_world.LAYER_EFFECT]:
-            if type(o).__name__ == 'FinisherCut' and o not in cut:
-                cut.append(o)
-    run_out_ultimate(each=watch)
+        def watch():
+            for o in game_world.world[game_world.LAYER_EFFECT]:
+                if type(o).__name__ == 'FinisherCut' and o not in cut:
+                    cut.append(o)
+        run_out_ultimate(each=watch)
+    finally:
+        config.PIPE_ULT_FINALE = old
     assert cut, '마무리 연출이 없다'
     spots = cut[0]._spots()
     assert len(spots) == 2, spots                                        # 맞은 둘의 자리에서
@@ -224,10 +231,16 @@ def test_pistol_volley_sprays_where_you_aim_and_stays_in_place():
 
 
 def test_gauntlet_meteor_punches_the_first_enemy_and_chain_crashes_to_the_wall():
-    """W-A 2026-11-29: 모으기 -> 돌진 -> 첫 적 강펀치 -> 연쇄 추돌로 벽까지 (자세한 것은 tests/test_gauntlet_v9.py)."""
-    room, p, (a, b, far), u = cast('gauntlet', [160, 360, 1400], player_x=500.0)
-    x0 = p.x
-    run_out_ultimate(limit=900)
+    """W-A 2026-11-29: 모으기 -> 돌진 -> 첫 적 강펀치 -> 연쇄 추돌로 벽까지 (자세한 것은 tests/test_gauntlet_v9.py).
+    K3 (12/09): 지금 건틀릿 궁극기는 '천 개의 주먹'. 유성 돌진은 되돌림 값 config.ULT_GAUNTLET_STYLE = 'meteor'."""
+    old = config.ULT_GAUNTLET_STYLE
+    config.ULT_GAUNTLET_STYLE = 'meteor'
+    try:
+        room, p, (a, b, far), u = cast('gauntlet', [160, 360, 1400], player_x=500.0)
+        x0 = p.x
+        run_out_ultimate(limit=900)
+    finally:
+        config.ULT_GAUNTLET_STYLE = old
     tc.step(30)
     assert p.x - x0 < 160 + 120                                          # 첫 적에서 멈춰 친다
     for e in (a, b, far):                                                # 맞은 적이 날아가며 뒤 적들과 부딪혀 함께 벽까지

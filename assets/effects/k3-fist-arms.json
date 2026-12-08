@@ -1,0 +1,18 @@
+{
+ "id": "fx/k3-fist-arms",
+ "frames": 6,
+ "frameSize": [
+  140,
+  70
+ ],
+ "columns": 6,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  8,
+  35
+ ],
+ "scale": 2,
+ "duration": 0.2,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

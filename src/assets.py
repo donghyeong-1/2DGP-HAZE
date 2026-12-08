@@ -144,6 +144,17 @@ def draw_image_added(img, x, y, flip='', color=None, times=2):
             SDL_SetTextureColorMod(img.texture, 255, 255, 255)
 
 
+def draw_image_mod(img, x, y):
+    """곱하기 섞기(SDL_BLENDMODE_MOD)로 그린다: 아래 화면 색에 그림 색을 곱한다 (PC1 구운 빛 지도: 흰색은 그대로, 어두운 곳은 어둡게).
+    끝나면 원래대로."""
+    from sdl2 import SDL_BLENDMODE_BLEND, SDL_BLENDMODE_MOD, SDL_SetTextureBlendMode
+    SDL_SetTextureBlendMode(img.texture, SDL_BLENDMODE_MOD)
+    try:
+        draw_image(img, x, y)
+    finally:
+        SDL_SetTextureBlendMode(img.texture, SDL_BLENDMODE_BLEND)
+
+
 def draw_clip(img, left, bottom, w, h, x, y, flip='', scale=1):
     """시트에서 (left, bottom, w, h) 칸을 잘라 화면의 왼쪽 아래 (x, y)에 그린다. 정수 좌표만 쓰고,
     scale은 정수(최근접 확대)만 허용한다. 이펙트에서만 2배를 쓴다 (docs/pixel_rules.md)."""

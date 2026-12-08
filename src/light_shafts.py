@@ -99,6 +99,8 @@ def draw(room, t, alpha, motes=False):
     import camera
     if room is None or not hasattr(room, 'decor'):
         return
+    if getattr(room, 'baked', None) is not None:     # PC1 구운 방: 빛은 구운 그림과 빛 지도가 맡는다 (빛줄기의 등 자리와 안 맞는다)
+        return
     ox, oy = camera.offset()
     color = color_for(room)
     for kind, x, y, flip, phase in plan(room):

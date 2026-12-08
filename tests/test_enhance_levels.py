@@ -136,6 +136,7 @@ def test_ultimate_draws_slash_storm_and_final_cut():
         tc.step(1)
         seen_marks = max(seen_marks, len([o for o in objs('SlashMark') if o.big]))
         seen_pillar = seen_pillar or bool(objs('FinisherCut'))            # 11/24: 빛기둥·큰 고리 대신 큰 마무리 연출
+        seen_pillar = seen_pillar or bool(objs('GiantPipe'))              # K3 (12/09): 거대한 파이프 내려찍기가 마무리
         seen_ring = seen_pillar
         if not tu.ultimates():
             break

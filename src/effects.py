@@ -490,6 +490,21 @@ def draw_loop(name, x, y, t, flip=False, variant=0):
     assets.draw_clip(img, left, bottom, fw, fh, dx, dy, 'h' if flip else '', s)
 
 
+def draw_loop_added(name, x, y, t, flip=False, alpha=1.0):
+    """draw_loop과 같은 프레임을 더하기 섞기로 (PC1 구운 빛 지도 위에서 오라 빛을 되살린다). 번쩍임 줄이기면 절반."""
+    info = sheet_info(name)
+    fw, fh = info['frameSize']
+    px, py = info['pivot']
+    per = info['frames'] // info.get('variants', 1)
+    i = int(t * info['fps']) % per
+    cols = info['columns']
+    img = assets.image(f'effects/{name}.png')
+    s = info.get('scale', 1)
+    left, bottom = (i % cols) * fw, img.h - (i // cols + 1) * fh
+    dx, dy = x - ((fw - px) if flip else px) * s, y - (fh - py) * s
+    assets.draw_clip_added(img, left, bottom, fw, fh, dx, dy, 'h' if flip else '', s, alpha * (0.5 if options.reduce_flash else 1.0))
+
+
 # ----- 2026-11-26: 사각형으로 그리던 것들을 구운 시트로 (tools/make_fx2.py의 반복 시트·둥근 점) -----
 def dir_variant(dx, dy, n=32):
     """방향 벡터에 가장 가까운 방향 변형 번호 (0 = 오른쪽, 반시계로 360/n도씩). 탄환·총구 섬광 시트가 쓴다."""
@@ -853,6 +868,38 @@ def draw_sheet_at(name, x, y, t):
         g = assets.image(glow)
         assets.draw_clip_added(g, left, bottom, fw, fh, dx, dy, '', s, GLOW_ALPHA * (0.5 if options.reduce_flash else 1.0))
     assets.draw_clip(img, left, bottom, fw, fh, dx, dy, '', s)
+
+
+def draw_sheet_frame(name, x, y, t, flip=False, variant=0, glow=1.0, color=None):
+    """K3: 색 시트(fxkit.export)의 variant 줄, t(0~1) 시점 한 장을 (x, y)에 그린다. flip이면 좌우를 뒤집는다(기준점도 같이).
+    빛 시트가 있으면 아래에 더하기로(번쩍임 줄이기면 절반). color를 주면 그 색을 곱한다(두 겹 시트가 아닌 회색 시트용).
+    연출 객체가 자기 시간·자리로 여러 장을 직접 그릴 때 (주먹 수십 개를 객체 하나가 그린다)."""
+    info = sheet_info(name)
+    fw, fh = info['frameSize']
+    cols, (px, py) = info['columns'], info['pivot']
+    s = info.get('scale', config.EFFECT_SCALE)
+    n = info['frames'] // info.get('variants', 1)
+    i = variant * n + min(n - 1, max(0, int(t * n)))
+    img = assets.image(f'effects/{name}.png')
+    left, bottom = (i % cols) * fw, img.h - (i // cols + 1) * fh
+    dx = int(x - ((fw - px) if flip else px) * s) // 2 * 2
+    dy = int(y - (fh - py) * s) // 2 * 2
+    f = 'h' if flip else ''
+    g = glow_of(name) if glow > 0 else None
+    if g is not None:
+        gi = assets.image(g)
+        k = max(1, img.w // gi.w)
+        assets.draw_clip_added(gi, left // k, bottom // k, fw // k, fh // k, dx, dy, f, s * k,
+                               GLOW_ALPHA * glow * (0.5 if options.reduce_flash else 1.0), color)
+    if color is None:
+        assets.draw_clip(img, left, bottom, fw, fh, dx, dy, f, s)
+        return
+    from sdl2 import SDL_SetTextureColorMod
+    SDL_SetTextureColorMod(img.texture, *color)
+    try:
+        assets.draw_clip(img, left, bottom, fw, fh, dx, dy, f, s)
+    finally:
+        SDL_SetTextureColorMod(img.texture, 255, 255, 255)
 
 
 class OverloadPop:

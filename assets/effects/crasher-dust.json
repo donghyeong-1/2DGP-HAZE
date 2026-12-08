@@ -1,0 +1,18 @@
+{
+ "id": "fx/crasher-dust",
+ "frames": 9,
+ "frameSize": [
+  80,
+  44
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  52,
+  42
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

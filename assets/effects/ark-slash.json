@@ -1,0 +1,18 @@
+{
+ "id": "fx/ark-slash",
+ "frames": 10,
+ "frameSize": [
+  230,
+  110
+ ],
+ "columns": 10,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  20,
+  64
+ ],
+ "scale": 2,
+ "duration": 0.34,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

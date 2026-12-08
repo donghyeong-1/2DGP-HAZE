@@ -2471,8 +2471,15 @@ def build_beam(look):
     print('구움 ki-beam', len(BEAM_FRAMES), '프레임', BEAM_N, '방향', path)
 
 
+# E2 보스 개편 (2026-12-09) 이펙트: 레시피는 tools/fx_e2_boss.py (python tools/make_fx2.py --e2 로 전부 굽는다)
+import fx_e2_boss  # noqa: E402
+fx_e2_boss.register(sys.modules[__name__])
+
+
 def main(argv):
     look = '--look' in argv
+    if '--e2' in argv:
+        argv = [a for a in argv if a != '--e2'] + list(fx_e2_boss.E2_NAMES)
     if '--pb' in argv:                                          # 보류한 입자 구성·반투명 띠 시안: 모아 보기만
         if not look:
             print('--pb 는 --look 과 함께만 쓴다 (게임 파일로 굽지 않는다)')

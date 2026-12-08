@@ -15,15 +15,18 @@
 import random
 
 import assets
+import boss_brain
 import config
 import effects
 import game_world
 import projectile
+import room as room_module
 import sprites
+from boss_brain import ABOVE_DY, STALL_LIMIT, BossBrain
 from enemy import Enemy
 
-PATTERNS = ('smash', 'combo', 'slam', 'charge', 'leap', 'rubble', 'steam')
-# 거리별 후보와 가중치. 2페이즈에는 PHASE2_BONUS를 더한다
+PATTERNS = ('smash', 'combo', 'slam', 'charge', 'leap', 'rubble', 'steam', 'toss')
+# 같은 높이일 때 거리별 후보와 가중치 (E2: 위·아래·벽 뒤는 _options가 따로 고른다)
 NEAR = {'smash': 3, 'combo': 3, 'slam': 1}
 MID = {'slam': 3, 'rubble': 2, 'steam': 2, 'leap': 1, 'combo': 1}
 FAR = {'charge': 3, 'rubble': 2, 'steam': 2, 'leap': 2, 'slam': 1}
@@ -38,9 +41,23 @@ RUBBLE_GAUGE = 0          # 고철은 HP 피해만 (피격 기본 손실 -5는 �
 STEAM_COUNT = (2, 3)      # 증기 기둥 수 (1페이즈, 2페이즈)
 STEAM_SPACING = 230
 BACKSTEP_VX, BACKSTEP_VY = 460.0, 760.0
+# ----- E2 보스 개편 (2026-12-09) -----
+CHARGE_MIN = 300          # 같은 높이에서 이만큼 넘게 떨어져 있고 길이 트였으면 돌진 후보 (예전에는 520 넘게: 방이 그 거리를 잘 안 만들었다)
+CHARGE_OVERRUN = 260      # 돌진은 주인공 자리를 이만큼 지나칠 때까지 달린다 (벽에 닿으면 그 전에 멈춘다)
+CHARGE_MAX_TIME = 1.25
+CRASH_STUN = 1.1          # 벽에 부딪혀 비틀거리는 빈틈(초)
+CRASH_DEBRIS = (4, 5)     # 벽에 부딪히면 천장에서 떨어지는 고철 수 (1, 2페이즈)
+SLAM_GAP = 2              # 충격파(최종 게이지 -20)는 앞 두 패턴 안에 충격파가 있었으면 고르지 않는다 (게이지로 죽는 판, 조사 10번)
+LOW_GAUGE = 35            # 주인공 게이지가 이 아래면 증기 분출(+12) 가중치를 올린다 (게이지를 되찾을 길)
+STEAM_BOOST = 3.0
+LEAP_CLEAR = 150          # 높은 곳으로 뛸 때 착지 자리보다 이만큼 더 솟는다(px)
+LEAP_LEVEL_APEX = 288     # 같은 높이 도약의 꼭대기 (예전 체공 0.8초와 같다)
+LEAP_SPEED_CAP = 900.0
+TOSS_DAMAGE = 14          # 고철 던지기 (위 발판의 주인공에게 포물선)
+TOSS_SPREAD = 120
 
 
-class Boss(Enemy):
+class Boss(BossBrain, Enemy):
     BOSS, SPREAD = True, False      # 보스 표시 (weapon.py가 조각 처치·날려 보내기·처형 배율에서 거른다), 비켜 서지 않는다
     title = '크래셔'
     pullable = False               # 사슬에 맞아도 끌려오지 않는다
@@ -54,51 +71,136 @@ class Boss(Enemy):
         self.charging = False
         self.charge_hit = False
         self.charges_left = 0       # 2페이즈 돌진: 되돌아 한 번 더
+        self.charge_from = x        # 이번 돌진을 시작한 자리
+        self.charge_goal = 0.0      # 이번 돌진이 멈출 거리
+        self.crash_count = 0        # 벽에 부딪힌 횟수 (기록·테스트)
+        self.stun_left = 0.0        # 벽에 부딪혀 비틀거리는 남은 시간 (빈틈)
         self.leaping = False        # 도약 중인가
         self.air_seen = False       # 도약 뒤 땅에서 떨어진 것을 한 번 봤는가 (착지 판정용)
+        self.leap_vx = 0.0          # 도약의 가로 속도: 공중에서 벽에 걸려 0이 돼도 다시 준다 (먼저 뜬 뒤 가로로, 계단 교착)
+        self.leap_target = None     # 도약 착지 자리 (x, y)
         self.anim_time = 0.0        # 대기 그림을 번갈아 보여 주는 시계
         self.land_left = 0.0        # 도약 착지 자세가 남은 시간
         self.backstep_cd = 0.0      # 뒤로 뛰기 재사용 대기
         self.stare_left = 0.0       # 패턴 사이 멈춰 노려보는 남은 시간
         self.roar_left = 0.0        # 2페이즈로 넘어가며 포효하는 남은 시간
+        self.dust_tick = 0.0        # 돌진 먼지 간격
         self.rng = random.Random(7)
+        self.brain_init()
 
-    # ----- 패턴 고르기 -----
-    def _choose_pattern(self):
-        d = self.distance_x()
-        cx, cy = self.center
-        px, py = self.player.center
-        if self.room.line_blocked(cx, cy, px, py):      # 벽·기둥 뒤에 숨었다: 넘어가서 내려찍는다
-            return 'leap'
-        table = NEAR if d < self.stats['attack_range'] else MID if d <= 520 else FAR
-        options = {k: w for k, w in table.items() if k != self.last_pattern} or dict(table)
-        if self.phase == 2 and d > self.stats['attack_range']:     # 2페이즈: 방을 쓴다 (고철 기둥·배기 펌프, 11/22)
+    # ----- 패턴 고르기 (E2: 높이·시야·게이지를 본다, boss_brain) -----
+    def _charge_lane(self):
+        """주인공까지 같은 바닥이 이어지고 벽이 없는가 (돌진이 닿는 길)."""
+        if not self.player_level():
+            return False
+        step = 30 if self.player.x > self.x else -30
+        x = self.x
+        for _ in range(int(abs(self.player.x - self.x) // 30)):
+            x += step
+            if self.room.tile_at_world(x, self.y + 40) == room_module.SOLID:
+                return False
+            if self.room.tile_at_world(x, self.y - 4) not in (room_module.SOLID, room_module.ONEWAY):
+                return False
+        return True
+
+    def _options(self):
+        d, dy = self.rel()
+        if self.stall_time >= STALL_LIMIT and self.leap_landing() is not None:
+            return {'leap': 1}                                   # 3초 넘게 아무것도 못 했다: 뛰어서 자리를 다시 잡는다
+        if dy >= ABOVE_DY:                                       # 발판·기둥 위의 주인공: 그 발판에 떨어지는 고철, 던지기, 뛰어오르기
+            opts = {'rubble': 3, 'toss': 3, 'steam': 1}
+            if self.leap_landing() is not None:
+                opts['leap'] = 3
+        elif dy <= -ABOVE_DY:                                    # 보스가 위(기둥·발판): 뛰어내린다
+            opts = {'leap': 3, 'rubble': 2, 'toss': 1, 'steam': 1}
+        else:
+            table = NEAR if d < self.stats['attack_range'] else MID if d <= 520 else FAR
+            opts = dict(table)
+            if d >= CHARGE_MIN and self._charge_lane():
+                opts['charge'] = 3 if d > 520 else 2
+            else:
+                opts.pop('charge', None)
+            if self.sight_blocked():                             # 벽·계단·기둥 뒤: 넘어가거나 위에서 떨어뜨린다
+                for k in ('smash', 'combo', 'slam', 'charge'):
+                    opts.pop(k, None)
+                opts.update(rubble=2, toss=2)
+                if self.leap_landing() is not None:
+                    opts['leap'] = 4
+        if self.phase == 2 and d > self.stats['attack_range']:   # 2페이즈: 방을 쓴다 (고철 기둥·배기 펌프, 11/22)
             import boss_terrain
-            extra = {'pillars': 2}
+            if self.pillar_spots():
+                opts['pillars'] = 2
             if not any(isinstance(o, boss_terrain.Valve) for o in game_world.world[game_world.LAYER_EFFECT]):
-                extra['pump'] = 1
-            options.update({k: w for k, w in extra.items() if k != self.last_pattern})
-        if self.count == 0:                              # 첫 패턴은 늘 충격파: 보스가 무엇을 하는지 먼저 보여 준다
+                opts['pump'] = 1
+        if 'slam' in self.history[-SLAM_GAP:]:                   # 충격파를 잇달아 쓰지 않는다 (게이지 -20이 겹쳐 순식간에 0)
+            opts.pop('slam', None)
+        if self.player.gauge.value < LOW_GAUGE:                  # 게이지가 낮다: 증기(+12)를 자주 뿜는다 (되찾을 길)
+            opts['steam'] = max(3.0, opts.get('steam', 0)) * STEAM_BOOST
+        return self._balanced(opts)
+
+    def _reaches(self, name):
+        """지금 주인공 자리에 닿는 패턴인가 (안전 자리 검사·가중치 맞추기)."""
+        d, dy = self.rel()
+        if name in ('smash', 'combo'):
+            return abs(dy) < 120 and d < self.stats['attack_range'] + 80 and not self.sight_blocked()
+        if name == 'slam':
+            return abs(dy) < 60 and not self.sight_blocked()
+        if name == 'charge':
+            return d >= CHARGE_MIN and self._charge_lane()
+        if name == 'leap':
+            return self.leap_landing() is not None
+        return name in ('rubble', 'toss', 'pillars')          # 위에서 떨어뜨리고 포물선으로 던진다 (증기·펌프는 게이지만)
+
+    def _choose_pattern(self):
+        if self.count == 0:                                  # 첫 패턴: 보스가 무엇을 하는지 먼저 보여 준다
+            d, dy = self.rel()
+            if dy >= ABOVE_DY:
+                return 'rubble'
+            if self.sight_blocked():
+                return 'leap' if self.leap_landing() is not None else 'rubble'
             return 'slam' if d >= self.stats['attack_range'] else 'smash'
-        total = sum(options.values())
-        r = self.rng.uniform(0, total)
-        for name, weight in options.items():
-            r -= weight
-            if r <= 0:
-                return name
-        return name
+        return self._pick(self._options()) or 'rubble'
+
+    # ----- 자리 정하기 -----
+    def leap_landing(self):
+        """도약 착지 자리: 주인공이 선 바닥에서 몸이 들어가는 곳 (벽·계단 속이 아니다). 갈 곳이 없거나 이미 그 자리면 None."""
+        p = self.player
+        floor = projectile.floor_below(self.room, p.x, p.y + 30)
+        if floor is None:
+            return None
+        spot = boss_brain.find_spot(self.room, p.x, floor, self.hb_w, self.hb_h, reach=300,
+                                    prefer=1 if self.x > p.x else -1)
+        if spot is None:
+            return None
+        if abs(spot[0] - self.x) < 90 and abs(spot[1] - self.y) < 30:
+            return None
+        return spot
+
+    def pillar_spots(self):
+        """2페이즈 고철 기둥을 떨어뜨릴 자리 (x): 주인공 자리와 양옆. 방 안이고 보스 몸 위가 아닌 곳만."""
+        import boss_terrain
+        out = []
+        for ox in (0, -300, 300):
+            x = self.player.x + ox
+            if not (2 * config.TILE <= x <= self.room.width - 2 * config.TILE) or abs(x - self.x) <= 160:
+                continue
+            probe = boss_terrain.ScrapPillar(x, self.room, self.player)
+            if projectile.overlap(probe.rect(), self.rect()):
+                continue
+            out.append(x)
+        return out
 
     def _windup(self):
         s = self.stats
         mult = {'smash': 1.0, 'combo': 1.1, 'slam': 1.8, 'charge': 1.6, 'leap': 1.5, 'rubble': 1.4, 'steam': 1.3,
-                'pillars': 1.3, 'pump': 1.2}[self.pattern]
+                'pillars': 1.3, 'pump': 1.2, 'toss': 1.3}[self.pattern]
         return s['windup'] * mult * (0.85 if self.phase == 2 else 1.0)
 
     def _active(self):
         s = self.stats
         return {'smash': s['attack_time'], 'combo': COMBO_GAP * (COMBO_HITS - 1) + 0.25,
-                'slam': 0.35 + (QUAKE_DELAY if self.phase == 2 else 0.0), 'charge': s['charge_time'],
-                'leap': 0.0, 'rubble': 0.55, 'steam': 0.55, 'pillars': 0.5, 'pump': 0.5}[self.pattern]
+                'slam': 0.35 + (QUAKE_DELAY if self.phase == 2 else 0.0), 'charge': CHARGE_MAX_TIME,
+                'leap': 0.0, 'rubble': 0.55, 'steam': 0.55, 'pillars': 0.5, 'pump': 0.5, 'toss': 0.4}[self.pattern]
 
     # 일반 적의 예고·깜빡임 계산이 보스 패턴 시간을 쓰게 한다
     def _windup_time(self):
@@ -112,6 +214,9 @@ class Boss(Enemy):
         self.backstep_cd = max(0.0, self.backstep_cd - dt)
         self.roar_left = max(0.0, self.roar_left - dt)
         super().update(dt)
+        self.brain_tick(dt)
+        if self.alive and self.state == 'CHASE' and self.blocked_time > 0.12:
+            self._break_pillar_ahead()                    # 고철 기둥이 길을 막으면 부수며 지나간다 (E2)
         self.anim_time += dt
         self.land_left = max(0.0, self.land_left - dt)
         if self.phase == 1 and self.alive and self.hp <= self.max_hp / 2:
@@ -134,6 +239,10 @@ class Boss(Enemy):
 
     def _do_chase(self, dt):
         s = self.stats
+        if self.stun_left > 0:                            # 벽에 부딪혀 비틀거린다 (빈틈: 지금 치면 된다)
+            self.stun_left = max(0.0, self.stun_left - dt)
+            self.vx = 0.0
+            return
         if not self._player_alive() or self.roar_left > 0:
             self.vx = 0.0
             return
@@ -168,14 +277,16 @@ class Boss(Enemy):
             self.vx = 0.0                      # 예고 중에는 선 채로 노란 깜빡임
             return
         if self.pattern == 'leap':
-            self._leap_step()
+            self._leap_step(dt)
             return
         after = self.attack_time - windup
         if not self.struck:
             self.struck = True
             self._begin_active()
         if self.pattern == 'charge':
-            self._charge_step()
+            self._charge_step(dt)
+            if self.state != 'ATTACK':
+                return
             if self.attack_time >= windup + active and self.charges_left > 1:
                 self._turn_and_charge_again()
                 return
@@ -187,12 +298,23 @@ class Boss(Enemy):
         else:
             self.vx = 0.0
         if self.attack_time >= windup + active:
-            self.charging = False
-            self.vx = 0.0
-            self.last_pattern = self.pattern
-            cd = s['cooldown'] * (1.4 if self.pattern == 'charge' else 1.0)
-            self.cooldown = cd * (0.7 if self.phase == 2 else 1.0)
-            self.recover()
+            self._finish(s['cooldown'] * (1.4 if self.pattern == 'charge' else 1.0))
+
+    def _finish(self, cd, whiff=None):
+        """패턴을 마친다: 헛돌았는지 적어 두고(boss_brain) 쫓기로."""
+        self.charging = False
+        self.vx = 0.0
+        self.last_pattern = self.pattern
+        self.note_end(self.pattern, self._whiffed() if whiff is None else whiff)
+        self.cooldown = cd * (0.7 if self.phase == 2 else 1.0)
+        self.recover()
+
+    def _whiffed(self):
+        """근접 패턴이 주인공 근처에도 못 갔다 (높은 발판 아래 헛치기, 조사 4번)."""
+        if self.pattern in ('smash', 'combo'):
+            d, dy = self.rel()
+            return not (abs(dy) < 150 and d < self.stats['attack_range'] + 120)
+        return False
 
     def _begin_active(self):
         s = self.stats
@@ -215,22 +337,18 @@ class Boss(Enemy):
             self._drop_pillars()
         elif self.pattern == 'pump':
             self._start_pump()
+        elif self.pattern == 'toss':
+            self._toss_scrap()
         else:
-            self.charging, self.charge_hit = True, False
-            if self.charges_left == 0:
-                self.charges_left = 2 if self.phase == 2 else 1
-            assets.play_sound('dash')
+            self._start_charge()
 
     def _drop_pillars(self):
         """2페이즈 고철 기둥: 플레이어 자리와 양옆에 기둥이 떨어진다. 박힌 기둥은 올라설 발판이 되고 잠시 뒤 무너진다."""
         import boss_terrain
         assets.play_sound('overload')
         effects.add_trauma(0.4)
-        px = self.player.x
-        for ox in (0, -300, 300):
-            x = px + ox
-            if 2 * config.TILE <= x <= self.room.width - 2 * config.TILE and abs(x - self.x) > 160:
-                game_world.add_object(boss_terrain.ScrapPillar(x, self.room, self.player), game_world.LAYER_EFFECT)
+        for x in self.pillar_spots():
+            game_world.add_object(boss_terrain.ScrapPillar(x, self.room, self.player), game_world.LAYER_EFFECT)
 
     def _start_pump(self):
         """2페이즈 배기 펌프: 방이 짙어져 게이지가 오른다. 플레이어에게서 먼 쪽 벽의 밸브를 F로 잠그면 멈춘다
@@ -244,10 +362,11 @@ class Boss(Enemy):
 
     def _shockwaves(self, speed_mult=1.0):
         s = self.stats
-        for d in (-1, 1):                  # 좌우로 바닥 충격파
+        for d in (-1, 1):                  # 좌우로 바닥 충격파. 게이지를 깎는 충격파라 보라 그림 (E2, 간수·문지기의 불길과 다르다)
             game_world.add_object(
                 projectile.Shockwave(self.x + d * 70, self.y, d, s['wave_speed'] * speed_mult, s['wave_damage'],
-                                     s['wave_gauge'], self.room, self.player, owner=self), game_world.LAYER_EFFECT)
+                                     s['wave_gauge'], self.room, self.player, owner=self, sheet='shockwave-drain',
+                                     ledge_stop=True), game_world.LAYER_EFFECT)
 
     def _combo_step(self, after):
         """세 번 내리치기: 매번 한 걸음 다가가 내리친다. 마지막 한 방이 가장 크다."""
@@ -257,9 +376,13 @@ class Boss(Enemy):
             self.vx = self.face_dir * COMBO_STEP_SPEED if local < 0.1 and self._floor_ahead() else 0.0
             if local >= 0.1:
                 self.hits_done = k + 1
-                self._melee(extra=20 if k == COMBO_HITS - 1 else 0)
-                effects.add_trauma(0.25 if k < COMBO_HITS - 1 else 0.5)
-                assets.play_sound('hit')
+                self._melee(extra=20 if k == COMBO_HITS - 1 else 0, fx=None)
+                hx = self.x + self.face_dir * (self.stats['attack_range'] * 0.7)
+                effects.spawn(f'crasher-slam-{k + 1}', int(hx) // 2 * 2, self.y, flip=self.face_dir < 0)   # 한 방마다 커진다, 마지막은 바닥 균열
+                effects.add_trauma(0.25 + 0.15 * k)
+                assets.play_sound('hit' if k < COMBO_HITS - 1 else 'hit_boss_metal')
+                if k == COMBO_HITS - 1:
+                    assets.play_sound('overload')
         else:
             self.vx = 0.0
 
@@ -310,21 +433,33 @@ class Boss(Enemy):
         self.attack_time = self._windup() * 0.45         # 두 번째 돌진은 예고가 짧다
         self.struck = False
 
-    def _leap_step(self):
-        """도약 내려찍기: 예고 뒤 플레이어 쪽으로 높이 뛰어올라 벽·기둥을 넘고, 착지하면 충격이 퍼진다."""
+    # ----- 도약 (E2: 착지 자리를 검사하고, 공중에서 막혀도 가로 속도를 다시 준다) -----
+    def _leap_step(self, dt=0.0):
+        """도약 내려찍기: 예고 뒤 주인공이 선 바닥(발판 위면 그 발판)으로 뛰어올라 벽·계단·기둥을 넘고, 착지하면 충격이 퍼진다.
+        이륙 때 앞이 막혀 있으면 먼저 위로 뜨고, 막힘이 풀리면 가로로 간다(가로 속도를 공중 내내 다시 준다)."""
+        g = config.GRAVITY
         if not self.struck:
             self.struck = True
             self.leaping, self.air_seen = True, False
-            t = config.BOSS_LEAP_TIME
-            self.vy = config.GRAVITY * t / 2                     # 체공 시간 t에 맞는 위로 던지는 속도
-            dx = self.player.x - self.x
-            self.vx = max(-config.BOSS_LEAP_SPEED_CAP, min(config.BOSS_LEAP_SPEED_CAP, dx / t))
+            self.leap_from = self.x
+            target = self.leap_landing() or (self.player.x, self.y)
+            self.leap_target = target
+            dh = target[1] - self.y
+            apex = max(LEAP_LEVEL_APEX, dh + LEAP_CLEAR)
+            self.vy = (2 * g * apex) ** 0.5
+            flight = self.vy / g + (2 * (apex - dh) / g) ** 0.5
+            self.leap_vx = max(-LEAP_SPEED_CAP, min(LEAP_SPEED_CAP, (target[0] - self.x) / flight))
+            self.vx = self.leap_vx
             assets.play_sound('dash')
             return
         if not self.on_ground:
-            self.air_seen = True                               # 공중: 날아가는 속도를 그대로 둔다
+            self.air_seen = True
+            self.vx = self.leap_vx                             # 공중: 계단·기둥에 걸려 0이 됐어도 다시 (먼저 위로, 그다음 가로)
+            ty = self.leap_target[1] if self.leap_target else self.y
+            self.drop_timer = 1.0 if self.y > ty + 12 else 0.0  # 착지 자리보다 높은 발판은 지나친다 (그 발판에 잘못 내려앉지 않게)
             return
-        if self.air_seen or self.attack_time > self._windup() + config.BOSS_LEAP_TIME + 0.4:
+        if self.air_seen or self.attack_time > self._windup() + 2.0:
+            self.drop_timer = 0.0
             self._land()
 
     def _land(self):
@@ -340,24 +475,109 @@ class Boss(Enemy):
         cx, cy = self.center
         if self._player_alive() and abs(px - cx) <= config.BOSS_LAND_RADIUS and abs(py - cy) <= config.BOSS_LAND_RADIUS:
             self.player.take_hit(config.BOSS_LAND_DAMAGE, gauge_delta=s['wave_gauge'], source=self)    # 바로 밑에 있으면 직격
-        self.cooldown = s['cooldown'] * 1.3 * (0.7 if self.phase == 2 else 1.0)
         self.land_left = config.BOSS_LAND_POSE_TIME
-        self.last_pattern = 'leap'
-        self.recover()
+        tx = self.leap_target[0] if self.leap_target else self.x
+        planned = abs(tx - self.leap_from)
+        whiff = planned > 150 and abs(self.x - self.leap_from) < planned * 0.4    # 제자리 착지 (계단 교착, 조사 1번)
+        self._finish(s['cooldown'] * 1.3, whiff=whiff)
 
-    def _charge_step(self):
+    # ----- 돌진 (E2: 중간 거리에서도, 벽에 부딪히면 비틀거림 + 천장 고철) -----
+    def _start_charge(self):
+        self.charging, self.charge_hit = True, False
+        self.charge_from = self.x
+        self.charge_goal = abs(self.player.x - self.x) + CHARGE_OVERRUN
+        if self.charges_left == 0:
+            self.charges_left = 2 if self.phase == 2 else 1
+        assets.play_sound('dash')
+
+    def _charge_step(self, dt):
         s = self.stats
+        if self.struck and not self.charging:                  # 되돌아 한 번 더 (2페이즈): 새 돌진의 시작
+            self._start_charge()
         self.vx = self.face_dir * s['charge_speed']
+        self.dust_tick -= dt
+        if self.dust_tick <= 0:                                # 발밑 먼지·불꽃과 몸 뒤 궤적 (구운 시트)
+            self.dust_tick = 0.06
+            effects.spawn('crasher-dust', int(self.x - self.face_dir * self.hb_w * 0.4) // 2 * 2, self.y,
+                          flip=self.face_dir < 0)
         if not self.charge_hit and projectile.overlap(self.rect(), self.player.rect()) and self._player_alive():
             self.charge_hit = True
             self.player.take_hit(s['charge_damage'], source=self)
+        if self._break_pillar_ahead():                         # 기둥은 부수고 그대로 달린다
+            return
+        end = self._windup() + self._active()
         if self.blocked_time_charge():
-            self.attack_time = max(self.attack_time, self._windup() + self._active())   # 벽에 부딪히면 이번 돌진 끝
-            effects.add_trauma(0.4)
+            if self.charges_left > 1:
+                self.attack_time = max(self.attack_time, end)  # 되돌아 한 번 더 달린다 (비틀거림은 마지막 돌진에만)
+                effects.add_trauma(0.4)
+            else:
+                self._wall_crash()
+        elif abs(self.x - self.charge_from) >= self.charge_goal:
+            self.attack_time = max(self.attack_time, end)      # 주인공 자리를 지나쳤다: 멈춘다
+
+    def _wall_crash(self):
+        """벽에 부딪혔다: 큰 충격, 천장에서 고철이 쏟아지고, 보스는 비틀거린다 (빈틈)."""
+        self.crash_count += 1
+        wx = self.x + self.face_dir * (self.hb_w / 2 + 6)
+        effects.spawn('crasher-crash', int(wx) // 2 * 2, int(self.y + self.hb_h * 0.45), flip=self.face_dir < 0)
+        effects.add_trauma(0.8)
+        assets.play_sound('hit_boss_metal')
+        assets.play_sound('overload')
+        n = CRASH_DEBRIS[self.phase - 1]
+        px = self.player.x
+        for i in range(n):
+            x = px + (i - (n - 1) / 2) * RUBBLE_SPACING + self.rng.uniform(-30, 30)
+            if not (60 <= x <= self.room.width - 60):
+                continue
+            floor = projectile.floor_below(self.room, x, self.player.y + 30)
+            if floor is not None:
+                game_world.add_object(projectile.Debris(x, floor, 0.1 + 0.1 * i, RUBBLE_DAMAGE, RUBBLE_GAUGE,
+                                                        self.room, self.player), game_world.LAYER_EFFECT)
+        self.charges_left = 0
+        self._finish(self.stats['cooldown'] * 1.4, whiff=False)
+        self.stun_left = CRASH_STUN
 
     def blocked_time_charge(self):
         ahead = self.x + self.face_dir * (self.hb_w / 2 + 8)
         return self.room.tile_at_world(ahead, self.y + 40) == '#'
+
+    def _break_pillar_ahead(self):
+        """바로 앞이 고철 기둥(임시 벽)이면 부순다 (2페이즈 기둥이 보스 자신을 막지 않게, E2). 부쉈으면 True."""
+        import boss_terrain
+        ahead = self.x + self.face_dir * (self.hb_w / 2 + 10)
+        col = self.room.col_of(ahead)
+        for y in (self.y + 20, self.y + self.hb_h * 0.5, self.y + self.hb_h - 20):
+            o = self.room.extra_solids.get((col, self.room.row_of(y)))
+            if isinstance(o, boss_terrain.ScrapPillar):
+                o.shatter()
+                effects.add_trauma(0.35)
+                return True
+        return False
+
+    # ----- 고철 던지기 (E2: 위 발판의 주인공에게) -----
+    def _toss_scrap(self):
+        """고철을 집어 주인공에게 높이 던진다 (포물선, 발판 위까지 닿는다). 2페이즈는 세 개."""
+        assets.play_sound('throw')
+        sx, sy = self.x + self.face_dir * 30, self.y + self.hb_h + 10
+        px, py = self.player.center
+        t, g = projectile.LOB_TIME, projectile.LOB_GRAVITY
+        offs = (0,) if self.phase == 1 else (-TOSS_SPREAD, 0, TOSS_SPREAD)
+        for ox in offs:
+            tx = px + ox
+            game_world.add_object(projectile.Lob(sx, sy, (tx - sx) / t, (py - sy + 0.5 * g * t * t) / t, TOSS_DAMAGE,
+                                                 self.room, self.player), game_world.LAYER_EFFECT)
+        effects.add_trauma(0.25)
+
+    def _melee(self, extra=0, fx='boss-hit'):
+        """앞쪽 상자 타격 (일반 적과 같은 판정). 그림은 보스 전용 큰 타격 (E2: 예전에는 일반 적의 작은 불꽃)."""
+        s = self.stats
+        reach_x0 = self.x + self.face_dir * self.hb_w / 2
+        reach_x1 = reach_x0 + self.face_dir * (s['attack_range'] - self.hb_w / 2 + 25 + extra)
+        box = (min(reach_x0, reach_x1), self.y, max(reach_x0, reach_x1), self.y + self.hb_h)
+        if fx:
+            effects.spawn(fx, int((reach_x0 + reach_x1) / 2) // 2 * 2, int(self.y + self.hb_h * 0.5), flip=self.face_dir < 0)
+        if self._player_alive() and projectile.overlap(box, self.player.rect()):
+            self.player.take_hit(s['damage'], gauge_delta=s['gain_on_hit'], source=self)
 
     def on_attack_end(self):
         super().on_attack_end()
@@ -373,7 +593,7 @@ class Boss(Enemy):
                     return 'boss_crasher_smash', 1
                 local = (t - windup) % COMBO_GAP
                 return 'boss_crasher_smash', 1 if local < 0.1 else 2 if local < 0.22 else 3
-            if self.pattern in ('smash', 'slam', 'rubble', 'steam'):     # 예고: 주먹을 머리 위로 -> 내려찍음 -> 주먹이 박힌 채 마무리
+            if self.pattern in ('smash', 'slam', 'rubble', 'steam', 'toss', 'pillars', 'pump'):   # 예고: 주먹을 머리 위로 -> 내려찍음 -> 마무리
                 if t < windup:
                     return 'boss_crasher_smash', 1
                 return 'boss_crasher_smash', 2 if t < windup + active * 0.6 else 3
@@ -382,6 +602,8 @@ class Boss(Enemy):
             if t < windup:                                      # 도약: 웅크림 -> 공중 -> (착지는 land_left)
                 return 'boss_crasher_leap', 1
             return 'boss_crasher_leap', 2
+        if self.stun_left > 0:                                  # 벽에 부딪혀 비틀 (빈틈)
+            return 'boss_crasher_hurt', 1
         if self.land_left > 0:
             return 'boss_crasher_leap', 3
         if self.roar_left > 0:                                  # 포효: 주먹을 쳐든다
@@ -398,6 +620,8 @@ class Boss(Enemy):
         return 0, 0                                             # 보스는 패턴마다 그림이 따로 있다
 
     def _tint(self):
+        if self.stun_left > 0 and self.flash <= 0:
+            return config.ENEMY_OPENING_TINT                    # 비틀거리는 빈틈: 숨 고르는 푸른 회색 (일반 적의 빈틈과 같은 색)
         tint = super()._tint()
         if tint is None and self.phase == 2 and int(self.anim_time * 3) % 2 == 0:
             return (255, 175, 160)                              # 2페이즈: 붉게 달아오른다

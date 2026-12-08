@@ -1,0 +1,17 @@
+{
+ "id": "fx/dust-fall",
+ "frames": 18,
+ "frameSize": [
+  36,
+  150
+ ],
+ "columns": 18,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  18,
+  2
+ ],
+ "scale": 2,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "fx/crasher-crash",
+ "frames": 18,
+ "frameSize": [
+  180,
+  160
+ ],
+ "columns": 18,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  120,
+  96
+ ],
+ "scale": 2,
+ "duration": 0.6,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

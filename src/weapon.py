@@ -1075,7 +1075,7 @@ class Pipe:
         import mutations
         face = 1 if ax >= 0 else -1                        # 실루엣은 조준한 쪽을 본다 (검토 반영)
         actor = ('n09_ult', sprites.count('n09_ult'), face, (config.SCREEN_W * 58 // 100, 140), 3)   # 시전 자세 (해방) 3배
-        if not (mutations.has(p, 'ult_awaken') and cut_in.play(ULT_DEEP[wid], [actor], ULT_NAMES[wid], on_end=fire)):
+        if not (mutations.has(p, 'ult_awaken') and cut_in.play(ULT_DEEP[wid], [actor], ult_name(wid), on_end=fire)):
             fire()                                         # O1 궁극기 각성: 컷인이 끝난 뒤에 나간다 (없으면 바로)
         g.consume_enhance()
         p.ult_pose_left = config.ULT_POSE_TIME             # 시전 자세: 모으기 -> 해방 (사슬만 끝까지 쓴다, 나머지는 자기 동작)
@@ -2724,7 +2724,7 @@ class Gauntlet(Pipe):
 
     def _update_rush(self, dt):
         r, p = self.rush, self.owner
-        if r.get('ult') is not None:                                 # 궁극기 '유성 돌진': 이동만 여기 것, 판정은 GauntletUlt
+        if r.get('ult') is not None:                                 # 궁극기 '유성 돌진'(K3부터 되돌림 값 'meteor'): 이동만 여기 것, 판정은 GauntletUlt
             if r['ult'] not in game_world.world[game_world.LAYER_EFFECT]:   # F1 1-1 방어: 궁극기가 지워졌다(방 전환)
                 self.rush = None
             return
@@ -4988,7 +4988,15 @@ class ChainWrap(ChainReel):
 # 컷인 그림은 Codex T23이 오면 이름 띠 자리에 넣는다.
 # =====================================================================================================
 # 궁극기 v2 (2026-11-24): 무기마다 기술 하나, 구성이 서로 다르다 (아래 Ultimate와 무기별 클래스)
-ULT_NAMES = {'pipe': '안개 난무', 'pistol': '기탄 포격', 'gauntlet': '유성 돌진', 'chain': '사슬 감옥'}
+ULT_NAMES = {'pipe': '안개 난무', 'pistol': '기탄 포격', 'gauntlet': '천 개의 주먹', 'chain': '사슬 감옥'}   # K3: 건틀릿 '유성 돌진' -> '천 개의 주먹'
+ULT_NAME_METEOR = '유성 돌진'      # K3: config.ULT_GAUNTLET_STYLE = 'meteor'로 되돌리면 예전 이름
+
+
+def ult_name(wid):
+    """지금 설정에서 그 무기의 궁극기 이름 (건틀릿은 ULT_GAUNTLET_STYLE을 따른다)."""
+    if wid == 'gauntlet' and config.ULT_GAUNTLET_STYLE == 'meteor':
+        return ULT_NAME_METEOR
+    return ULT_NAMES[wid]
 ULT_COLORS = {'pipe': (150, 235, 255), 'pistol': (180, 250, 240), 'gauntlet': (255, 176, 110), 'chain': (200, 160, 255)}   # 11/25 색 정리: 건틀릿은 주황 (각인 빛·폭발 시트와 같은 계열. 전에는 청록이었다)
 ULT_DEEP = {'pipe': (40, 190, 255), 'pistol': (40, 235, 180), 'gauntlet': (255, 130, 40), 'chain': (160, 90, 255)}   # 마무리 연출의 진한 면 색
 
@@ -5406,7 +5414,7 @@ class Ultimate:
         p = weapon.owner
         wid = weapon.weapon_id
         self.weapon, self.kind = weapon, kind
-        self.name = ULT_NAMES[wid]
+        self.name = ult_name(wid)
         self.color = ULT_COLORS[wid]
         self.x0, self.y0 = p.center
         self.floor_y = p.y
@@ -6570,7 +6578,8 @@ class KiSeed:
 
 
 class GauntletUlt(Ultimate):
-    """건틀릿 '유성 돌진' v3 (X4 2026-11-29, 사용자 "메이플스토리 하이퍼·5차 스킬을 참고하여"): 흐름은 v2 그대로, 연출 단계를
+    """[K3 2026-12-09부터 되돌림 값: config.ULT_GAUNTLET_STYLE = 'meteor'. 지금 건틀릿 궁극기는 FistsUlt '천 개의 주먹']
+    건틀릿 '유성 돌진' v3 (X4 2026-11-29, 사용자 "메이플스토리 하이퍼·5차 스킬을 참고하여"): 흐름은 v2 그대로, 연출 단계를
     메이플 주먹 계열 기술의 문법으로 (docs/reference/X4_gauntlet.md): 모으기 3단 박동(하이퍼 매그넘 펀치) + 기운이 주먹으로
     빨려듦(버닝 브레이커) + 셋째 박동에 발밑 균열(파이널 디스트로이어) -> 강펀치 순간 흑백 섬광·긴 정지·블러(질도섬멸·근원의 기억)
     -> 추돌마다 '연쇄 N'과 짧은 정지, 날아가는 적 뒤 궤적(끝없는 고통·하울링 피스트) -> 벽 붕괴(벽을 타고 아래에서 위로 터지는
@@ -6960,6 +6969,377 @@ class WallBreak:
         pass
 
 
+class FistsUlt(Ultimate):
+    """건틀릿 '천 개의 주먹' (K3, 2026-12-09 사용자 "파이프, 건틀릿 지금 대쉬 처형이랑 비슷한 느낌이거나 너무 단조로움. 메이플 스토리
+    하이퍼나 5차 스킬보고 반영해서 제작하자", 지휘 안 '천 개의 주먹'. 참고 docs/reference/K3_ults.md). 예전 '유성 돌진'(GauntletUlt)은
+    config.ULT_GAUNTLET_STYLE = 'meteor'.
+    이동하지 않는다: 시전한 자리(공중이면 그 높이)에 끝까지 떠 있다. 시전 중 무적.
+      1. 모으기: 짧은 정지(ULT_CAST_STOP) + 어둠 -> 한 번의 큰 박동, 기운이 주먹으로 빨려든다 (ULT_FISTS_GATHER)
+      2. 난타: ULT_FISTS_VOLLEYS번, 간격이 ULT_FISTS_GAPS 처음 -> 끝으로 점점 촘촘해진다. 한 번마다 화면 안(ULT_FISTS_REACH)의
+         적마다 헤이즈 주먹 ULT_FISTS_PER_VOLLEY개가 서로 다른 방향에서 날아와(ULT_FISTS_FLIGHT) 꽂힌다(밀리지 않고 제자리에서 들썩인다). 주인공은 제자리에서
+         주먹을 내지르는 자세 + 팔 잔상. 'N 연타'(HitCounter)가 실제 꽂힌 수만큼 치솟는다. 피해는 ULT_FISTS_SHARES['barrage']를 나눠.
+      3. 정적(ULT_FISTS_HUSH: 거대한 주먹이 화면 위에서 내려와 머문다, ULT_FISTS_HOVER) -> 내리꽂힌다(ULT_FISTS_FALL). 거대한 주먹(화면 폭 1/4 넘게)이 적이 몰린 곳(보스 우선, 없으면 조준한 쪽 바닥)에 떨어진다
+         -> 정지 + 흑백 섬광 + 큰 흔들림 -> 바닥을 따라 충격파가 좌우로 방 끝(벽)까지, 맞은 적은 튕겨 오른다. 바닥 균열이 잠깐 남는다.
+         난타를 맞은 적은 충격파가 그 자리를 지날 때 마무리 몫(ULT_FISTS_SHARES['finale'])을 받는다(벽 너머·발판 위여도. 11/19 궁극기 규칙).
+    벽: 주먹은 하늘·사방에서 오므로 벽 너머의 적도 두들긴다(11/19 '궁극기는 벽 너머도 맞는다', 사슬 감옥과 같다). 충격파 그림은 벽(보스방
+    임시 벽 포함)에서 멈춘다."""
+
+    def _cast_fx(self, p):
+        self.anchor = (p.x, p.y)                                        # 누른 순간의 자리에 못박는다 (공중이면 그 높이)
+        self._cast_stop(p)
+
+    def fist(self):
+        """모으기 기운이 빨려드는 자리 (GauntletGather가 쓴다): 앞으로 내민 주먹."""
+        cx, cy = self.weapon.owner.center
+        return cx + self.side * 34, cy + 6
+
+    def _start(self):
+        p = self.weapon.owner
+        self.anchor = getattr(self, 'anchor', None) or (p.x, p.y)
+        self.phase = 'gather'
+        self.phase_t = 0.0
+        self.gather_ticks = 2                                          # GauntletGather의 빨려드는 속도 (한 번의 큰 박동)
+        self.volleys = config.ULT_FISTS_VOLLEYS
+        self.plan = self._plan()                                        # 난타 시각 (난타 시작에서, 초)
+        self.volley_i = 0
+        self.volley_times = []
+        self.fists = []                                                 # 날아가는 주먹 [출발 시각, 출발 x, y, 적, 방향 줄]
+        self.pops = []                                                  # 꽂힌 자리 [시각, x, y, 방향 줄]
+        self.hits = 0
+        self.hits_on = {}
+        self.barraged = {}                                              # {적 id: 적} 한 번이라도 맞은 적 (마무리 몫을 받는다)
+        self.counter = None
+        self.slam_at = None
+        self.waves = []                                                 # 충격파 [쪽, 끝 거리]
+        self.wave_done = set()
+        self.arms_t = 0.0
+        p.ult_pose_left = config.ULT_POSE_TIME                         # 모으는 자세
+        p.face_dir = self.side
+        fx, fy = self.fist()
+        effects.spawn_ring(fx, fy, self.color, radius_max=200, life=0.26)
+        effects.spawn_ring(fx, fy, (255, 255, 255), radius_max=90, life=0.14)
+        effects.spawn_bloom(fx, fy, self.color, big=True, life=config.ULT_FISTS_GATHER, strength=0.8)
+        assets.play_new('ult_gauntlet_gather', 'enhance_3')
+        game_world.add_object(GauntletGather(self), game_world.LAYER_EFFECT)
+
+    @staticmethod
+    def _plan():
+        """난타 시각: 간격이 처음 값에서 끝 값으로 매끄럽게 줄어든다 (뒤로 갈수록 박자가 촘촘해지는 것이 핵심)."""
+        n = config.ULT_FISTS_VOLLEYS
+        g0, g1 = config.ULT_FISTS_GAPS
+        times, t = [], 0.0
+        for i in range(n):
+            times.append(t)
+            k = i / max(1, n - 2)
+            t += g0 + (g1 - g0) * (1.0 - (1.0 - min(1.0, k)) ** 2)
+        return times
+
+    def _go(self, phase):
+        self.phase, self.phase_t = phase, 0.0
+
+    def _step(self, dt):
+        p = self.weapon.owner
+        if p.state == 'DEAD':
+            self._end()
+            return
+        p.x, p.y = self.anchor                                          # 시전한 자리에 묶여 있다 (공중이면 떠 있다)
+        p.vx = p.vy = 0.0
+        p.motion_lock = max(p.motion_lock, dt * 2)
+        p.invuln_left = max(p.invuln_left, 0.2)
+        p.steady_left = max(p.steady_left, 0.2)
+        self.phase_t += dt
+        getattr(self, '_step_' + self.phase)(dt)
+
+    # ----- 1 모으기 -----
+    def _step_gather(self, dt):
+        if self.phase_t >= config.ULT_FISTS_GATHER:
+            p = self.weapon.owner
+            p.ult_pose_left = 0.0
+            self.counter = HitCounter(self)
+            game_world.add_object(self.counter, game_world.LAYER_EFFECT)
+            self._go('barrage')
+
+    # ----- 2 난타 -----
+    def _targets_now(self):
+        p = self.weapon.owner
+        cx, cy = p.center
+        rx, ry = config.ULT_FISTS_REACH
+        found = []
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not e.alive:
+                continue
+            ex, ey = e.center
+            if abs(ex - cx) <= rx and abs(ey - cy) <= ry:
+                found.append((math.hypot(ex - cx, ey - cy), id(e), e))
+        return [e for _, _, e in sorted(found)][:config.ULT_FISTS_TARGETS]
+
+    def _step_barrage(self, dt):
+        while self.volley_i < self.volleys and self.phase_t >= self.plan[self.volley_i]:
+            self._volley(self.volley_i)
+            self.volley_i += 1
+        self._land_fists()
+        self._hold_all()
+        if self.volley_i >= self.volleys and not self.fists:
+            self.counter.finish()
+            self._go('hush')
+
+    def _volley(self, i):
+        p = self.weapon.owner
+        self.volley_times.append(self.time)
+        gap = (self.plan[i + 1] - self.plan[i]) if i + 1 < len(self.plan) else config.ULT_FISTS_GAPS[1]
+        p.punch_kind = 'blast'                                          # 제자리에서 빠르게 내지르는 자세 (주먹 그림 2 -> 3 -> 4)
+        p.punch_total = p.punch_left = max(0.06, gap * 1.6)
+        p.swing_left = 0.0
+        p.face_dir = self.side
+        golden = 137.508
+        per = config.ULT_FISTS_PER_VOLLEY
+        for k, e in enumerate(self._targets_now()):
+            for j in range(per):                                        # 한 번에 적마다 여러 방향에서 (조금씩 엇갈려 꽂힌다)
+                ang = (i * golden + k * 71.0 + j * 240.0 / per) % 240.0 - 30.0   # 오른쪽 아래 30도 ~ 위 ~ 왼쪽 아래 30도 (발밑에서는 오지 않는다)
+                a = math.radians(ang)
+                ex, ey = e.center
+                sx, sy = ex + math.cos(a) * config.ULT_FISTS_FROM, ey + math.sin(a) * config.ULT_FISTS_FROM
+                travel = (ang + 180.0) % 360.0                          # 나아가는 방향
+                v = int(round(travel / 45.0)) % 8
+                self.fists.append([self.time + j * config.ULT_FISTS_STAGGER, sx, sy, e, v])
+        assets.play_new(('punch_1', 'punch_2', 'punch_3')[i % 3])    # 변주가 있는 짧은 주먹 소리 (v2·v3 중 무작위)
+        if i % 4 == 3:
+            assets.play_new('ult_gauntlet_crash', 'impact_gauntlet')    # 네 번에 한 번 묵직한 겹
+
+    def _land_fists(self):
+        share = config.ULT_FISTS_SHARES['barrage'] / (self.volleys * config.ULT_FISTS_PER_VOLLEY)
+        for f in list(self.fists):
+            born, sx, sy, e, v = f
+            if self.time - born < config.ULT_FISTS_FLIGHT:
+                continue
+            self.fists.remove(f)
+            if not e.alive:
+                continue
+            ex, ey = e.center
+            self._deal(e, share, knock=0.0, merge=True, quiet=True)
+            self.hits += 1
+            self.hits_on[id(e)] = self.hits_on.get(id(e), 0) + 1
+            self.barraged[id(e)] = e
+            if self.counter is not None:
+                self.counter.set(self.hits)
+            self.pops.append([self.time, ex, ey, v])
+            if e.alive:
+                e.stagger_guard = 0.0                                   # 궁극기에는 묶인다 (연타 경직 저항 무시)
+                e.hold(0.35)
+                if getattr(e, 'pullable', True) and getattr(e, 'on_ground', False):
+                    e.vy = max(getattr(e, 'vy', 0.0), config.ULT_FISTS_HOP)   # 맞을 때마다 들썩인다
+                e.flash = config.ENEMY_HIT_FLASH
+            effects.add_trauma(0.035)
+        self.pops = [q for q in self.pops if self.time - q[0] < 0.2]
+
+    def _hold_all(self):
+        for e in self.barraged.values():
+            if e.alive:
+                e.hold(0.3)
+
+    # ----- 3 정적 -> 거대한 주먹 -> 충격파 -----
+    def _step_hush(self, dt):
+        self._hold_all()
+        if self.slam_at is None:                                       # 정적이 시작되면 자리를 정하고, 거대한 주먹이 화면 위에서 내려온다
+            self.slam_at = self._slam_spot()
+            p = self.weapon.owner
+            p.ult_pose_left = config.ULT_POSE_TIME - config.ULT_POSE_GATHER - 1e-3   # 해방 자세: 하늘을 가리킨다
+            assets.play_new('ult_gauntlet_rush', 'dash')
+        self.pops = [q for q in self.pops if self.time - q[0] < 0.2]
+        if self.phase_t >= config.ULT_FISTS_HUSH:
+            self._go('fall')
+
+    def _slam_spot(self):
+        """거대한 주먹이 떨어질 자리 (x, 바닥 y): 보스 > 적이 가장 몰린 곳 > 조준한 쪽 바닥."""
+        p = self.weapon.owner
+        alive = [e for e in self.barraged.values() if e.alive] or self._targets_now()
+        boss = [e for e in alive if not getattr(e, 'pullable', True)]
+        if boss:
+            e = min(boss, key=lambda b: abs(b.x - p.x))
+            return e.x, self._floor_at(e.x, e.y)
+        if alive:
+            r = config.ULT_FISTS_CLUSTER
+
+            def crowd(e):
+                return sum(1 for o in alive if abs(o.x - e.x) <= r and abs(o.y - e.y) <= r)
+            best = max(alive, key=lambda e: (crowd(e), -abs(e.x - p.x)))
+            near = [o for o in alive if abs(o.x - best.x) <= r and abs(o.y - best.y) <= r]
+            x = sum(o.x for o in near) / len(near)
+            return x, self._floor_at(x, best.y)
+        x = p.x + self.side * config.ULT_FISTS_EMPTY
+        return x, self._floor_at(x, p.y)
+
+    def _floor_at(self, x, y):
+        room = self.weapon.owner.room
+        if room is None:
+            return y
+        import room as room_mod
+        col, row = room.col_of(x), room.row_of(y + 1)
+        for r in range(row, row + 30):
+            if room.tile_at(col, r) in (room_mod.SOLID, room_mod.ONEWAY):
+                return room.tile_top(r)
+        return y
+
+    def giant_y(self):
+        """떨어지는 거대한 주먹 끝(주먹 마디)의 높이."""
+        hi, lo = config.ULT_FISTS_HOVER
+        if self.phase == 'hush':                                         # 천천히 내려와 머문다 (예고: 어디에 떨어질지 보인다)
+            k = min(1.0, self.phase_t / config.ULT_FISTS_HUSH)
+            return self.slam_at[1] + hi + (lo - hi) * (1.0 - (1.0 - k) ** 3)
+        k = min(1.0, self.phase_t / config.ULT_FISTS_FALL)
+        return self.slam_at[1] + lo * (1.0 - k * k)                      # 내리꽂힌다 (점점 빠르게)
+
+    def _step_fall(self, dt):
+        self._hold_all()
+        if self.phase_t >= config.ULT_FISTS_FALL:
+            self._impact()
+
+    def _impact(self):
+        import camera
+        import impact_frame
+        import postfx
+        p = self.weapon.owner
+        x, y = self.slam_at
+        effects.request_hit_stop(config.ULT_FISTS_SLAM_STOP)
+        for e in [o for o in self.barraged.values() if o.alive][:impact_frame.MAX_VICTIMS]:
+            impact_frame.trigger(p, e, from_x=x)
+        self._victim_blur(x, y + 80, list(self.barraged.values()))
+        effects.add_trauma(1.0)
+        effects.add_kick(0, -1, config.KICK_BIG * 2)
+        postfx.pulse(*camera.to_screen(x, y + 60), strength=1.0, life=0.55)
+        self._nova(x, y + 60, duration=0.55)
+        effects.spawn('k3-giant-impact', x, y, duration=0.6)
+        game_world.add_object(FloorCrack(x, y, ULT_DEEP['gauntlet'], wide=True), game_world.LAYER_EFFECT)
+        assets.play_sound('ult_final_gauntlet')
+        assets.play_new('ult_gauntlet_collapse', 'impact_pipe_heavy')
+        self.waves = [[side, self._wave_end(x, y, side)] for side in (-1, 1)]
+        self._go('wave')
+
+    def _wave_end(self, x, y, side):
+        """충격파가 그 쪽으로 갈 수 있는 거리 (바닥 높이에서 벽·보스방 임시 벽에 닿으면 멈춘다)."""
+        room = self.weapon.owner.room
+        d, step = 0.0, 20.0
+        while d < config.ULT_FISTS_WAVE_MAX:
+            nx = x + side * (d + step)
+            if room is not None and room.tile_at_world(nx, y + 30) == '#':
+                break
+            d += step
+        return d
+
+    def _step_wave(self, dt):
+        x, y = self.slam_at
+        front = 120.0 + config.ULT_FISTS_WAVE_SPEED * self.phase_t
+        share = config.ULT_FISTS_SHARES['finale']
+        for e in list(game_world.world[game_world.LAYER_ENEMY]):
+            if not e.alive or id(e) in self.wave_done:
+                continue
+            side = 1 if e.x >= x else -1
+            end = self.waves[0 if side < 0 else 1][1]
+            d = abs(e.x - x)
+            hit_target = id(e) in self.barraged and (d <= front or front >= end + 120)
+            on_floor = abs(e.y - y) < 50 and d <= min(front, end + 40)
+            if hit_target or on_floor:
+                self.wave_done.add(id(e))
+                self._deal(e, share, last=True)
+                import combo
+                combo.launch(e, config.ULT_FISTS_LAUNCH)                 # 위로 튕겨 오른다 (보스는 뜨지 않는다)
+        if front >= max(w[1] for w in self.waves) + 120 and all(
+                id(e) in self.wave_done or not e.alive for e in self.barraged.values()):
+            self._go('done')
+            self._end()
+
+    def _step_done(self, dt):
+        self._end()
+
+    def _end(self):
+        if self.counter is not None:
+            self.counter.finish()
+        super()._end()
+
+    # ----- 그리기: 팔 잔상, 날아가는 주먹, 꽂힘, 거대한 주먹, 충격파 (모두 구운 시트) -----
+    def draw(self):
+        if not self.started:
+            return
+        p = self.weapon.owner
+        flip = self.side < 0
+        if self.phase == 'barrage':
+            t = (self.time * 9.0) % 1.0
+            effects.draw_sheet_frame('k3-fist-arms', p.x + self.side * 18, p.y + 72, t, flip=flip)
+        for born, sx, sy, e, v in self.fists:
+            if self.time < born:
+                continue
+            k = min(1.0, (self.time - born) / config.ULT_FISTS_FLIGHT)
+            ex, ey = e.center
+            effects.draw_sheet_frame('k3-fist', sx + (ex - sx) * k, sy + (ey - sy) * k, k * 0.999, variant=v)
+        for born, x, y, v in self.pops:
+            effects.draw_sheet_frame('k3-fist-hit', x, y, min(0.999, (self.time - born) / 0.2), variant=v)
+        if self.phase in ('fall', 'hush') and self.slam_at is not None:
+            gy = self.giant_y()
+            effects.draw_sheet_frame('k3-giant-fist', self.slam_at[0], gy, (self.time * 8.0) % 1.0)
+        if self.phase == 'wave':
+            x, y = self.slam_at
+            front = 120.0 + config.ULT_FISTS_WAVE_SPEED * self.phase_t
+            for side, end in self.waves:
+                if front <= end + 40:
+                    effects.draw_sheet_frame('k3-ground-wave', x + side * front, y, (self.time * 10.0) % 1.0, flip=side < 0)
+
+
+class HitCounter:
+    """K3 '천 개의 주먹'의 연타 수 'N 연타' (X4 'N 연쇄'를 잇는다: 숫자가 앞, 한 줄만). 피해 숫자 글꼴(큰 판, drama.DIGITS)에 색을 곱해
+    주인공 머리 위에 그린다. 늘 때마다 톡 튀고 흰색으로 번쩍인다. 난타가 끝나면(finish) 0.9초 남았다가 깜빡이며 사라진다."""
+    LIFT = 210
+    AFTER = 0.9
+
+    def __init__(self, ult):
+        self.ult = ult
+        self.value = 0
+        self.pop = 0.0
+        self.t = 0.0
+        self.end = None
+        p = ult.weapon.owner
+        self.x, self.y = p.x, p.y + config.PLAYER_HB_H + self.LIFT
+
+    def set(self, n):
+        if n != self.value:
+            self.value = n
+            self.pop = 0.06
+
+    def finish(self):
+        if self.end is None:
+            self.end = self.t
+            self.pop = 0.12
+
+    def update(self, dt):
+        self.t += dt
+        self.pop = max(0.0, self.pop - dt)
+        if self.end is not None and self.t - self.end > self.AFTER:
+            game_world.remove_object(self)
+
+    def draw(self):
+        if self.value <= 0:
+            return
+        if self.end is not None and self.t - self.end > self.AFTER * 0.7 and int(self.t * 30) % 2:
+            return
+        import drama
+        from sdl2 import SDL_SetTextureColorMod
+        img = assets.image('ui/dmg_big.png')
+        cw, ch = img.w // len(drama.DIGITS), img.h
+        text = str(self.value)
+        label = '연타'
+        lw = assets.text_width(label, big=True)
+        total = (cw - 2) * len(text) + 12 + lw
+        x = int(self.x) - total // 2
+        y = int(self.y) + (8 if self.pop > 0 else 0)
+        color = (255, 255, 255) if self.pop > 0 else self.ult.color
+        SDL_SetTextureColorMod(img.texture, *color)
+        try:
+            for k, c in enumerate(text):
+                assets.draw_clip(img, drama.DIGITS.index(c) * cw, 0, cw, ch, x + k * (cw - 2), y)
+        finally:
+            SDL_SetTextureColorMod(img.texture, 255, 255, 255)
+        assets.draw_text(x + (cw - 2) * len(text) + 12, y + ch // 2, label, color, big=True)
+
+
 class LitChain:
     """빛을 입은 사슬 하나 (Y2, 2026-11-29 사용자 "사슬 궁극기 사용시 사슬들에게도 쌍권총 궁극기처럼 광원효과를 주자. 사슬들의
     위치가 잘 안보이고 화려하지 않음"). 궁극기의 난사 갈래('spoke': born, deg, hand)와 공간을 가로지르는 큰 사슬('cross': born,
@@ -7337,7 +7717,13 @@ class PrisonBind:
             draw_chain([(left - 10, mid - 12), (right + 10, mid + 10)], self.color, age=self.time, link=10, light=False)
 
 
-ULTIMATES = {'pipe': PipeUlt, 'pistol': PistolUlt, 'gauntlet': GauntletUlt, 'chain': ChainUlt}
+def _gauntlet_ult(weapon, kind, ax, ay):
+    """K3: 건틀릿 궁극기는 config.ULT_GAUNTLET_STYLE을 따른다 ('fists' = 천 개의 주먹, 'meteor' = 예전 유성 돌진)."""
+    cls = GauntletUlt if config.ULT_GAUNTLET_STYLE == 'meteor' else FistsUlt
+    return cls(weapon, kind, ax, ay)
+
+
+ULTIMATES = {'pipe': PipeUlt, 'pistol': PistolUlt, 'gauntlet': _gauntlet_ult, 'chain': ChainUlt}
 
 
 WEAPONS = {'pipe': Pipe, 'pistol': Pistols, 'gauntlet': Gauntlet, 'chain': Chain}

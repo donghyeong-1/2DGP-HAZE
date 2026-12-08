@@ -668,7 +668,7 @@ class Player(TileBody):
     def _try_dash(self):
         if self.state in ('DASH', 'HIT', 'DEAD') or self.stunned or self.dash_slots <= 0:
             return False
-        # F1 1-8: 궁극기가 몸을 붙잡은 동안(제자리 고정·유성 돌진)은 대시하지 않는다. 예전에는 칸만 쓰고 움직이지 않았다
+        # F1 1-8: 궁극기가 몸을 붙잡은 동안(제자리 고정·천 개의 주먹·되돌림 값의 유성 돌진)은 대시하지 않는다. 예전에는 칸만 쓰고 움직이지 않았다
         rush = getattr(self.weapon, 'rush', None)
         if self.motion_lock > 0 or (rush is not None and rush.get('ult') is not None):
             return False

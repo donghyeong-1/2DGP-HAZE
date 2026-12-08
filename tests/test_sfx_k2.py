@@ -244,7 +244,16 @@ def test_ultimates_play_their_new_stage_sounds():
     _no_k2(b)
     assert b.count('ult_cast') == 2 and 'shot_critical' in b, b                # 시전 + 모으기(예전 그대로), 기탄포
 
-    a, b = ult('gauntlet', [200, 420, 640], player_x=400.0)
+    a, b = ult('gauntlet', [200, 420, 640], player_x=400.0)                     # K3: '천 개의 주먹' (12/09)
+    assert {'ult_gauntlet_gather', 'punch_1', 'punch_2', 'punch_3', 'ult_gauntlet_crash'} <= set(a), a
+    assert a.index('punch_1') < a.index('ult_final_gauntlet') < a.index('ult_gauntlet_collapse'), a
+    _no_k2(b)
+    old_style = config.ULT_GAUNTLET_STYLE                                       # 아래는 되돌림 값 'meteor'(유성 돌진)의 소리
+    config.ULT_GAUNTLET_STYLE = 'meteor'
+    try:
+        a, b = ult('gauntlet', [200, 420, 640], player_x=400.0)
+    finally:
+        config.ULT_GAUNTLET_STYLE = old_style
     pulses = [n for n in a if n.startswith('ult_gauntlet_pulse_')]
     assert pulses == ['ult_gauntlet_pulse_1', 'ult_gauntlet_pulse_2', 'ult_gauntlet_pulse_3'], a
     assert 'charge_full' not in a, a                                            # 셋째 박동이 빌리던 차징 가득 참은 이제 안 난다

@@ -23,7 +23,7 @@ import test_combat as tc  # noqa: E402
 import test_ultimate as tu  # noqa: E402
 
 FPS = 60
-WEAPONS = ('pipe',)
+WEAPONS = ('pipe', 'gauntlet')
 
 
 def frames(seconds):
@@ -59,8 +59,9 @@ def _run_out(each=None, limit=900):
 # ===== 공통 =====
 def test_names():
     import weapon
+    assert weapon.ULT_NAMES['gauntlet'] == '천 개의 주먹'
     assert weapon.ULT_NAMES['pipe'] == '안개 난무'
-    assert config.PIPE_ULT_FINALE == 'slam'
+    assert config.ULT_GAUNTLET_STYLE == 'fists' and config.PIPE_ULT_FINALE == 'slam'
 
 
 def test_cast_freezes_briefly_and_dims_without_a_cutin():
@@ -289,6 +290,142 @@ def test_pipe_old_finale_is_one_value_away():
         assert abs((a.max_hp - a.hp) - tu.budget(p)) < 1e-3
     finally:
         config.PIPE_ULT_FINALE = old
+
+
+# ===== 건틀릿 '천 개의 주먹' =====
+def test_fists_player_does_not_move_on_ground_or_in_air():
+    for air in (False, True):
+        room, p, foes = tu.stacked(90, 3, [300, -260], player_x=900.0)
+        tu.give(p, 'gauntlet')
+        if air:
+            p.y = tu.FLOOR + 240
+            p.on_ground = False
+            p.state = 'FALL'
+            p.vy = 0.0
+        p.mouse_x, p.mouse_y = p.x + 400, p.center[1]
+        x0, y0 = p.x, p.y
+        track = []
+        assert p.request_attack()
+        _run_out(each=lambda: track.append((p.x, p.y)))
+        assert all(abs(x - x0) < 1 and abs(y - y0) < 1 for x, y in track), (air, track[:3], track[-3:])
+
+
+def test_fists_barrage_hits_every_enemy_on_screen_but_not_far_ones():
+    room, p, (front, behind, far), u = tu.cast('gauntlet', [380, -420, 1500], player_x=600.0)
+    _run_out()
+    for e in (front, behind):
+        assert u.hits_on[id(e)] == u.volleys * config.ULT_FISTS_PER_VOLLEY, (e.x, u.hits_on)
+    assert id(far) not in u.hits_on and id(far) not in u.barraged                 # 먼 적은 연타에 안 맞는다 (충격파는 방 끝까지 간다)
+
+
+def test_fists_counter_shows_the_real_number_of_hits():
+    room, p, foes, u = tu.cast('gauntlet', [300, 420, -380], player_x=900.0)
+    shown = []
+    _run_out(each=lambda: shown.append(u.counter.value) if u.counter is not None else None)
+    assert u.hits == sum(u.hits_on.values()) == u.volleys * config.ULT_FISTS_PER_VOLLEY * 3
+    assert max(shown) == u.hits
+    assert shown == sorted(shown)                                                  # 줄지 않고 치솟는다
+
+
+def test_fists_rhythm_gets_faster():
+    room, p, foes, u = tu.cast('gauntlet', [300], player_x=900.0)
+    _run_out()
+    t = u.volley_times
+    gaps = [b - a for a, b in zip(t, t[1:])]
+    assert len(t) == u.volleys >= 20
+    head, tail = sum(gaps[:3]) / 3, sum(gaps[-3:]) / 3                             # 실제 시각은 1/60초 칸에 맞춰지므로 평균으로 본다
+    assert head > tail * 2.5, gaps
+    plan = [b - a for a, b in zip(u.plan, u.plan[1:])]                              # 계획된 간격은 줄곧 짧아진다
+    assert all(g2 <= g1 + 1e-9 for g1, g2 in zip(plan, plan[1:])), plan
+
+
+def test_fists_total_time_is_under_three_seconds():
+    room, p, foes, u = tu.cast('gauntlet', [300], player_x=900.0)
+    n = 0
+    while tu.ultimates():
+        effects.hit_stop_left = 0.0
+        tc.step(1)
+        n += 1
+        assert n < 900
+    total = n / FPS + config.ULT_CAST_STOP + config.ULT_FISTS_SLAM_STOP
+    assert total <= 3.0, total
+
+
+def test_fists_finale_falls_where_enemies_crowd():
+    room, p, foes, u = tu.cast('gauntlet', [-420, 300, 360, 420], player_x=900.0)
+    _run_out()
+    assert abs(u.slam_at[0] - (p.x + 360)) < 80, (u.slam_at, p.x)
+
+
+def test_fists_finale_prefers_the_boss():
+    from boss import Boss
+    room, p, foes = tu.stacked(99, 3, [-300, -360, -420], player_x=900.0)
+    tu.give(p, 'gauntlet')
+    tc.set_gauge(p, 99)
+    boss = Boss(p.x + 420, tu.FLOOR, room, p)
+    boss.stats = dict(boss.stats, speed=0.0, sight=0)
+    boss.cooldown = 99.0
+    game_world.add_object(boss, game_world.LAYER_ENEMY)
+    p.mouse_x, p.mouse_y = p.x - 400, p.center[1]
+    assert p.request_attack()
+    u = tu.ultimates()[0]
+    _run_out()
+    assert abs(u.slam_at[0] - boss.x) < 40, (u.slam_at, boss.x)
+
+
+def test_fists_with_no_enemies_slam_the_floor_on_the_aimed_side():
+    room, p, foes, u = tu.cast('gauntlet', [], player_x=900.0)
+    _run_out()
+    assert u.slam_at[0] > p.x + 100 and abs(u.slam_at[1] - tu.FLOOR) < 4
+
+
+def test_fists_shockwave_launches_enemies_on_the_floor():
+    room, p, (a, b), u = tu.cast('gauntlet', [300, 700], player_x=900.0)
+    lifted = {id(a): 0.0, id(b): 0.0}
+
+    def each():
+        for e in (a, b):
+            lifted[id(e)] = max(lifted[id(e)], e.y - tu.FLOOR)
+    _run_out(each=each)
+    for _ in range(20):
+        tc.step(1)
+        each()
+    assert all(v > 20 for v in lifted.values()), lifted                           # 맞은 적은 위로 튕겨 오른다
+
+
+def test_fists_wiped_by_a_room_change_leaves_nothing_stuck():
+    """난타 도중 방을 옮기면(이펙트 층을 비움) 주인공이 제자리에 묶인 채 남지 않고, 연타 글자도 같이 사라진다."""
+    room, p, foes, u = tu.cast('gauntlet', [300], player_x=900.0)
+    n = 0
+    while getattr(u, 'phase', None) != 'barrage':
+        effects.hit_stop_left = 0.0
+        tc.step(1)
+        n += 1
+        assert n < 200
+    tc.step(10)
+    p.on_room_change()
+    for o in list(game_world.world[game_world.LAYER_EFFECT]):
+        game_world.remove_object(o)
+    tc.step(5)
+    assert p.active_ult is None and not tu.ultimates()
+    assert not [o for layer in game_world.world for o in layer if type(o).__name__ in ('HitCounter', 'FistsUlt')]
+    assert p.motion_lock <= 0.0
+    tc.step(60)
+    assert p.request_attack()                                                       # 다시 칠 수 있다
+
+
+def test_fists_old_meteor_is_one_value_away():
+    import weapon
+    old = config.ULT_GAUNTLET_STYLE
+    try:
+        config.ULT_GAUNTLET_STYLE = 'meteor'
+        room, p, (a, b, far), u = tu.cast('gauntlet', [160, 360, 1400], player_x=500.0)
+        assert isinstance(u, weapon.GauntletUlt) and u.name == '유성 돌진'
+        _run_out()
+        for e in (a, b, far):
+            assert e.x > room.width - 300
+    finally:
+        config.ULT_GAUNTLET_STYLE = old
 
 
 if __name__ == '__main__':

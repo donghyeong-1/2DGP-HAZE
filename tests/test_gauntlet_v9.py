@@ -21,6 +21,10 @@ import game_world  # noqa: E402
 import test_combat as tc  # noqa: E402
 import test_ultimate as tu  # noqa: E402
 
+# K3 (2026-12-09): 지금 건틀릿 궁극기는 '천 개의 주먹'(tests/test_k3_ults.py). 이 파일은 유성 돌진을 되돌림 값으로 계속 지킨다
+# (run_all은 파일마다 따로 돌므로 다른 파일에 번지지 않는다).
+config.ULT_GAUNTLET_STYLE = 'meteor'
+
 FPS = 60
 
 

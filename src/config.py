@@ -138,7 +138,7 @@ STAGE2_RISE_HOP = 260.0       # 올려베기에 맞은 적이 살짝 떠오르�
 ULT_FLURRY_RADIUS = 520      # 철파이프 안개 난무: 이 안의 적 사이를 순간이동하며 벤다
 ULT_FLURRY_TARGETS = 6       # 한 번에 노리는 적 수
 ULT_LOCKON_RANGE = 900       # 쌍권총 록온 난사: 이 안에서 보이는 적 모두를 조준
-ULT_METEOR_LENGTH = 620      # 건틀릿 유성 돌진: 돌진 거리
+ULT_METEOR_LENGTH = 620      # 건틀릿 유성 돌진(K3부터 되돌림 값 ULT_GAUNTLET_STYLE = 'meteor'): 돌진 거리
 ULT_METEOR_SPEED = 1700.0
 ULT_METEOR_RADIUS = 300      # 끝에서 터지는 반지름
 ULT_PRISON_RADIUS = 520      # 사슬 감옥: 이 안의 적을 모두 끌어모은다
@@ -1001,7 +1001,7 @@ GAUNTLET_PUNCH_COOLDOWN = (0.26, 0.26, 0.5)   # 1·2·3타 뒤 다음 공격까�
 GAUNTLET_PUNCH_WINDOW = 0.55  # 이 시간 안에 다시 치면 다음 타
 GAUNTLET_PUNCH_REACH = 0.9    # 사거리 (철파이프 사거리 x)
 GAUNTLET_PUNCH_STEP = 240.0   # 주먹마다 내딛는 속도(px/s)
-# 궁극기 '유성 돌진' v2: 모으기 -> 마우스 쪽 돌진 -> 처음 만난 적에게 강펀치(블러) -> 맞은 적이 날아가며 뒤 적들과 연쇄 추돌, 벽까지
+# 궁극기 '유성 돌진' v2 (K3 2026-12-09부터 되돌림 값: ULT_GAUNTLET_STYLE = 'meteor'. 지금은 '천 개의 주먹'): 모으기 -> 마우스 쪽 돌진 -> 처음 만난 적에게 강펀치(블러) -> 맞은 적이 날아가며 뒤 적들과 연쇄 추돌, 벽까지
 ULT_GAUNTLET_GATHER = 0.5     # 모으는 시간(초): 제자리에 떠서 주먹을 당긴다. X4: 0.3 -> 0.5 (3단 박동이 보이게)
 ULT_GAUNTLET_LENGTH = 900.0   # 아무도 못 만나면 이만큼 가고 끝 (px)
 ULT_GAUNTLET_FLY = 1500.0     # 날아가는 속도(px/s). 줄지 않고 벽에 닿을 때까지
@@ -1125,4 +1125,26 @@ PIPE_ULT_PILLAR_GAP = 130         # 기둥 사이(px): 한쪽 7 x 130 = 910 -> �
 PIPE_ULT_PILLAR_STEP = 0.045      # 기둥이 하나씩 솟는 간격(초, 가까운 것부터)
 PIPE_ULT_PILLAR_HIT = (96, 380)   # 기둥 하나의 판정 (너비, 높이 px)
 PIPE_ULT_PILLAR_SPLASH = False    # True면 자국 없는 적도 기둥에 닿을 때 기둥 몫을 받는다 (범위가 방 전체로 넓어진다. 기본은 끔)
+# 건틀릿 '천 개의 주먹' (예전 '유성 돌진'은 ULT_GAUNTLET_STYLE = 'meteor'로 돌아간다)
+ULT_GAUNTLET_STYLE = 'fists'      # 'fists' = 천 개의 주먹 (제자리 난타 -> 거대한 주먹) / 'meteor' = 유성 돌진 (X4)
+ULT_FISTS_GATHER = 0.26           # 정지가 풀린 뒤 한 번의 큰 박동으로 모으는 시간(초)
+ULT_FISTS_VOLLEYS = 26            # 난타 수: 한 번마다 대상 적 모두에게 주먹 하나씩
+ULT_FISTS_GAPS = (0.085, 0.024)   # 난타 간격: 처음 -> 끝으로 점점 촘촘해진다 (26번 약 1.3초)
+ULT_FISTS_FLIGHT = 0.07           # 주먹이 날아와 꽂히는 시간(초)
+ULT_FISTS_PER_VOLLEY = 3          # 한 번에 적마다 날아드는 주먹 수 (서로 다른 방향). 연타 수 = 난타 x 이 값 x 적 수
+ULT_FISTS_STAGGER = 0.012         # 같은 번의 주먹들이 꽂히는 시차(초)
+ULT_FISTS_FROM = 210              # 주먹이 출발하는 거리(px, 적 가운데에서)
+ULT_FISTS_REACH = (1000, 600)     # 난타 대상: 주인공 가운데에서 이 (가로, 세로) 안의 적 = 대략 화면 안. 벽 너머도 (11/19 궁극기 규칙)
+ULT_FISTS_TARGETS = 8             # 한 번에 두들기는 적 수 (가까운 순)
+ULT_FISTS_SHARES = dict(barrage=0.6, finale=0.4)   # 피해 합(1.0)의 나눔: 난타 전부 / 거대한 주먹과 충격파
+ULT_FISTS_HOP = 70.0              # 맞을 때마다 적이 들썩이는 속도(px/s, 땅 위)
+ULT_FISTS_HUSH = 0.3              # 난타가 멎은 뒤 정적(초): 거대한 주먹이 화면 위에서 내려와 머문다
+ULT_FISTS_HOVER = (820, 470)      # 정적 동안 거대한 주먹 끝(마디)의 높이: 시작 -> 머무는 곳 (px, 찍을 자리 위. 화면 안에 보이게)
+ULT_FISTS_FALL = 0.08             # 머물던 곳에서 내리꽂히는 시간(초)
+ULT_FISTS_CLUSTER = 300           # 적이 몰린 곳: 이 거리 안의 적 수가 가장 많은 적 (보스가 있으면 보스)
+ULT_FISTS_EMPTY = 320             # 적이 없으면 조준한 쪽 이만큼 앞 바닥(px)
+ULT_FISTS_SLAM_STOP = 0.15        # 거대한 주먹이 닿는 순간 정지(초)
+ULT_FISTS_WAVE_SPEED = 2600.0     # 바닥 충격파가 좌우로 퍼지는 속도(px/s)
+ULT_FISTS_WAVE_MAX = 2200.0       # 충격파가 가는 최대 거리(px, 한쪽). 벽에 닿으면 멈춘다
+ULT_FISTS_LAUNCH = 820.0          # 충격파에 맞은 적이 튕겨 오르는 속도(px/s, 보스는 뜨지 않는다)
 ULT_FISTS_CRACK = 1.0             # 바닥 균열이 남는 시간(초)

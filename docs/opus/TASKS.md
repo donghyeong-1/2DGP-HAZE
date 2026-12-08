@@ -3143,3 +3143,35 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
 ### 확인하지 못한 것
 - 1칸과 2칸이 0.1초 남짓 차이라 0.1초 간격 그림에서는 1칸만 떠 있는 프레임이 한 장뿐(10.7초, 확대해야 보임). 보는 사람에게는 '두 칸 → 세 번째 대시 → 처형'으로 보인다.
 - 소리 내어 읽은 실제 길이, 슬라이드 쇼에서의 재생.
+
+## K3 궁극기 개편: 철파이프 마무리 + 건틀릿 '천 개의 주먹' (2026-12-09, Orca 작업 에이전트 Claude Code)
+사용자 "건틀릿이랑 파이프 궁극기도 개편하고 싶다. 파이프, 건틀릿 지금 대쉬 처형이랑 비슷한 느낌이거나 너무 단조로움. 메이플 스토리 하이퍼나 5차 스킬보고 반영해서 제작하자." 고른 안: 철파이프 "지금 것을 다듬기", 건틀릿 "천 개의 주먹", 컷인·멈춤 "짧게만 허용". 참고와 옮긴 문법은 `docs/reference/K3_ults.md`.
+
+### 설계
+- 공통: 시전 순간 0.2초 정지 + 타일 층만 어두워짐(`ExecDim(instant=True)`) + 블러. 멈춘 동안 이 궁극기의 이펙트 시트를 미리 읽는다(`Ultimate._warm_sheets`, 처음 쓸 때 약 0.25초 끊기던 것). 큰 순간은 마무리 한 번(정지 + 흑백 프레임 + 맞은 적 블러 + 바닥 균열). 쌍권총·사슬은 그대로.
+- 철파이프(`PipeUlt`, `PIPE_ULT_FINALE = 'slam'`): 순간이동 베기 5번(X1 경로 빛줄기 그대로, 베기마다 `CutMarks` 한 겹) → 모으기 0.14 → 솟구침 220px 0.16 → 거대한 파이프(`GiantPipe`, 화면 px 560)를 쳐들고 0.12 → 내려찍기 0.07 → 정지 0.12 + 흑백 + 빛줄기 끊김 → 가운데 + 좌우 7개씩 기둥이 0.045초 간격으로 가까운 곳부터(간격 130px, 벽에서 멈춤) → 자국 폭발 → 내려섬 0.14. 피해 베기 0.5 / 기둥 0.2 / 자국 폭발 0.3.
+- 건틀릿(`FistsUlt`, `ULT_GAUNTLET_STYLE = 'fists'`): 제자리(공중이면 그 높이) → 모으기 0.26 → 난타 26번(0.085 → 0.024초, 적마다 주먹 3개, `HitCounter` 'N 연타') → 정적 0.3(거대한 주먹이 내려와 머문다) → 내리꽂힘 0.08 → 정지 0.15 + 흑백 → 바닥 충격파(초속 2600, 벽에서 멈춤, 적이 튕겨 오른다) + 균열. 피해 난타 0.6 / 마무리 0.4. 떨어질 자리는 보스 > 300px 안 적이 가장 많은 적 > 조준 쪽 320px 앞.
+- 이름: `ULT_NAMES['gauntlet'] = '천 개의 주먹'`. 이름을 쓰는 곳(`ui.py`, `weapon_panel.py`, `Ultimate.name`, 각성 컷인)은 `weapon.ult_name()`으로 바꿔 'meteor'면 '유성 돌진'이 나온다.
+
+### 바꾼 것
+- `src/weapon.py`: `Ultimate._cast_stop`·`_warm_sheets`·`_victim_blur`, `_deal(knock, merge, quiet)`, `PipeUlt` 단계 기계(gather·flurry·rise·hang·swing·slam·wave·done), `PipeGather`, `CutMarks`, `GiantPipe`, `FloorCrack`, `PipeUltPath.finish(surge, fade)`(사라지는 동안 점 간격 4px), `FistsUlt`, `HitCounter`, `_gauntlet_ult`, `ult_name`, `ExecDim(instant)`.
+- `src/config.py` 'K3' 블록(정지·어둠, 철파이프 마무리, 천 개의 주먹). `src/effects.py` `draw_sheet_frame`(객체 하나가 시트 여러 장을 자기 시간·자리로 그린다).
+- 이펙트 12종 `tools/make_fx_k3.py`(code-drawn, `--look`으로 모아 보기를 고친 뒤 구움). 주먹이 당근 모양 → 마디·엄지가 있는 덩이로, 거대한 주먹이 납작 → 그늘 다섯 단계로, 기둥의 평평한 띠 → 위로 갈수록 가늘고 흔들리게, 파이프 호가 낫 같던 것 → 쇠 몸통 + 헤이즈 꼬리로, 먼지가 구슬 줄 → 흩뿌림으로, 거대한 파이프 뜨거운 장면이 온통 흰색 → 속심만 희게.
+- 시험: `tests/test_k3_ults.py` 29개(먼저 쓰고 실패 확인). 예전 시험은 되돌림 값으로 감쌌다(`test_pipe_k1.py`는 'cut', `test_gauntlet_x4.py`·`test_gauntlet_v9.py`는 'meteor', `test_ultimate.py`·`test_sfx_k2.py`·`test_f1_weapon_state.py`는 해당 부분만).
+- 촬영 도구 `tools/k3_shots.py`(x4_shots·y3_shots 틀): strip, before_after, vs_dash, crops, boss, flash, scenes, perf.
+
+### 수치
+- 시간(게임 시간, 정지 제외, 창 없이 잰 값): 철파이프 1.42초(예전 'cut' 0.57초), 건틀릿 약 2.4초(예전 유성 돌진 1.5초). 실제 창 띠에서는 정지 포함 철파이프 약 1.7~2.0초, 건틀릿 약 2.7초.
+- 피해(적 하나 = 112, 궁극기 피해 합): 두 궁극기 모두 맞은 적은 112 그대로. 건틀릿은 화면 밖 먼 적(+1500px)이 충격파 몫 44.8만 받는다. 적 8이면 철파이프 6/8(둘레 520 밖 둘은 그대로 안 맞음), 건틀릿 8/8(예전 5/8, 앞쪽만 맞았다). 적 3이면 연타 표시 234 = 26 x 3 x 3.
+- 밸런스 봇(`tools/balance_sim.py --compare tools/balance_base.json`): 120줄 모두 '변화 없음'(봇은 궁극기를 쓰지 않는다). 기준 파일은 고치지 않았다.
+- 성능(실제 창, 적 8, 미리 읽기 뒤 그리기 시간): 철파이프 'cut' 평균 8.3ms·p95 11.2·최대 11.9 / 새 것 평균 8.1·p95 11.2·최대 24.3(16.7ms 넘은 프레임 3, 객체 최대 168). 건틀릿 'meteor' 평균 7.4·p95 14.2·최대 18.1(넘은 2) / 새 것 평균 3.8·p95 5.2·최대 10.0(넘은 0, 객체 최대 87). 철파이프 그리기 시간 대부분은 X1의 경로 빛줄기 점이다.
+
+### 확인한 것
+- 실제 창 비교판(`shots/review/`, 커밋 안 함): `K3_pipe_strip.png`, `K3_gauntlet_strip.png`, `K3_before_after.png`, `K3_vs_dash.png`, `K3_crop_(fist|giant_fist|shockwave|cut_marks|pillar|giant_pipe).png`, `K3_boss.png`(크래셔·아크: 맞고 밀리지 않음), `K3_reduce_flash.png`(흑백 프레임 없음), `K3_scenes.png`(공중 시전·적 하나·적 없음·좁은 방). 세 번 돌며 고쳤다(위 '바꾼 것'의 이펙트 고침, 거대한 주먹이 화면 밖으로 떨어지던 것 → 정적 동안 화면 안에 머묾, 난타가 듬성 → 적마다 주먹 3개·크게, 바닥 충격파가 작던 것).
+- 비교 그림의 주인공은 `assets/sprites/unified/hero6_idle_1.png`(make_fx2.HERO), 게임 촬영은 지금 주인공(hero6).
+
+### 확인하지 못한 것
+- 손맛과 박자(난타 간격, 정적 0.3초, 내려찍기 0.07초)는 멈춘 그림으로 알 수 없다.
+- 낮은 천장 방은 실제 창으로 찍지 못했다(시험만).
+- 소리는 귀로 듣지 않았다. 주먹마다 적 피격 소리도 같이 나서 난타 중 겹친다(`enemy.py`는 범위 밖). 새로 있으면 좋은 소리 8가지는 `docs/reference/K3_ults.md` 7절.
+- 3차 발표 대본·PPT 도구는 아직 '유성 돌진'(범위 밖).

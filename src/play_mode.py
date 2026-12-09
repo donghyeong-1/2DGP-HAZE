@@ -256,7 +256,8 @@ def update():
     stage.update(dt)                             # F2 1-7: 세계와 같은 게임 시간 (보상 대기는 느려진 죽는 연출에 맞춘다)
     room = stage.room
     assets.play_music(music_for(stage))
-    camera.update(player, room, dt)
+    import boss_intro
+    camera.update(player, room, dt, boss_intro.bark_box(room))        # O4: 보스의 한 줄 대사 동안 말하는 보스를 화면 안으로
     if room.locked:
         clear_notice = 0.0  # 새 방에 들어오면 이전 방의 클리어 안내를 지운다
     if stage.name not in ('hideout', 'practice'):  # 은신처·연습장에서는 게이지가 줄지 않는다 (안전한 곳)

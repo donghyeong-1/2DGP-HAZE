@@ -15,7 +15,10 @@
   넘겨도 정적은 MIN_SILENCE초는 된다. 등장씬이 끝나면 보스 체력바가 FILL_TIME초에 걸쳐 0에서 차오른다(bar_fill, ui가 쓴다).
 - 크래셔 착지 등장(O2-2): 처음 만난 크래셔(FULL)만 pan 뒤에 drop(DROP 합 약 1.1초): 바닥 그림자가 커지고 -> 위에서 떨어져
   -> 착지(슬로모션·흔들림·ground_slam) -> 대사. 그동안 world는 멈춰 있고 effects 모듈의 이펙트만 돈다(effects_live, play_mode).
-  Enter·Space면 바로 착지한 상태로 대사. 다시 만나면(SHORT) 지금처럼 서 있다.
+  떨어지는 중(drop)에 Enter·Space면 바로 착지한 상태로 대사. 다다르기 전(wait·pan)에 누르면 낙하부터 보여 준다
+  (O4 2026-12-09 사용자 "하늘에서 떨어지기 때문에 대사할 때 안보임": 예전에는 보스를 하늘에 둔 채 대사로 건너뛰었다).
+  다시 만나면(SHORT) 지금처럼 서 있다.
+- 한 줄 대사(bark)가 떠 있는 동안 카메라가 말하는 보스를 화면 안으로 들인다(bark_box, camera.update의 keep, O4).
 
 한 줄 대사(bark): 페이즈가 바뀔 때·쓰러질 때 보스가(boss.py·ark.py·origin.py가 bark를 부른다), 플레이어가 쓰러지면
 살아 있는 보스가 한 줄 말한다. 게임은 멈추지 않고 화면 아래에 자막으로 잠깐 뜬다.
@@ -154,8 +157,20 @@ def bark(boss, key):
     text = lines.get(key) if lines else None
     if not text:
         return False
-    _bark[0] = [lines['speaker'], text, lines['color'], bark_time(text)]
+    who = boss if key != 'win' and hasattr(boss, 'x') else None      # O4: 말하는 보스 (카메라가 화면 안으로 들인다)
+    _bark[0] = [lines['speaker'], text, lines['color'], bark_time(text), who]
     return True
+
+
+def bark_box(room=None):
+    """O4: 한 줄 대사가 떠 있는 동안 화면 안에 들여야 할 말하는 보스의 몸 상자 (x0, y0, x1, y1). 없으면 None.
+    플레이어가 쓰러졌을 때의 한 줄(win)은 카메라를 옮기지 않는다."""
+    b = _bark[0]
+    who = None if b is None else b[4]
+    if who is None or (room is not None and getattr(who, 'room', room) is not room):
+        return None                                  # 다른 방의 보스는 들이지 않는다
+    w, h = getattr(who, 'hb_w', 100), getattr(who, 'hb_h', 160)
+    return who.x - w / 2, who.y, who.x + w / 2, who.y + h
 
 
 def current_bark():
@@ -397,8 +412,8 @@ class BossIntro:
         assets.play_sound('overload')
 
     def _go(self, step):
-        if self.step == 'drop' and step != 'drop':
-            self._land(quiet=True)
+        if step in ('lines', 'card', 'back') and getattr(self, 'drop', False) and not self.landed:
+            self._land(quiet=True)                       # O4: 어느 단계에서 넘어가든 대사·이름 띠 전에 바닥에 있다
             import effects
             effects.slow_left = 0.0                      # 남은 슬로모션은 싸움으로 넘기지 않는다
         self.step, self.t = step, 0.0
@@ -418,7 +433,7 @@ class BossIntro:
 
     def _finish(self):
         """멈춤을 풀고 띠를 뺀다."""
-        if self.step == 'drop':
+        if getattr(self, 'drop', False) and not self.landed:
             self._land(quiet=True)
         if self.step in FROZEN and self.player is not None and hasattr(self.player, 'sync_inputs'):
             try:
@@ -433,7 +448,11 @@ class BossIntro:
         """Enter·Space: 한 단계 넘긴다."""
         if self.step not in FROZEN or self.age < ADVANCE_GUARD:
             return
-        if self.step in ('wait', 'pan', 'drop'):
+        if self.step in ('wait', 'pan') and self.drop:
+            self._go('drop')                             # O4: 떨어지는 크래셔는 넘겨도 낙하·착지를 보고 나서 말한다 (하늘에 둔 채 대사 금지)
+            self.t = DROP['shadow']
+            self._set_camera(self.cam_boss)
+        elif self.step in ('wait', 'pan', 'drop'):
             self._go('lines')                            # 착지 중이면 바로 착지한 상태 (_go가 자리를 맞춘다)
         elif self.step == 'lines':
             if self.typed() < len(self.line()):

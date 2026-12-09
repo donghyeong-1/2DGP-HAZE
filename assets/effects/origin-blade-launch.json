@@ -1,0 +1,19 @@
+{
+ "id": "fx/origin-blade-launch",
+ "frames": 144,
+ "frameSize": [
+  80,
+  80
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  40,
+  40
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

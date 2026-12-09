@@ -46,12 +46,40 @@ def snap(player, room):
     x, y = target_for(player, room)
 
 
-def update(player, room, dt):
+KEEP_MARGIN = 200     # O4: 화면 안에 들일 상자(말하는 보스)와 화면 가장자리 사이 (오른쪽 아래 무기 HUD 판에 가리지 않을 만큼)
+KEEP_PLAYER = 120     # O4: 그때도 플레이어 가운데는 화면 가장자리에서 이만큼 안쪽에 둔다 (플레이어가 먼저)
+
+
+def _keep_axis(t, lo_box, hi_box, c, size, span):
+    """한 축: 카메라 t를 상자 [lo_box, hi_box]가 보이고 플레이어 가운데 c도 보이는 범위로 가장 적게 옮긴다.
+    둘 다 담을 수 없으면 플레이어가 보이는 범위 안에서 상자 쪽 끝으로."""
+    p_lo, p_hi = c - size + KEEP_PLAYER, c - KEEP_PLAYER
+    b_lo, b_hi = hi_box + KEEP_MARGIN - size, lo_box - KEEP_MARGIN
+    lo, hi = max(p_lo, b_lo), min(p_hi, b_hi)
+    if lo > hi:
+        lo, hi = p_lo, p_hi
+        t = max(lo, min(hi, (b_lo + b_hi) / 2))
+    t = max(lo, min(hi, t))
+    return max(span[0], min(span[1], t))
+
+
+def keep_target(tx, ty, player, room, box):
+    """O4: 목표 카메라 위치를 상자 box(x0, y0, x1, y1)가 화면 안에 들도록 고친다 (보스의 한 줄 대사 동안)."""
+    cx, cy = player.center
+    bx, by = _bounds(room)
+    return (_keep_axis(tx, box[0], box[2], cx, config.SCREEN_W, bx),
+            _keep_axis(ty, box[1], box[3], cy, config.SCREEN_H, by))
+
+
+def update(player, room, dt, keep=None):
+    """keep(O4): 화면 안에 들일 상자 (보스의 한 줄 대사 동안 말하는 보스, boss_intro.bark_box). 없으면 None."""
     global x, y
     tx, ty = target_for(player, room)
     if focus is not None:
         cx, cy = player.center
         tx, ty = look_at(room, cx + (focus[0] - cx) * FOCUS_PULL, cy + (focus[1] - cy) * FOCUS_PULL)
+    if keep is not None:
+        tx, ty = keep_target(tx, ty, player, room, keep)
     k = 1.0 - math.exp(-FOLLOW_SPEED * dt)
     x += (tx - x) * k
     y += (ty - y) * k

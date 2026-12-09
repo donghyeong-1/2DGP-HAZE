@@ -1,9 +1,8 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-12-09 [Claude Code]
+마지막 갱신: 2026-12-10 [Claude Code]
 
 ## 진행 중
-- [Claude Code] O4 보스 버그 둘 + N-00 게이지 이름 + 검 날리기 화려하게 (브랜치 donghyeong-1/o3-origin-boss): src/boss_intro.py, src/stage.py, src/origin.py, src/origin_allies.py, src/origin_hazards.py, src/ui.py(보스 막대 이름), src/light.py(SHEET_FLASH 줄만), tools/fx_o3_origin.py, tools/o3_shots.py, tests/test_o4_*.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -42,7 +41,8 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
-- (사용자) **N-00의 자기 게이지 이름 '과적' (12/09 T3 글 검토)**: 검토는 화물 초과 적재 뜻이 강하다며 '폭주'(게이지)·'폭주!'(터질 때)를 권했다. 주인공의 '오버로드'와 따로 부르는 것은 옳다고 봤다. 바꿀지, 대사 반영분(`src/boss_intro.py` LINES['origin'])이 마음에 드는지 정한다.
+- ~~(사용자) N-00의 자기 게이지 이름 '과적' (12/09 T3 글 검토)~~ -> 해결됨(12/10 O4): 사용자 "폭주 보다는 게이즈 게이즈로 하자" -> 막대 아래 '헤이즈 게이지'. 대사 반영분이 마음에 드는지는 아직 답이 없다.
+- **(사용자) O4 확인 (12/10)**: ① 터질 때 머리 위 글·패턴 이름을 '오버로드'(주인공과 같은 낱말)로 한 것은 지휘 쪽 판단이다. 괜찮은지. ② N-00 검 날리기의 진홍 잔상·블러·빛줄기·파편(`shots/review/O4_blade_<패턴>.png`, `O4_blade_six.png`)이 원한 '화려함'인지, 움직이는 화면에서 시끄럽지 않은지. 끄려면 `origin.BLADE_FX = False`. ③ 한 줄 대사 때 카메라가 멀리 있는 보스 쪽으로 움직이는 것(`O4_intro_<보스>.png` 맨 끝 칸)이 거슬리지 않는지.
 - (사용자) **L2 움직이는 빛 확인 (12/09)**: 주인공 둘레 빛 웅덩이(게이지 구간 색·크기)와 무거운 기술의 번쩍임이 맵을 밝힌다. 움직이며 볼 것: 빛 가장자리가 눈에 걸리는지, 일렁임 정도, 번쩍임이 피로한지, 강화 2·3의 큰 웅덩이 위쪽 끝이 반달처럼 보이는지. 끄려면 `config.DYN_LIGHT = False`. 비교판 `shots/review/L2_*.png`, 값 표와 약점은 `docs/opus/TASKS.md` 'L2'.
 - ~~(사용자) 최종 보스 시안 고르기 (12/09 O1)~~ -> 해결됨(12/09): 몸 가(페이즈마다 결정이 늘어 나처럼), 검 가 + 높은 페이즈에서 결정 덩어리, 동료 실험체 3~4명(성별 섞음). O2에서 그림을 만들었다.
 - **(사용자) O2 최종 보스·동료 그림 확인 (12/09)**: 비교판 `shots/review/O2_phases.png`, `O2_motions_p1~p3.png`, `O2_gestures_silhouette.png`, `O2_blades.png`, `O2_chunks.png`, `O2_allies.png`, `O2_scene.png`, `O2_portrait_card.png`. 정할 것은 셋이다.
@@ -559,3 +559,4 @@
 2026-12-09 [Claude Code] E2-fx 보스 이펙트 키우기: 크래셔 연타 착탄 1~3(폭 68/144/220→172/206/276px, 마무리 한 단계 크게), 증원 표시(노랑 고리·빛 기둥·꺾쇠, 0.8초)·등장, 문지기 뛰어 찍기 착지·밀쳐내기 새 시트, 던지는 고철 새 시트, 아크 순간이동(조각난 몸 프레임이 "초록 잎"의 원인 → 몸을 숨기고 몸 키의 서리 시트) / tools/fx_e2_boss.py, tools/e2fx_shots.py, assets/effects·assets/light 보스 시트, src/(ark, gatekeeper, boss, projectile, light 한 줄), tests/(test_e2_bosses, test_ark), docs/(opus/TASKS, ASSETS, PROGRESS)
 2026-12-09 [Claude Code] O3-fix(N-00 합친 뒤 흠): 점 예고를 구운 시트로(origin-aim 32방향 흐르는 결정 조각·감옥 조이는 고리·과적 차오르는 고리·부채 호, 예고 노랑 그대로, 시간 그대로), 무거운 기술 다섯에 진홍 번쩍임(SHEET_FLASH), 쓰러짐 5초 동안 클리어 안내·엔딩 타이머를 멈추고 뒤에 "최종 보스 처치 / 탑을 빠져나갑니다"(초안), 원거리 동료가 턱에 막혀 서 있던 stuck|origin_b(조사 3 -> 0), 촬영 도구 구역 이름·안내 카드·10000000 숫자 지움, 다른 보스 bossbot 다시 잼(크래셔가 봇에게 쉬워짐, 수치 그대로), 검은 주인공 원인(무적 깜빡임) 적음. 테스트 6개(규칙 바꾼 것은 먼저 실패 확인), 실제 창 예고 다섯·번쩍임·엔딩 흐름 / src/(origin, origin_allies, stage, play_mode, ui, light).py, tools/(fx_o3_origin, o3_shots, capture).py, tests/(test_o3_fix, test_o3_origin).py, assets/effects/origin-(aim, prison-ring, burst-ring, fan-warn).(png, json), assets/light/glow_origin-(같은 넷).png, docs/(opus/TASKS, PROGRESS, ASSETS).md
 2026-12-09 [Claude Code] E1-fix 일반 적 AI 조사 숫자 고치기: 설 칸 FOOTING 16px·DROP_TIME 0.12·떨어지는 길 x(가시 사망 304→87), 닿을 수 없으면 웅크렸다 1.2배 높이 뛰기·간수 울림 찍기 FAR_REACH까지(주인공 아래 898→216), 투척병 뒤 뛰기 고침과 몸 높이에서만 곧게 던지기(반복 점프 217→1, 헛던짐 3→1), 기다림(waiting)과 막힘 나눠 세기·슬럼 사거리 여유·무당 길찾기(막힘 1965→213, 기다림 1439), 드론 자리 ±145와 바깥 자리, arena_05 벽 아래 문, 테스트 17개 / src/enemy.py, src/enemy_nav.py, src/enemy_kinds.py, src/config.py, tools/ai_probe.py, tools/ai_probe_after_e1fix.json, data/rooms/arena_05.txt, tests/test_e1_fix.py, docs/opus/TASKS.md, docs/project/enemy_audit_1209.md, docs/DECISIONS.md, docs/changes_from_plan.md (실제 창 전·후 `shots/review/E1fix_01~07_*.png`, 커밋 안 함)
+2026-12-10 [Claude Code] O4: 크래셔 등장 대사를 넘기면 하늘에 있던 버그(누르면 낙하부터, 대사 전 착지)와 한 줄 대사 때 카메라가 보스를 들이기, N-00 내려올 때 아크 몸 치우기·쓰러진 뒤 동료 더미 흐리기, N-00 게이지 '헤이즈 게이지'·'오버로드', 검 날리기 이펙트 7종(잔상·스미어·출발·빛줄기·파편·꽂힘·대검 속도선, 패턴이 옮기는 검 포함, 여섯 동시 성기게) / src/boss_intro.py, camera.py, play_mode.py, stage.py, origin.py, origin_allies.py, origin_hazards.py, light.py, config.py, tests/test_o4_bosses.py, test_o4_blades.py, test_boss_intro.py, test_o3_origin.py, tools/fx_o3_origin.py, o3_shots.py, o4_shots.py, assets/effects/origin-(blade-ghost|blade-smear|blade-launch|wake|shard-hit|blade-dock|great-ghost), assets/light/glow_origin-(같은 일곱), docs

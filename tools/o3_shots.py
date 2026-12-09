@@ -4,7 +4,7 @@
 스테이지를 넘긴 뒤 구역 이름 글자("은신처")와 처음 안내 카드를 지우고 시작한다(capture.quiet_start). 결과는 커밋하지 않는다.
 
   python tools/o3_shots.py telegraph --display 2   # O3fix_telegraph_<패턴>.png: 예고 시작 / 잠김 / 판정, 전(점)·후(구운 그림), 어두운 곳·밝은 곳
-  python tools/o3_shots.py light                   # O3fix_light.png: 과적 폭발·대검·낙하 착지의 움직이는 빛 끔/켬 (config.DYN_LIGHT)
+  python tools/o3_shots.py light                   # O3fix_light.png: 오버로드 폭발·대검·낙하 착지의 움직이는 빛 끔/켬 (config.DYN_LIGHT)
   python tools/o3_shots.py ending                  # O3fix_ending_flow.png: 아크 처치 -> N-00 등장 -> 처치 -> 장면 -> 안내 -> 엔딩 화면
   python tools/o3_shots.py patterns_p1 patterns_p2 patterns_p3 allies gauge aura intro_death above reduce_flash
                                                    # O3_<장면>.png (O3 때 찍은 판들, 같은 방법)

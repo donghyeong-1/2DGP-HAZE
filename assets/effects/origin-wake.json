@@ -1,0 +1,19 @@
+{
+ "id": "fx/origin-wake",
+ "frames": 432,
+ "frameSize": [
+  128,
+  128
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  64,
+  64
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 48
+}

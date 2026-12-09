@@ -12,6 +12,8 @@ ROOM_ROWS = SCREEN_H // TILE  # 18
 #   (assets/rooms/<템플릿>_<테마>.png, tools/bake_room.py). ROOM_LIGHTMAP은 'baked'인 방에 구운 빛 지도를 곱해 그릴지
 ROOM_ART = 'tiles'
 ROOM_LIGHTMAP = True
+# L2 (2026-12-09): 움직이는 빛. 주인공 둘레 빛 웅덩이와 무거운 기술의 번쩍임이 맵을 밝힌다 (src/light.py). False면 L2 전과 같은 그림
+DYN_LIGHT = True
 
 # 물리
 GRAVITY = 3600.0           # px/s^2

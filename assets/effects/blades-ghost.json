@@ -1,0 +1,19 @@
+{
+ "id": "fx/blades-ghost",
+ "frames": 48,
+ "frameSize": [
+  40,
+  40
+ ],
+ "columns": 3,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  20,
+  20
+ ],
+ "scale": 2,
+ "duration": 0.1,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

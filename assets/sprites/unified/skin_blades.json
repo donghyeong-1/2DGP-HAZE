@@ -1,0 +1,90 @@
+{
+ "frames": {
+  "blades_blade_00": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_04": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_08": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_12": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_01": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_05": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_09": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_13": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_02": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_06": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_10": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_14": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_03": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_07": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_11": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_15": [
+   1,
+   40,
+   40
+  ],
+  "blades_blade_stuck": [
+   1,
+   13,
+   40
+  ]
+ },
+ "skin": {}
+}

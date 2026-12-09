@@ -816,8 +816,15 @@ def _weapon_colors():
     src = open(os.path.join(ROOT, 'src', 'combo.py'), encoding='utf-8').read()
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'COLORS':
-            return ast.literal_eval(node.value)
-    raise RuntimeError('combo.COLORS 없음')
+            colors = ast.literal_eval(node.value)
+            break
+    else:
+        raise RuntimeError('combo.COLORS 없음')
+    blades = open(os.path.join(ROOT, 'src', 'blades.py'), encoding='utf-8').read()     # W1 원형의 검: 등록은 실행 중이라 그 파일의 COLOR
+    for node in ast.parse(blades).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'COLOR':
+            colors['blades'] = ast.literal_eval(node.value)
+    return colors
 
 
 def _round_rect(h, w, r):

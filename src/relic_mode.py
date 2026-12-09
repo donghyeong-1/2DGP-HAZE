@@ -92,11 +92,15 @@ def draw():
     if _under is not None and hasattr(_under, 'draw_frozen'):
         kit.frozen_backdrop(_under.draw_frozen)
     mp.backdrop()
-    kit.text(PANEL_X, PANEL_Y + PANEL_H - 40, TITLE, (255, 120, 140), big=True)
-    kit.text(PANEL_X + 2, PANEL_Y + PANEL_H - 82, SUB, mp.FAINT, small=True)
     buttons = _buttons()
     lo, hi = buttons[-1].y, buttons[0].y + buttons[0].h
-    mp.panel(buttons[0].x - mp.PAD, lo - mp.PAD_Y, buttons[0].w + 2 * mp.PAD, hi - lo + 2 * mp.PAD_Y)
+    left, width = buttons[0].x - mp.PAD, buttons[0].w + 2 * mp.PAD
+    top = hi + mp.PAD_Y                                   # 판 윗변: 제목·부제·아이콘은 판 위에 (판이 부제를 덮지 않게)
+    mp.panel(left, lo - mp.PAD_Y, width, top - (lo - mp.PAD_Y))
+    kit.text(left, top + 78, TITLE, (255, 120, 140), big=True)
+    kit.text(left + 2, top + 34, SUB, mp.FAINT, small=True)
+    icon = assets.image('ui/icon_w_blades.png')
+    assets.draw_image(icon, left + width - icon.w // 2 - 6, top + 14)
     b0, b1 = buttons[0], buttons[1]
     mp.sep(b0.x + 16, b0.y - (b0.y - b1.y - b1.h) // 2 - 1, b0.w - 32)
     for i, (title, desc) in enumerate(rows()):
@@ -104,7 +108,5 @@ def draw():
         hot = i == selected
         mp.pick(b.x + 34, b.y + b.h - 30, title, hot, mp.TEXT)
         kit.text(b.x + 34, b.y + 24, desc, mp.BODY if hot else mp.SOFT, small=True)
-    icon = assets.image('ui/icon_w_blades.png')
-    assets.draw_image(icon, buttons[0].x + buttons[0].w - 70, buttons[0].y + (buttons[0].h - icon.h) // 2)
     mp.keys([('W S', '선택'), ('Enter', '확인'), ('Esc', '닫기')])
     update_canvas()

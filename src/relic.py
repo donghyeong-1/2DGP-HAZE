@@ -148,7 +148,7 @@ class Relic:
                 px, py = self.player.center if self.player is not None else (self.x, self.y)
                 ang = math.degrees(math.atan2(py - y, px - x))
             sprites.draw(sprites.origin_blade(ang), 1, int(x) // 2 * 2, int(y) // 2 * 2, 1)
-        if self.ready:
+        if self.ready and not game_world.quiet:            # 고르기 창 뒤에 깔린 멈춘 화면에서는 이름표·안내를 빼고 (NPC와 같다)
             self._draw_label()
 
     def _draw_label(self):

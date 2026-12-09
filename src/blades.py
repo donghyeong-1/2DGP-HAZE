@@ -412,6 +412,23 @@ class Blades(Pipe):
         assets.play_sound('hit_crystal')
         return killed
 
+    # ----- HUD (ui.py·weapon_panel.py가 부른다) -----
+    def volley(self):
+        """무기 칸 표시: 지금까지 이어 친 수만큼 칸 (셋째 = 부채꼴 쓸기, 빨강). 쌍권총과 같은 (개수, _, 강조) 모양."""
+        return max(1, self.combo), 0, self.combo == 3
+
+    def attack_text(self, kind, g):
+        """지금 나가는 공격 설명 (짧게)."""
+        hot = (255, 225, 120)
+        if kind == 'dash':
+            return '대시 공격: 앞서 베기 · 표식 3개 처형', hot
+        if kind == 'spin':
+            return '점프 공격: 검 비', (170, 225, 255)
+        if kind == 'plunge':
+            return '내려찍기: 모아 찍기', (170, 225, 255)
+        nxt = self.combo % 3 + 1 if self.combo_left > 0 else 1
+        return ('찌르기', '엇갈려 베기', '부채꼴 쓸기')[nxt - 1], (hot if nxt == 3 else (150, 165, 190))   # ui.DIM
+
     def _pose(self):
         """손을 뻗어 검을 부리는 자세 (맨손 hero6_punch: 모음 -> 뻗음 -> 회수). 공중에서는 점프 그림 그대로."""
         p = self.owner

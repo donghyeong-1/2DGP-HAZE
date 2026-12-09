@@ -170,7 +170,7 @@ def _buttons():
     top = PANEL_Y + PANEL_H - 170
     if kind == 'armory':                         # v8 두 칸 자유: 줄이 아홉이라 두 열로 (왼쪽 = 첫 칸 넷, 오른쪽 = 둘째 칸 다섯)
         n = _first_count()                       # W1: 원형의 검을 가졌으면 다섯 + 여섯 (줄 높이를 줄여 같은 판에 담는다)
-        cw, rh = (PANEL_W - 100) // 2, 80 if n <= 4 else 68
+        cw, rh = (PANEL_W - 100) // 2, 80 if n <= 4 else 62
         out = [kit.Button(str(i), r[0], PANEL_X + 40 + (0 if i < n else cw + 20), top - (i if i < n else i - n) * rh - 28, cw, rh - 12)
                for i, r in enumerate(rs)]
     else:
@@ -302,7 +302,7 @@ def _draw_mist():
                 img = assets.image(f'ui/icon_w_{key[2:]}.png')
                 assets.draw_image(img, b.x + b.w - 116, b.y + (b.h - img.h) // 2)
             if hot and desc:
-                kit.text(W // 2, PANEL_Y + 152, desc, mp.SOFT if ok else mp.OFF, small=True, center=True)
+                kit.text(W // 2, min(PANEL_Y + 152, lo - pad_y - 30), desc, mp.SOFT if ok else mp.OFF, small=True, center=True)   # W1: 줄이 여섯이면 판 아래로
             if value:
                 vx = b.x + b.w - 16 - assets.text_width(value) // 2
                 kit.text(vx, b.y + b.h // 2, value, mp.TEXT, center=True)

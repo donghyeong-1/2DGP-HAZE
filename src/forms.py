@@ -48,7 +48,8 @@ def give(player, wid):
 
 def offer(player):
     """지금 형태 카드로 내놓을 수 있는 무기: 들고 있는 무기 가운데 아직 형태가 없는 것."""
-    return [w.weapon_id for w in player.weapons if w is not None and w.weapon_id not in player.forms]
+    return [w.weapon_id for w in player.weapons
+            if w is not None and w.weapon_id in FORMS and w.weapon_id not in player.forms]   # W1 원형의 검은 형태가 없다
 
 
 def cards(player):

@@ -59,6 +59,17 @@ def test_registered_everywhere_like_the_other_weapons():
     assert 'blades' not in meta.ALL_WEAPONS                               # 판 안 진열대·보상·보관인에는 나오지 않는다
 
 
+def test_hud_and_cards_have_everything_the_blades_need():
+    """무기 이름으로 그림 이름을 만드는 곳(무기 칸 HUD 세 모양·아이콘)에 원형의 검 그림이 있고, 형태 카드는 내놓지 않는다
+    (형태가 없다. 예전에는 들고 있는 무기면 모두 내놓아 형태 표에 없는 무기에서 창이 멈췄다)."""
+    import forms
+    root = os.path.join(HERE, '..', 'assets', 'ui')
+    for name in ('icon_w_blades', 'um_wp_row_slot_blades', 'um_wp_d_slot_blades', 'um_wpx_slot_blades', 'rack_blades'):
+        assert os.path.exists(os.path.join(root, name + '.png')), name
+    room, p, _ = world([])
+    assert 'blades' not in forms.offer(p) and 'blades' not in forms.FORMS
+
+
 def test_basic_three_hits_reach_mid_range_and_the_third_is_strongest():
     room, p, (near, far) = world([140, 235])
     hits = []

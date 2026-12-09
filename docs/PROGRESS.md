@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code] E1-fix 일반 적 AI 되돌아간 수치 고치기 (브랜치 donghyeong-1/e1-enemy-ai: src/enemy.py, src/enemy_kinds.py, src/body.py), E2-fx 보스 이펙트 크기 (브랜치 donghyeong-1/e2-boss-rework: tools/fx_e2_boss.py, assets/effects, src/gatekeeper.py, src/boss.py, src/ark.py)
+- [Claude Code] E1-fix 일반 적 AI 되돌아간 수치 고치기 (브랜치 donghyeong-1/e1-enemy-ai: src/enemy.py, src/enemy_kinds.py, src/body.py)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -554,3 +554,4 @@
 2026-12-09 [Claude Code] L2 움직이는 빛: 주인공 빛 웅덩이(구간별 색·크기 5단계)와 무거운 기술 번쩍임(땅 강타·처치·폭발·오버로드·궁극기 마무리·보스 착탄, 최대 6개), 번쩍임 줄이기·DYN_LIGHT 끔 대응, 실제 창 비교판·프레임 시간 / src/light.py(새), src/play_mode.py, src/effects.py, src/config.py, tools/make_dyn_light.py(새), tools/l2_shots.py(새), assets/light/pool_*·flash_*, tests/test_dyn_light.py(새), docs/opus/TASKS.md, docs/DECISIONS.md, docs/ASSETS.md, docs/changes_from_plan.md
 2026-12-09 [Claude Code] O3 최종 보스 실험체 N-00 원형 코드(패턴 열·손동작 예고·3페이즈·자기 게이지와 과적 폭발·무릎·동료 2+2와 자리 옮기기·흡수·되살리기, 이펙트 25종, 결전 원경), 헤이즈 심장 없앰(43개 파일, 옛 저장은 origin으로), 수치 조정(봇 E 씀 피함 철파이프 4/4·쌍권총 3/4·건틀릿 3/4·사슬 1/4, 64~118초), AI 조사 사건 452 -> 4 / src/origin.py·origin_allies.py·origin_hazards.py(새), src/(config, stage, ui, boss_intro, cut_in, ending_mode, meta, talk, killers 외), data/, tests/test_o3_origin.py·test_o3_heart_removal.py(새), tools/(fx_o3_origin, make_far_origin, balance_sim, ai_probe), assets/effects/origin-*, assets/backgrounds/far_origin.png, docs/*
 2026-12-09 [Claude Code] O3 합치기(지휘): main에 합치고 결전 방 원경을 UX1-2의 봉인실 그림으로 바꿈(`origin.FAR`), 실제 창 확인(`shots/o3_main_b`·`o3_main_c`, 커밋 안 함), 보스 조사 origin 사건 1(동료 stuck) / src/origin.py, tools/ai_probe.py, docs/ASSETS.md, docs/PROGRESS.md, docs/DECISIONS.md
+2026-12-09 [Claude Code] E2-fx 보스 이펙트 키우기: 크래셔 연타 착탄 1~3(폭 68/144/220→172/206/276px, 마무리 한 단계 크게), 증원 표시(노랑 고리·빛 기둥·꺾쇠, 0.8초)·등장, 문지기 뛰어 찍기 착지·밀쳐내기 새 시트, 던지는 고철 새 시트, 아크 순간이동(조각난 몸 프레임이 "초록 잎"의 원인 → 몸을 숨기고 몸 키의 서리 시트) / tools/fx_e2_boss.py, tools/e2fx_shots.py, assets/effects·assets/light 보스 시트, src/(ark, gatekeeper, boss, projectile, light 한 줄), tests/(test_e2_bosses, test_ark), docs/(opus/TASKS, ASSETS, PROGRESS)

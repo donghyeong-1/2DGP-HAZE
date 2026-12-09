@@ -416,6 +416,27 @@ def test_gatekeeper_single_hits_are_smaller_now_that_it_reaches_everywhere():
     assert gatekeeper.SHOVE_DAMAGE <= 10
 
 
+def test_ark_blink_hides_the_body_instead_of_the_shard_frame():
+    """E2-fx 아크 순간이동: 예고 동안 몸 조각 그림(v6_ark_vanish, 화면에서 '겹친 잎'처럼 읽힘)을 쓰지 않는다.
+    처음엔 웅크리고, 흩어지는 시간의 40%부터 몸을 숨기고 그 자리에 서리 흩어짐 이펙트를 띄운다. 나타난 뒤에는 다시 보인다."""
+    import ark as ark_mod
+    room, p, a = make('ark', (30, 17))
+    a.pattern = 'slash'
+    a.cooldown = 0
+    a.engage()
+    seen, hidden_seen, fx_seen = set(), False, False
+    for _ in range(int(config.ARK_VANISH_TIME * 60 * 2) + 6):
+        if not a.teleported:
+            seen.add(a._body_frame()[0])
+            hidden_seen = hidden_seen or a.body_hidden()
+            fx_seen = fx_seen or any(getattr(o, 'name', None) == 'ark-vanish' for o in game_world.world[game_world.LAYER_EFFECT])
+        game_world.update(1 / 60)
+    assert 'boss_ark_vanish' not in seen, seen
+    assert hidden_seen and fx_seen
+    assert a.teleported and not a.body_hidden()
+    assert ark_mod.VANISH_HIDE < 1.0
+
+
 def test_ark_bullets_are_big_enough_to_read():
     import projectile
     assert projectile.HazeBullet.R >= 11
@@ -436,9 +457,71 @@ def test_no_runtime_rectangles_in_boss_effects():
 def test_new_boss_effect_sheets_exist():
     names = ('crasher-dust', 'crasher-crash', 'crasher-slam-1', 'crasher-slam-2', 'crasher-slam-3', 'rubble-mark', 'dust-fall',
              'shockwave-drain', 'boss-hit', 'orb-ark', 'ark-hand', 'wave-absorb-2', 'wave-overcharge-2', 'band-dense',
-             'band-clear', 'ark-vanish', 'ark-appear', 'ark-slash', 'pillar-impact', 'crystal-rise', 'summon-mark', 'summon-burst')
+             'band-clear', 'ark-vanish', 'ark-appear', 'ark-slash', 'pillar-impact', 'crystal-rise', 'summon-mark', 'summon-burst',
+             'gk-vault-land', 'gk-shove', 'scrap-toss')                 # E2-fx
     for n in names:
         assert os.path.exists(os.path.join(HERE, '..', 'assets', 'effects', n + '.json')), n
+
+
+
+def _sheet_widths(name, thick=1):
+    """구운 시트의 장마다 칠해진 폭(화면 px): 칠해진 칸이 thick개 이상인 열의 수. thick를 올리면 가는 고리·흩어진 점은 빠지고 덩어리 폭만 남는다."""
+    import json
+    from PIL import Image
+    meta = json.load(open(os.path.join(HERE, '..', 'assets', 'effects', name + '.json'), encoding='utf-8'))
+    im = Image.open(os.path.join(HERE, '..', 'assets', 'effects', name + '.png')).convert('RGBA')
+    fw, fh = meta['frameSize']
+    alpha = im.getchannel('A').load()
+    out = []
+    for i in range(meta['frames']):
+        cols = sum(1 for x in range(fw) if sum(1 for y in range(fh) if alpha[i * fw + x, y] > 0) >= thick)
+        out.append(cols * meta.get('scale', 1))
+    return out
+
+
+def test_crasher_combo_impacts_match_the_body_and_the_finisher_is_bigger():
+    """E2-fx: 세 번 내리치기 착탄 폭은 크래셔 몸 폭(그림 190px)의 0.8~1.5배, 마무리는 앞 타격보다 한 단계 크다.
+    (지휘 검토: 착탄이 몸통의 1/4도 안 됐고 마무리도 앞 둘과 비슷했다)"""
+    body = 190
+    w = [max(_sheet_widths(f'crasher-slam-{k}', thick=6)) for k in (1, 2, 3)]      # 덩어리 폭 (가는 고리 빼고). 고치기 전 68·144·220
+    assert 0.8 * body <= w[0] and w[2] <= 1.6 * body, w
+    assert w[0] < w[1] < w[2] and w[2] >= 1.2 * w[1], w
+
+
+def test_gatekeeper_new_moves_have_their_own_big_effects():
+    """E2-fx: 뛰어올라 내려찍기 착지·밀쳐내기는 전용 시트이고 판정 크기에 맞는다(착지 직격 ±150px, 밀쳐내기 앞 162px)."""
+    import gatekeeper
+    land = max(_sheet_widths('gk-vault-land', thick=4))
+    assert 2 * gatekeeper.VAULT_RADIUS * 0.8 <= land, land
+    shove = max(_sheet_widths('gk-shove'))
+    assert 120 <= shove <= 260, shove
+    src = open(os.path.join(HERE, '..', 'src', 'gatekeeper.py'), encoding='utf-8').read()
+    assert "'gk-vault-land'" in src and "'gk-shove'" in src
+
+
+def test_summon_mark_is_a_yellow_warning_that_fills_the_whole_wait():
+    """E2-fx: 증원 표시는 노랑 예고(E1 색 규칙)이고 0.8초 동안 한 번 차오른다(반복 0.4초가 아니라)."""
+    import json
+    import gatekeeper
+    meta = json.load(open(os.path.join(HERE, '..', 'assets', 'effects', 'summon-mark.json'), encoding='utf-8'))
+    assert abs(meta['frames'] / meta['fps'] - gatekeeper.SUMMON_WARN) < 0.05, meta['frames']
+    from PIL import Image
+    raw = Image.open(os.path.join(HERE, '..', 'assets', 'effects', 'summon-mark.png')).convert('RGB').tobytes()
+    px = [c for c in zip(raw[0::3], raw[1::3], raw[2::3]) if sum(c) > 300]
+    yellow = sum(1 for r, g, b in px if r > 200 and g > 160 and b < 150)
+    red = sum(1 for r, g, b in px if r > 200 and g < 130)
+    assert yellow > 3 * max(1, red), (yellow, red)
+
+
+def test_crasher_toss_uses_its_own_bigger_scrap():
+    """E2-fx: 크래셔가 던진 고철은 투척병의 작은 고철(scrap-spin)이 아니라 scrap-toss (투척병 그림은 그대로)."""
+    import boss, projectile
+    room, p, b = make('crasher', (30, 17))
+    b.pattern = 'toss'
+    b._toss_scrap()
+    lobs = [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, projectile.Lob)]
+    assert lobs and all(o.sheet == 'scrap-toss' for o in lobs)
+    assert projectile.Lob(0, 0, 1, 1, 5, room, p).sheet == 'scrap-spin'
 
 
 if __name__ == '__main__':

@@ -306,7 +306,7 @@ class Blade:
             cb(self, tx, ty)
             return
         self.hit_fx(tx, ty)
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_blade_hit', 'hit_crystal')     # S5: N-00 전용 소리 (v6에 없으면 예전에 빌리던 소리)
         self.back(0.12)
 
     def _toward(self, x, y, step):
@@ -531,7 +531,7 @@ class Origin(BossBrain, Enemy):
         if self._blocks(from_x):
             cx, cy = self.body_center()
             effects.spawn('origin-block', cx + self.face_dir * 40, cy, flip=self.face_dir < 0, duration=0.3)
-            assets.play_sound('chain_clash')
+            assets.play_new('origin_guard_block', 'chain_clash')
             self.self_gauge = min(100.0, self.self_gauge + O['guard_block_gain'])
             return False
         dealt = damage * self.dmg_mult()
@@ -619,7 +619,7 @@ class Origin(BossBrain, Enemy):
         self._arrived()
 
     def _arrived(self):
-        assets.play_sound('ark_roar')
+        assets.play_new('origin_roar', 'ark_roar')
         effects.add_trauma(0.6)
         effects.spawn('origin-appear', self.x, self.y, duration=0.4)
         self.see()
@@ -884,7 +884,7 @@ class Origin(BossBrain, Enemy):
                 pd['launched'] += 1
                 b.x, b.y = sx, sy
                 b.fly(pd['aims'][k], O['thrust_speed'], O['thrust_range'], dict(damage=O['thrust_damage'], tag='thrust'))
-                assets.play_sound('swing_critical')
+                assets.play_new('origin_blade_fly', 'swing_critical')
                 effects.add_trauma(0.12)
         return pd['launched'] >= len(pd['blades']) and t >= 0.2 + (len(pd['blades']) - 1) * gap + aim + 0.25
 
@@ -944,6 +944,8 @@ class Origin(BossBrain, Enemy):
             if b.mode in ('move', 'held') or (b.mode == 'orbit' and not pd.get(('fell', k))):
                 pd[('fell', k)] = True
                 pd['fallen'] += 1
+                if pd['fallen'] == 1:
+                    assets.play_new('origin_rain_fall')               # S5: 첫 자루가 내리꽂히기 시작 (예전 묶음은 조용히)
                 b.x, b.y = x, pd['top']
                 b.fly(270.0, O['rain_speed'], pd['top'] - land - 30, dict(damage=O['rain_damage'], tag='rain'),
                       on_stop=self._blade_stuck)
@@ -957,14 +959,14 @@ class Origin(BossBrain, Enemy):
         if BLADE_FX:                                                 # O4: 꽂히는 자리에서 결정 파편이 위로 튄다
             blade.hit_fx(blade.x, land)
         effects.add_trauma(0.18)
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_blade_stick', 'hit_crystal')
         game_world.add_object(hz.StuckBlade(self, blade, blade.x, land, O['rain_stay'][self.phase - 1]), game_world.LAYER_EFFECT)
 
     # 3. 순간이동 부채 베기: 흩어짐 -> 주인공 곁에 나타남 -> 팔을 뒤로 (부채꼴 예고) -> 여섯 자루가 앞을 쓸어 벤다
     def _start_fan(self):
         self.pd = dict(moved=False, struck=False, spot=None)
         effects.spawn('origin-vanish', self.x, self.y, duration=0.36)
-        assets.play_sound('ark_teleport')
+        assets.play_new('origin_blink', 'ark_teleport')
 
     def _run_fan(self, t, dt):
         pd = self.pd
@@ -986,6 +988,7 @@ class Origin(BossBrain, Enemy):
                         b.x, b.y = self.orbit_pos(b.i)
             self.face_dir = 1 if self.player.x >= self.x else -1
             effects.spawn('origin-appear', self.x, self.y, duration=0.36)
+            assets.play_new('origin_appear')                         # S5: 곁에 나타나 칼을 뒤로 뺀다 (예전 묶음은 조용히)
         if t < vanish + appear:
             return False
         if not pd['struck']:
@@ -1009,7 +1012,7 @@ class Origin(BossBrain, Enemy):
         cx, cy = self.body_center()
         effects.spawn('origin-fan', cx, cy, flip=self.face_dir < 0, duration=0.4)
         effects.add_trauma(0.4)
-        assets.play_sound('swing_enh3')
+        assets.play_new('origin_fan', 'swing_enh3')
         p = self.player
         if self._player_alive() and p.hit_test(self.fan_box(), self):
             self.hit_player(O['fan_damage'], O['fan_net'], 'fan')
@@ -1030,7 +1033,7 @@ class Origin(BossBrain, Enemy):
     # 4. 검 방벽: 검이 몸 둘레를 빠르게 돈다. 앞에서 오는 공격을 막고 자기 게이지가 오른다
     def _start_guard(self):
         self.pd = dict(face=self.face_dir)
-        assets.play_sound('chain_throw')
+        assets.play_new('origin_guard', 'chain_throw')
 
     def _run_guard(self, t, dt):
         self.face_dir = self.pd['face']
@@ -1072,7 +1075,7 @@ class Origin(BossBrain, Enemy):
             pd['closed'] = True
             effects.spawn('origin-prison-close', cx, cy, duration=0.45)
             effects.add_trauma(0.35)
-            assets.play_sound('chain_latch_heavy')
+            assets.play_new('origin_prison', 'chain_latch_heavy')
             p = self.player
             px, py = p.center
             inside = math.hypot(px - cx, py - cy) <= O['prison_r'] - 40
@@ -1158,11 +1161,11 @@ class Origin(BossBrain, Enemy):
                     b.hit_fx(*b.tip())
         if stage == 'out' and not pd.get('snd_out'):
             pd['snd_out'] = True
-            assets.play_sound('swing_critical')
+            assets.play_new('origin_volley_out', 'swing_critical')
             effects.add_trauma(0.25)
         if stage == 'back' and not pd.get('snd_back'):
             pd['snd_back'] = True
-            assets.play_sound('chain_latch')
+            assets.play_new('origin_volley_back', 'chain_latch')
         if stage == 'done':
             pd['wave'] += 1
             pd['snd_out'] = pd['snd_back'] = False
@@ -1202,7 +1205,7 @@ class Origin(BossBrain, Enemy):
                 pil = hz.Pillar(self, x, f, kind, O['pillar_stand'] if wall else 0.0)
                 game_world.add_object(pil, game_world.LAYER_EFFECT)
             effects.add_trauma(0.3)
-            assets.play_sound('impact_pipe_plunge')
+            assets.play_new('origin_pillar', 'impact_pipe_plunge')
         return t >= O['pillar_warn'] * self._wm() + 0.4
 
     def break_pillar_at(self, x, y):
@@ -1230,14 +1233,14 @@ class Origin(BossBrain, Enemy):
             hx, hy = self.x + self.face_dir * 46, self.y + 150
             game_world.add_object(hz.Chunk(self, hx, hy, tx, ty, pd['thrown'] % 3 + 1), game_world.LAYER_EFFECT)
             pd['thrown'] += 1
-            assets.play_sound('throw_critical')
+            assets.play_new('origin_chunk_throw', 'throw_critical')
         return pd['thrown'] >= pd['n'] and t >= t0 + pd['n'] * gap + 0.3
 
     # 9. 대검 (3페이즈): 화면 높이 절반짜리 대검이 표시된 세로 줄에 내리꽂힌다 (줄은 track초 동안 주인공을 따라간 뒤 고정)
     def _start_greatblade(self):
         self.pd = dict(x=self.player.x, dropped=False)
         effects.add_trauma(0.2)
-        assets.play_sound('ark_field')
+        assets.play_new('origin_great_warn', 'ark_field')
 
     def _run_greatblade(self, t, dt):
         import origin_hazards as hz
@@ -1275,9 +1278,7 @@ class Origin(BossBrain, Enemy):
         warn = O['meteor_warn'] * self._wm()
         drops = []
         for k, x in enumerate(xs):
-            f = floor_at(self.room, x, self.room.height - T)
-            if abs(x - p.x) < 1:
-                f = floor_at(self.room, x, p.y + 40)
+            f = floor_at(self.room, x, p.y + 40)                # E3: 주인공 발 높이의 바닥 (위 발판은 뚫는다: 발판 밑이 안전하지 않게)
             delay = warn + k * O['meteor_gap']
             game_world.add_object(hz.Mark(x, f, delay, big=True), game_world.LAYER_EFFECT)
             game_world.add_object(hz.Meteor(self, x, f, delay), game_world.LAYER_EFFECT)
@@ -1291,7 +1292,7 @@ class Origin(BossBrain, Enemy):
     # 오버로드 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
     def _start_burst(self):
         self.pd = dict(done=False)
-        assets.play_sound('ark_field')
+        assets.play_new('origin_burst_charge', 'ark_field')
         effects.float_text(self.x, self.y + self.hb_h + 90, BURST_WORD, CRIMSON, big=True, life=1.2)
 
     def _run_burst(self, t, dt):
@@ -1303,7 +1304,7 @@ class Origin(BossBrain, Enemy):
             effects.spawn('origin-burst', cx, cy, duration=0.9)
             effects.add_trauma(1.0)
             effects.request_flash(0.18)
-            assets.play_sound('overload')
+            assets.play_new('origin_burst', 'overload')
             p = self.player
             px, py = p.center
             if self._player_alive() and math.hypot(px - cx, py - cy) <= O['burst_r'] and not self.room.line_blocked(cx, cy, px, py):
@@ -1320,6 +1321,7 @@ class Origin(BossBrain, Enemy):
         self.to_KNEEL()
         self.state_time = 0.0
         self.vx = self.vy = 0.0
+        assets.play_new('origin_kneel')                              # S5: 무릎 꿇는 빈틈 (예전 묶음은 조용히)
         effects.float_text(self.x, self.y + self.hb_h + 60, '빈틈', (255, 230, 140), big=True, life=1.0)
 
     def _st_kneel(self, dt):
@@ -1351,7 +1353,7 @@ class Origin(BossBrain, Enemy):
         for b in self.blades:
             if b.mode in ('held', 'move'):
                 b.back()
-        assets.play_sound('ark_roar')
+        assets.play_new('origin_roar', 'ark_roar')
 
     def _st_shift(self, dt):
         if self.state_time < 0.8:
@@ -1414,7 +1416,7 @@ class Origin(BossBrain, Enemy):
         self.commanding = False
         self.command_done = True
         effects.add_trauma(0.5)
-        assets.play_sound('ark_roar')
+        assets.play_new('origin_roar', 'ark_roar')
         if self.state == 'COMMAND':
             self.to_CHASE()
         self.cooldown = max(self.cooldown, 0.8)
@@ -1426,7 +1428,7 @@ class Origin(BossBrain, Enemy):
         cx, cy = self.body_center()
         effects.spawn('origin-phase', cx, cy, duration=0.6)
         effects.add_trauma(0.2)
-        assets.play_sound('ark_absorb')
+        assets.play_new('origin_absorb', 'ark_absorb')
 
     # ----- 쓰러짐 -----
     def _die(self):
@@ -1454,7 +1456,7 @@ class Origin(BossBrain, Enemy):
                 b.mode = 'gone'
         effects.add_trauma(1.0)
         effects.request_flash(0.3)
-        assets.play_sound('enemy_die')
+        assets.play_new('origin_death', 'enemy_die')
         import boss_intro
         boss_intro.bark(self, 'death')
         import postfx
@@ -1468,7 +1470,7 @@ class Origin(BossBrain, Enemy):
             cx, cy = self.body_center()
             effects.spawn('origin-death', self.x, self.y + 60, duration=0.9)
             effects.add_trauma(0.7)
-            assets.play_sound('hit_crystal')
+            assets.play_new('origin_shatter', 'hit_crystal')
         if self.dead_time >= DEATH_SCENE:
             game_world.remove_object(self)
 

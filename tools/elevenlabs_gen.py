@@ -22,6 +22,13 @@ E3 (2026-11-30, 사용자 "권총은 합격, 파이프랑 건틀릿 기본공격
   python tools/elevenlabs_gen.py --e3 --only chain_crack --more 2 --extra " Very deep and heavy." --budget 40   (가벼우면 문장을 더해 더)
   원본은 assets/sfx_src/elevenlabs_e3/<이름>__<겹>__<n>.wav (커밋하지 않음), 기록은 같은 폴더 log.jsonl·LOG.md.
   지킬 소리(make_sfx_e3.KEEP)는 표에 없어 만들지 않는다.
+
+S5 (2026-12-10, 사용자 "최종보스 스킬 효과음 제작하기"): N-00 원형 전용 소리 (origin_*)
+  python tools/elevenlabs_gen.py --s5 --plan                      (표 docs/elevenlabs/prompts_s5.csv, 이름마다 takes개)
+  python tools/elevenlabs_gen.py --s5 --budget 1000
+  python tools/elevenlabs_gen.py --s5 --only origin_fan --more 2 --extra " Heavier." --budget 20
+  원본은 assets/sfx_src/elevenlabs_s5/<이름>__<겹>__<n>.wav (커밋하지 않음), 기록은 같은 폴더 log.jsonl·LOG.md.
+  다듬고 겹쳐 굽는 것은 tools/make_sfx_s5.py.
 """
 import argparse
 import csv
@@ -44,6 +51,9 @@ TAIL = ' Isolated one-shot, dry close-mic, no music, no voice.'
 RAW_E3 = os.path.join(ROOT, 'assets', 'sfx_src', 'elevenlabs_e3')
 LOG_E3 = os.path.join(RAW_E3, 'log.jsonl')
 TAIL_E3 = ' High quality professionally recorded game sound effect, no music, no voice.'      # E3: 마른 소리 강요(dry close-mic)를 뺐다
+RAW_S5 = os.path.join(ROOT, 'assets', 'sfx_src', 'elevenlabs_s5')
+LOG_S5 = os.path.join(RAW_S5, 'log.jsonl')
+TAIL_S5_VOICE = ' High quality professionally recorded game sound effect, no music.'     # S5 외침: 목소리가 필요하다
 CREDITS_PER_SEC = 10            # 2026-11-30 실측 (0.5초 5, 1.0초 10, v2·v3 같다)
 
 # 사용자가 웹에서 만든 원본(각 4개)이 있는 소리
@@ -254,8 +264,62 @@ def write_log_md_e3():
     return total
 
 
+def s5_path(name, layer, i):
+    return os.path.join(RAW_S5, f'{name}__{layer}__{i}.wav')
+
+
+def s5_rows():
+    """docs/elevenlabs/prompts_s5.csv -> [(이름, 겹, 길이, 영향, 원본 수, 프롬프트)]."""
+    with open(os.path.join(ROOT, 'docs', 'elevenlabs', 'prompts_s5.csv'), encoding='utf-8-sig') as f:
+        return [(r['name'], r['layer'], float(r['duration']), float(r['influence']), int(r['takes']), r['prompt_en'])
+                for r in csv.DictReader(f)]
+
+
+def jobs_s5(only=None, more=0, extra=''):
+    """S5 요청 [(이름, 번호, 프롬프트, 길이, 영향, 표, 경로, 기록, 겹)]. more = 이미 있는 원본 뒤로 더 만들 수."""
+    out = []
+    for name, layer, dur, infl, takes, text in s5_rows():
+        if only and name not in only:
+            continue
+        first, want = 1, takes
+        if more:
+            while os.path.exists(s5_path(name, layer, first)):
+                first += 1
+            want = more
+        tail = TAIL_S5_VOICE if name == 'origin_roar' else TAIL_E3
+        full = text + (extra or '') + tail
+        for i in range(first, first + want):
+            out.append((name, i, full, dur, infl, 'S5' + ('+extra' if extra else ''), s5_path(name, layer, i), LOG_S5, layer))
+    return out
+
+
+def write_log_md_s5():
+    if not os.path.exists(LOG_S5):
+        return 0
+    with open(LOG_S5, encoding='utf-8') as f:
+        recs = [json.loads(line) for line in f if line.strip()]
+    by = {}
+    for r in recs:
+        by.setdefault((r['name'], r.get('layer', 'a'), r['prompt'], r['duration'], r['influence']), []).append(r)
+    total = sum(r['cost'] for r in recs)
+    lines = ['# ElevenLabs API 원본 기록 (S5 N-00 원형 효과음, 2026-12-10)', '',
+             '`tools/elevenlabs_gen.py --s5`가 `log.jsonl`에서 만든다. 원본 wav(48kHz 16비트 스테레오)는 커밋하지 않는다',
+             '(이 컴퓨터의 `assets/sfx_src/elevenlabs_s5/`에만 있다). 게임 파일은 `tools/make_sfx_s5.py`가 고르고 겹쳐 구운 `assets/sfx_v6/origin_*`.', '',
+             f'- 엔드포인트 `POST /v1/sound-generation`, 모델 `{MODEL}`, 받은 형식 `wav_48000`, 반복(loop) 끔, 길이 직접 지정',
+             f'- 요청 {len(recs)}개, 크레딧 {total} (응답 머리글 character-cost 합)',
+             '- 프롬프트 표 `docs/elevenlabs/prompts_s5.csv` + 끝에 공통 꼬리(외침만 no voice를 뺌). `+extra` = 문장을 더 붙여 다시 만든 것.', '',
+             '| 이름 | 겹 | 원본 번호 | 길이(초) | 영향 | 표 | 크레딧 | 프롬프트 |', '|---|---|---|---|---|---|---|---|']
+    for (name, layer, prompt, dur, infl), rs in by.items():
+        takes = ','.join(str(r['take']) for r in sorted(rs, key=lambda r: r['take']))
+        lines.append(f"| {name} | {layer} | {takes} | {dur} | {infl} | {rs[0]['table']} | {sum(r['cost'] for r in rs)} | {prompt} |")
+    with open(os.path.join(RAW_S5, 'LOG.md'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+    return total
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--s5', action='store_true', help='S5 N-00 표로 만든다 (assets/sfx_src/elevenlabs_s5)')
     ap.add_argument('--e3', action='store_true', help='E3 표로 만든다 (assets/sfx_src/elevenlabs_e3)')
     ap.add_argument('--priority', type=int, nargs='*', help='E3: 이 우선순위만 (1 사슬, 2 대시, 3 궁극기, 4 나머지, 5 덜 중요)')
     ap.add_argument('--more', type=int, default=0, help='E3: 있는 원본 뒤로 이만큼 더')
@@ -271,7 +335,12 @@ def main():
     if a.log_md and not a.e3:
         print('LOG.md, 크레딧', write_log_md())
         return
-    if a.e3:
+    if a.s5:
+        js = jobs_s5(set(a.only) if a.only else None, a.more, a.extra)
+        if a.log_md:
+            print('S5 LOG.md, 크레딧', write_log_md_s5())
+            return
+    elif a.e3:
         js = jobs_e3(set(a.only) if a.only else None, a.takes, a.more, a.extra, set(a.priority) if a.priority else None)
         if a.log_md:
             print('E3 LOG.md, 크레딧', write_log_md_e3())
@@ -285,14 +354,14 @@ def main():
         return
     if a.budget <= 0:
         raise SystemExit('--budget을 정한다')
-    os.makedirs(RAW_E3 if a.e3 else RAW, exist_ok=True)
+    os.makedirs(RAW_S5 if a.s5 else (RAW_E3 if a.e3 else RAW), exist_ok=True)
     key = api_key()
     with ThreadPoolExecutor(a.threads) as ex:
         res = list(ex.map(lambda j: one(key, j, a.budget), todo))
     print('만듦', res.count('made'), '건너뜀', res.count('skip'), '오류', res.count('error'), '쓴 크레딧', _spent[0])
     if _stop[0]:
         print('멈춘 까닭:', _stop[0])
-    print('기록 크레딧 합', write_log_md_e3() if a.e3 else write_log_md())
+    print('기록 크레딧 합', write_log_md_s5() if a.s5 else (write_log_md_e3() if a.e3 else write_log_md()))
 
 
 if __name__ == '__main__':

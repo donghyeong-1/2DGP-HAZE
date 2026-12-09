@@ -362,17 +362,41 @@ def variant_of(name):
         k = _variant_rng.choice([i for i in range(n) if i != last])
         _variant_turn[name] = k
         return name if k == 0 else f'{name}_v{k + 1}'
-    if name not in config.SFX_VARIANTS and name not in config.SFX_VARIANTS_NEW:
+    if name not in config.SFX_VARIANTS and name not in config.SFX_VARIANTS_NEW and name not in config.SFX_VARIANTS_S5:
         return name
     k = _variant_turn.get(name, 0)
     _variant_turn[name] = (k + 1) % 3
     return name if k == 0 else f'{name}_v{k + 1}'
 
 
+sfx_clock = __import__('time').perf_counter     # 소리 수 제한(SFX_LIMIT)의 시계. 창 없는 봇 싸움은 게임 시간으로 바꿔 끼운다
+_recent = {}
+
+
+def limited(name):
+    """S5: config.SFX_LIMIT에 있는 소리가 한꺼번에 여러 번 나면 거른다 (검 여섯 자루가 같은 소리를 여섯 번 겹쳐 깨지지 않게).
+    거르면 True (그때는 시각을 적지 않는다)."""
+    import config
+    rule = config.SFX_LIMIT.get(name)
+    if not rule:
+        return False
+    gap, voices, window = rule
+    now = sfx_clock()
+    times = [t for t in _recent.get(name, ()) if now - t < window]
+    if (times and now - times[-1] < gap) or len(times) >= voices:
+        _recent[name] = times
+        return True
+    times.append(now)
+    _recent[name] = times
+    return False
+
+
 def play_sound(name):
     """효과음 재생. 소리가 꺼져 있거나 오디오가 없으면 조용히 넘어간다."""
     import config
     if not config.SOUND_ENABLED:
+        return
+    if limited(name):
         return
     base, name = name, variant_of(name)
     wav = sound(name)

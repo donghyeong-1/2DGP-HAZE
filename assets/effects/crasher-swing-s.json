@@ -1,0 +1,18 @@
+{
+ "id": "fx/crasher-swing-s",
+ "frames": 8,
+ "frameSize": [
+  170,
+  130
+ ],
+ "columns": 8,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  60,
+  112
+ ],
+ "scale": 2,
+ "duration": 0.28,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

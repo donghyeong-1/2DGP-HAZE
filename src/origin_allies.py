@@ -52,7 +52,7 @@ def summon(owner, letters=LETTERS):
         game_world.add_object(a, game_world.LAYER_ENEMY)
         effects.spawn('origin-summon', spot[0], spot[1], duration=0.5)
         out.append(a)
-    assets.play_sound('ark_teleport')
+    assets.play_new('origin_summon', 'ark_teleport')          # S5: N-00 전용 소리 (v6에 없으면 예전에 빌리던 소리)
     effects.add_trauma(0.4)
     return out
 
@@ -173,7 +173,7 @@ class Ally(Enemy):
         self.still_x, self.still_for = self.x, 0.0
         self.cooldown = max(self.cooldown, 0.3)                    # 나타나자마자 베지 않는다 (읽을 틈)
         effects.spawn('origin-appear', self.x, self.y, flip=self.face_dir < 0, duration=0.4)
-        assets.play_sound('ark_teleport')
+        assets.play_new('origin_blink', 'ark_teleport')
         return True
 
     def _blink_spot(self):
@@ -244,7 +244,7 @@ class Ally(Enemy):
         self.channel = O['revive_time']
         self.channel_target = min(lying, key=lambda pl: abs(pl.x - self.x))
         self.vx = 0.0
-        assets.play_sound('enhance')
+        assets.play_new('origin_revive', 'enhance')
         effects.float_text(self.x, self.y + self.hb_h + 70, '되살리는 중', REVIVE_COLOR, life=1.0)
         return True
 
@@ -256,9 +256,13 @@ class Ally(Enemy):
             effects.float_text(self.x, self.y + self.hb_h + 70, '끊김', (255, 230, 140), big=True, life=0.8)
 
     # ----- 공격 (던지기는 결정 조각) -----
+    def on_attack_start(self):
+        assets.play_new('origin_ally_windup')                          # S5: 공격 예고 소리 (예전 묶음은 조용히, 일반 적의 예고 소리 자리)
+        super().on_attack_start()
+
     def _throw_scrap(self):
         s = self.stats
-        assets.play_sound('throw')
+        assets.play_new('origin_ally_throw', 'throw')
         px, py = self.player.center
         sx, sy = self.x + self.face_dir * 30, self.y + self.hb_h * 0.7
         a = max(-0.6, min(0.6, math.atan2(py - sy, max(1.0, (px - sx) * self.face_dir))))   # 앞쪽 ±35도 안으로 겨눈다
@@ -299,7 +303,7 @@ class Ally(Enemy):
         p.shards += got
         effects.spawn_absorb(*self.center, p, got, gauge_orbs=0 if getattr(p.gauge, 'orb_spawner', None) else 3)
         drama.kill_streak()
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_ally_fall', 'hit_crystal')
         game_world.remove_object(self)
         game_world.add_object(AllyPile(self), game_world.LAYER_EFFECT)
         return True
@@ -402,7 +406,7 @@ class AllyPile:
         self.owner.allies.append(a)
         game_world.add_object(a, game_world.LAYER_ENEMY)
         effects.spawn('origin-summon', self.x, self.y, duration=0.5)
-        assets.play_sound('ark_teleport')
+        assets.play_new('origin_summon', 'ark_teleport')
         game_world.remove_object(self)
 
     def update(self, dt):
@@ -428,7 +432,7 @@ class AllyPile:
                 if self.wait >= O['absorb_delay']:
                     self.stage, self.time = 'absorb', 0.0
                     effects.spawn('origin-phase', self.x, self.y + 40, duration=0.6)
-                    assets.play_sound('absorb_done')
+                    assets.play_new('origin_absorb_stream', 'absorb_done')
             return
         if self.stage == 'absorb':
             if self.time >= O['absorb_time']:
@@ -492,6 +496,7 @@ class Bolt(projectile.Scrap):
 
     def _pop(self):
         effects.spawn('origin-chunk-impact', self.x, self.y - 10, duration=0.3)
+        assets.play_new('origin_bolt_pop')                             # S5: 조각이 깨짐 (예전 묶음은 조용히)
         game_world.remove_object(self)
 
     def draw(self):

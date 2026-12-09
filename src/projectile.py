@@ -109,7 +109,10 @@ class Lob:
         self.life -= dt
         if (self.life <= 0 or self.room.tile_at_world(self.x, self.y) == room_module.SOLID
                 or not (0 <= self.x <= self.room.width) or self.y < 0):
-            effects.spawn('puff', self.x, self.y, duration=0.3)
+            if self.sheet == 'scrap-toss':                 # E3: 크래셔가 던진 달군 고철은 부서지며 불티가 튄다 (투척병 것은 그대로)
+                effects.spawn('scrap-impact', int(self.x) // 2 * 2, int(self.y) // 2 * 2, duration=0.4)
+            else:
+                effects.spawn('puff', self.x, self.y, duration=0.3)
             game_world.remove_object(self)
             return
         p = self.player
@@ -173,7 +176,7 @@ class Debris:
             self._land()
 
     def _land(self):
-        effects.spawn('puff', self.x, self.floor_y + 10, duration=0.4)
+        effects.spawn('rubble-impact', int(self.x) // 2 * 2, int(self.floor_y), duration=0.6)    # E3: 쇳덩이가 부서진다 (예전 연기 한 장)
         effects.add_trauma(0.15)
         game_world.remove_object(self)
 

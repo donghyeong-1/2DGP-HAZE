@@ -19,13 +19,17 @@ import assets
 import config
 import effects
 import enemy
+import enemy_fx
 import game_world
 import projectile
 import room as room_module
 import sprites
 from body import body_rect
-from boss_brain import ABOVE_DY, LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
+from boss_brain import ABOVE_DY, LAND_LOOKAHEAD, LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Corpse, Enemy
+
+IRON = (255, 190, 120)         # E3: 문지기 땅 강타의 빛 (방패 쇠 불꽃·흙먼지)
+CHARGE_DUST_GAP = 0.07         # E3: 돌진 중 흙먼지 시트 간격(초)
 
 # 기술 표 등록 (enemy.MOVES의 형식: range/gap은 고르는 거리, windup은 예고 배율, active는 예고 뒤 시간)
 enemy.MOVES.setdefault('slam', dict(range=None, gap=0, windup=1.35, active=0.45))
@@ -178,6 +182,15 @@ class Gatekeeper(BossBrain, Enemy):
             if self.stall_time < STALL_LIMIT:
                 return None                                  # 이미 그 바닥 가까이: 뛰면 헛돈다
             spot = stand_spot(self.room, p.x - side * 240, floor, self.hb_w, self.hb_h, reach=200, floor_y=floor)
+        if spot is not None and not self._vault_arc(spot)[3]:
+            # E3: 위쪽 벽(매달린 벽)을 피하는 궤적으로는 닿지 못한다 (머리를 박고 바닥으로 떨어지던 것).
+            # 같은 바닥에서 주인공에게 가까운 순서로 닿는 자리를 찾는다. 없으면 None (다른 기술·다가가기)
+            spot = None
+            for off in (70, -70, 140, -140, 210, -210, 280, -280):
+                cand = stand_spot(self.room, p.x + side * off, floor, self.hb_w, self.hb_h, reach=30, floor_y=floor)
+                if cand is not None and abs(cand[1] - floor) < 1 and self._vault_arc(cand)[3]:
+                    spot = cand
+                    break
         return spot
 
     def summon_spots(self, n):
@@ -231,7 +244,7 @@ class Gatekeeper(BossBrain, Enemy):
         self.cooldown = min(self.cooldown, 0.6)
         assets.play_sound('overload')
         effects.add_trauma(0.6)
-        effects.ground_slam(self.x, self.y, power=1.2)
+        enemy_fx.boss_slam('gk-slam', self.x, self.y, power=1.2, color=IRON)             # E3: 일반 가시 별 대신 방패·흙먼지 강타
         effects.float_text(self.x, self.y + self.hb_h + 80, '비상', (255, 110, 90), big=True, life=1.0)
         import boss_intro
         boss_intro.bark(self, 'phase2')
@@ -293,8 +306,8 @@ class Gatekeeper(BossBrain, Enemy):
             self._melee(extra=self.stats['slam_reach'])
             assets.play_sound('overload')
             effects.add_trauma(0.55)
-            effects.spawn('quake-blast', self.x + self.face_dir * 70, self.y, duration=0.45)
-            effects.ground_slam(self.x + self.face_dir * 70, self.y, power=1.2)
+            enemy_fx.boss_slam('gk-slam', self.x + self.face_dir * 70, self.y, power=1.2, color=IRON,
+                               flip=self.face_dir < 0)                            # E3: 방패 모서리가 바닥을 찍는다 (앞으로 쇠 불티·흙먼지 벽)
             self._shockwaves()
         elif self.phase == 2 and not self.wave2 and after >= SLAM_SECOND:
             self.wave2 = True
@@ -335,30 +348,71 @@ class Gatekeeper(BossBrain, Enemy):
             self.vault_from = self.x
             target = self.vault_landing() or (self.player.x, self.y)
             self.vault_target = target
-            dh = target[1] - self.y
-            apex = max(VAULT_MIN_APEX, dh + VAULT_CLEAR)
-            dx = abs(target[0] - self.x)
-            while apex < VAULT_MAX_APEX and dx > VAULT_SPEED_CAP * ((2 * apex / g) ** 0.5 + (2 * (apex - dh) / g) ** 0.5):
-                apex += 30                                   # 멀다: 더 높이 떠서 닿는다 (가로 속도 상한 안에서)
-            self.vy = (2 * g * apex) ** 0.5
-            flight = self.vy / g + (2 * (apex - dh) / g) ** 0.5
-            self.vault_vx = max(-VAULT_SPEED_CAP, min(VAULT_SPEED_CAP, (target[0] - self.x) / flight))
+            apex, self.vault_vx, self.vy, _ok = self._vault_arc(target)
             if self.vault_vx:
                 self.face_dir = 1 if self.vault_vx > 0 else -1
             self.vx = self.vault_vx
             self.on_ground = False
             assets.play_sound('dash')
-            effects.spawn('puff', self.x, self.y + 10, duration=0.35)
+            effects.spawn('gk-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)    # E3: 박차는 흙먼지·돌 부스러기
             return
         if not self.on_ground:
             self.air_seen = True
             self.vx = self.vault_vx
             ty = self.vault_target[1] if self.vault_target else self.y
-            self.drop_timer = 1.0 if self.y > ty + 12 else 0.0
+            self.drop_timer = 1.0 if self.y + min(0.0, self.vy) * LAND_LOOKAHEAD > ty + 12 else 0.0   # E3: 다음 프레임 자리로 본다
             return
         if self.air_seen or after > 1.2:
             self.drop_timer = 0.0
             self._vault_land()
+
+    def _vault_arc(self, target):
+        """뛰어 찍기 궤적 (꼭대기, 가로 속도, 세로 속도, 닿나). 멀면 더 높이 떠서 체공을 늘리고(가로 속도 상한 안에서),
+        E3: 위쪽 벽에 머리가 닿지 않는 높이로 낮춘다. 닿나 = 실제 물리와 같은 프레임 계산으로 그 궤적이 착지 높이에 왔을 때
+        발밑이 그 바닥이다(머리를 박지 않고, 발판 끝에 못 미치지 않는다)."""
+        g = config.GRAVITY
+        dh = target[1] - self.y
+        apex = max(VAULT_MIN_APEX, dh + VAULT_CLEAR)
+        dx = abs(target[0] - self.x)
+        while apex < VAULT_MAX_APEX and dx > VAULT_SPEED_CAP * ((2 * apex / g) ** 0.5 + (2 * (apex - dh) / g) ** 0.5):
+            apex += 30                                   # 멀다: 더 높이 떠서 닿는다 (가로 속도 상한 안에서)
+        first = None
+        a = apex
+        while a >= max(dh + 40, 60):
+            vx, vy, _f = self._flight(target, a, dh)
+            res = self._simulate(vx, vy, target)
+            first = first or (a, vx, vy)
+            if res == 'ok':
+                return a, vx, vy, True
+            if res == 'short' and a < apex:
+                break                                    # 더 낮추면 더 못 미친다
+            a -= 20
+        a, vx, vy = first
+        return a, vx, vy, False
+
+    def _flight(self, target, apex, dh):
+        g = config.GRAVITY
+        vy = (2 * g * apex) ** 0.5
+        flight = vy / g + (2 * (apex - dh) / g) ** 0.5
+        vx = max(-VAULT_SPEED_CAP, min(VAULT_SPEED_CAP, (target[0] - self.x) / flight))
+        return vx, vy, flight
+
+    def _simulate(self, vx, vy, target):
+        """E3: 몸이 이 속도로 뛰면 'ok'(착지 높이에서 발밑이 바닥이고 착지 자리 60px 안) / 'bump'(벽에 닿는다) /
+        'short'(못 미치거나 발밑에 바닥이 없다)."""
+        tx, ty = target
+        from body import _hits_solid, _on_floor
+        g, dt = config.GRAVITY, 1 / 60
+        x, y = self.x, self.y
+        for _ in range(240):
+            vy = max(vy - g * dt, -config.MAX_FALL_SPEED)
+            x += vx * dt
+            y += vy * dt
+            if vy < 0 and y <= ty + 1:
+                return 'ok' if _on_floor(self.room, x, ty, self.hb_w) and abs(x - tx) <= 60 else 'short'
+            if _hits_solid(self.room, x, y, self.hb_w, self.hb_h):
+                return 'bump'
+        return 'short'
 
     def _vault_land(self):
         self.vx = 0.0
@@ -366,6 +420,7 @@ class Gatekeeper(BossBrain, Enemy):
         effects.add_trauma(0.6 + config.SHAKE_SLAM * 1.3)
         effects.spawn('gk-vault-land', int(self.x) // 2 * 2, self.y, duration=0.6)    # E2-fx: 전용 착지 (흙먼지 벽·돌조각·균열). 번쩍임은 light.SHEET_FLASH
         effects.spawn_bloom(self.x, self.y + 20, (255, 200, 140), big=True, life=0.22, strength=0.7)   # ground_slam의 빛 번짐 (그 안의 quake-blast는 겹쳐 보여 뺀다)
+        enemy_fx.heavy_blur(self.x, self.y + 60, IRON, strength=0.55)                 # E3
         self._shockwaves(ledge_stop=True)
         px, py = self.player.center
         cx, cy = self.center
@@ -382,18 +437,25 @@ class Gatekeeper(BossBrain, Enemy):
         if not self.struck:
             self.struck = True
             self.contact_hit = False
+            self.charge_dust = 0.0
             assets.play_sound('dash')
+            effects.spawn('gk-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)    # E3: 출발
         wall = self._wall_ahead()
         if wall or not self._floor_ahead():
             self.vx = 0.0
             if wall and self.stunned_left <= 0:
                 self.stunned_left = s['wall_stun']
                 effects.add_trauma(0.45)
-                effects.spawn('puff', self.x + self.face_dir * self.hb_w / 2, self.y + 60, duration=0.4)
+                effects.spawn('gk-wall', int(self.x + self.face_dir * self.hb_w / 2) // 2 * 2, int(self.y + 60) // 2 * 2,
+                              flip=self.face_dir < 0, duration=0.45)                    # E3: 방패가 벽을 들이받는다 (쇠 불꽃·벽 금·돌 부스러기)
                 assets.play_sound('chain_clash')
             self.attack_time = max(self.attack_time, self._windup_time() + self._active_time())
             return
         self.vx = self.face_dir * s['charge_speed']
+        if self.on_ground and after >= getattr(self, 'charge_dust', 0.0):   # E3: 달리는 발밑 흙먼지 (예전엔 아무것도 없었다)
+            self.charge_dust = after + CHARGE_DUST_GAP
+            effects.spawn('gk-charge-dust', int(self.x - self.face_dir * self.hb_w * 0.4) // 2 * 2, self.y, flip=self.face_dir < 0,
+                          duration=0.34)
         if not self.contact_hit and self._player_alive() and projectile.overlap(self.rect(), self.player.rect()):
             self.contact_hit = True
             self.player.take_hit(s['charge_damage'], source=self)

@@ -2475,6 +2475,9 @@ fx_o3_origin.register(sys.modules[__name__])
 # W1 원형의 검 (2026-12-10) 이펙트: 레시피는 tools/fx_w1_blades.py (python tools/make_fx2.py --w1 로 전부 굽는다)
 import fx_w1_blades  # noqa: E402
 fx_w1_blades.register(sys.modules[__name__])
+# E3 보스 공격 이펙트·터지는 적 폭발 (2026-12-10): 레시피는 tools/fx_e3.py (python tools/make_fx2.py --e3 로 전부 굽는다)
+import fx_e3  # noqa: E402
+fx_e3.register(sys.modules[__name__])
 
 
 def main(argv):
@@ -2485,6 +2488,8 @@ def main(argv):
         argv = [a for a in argv if a != '--o3'] + list(fx_o3_origin.O3_NAMES)
     if '--w1' in argv:
         argv = [a for a in argv if a != '--w1'] + list(fx_w1_blades.W1_NAMES)
+    if '--e3' in argv:
+        argv = [a for a in argv if a != '--e3'] + list(fx_e3.E3_NAMES)
     if '--pb' in argv:                                          # 보류한 입자 구성·반투명 띠 시안: 모아 보기만
         if not look:
             print('--pb 는 --look 과 함께만 쓴다 (게임 파일로 굽지 않는다)')

@@ -307,6 +307,7 @@ class Ark(BossBrain, Enemy):
         import boss_terrain
         for x in self.crystal_spots():
             game_world.add_object(boss_terrain.CrystalWall(x, self.room, self.player), game_world.LAYER_EFFECT)
+        effects.spawn('ark-cast', int(self.x) // 2 * 2, self.y, duration=0.55)           # E3
         assets.play_sound('ark_absorb')
 
     def _fire_barrage(self):
@@ -358,6 +359,7 @@ class Ark(BossBrain, Enemy):
     def _absorb_waves(self):
         """방 양끝에서 아크 쪽으로 조여 드는 파동 두 개."""
         effects.add_trauma(0.5)
+        effects.spawn('ark-cast-violet', int(self.x) // 2 * 2, self.y, duration=0.55)    # E3: 결정 조각 + 보라 헤이즈 (게이지를 내리는 파동)
         edge = config.TILE * 1.5
         for x, d in ((edge, 1), (self.room.width - edge, -1)):
             game_world.add_object(projectile.GaugeWave(x, self.y, d, config.ARK_WAVE_SPEED, 'absorb', self.room,
@@ -367,7 +369,7 @@ class Ark(BossBrain, Enemy):
     def _overcharge_ring(self, speed_mult=1.0):
         """아크에서 바깥으로 퍼지는 파동 두 개 (좌우)."""
         effects.add_trauma(0.6)
-        effects.spawn('puff', self.x, self.y + 30, duration=0.4)
+        effects.spawn('ark-cast-solar', int(self.x) // 2 * 2, self.y, duration=0.55)     # E3: 결정 조각 + 노란 흰빛 (게이지를 밀어 넣는 파동)
         for d in (-1, 1):
             game_world.add_object(projectile.GaugeWave(self.x + d * 50, self.y, d, config.ARK_WAVE_SPEED * speed_mult,
                                                        'overcharge', self.room, self.player), game_world.LAYER_EFFECT)
@@ -387,6 +389,7 @@ class Ark(BossBrain, Enemy):
                 game_world.add_object(projectile.PollutionField(x, floor, w, t, self.room, self.player),
                                       game_world.LAYER_EFFECT)
         effects.add_trauma(0.3)
+        effects.spawn('ark-cast', int(self.x) // 2 * 2, self.y, duration=0.55)           # E3: 결정 조각 + 청록 헤이즈
         assets.play_sound('ark_field')
 
     # ----- 그리기 -----

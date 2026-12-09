@@ -4219,3 +4219,89 @@ pico2d에는 셰이더가 없어 그림자·방향 계산은 못 한다. 미리 
 - 사진: `python tools/k4_shots.py grab --tag after --display 2` -> `python tools/k4_shots.py board`, 방법 비교 `python tools/k4_shots.py method --plab <PixelLab 시트>`
 - 테스트: `python tests/test_k4_ults.py`, `python tests/test_dyn_light.py`
 
+## S5 (12/10) N-00 원형 효과음 (Orca 작업 에이전트 Claude Code, 브랜치 `donghyeong-1/s5-origin-sfx`)
+
+사용자 "최종보스 스킬 효과음 제작하기"(목표 "실제 스팀 게임 수준, AI 티가 안 나게"). N-00은 주인공·아크의 소리를 빌려 쓰고 있었다.
+
+### 만든 방법과 크레딧
+- **전부 코드 합성**(`tools/make_sfx_s5.py`, numpy, 외부 소리 없음). ElevenLabs API를 먼저 물었더니 남은 크레딧 0(`quota_exceeded`)이라 과제 지시대로 우회하지 않고 v5처럼 코드로 만들었다. **쓴 크레딧 0.**
+- API로 만들 때의 프롬프트는 `docs/elevenlabs/prompts_s5.csv`(34줄)에 남겼고 `python tools/elevenlabs_gen.py --s5`로 바로 돌릴 수 있다(크레딧이 생기면). 원본 wav는 `assets/sfx_src/elevenlabs_s5/`(커밋 안 함).
+- 소리 가족 '붉은 결정 칼날': 높은 유리 울림(1245Hz 바탕 + 두 겹을 1.3% 어긋나게 해 맥놀이) + 칼날 쇠(3720Hz 비조화 배음) 위에 낮은 몸통·쿵. 아크(청록, 기계음)와 주인공 무기(파이프 쩡, 사슬 짤랑)와 갈리게 했다.
+- 굽기: `PYTHONUTF8=1 python tools/make_sfx_s5.py` (결정적, `assets/sfx_v6/origin_*.wav` + MANIFEST의 `s5_names`). 다시 굽기 전 파일과 바이트가 같다.
+
+### 소리 목록 (34종, 파일 56개. 자세한 수치는 `shots/review/S5_sfx_table.md`)
+- 검: `origin_blade_fly`(찌르기 출발, 변주 3) · `origin_blade_hit`(멈춤, 3) · `origin_blade_stick`(검 비 꽂힘, 3) · `origin_volley_out` · `origin_volley_back`(돌아와 꽂힘, '착'이 0.315초) · `origin_rain_fall`(새 사건) · `origin_guard_block`(막기, 3) · `origin_guard`(2.4초) · `origin_prison` · `origin_fan` · `origin_blink` · `origin_appear`(새 사건)
+- 결정: `origin_pillar` · `origin_pillar_break`(3) · `origin_chunk_throw`(3) · `origin_chunk_land`(3) · `origin_great_warn`(1.30초, 3페이즈 예고 1.344초 안) · `origin_great_fall`(0.36초 = 떨어지는 시간) · `origin_great_impact` · `origin_meteor`(3)
+- 오버로드: `origin_burst_charge`(1.70초 = 터지기까지) · `origin_burst` · `origin_kneel`(새 사건)
+- 동료: `origin_summon` · `origin_revive` · `origin_ally_windup`(새 사건) · `origin_ally_throw`(3) · `origin_bolt_pop`(새 사건, 3) · `origin_ally_fall` · `origin_absorb_stream` · `origin_absorb`
+- 목소리·끝: `origin_roar`(3) · `origin_death` · `origin_shatter`
+- 그대로: `hit_boss_crystal`, `warn_low`, `warn_high`(과제 표대로). 동료 돌진·방패 밀치기는 `src/enemy.py`(범위 밖)의 `dash` 그대로.
+
+### 붙인 방법
+- `src/origin*.py`는 소리 부르는 줄만 `assets.play_new('origin_…', '예전 빌린 소리')`로 바꿨다(행동·그림·숫자 그대로). v6에는 제 파일이 있어 전용 소리, 다른 묶음(v1·v4·v5)은 예전 빌린 소리 그대로.
+- 소리 수 제한 `config.SFX_LIMIT`(이름 -> 최소 간격, 창 안 최대 수, 창 초), `assets.limited`. 여섯 자루가 한 프레임에 나도 `origin_blade_fly`는 한 번, 검 비는 셋까지 겹친다.
+- 변주 `config.SFX_VARIANTS_S5`(11종, 차례로 돈다). 크기는 v6 목표 규칙(묶음별 목표 ±1.5dB, 피크 -1.2dBFS 아래, 닿는 소리 앞 무음 1ms 아래), 자주 나는 소리는 주인공 철파이프 명중보다 3dB 넘게 작다.
+- 효과음 듣기 `src/sfx_mode.py`에 'N-00 원형' 묶음, 크레딧 '효과음 244종'.
+
+### 고른 기준
+- 한 소리마다 여러 겹 설계를 고쳐 가며(띠 비율·앞소리·길이를 재고) 마지막 판을 골랐다. 기준: ① 빌린 소리와 스펙트럼 거리 4 이상(같은 소리로 안 들리게) ② 변주끼리 거리 1.4 넘게 ③ 120Hz~1kHz 띠가 비지 않게(작은 스피커에서 몸통) ④ 고역 0.8 아래(짤랑 쏠림 없음) ⑤ 길이가 그림 박자 안 ⑥ 오버로드 폭발은 주인공 `overload`보다 중고역이 0.15 넘게 많게.
+
+### 확인 (`shots/review/`, 커밋 안 함)
+- `S5_sfx_table.md`(이름·사건·길이·피크·앞 무음·밝기·저역·변주·봇 대결 횟수·까닭), `S5_sfx_wave.png`(빌린 소리와 나란히 파형·스펙트로그램), `S5_timeline.png`(찌르기·칼날 회전·대검·오버로드 폭발의 예고·발사·닿음과 소리 시작·끝).
+- 봇 대결 `python tools/s5_sound_count.py`(무적 주인공 + 게이지 25~85% 붙잡기, 철파이프, 시드 0·1·2, 셋 다 86~94초에 이김, 1~3페이즈 다 지남): 한 판에 N-00 소리 103·119·113번(26~33종), **같은 이름 최대 겹침 3**(검 비 꽂힘·낙하), N-00 소리끼리 최대 4·5·3겹, 제한으로 거른 것 5·15·13번. SDL_mixer로 origin_* 56개 모두 읽음(**못 읽은 것 0**).
+- 테스트 `tests/test_sfx_s5.py` 9개: 빌린 소리·S5 전 v6 파일 291개 바이트 그대로(`tests/s5_keep_sha256.json`), 부르는 이름마다 파일·MANIFEST, 예전 묶음은 빌린 소리, 변주 셋이 다름, 소리 수 제한, 박자, 주인공 소리와 갈림·작음, 도구가 오프라인, 듣기 화면·크레딧.
+
+### 약점 (정직하게)
+- **아무도 듣지 않았다.** 수치와 그림만 봤다.
+- 포효 `origin_roar`는 톱니파 + 포먼트로 만든 합성 목소리라 가장 확신이 낮다('AI·신스' 티가 날 수 있다). 방어 자세 `origin_guard`(2.4초 윙윙), 되살리기 `origin_revive`도 낮다.
+- 합성 유리 울림은 녹음한 소리보다 깨끗해서 '신스' 같을 수 있다. 크레딧이 생기면 `--s5`로 API 원본을 받아 바꾸는 것이 낫다.
+- 막기 `origin_guard_block` 셋째 변주는 고역 0.78로 밝다. 결정 덩어리 착지 `origin_chunk_land`, 낙하 `origin_meteor`는 주인공 명중보다 1~2dB만 작다.
+## E3 (12/10): 보스 공격 이펙트 + 떨어지는 공격이 위 지형에 안 막히게 + 터지는 적의 폭발 (2026-12-10, Orca 작업 에이전트 Claude Code, 브랜치 `donghyeong-1/e2-boss-rework`)
+11/30의 'E3 ElevenLabs 효과음'과는 다른 작업이다. 사용자(12/09): "보스들 공격 이펙트 넣어서 화려하게 하고, 공격 하늘에서 떨어지는거 위에 지형에 안막히도록", "일반 몹 중에 폭발하는 경우 블러 효과와 함께 다른 이펙트로 좀 진짜 터지듯이 수정", "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임"(같은 굵기의 곧은 선·고른 간격의 되풀이·납작한 면을 모두 피함). 예고·피해·빠르기·판정·예고 시간은 그대로.
+
+### 1. 보스 공격표 (예고 / 출발 / 닿음 / 남는 것): 비었던 곳과 채운 것
+haze-fx 절차, 레시피 `tools/fx_e3.py`(시트 20장, `python tools/make_fx2.py --e3`), 게임 쪽 도우미 `src/enemy_fx.py`의 `boss_slam`·`heavy_blur`·`blast_fx`. 무거운 기술은 블러(BlurSmear + `postfx.pulse`, reduce_flash면 빠짐) + `light.SHEET_FLASH` 번쩍임 + 원래 범위 안의 흔들림.
+| 보스 | 기술 | 전 | 후 |
+|---|---|---|---|
+| 크래셔(쇳물 주황) | 내려치기 smash | 출발·지나감 없음 | `crasher-swing`(어깨를 축으로 도는 쇳물 초승달, 안쪽 가장자리 들쭉날쭉, 꼬리 찢어짐) + 블러 |
+| | 연타 combo | 지나감 없음, 셋째 바닥 불이 판정보다 약 35px 밖 | 타마다 `crasher-swing-s`, 불은 판정 상자 가운데에서 `reach`로 맞춤(셋째 +32px -> 판정 안, 테스트), 누운 점선 고리 없앰 |
+| | 내려찍기·고철 더미·2페이즈·도약 착지 | 모두 같은 가시 별 `quake-blast`(겹쳐 두 번) + 흙먼지 | `crasher-stomp`/`crasher-land`: 흰 납작 심 -> 돔 -> 찢어진 혀·바닥 불 -> 흙벽·덩이·불티 -> 늦게 오르는 검은 연기·잿불 -> 바닥 속으로 들어가는 금. 블러·번쩍임 |
+| | 도약·돌진 출발 | 없음 | `crasher-takeoff` |
+| | 고철 던지기 | 출발 없음, 떨어진 자리 연기 덩이 | `crasher-heave`, 떨어진 자리 `scrap-impact` |
+| | 고철 더미 낙하 | 점선 고리 연기 | `rubble-impact` |
+| | 벽 박기 | 곧은 금 | 벽 속으로 꺾이는 금(E2 시트 다시 구움) + 블러 |
+| 문지기(쇠 방패 금빛) | 방패 찍기·2페이즈 | `quake-blast` | `gk-slam`: 방패 덩이 기둥, 앞쪽이 큰 흙벽, 각도를 고르게 나눈 뒤 흔든 불티 부채, 가라앉는 먼지 |
+| | 돌진 | 없음 | 출발 `gk-takeoff`, 땅에 있을 때 0.07초마다 `gk-charge-dust`, 벽에 닿으면 `gk-wall`(벽 속으로 금) |
+| | 뛰어 찍기 | 출발 연기 덩이 | `gk-takeoff`, 착지 블러 |
+| 아크(헤이즈 보라·청록) | 흡수·장판·결정 | 없음 | `ark-cast-violet`·`ark-cast`(파편·눌린 고리·기둥·알갱이) |
+| | 과충전 | 연기 덩이 | `ark-cast-solar` |
+E2 시트의 점선 고리(`p.ring`)는 길이·틈·굵기·반지름이 칸마다 다른 찢어진 호(`fx_e2_boss._torn`)로 바꿨다(crash·boss-hit·ark-slash·pillar-impact·crystal-rise·summon-burst·gk-vault-land). 소환 표시의 예고 고리는 그대로.
+
+### 2. 위 지형에 막히던 떨어지는 공격과 고친 것 (테스트 `tests/test_e3_falls.py` 6개, 먼저 실패 확인)
+- N-00 결정 낙하: 주인공 x만 주인공 바닥, 나머지 자리는 방 맨 아래 기준이라 위 발판(높이 360)에 멈췄다 -> 모든 자리를 주인공 발 높이의 바닥으로(발판 밑이 안전하지 않다).
+- 문지기 뛰어 찍기: 천장에 매달린 벽에 머리를 박고 바닥으로 떨어져 헛쳤다 -> 실제 물리와 같은 프레임 계산으로 궤적을 미리 돌려 벽에 닿지 않는 자리만 고른다(없으면 다른 기술).
+- 크래셔 도약·문지기 뛰어 찍기 착지: 빠르게 떨어지면 한 프레임에 착지 높이를 건너뛰어 낮은 발판을 지나쳤다 -> `boss_brain.LAND_LOOKAHEAD` 0.05초 앞 높이로 판단.
+- 확인만 한 것(원래 막히지 않음): 크래셔 고철 더미·고철 기둥·고철 던지기, N-00 검 비·대검·조각 던지기·기둥.
+
+### 3. 터지는 적 (수레 `Cart`, 정예 '불안정' `EliteBurst`)
+- 전: 청록 `haze-blast` 가시 별 + 도형 고리, 예고는 점 16개 고리.
+- 후: `cart-blast`/`volatile-blast` = 수축(어두운 덩이 + 흰 덩이) -> 흰 섬광 -> 짧은 블러 -> 밝은 심과 찢어진 불덩이(몸통은 반지름마다 속도가 다른 덩이) -> 쇠 조각·불티 -> 검은 연기 -> 바닥 그을음 `blast-scorch`(땅에서 터질 때만). 가늘고 빠른 충격 고리, 빛 시트, 번쩍임(SHEET_FLASH), 흔들림 0.45. 불안정은 주황 몸통에 청록 혀. 예고는 구운 `blast-warn-cart`/`blast-warn-volatile`(끝이 가늘어지는 호 7개가 다른 빠르기로 돌며 조여 듦, 반지름·시간은 예전과 같음: `CART_DEATH_DELAY` 0.45, `ELITE_BURST_DELAY` 0.6).
+- 크기: 판정 반지름 170px, 시트의 97% 지점 161~164px(테스트 0.85~1.15배).
+- 동시에 여럿 터질 때(수레 6대, 3회 x 60프레임, 평균/95%): 전 갱신 0.24/0.36ms·그리기 13.24/20.47ms -> 후 갱신 0.29/0.47ms·그리기 12.47/16.16ms. 터지기 전 바탕도 그리기 13~15ms라 차이는 잡음 안이다.
+
+### 4. 들쭉날쭉하던 드론 테스트
+드론 자리 흔들림의 위상을 `id(self)`(메모리 주소)로 정해 실행마다 달랐고, 반대로 흔들린 이웃 드론이 92px까지 붙어 간격 테스트가 가끔 실패했다 -> 드론마다 고정 난수 위상, 폭 28 -> 16px.
+
+### 5. AI 숫자 (`tools/ai_probe.py`)
+- 방·보스 조사(seeds 2): crasher 사건 6 -> 6, gatekeeper jitter 17 -> 10(뛰어 찍기 궤적 고친 덕으로 보임), ark wasted_shot 23 -> 22.
+- `--bossbot --seeds 6`: 승률·처치 시간·기술 쓴 횟수 모두 같음. 맞힌 횟수는 문지기 소환(call) 46 -> 52, 소환된 졸개 쪽이 조금 줄었다(분류만 바뀜).
+
+### 판 (커밋 안 함, `HAZE_DISPLAY=2 PYTHONUTF8=1 python tools/e3_shots.py <장면> --display 2`, 촬영은 테스트 모드)
+`shots/review/` E3_table_crasher·E3_table_gatekeeper·E3_table_ark(전/후 공격표), E3_fall_rubble·E3_fall_pillars·E3_fall_meteor·E3_fall_vault, E3_explode_cart·E3_explode_cart_broken·E3_explode_volatile·E3_explode_many, E3_readable(가장 화려한 순간에도 예고가 보이는지), E3_reduce_flash. 촬영 도구는 `postfx`의 실제 시간 대신 게임 시간을 쓰게 바꿔(GameClock) 빠르게 돈 프레임에서 색 번짐이 남던 것을 없앴다.
+
+### 확인한 것 / 못 한 것 / 약점
+- 확인: 모아 보기 4바퀴 이상, 게임 화면 판 2바퀴 이상(첫 바퀴에서 점선 고리·색 번짐을 찾아 고침), `tests/test_e3_fx.py` 14개·`tests/test_e3_falls.py` 6개, 전체 테스트, `test_pixel_assets.py`, `tools/verify.py`, ai_probe 전후.
+- 못 한 것: 사람이 직접 싸우며 본 느낌(판은 정지 사진), 새 소리(아래).
+- 약점: `gk-slam`은 예전 가시 별보다 덜 세게 보인다. 폭발 불이 바닥 타일 속으로 조금 내려간다. `boss-hit` 고리는 찢었지만 여전히 큰 원이다. 판 몇 장(뛰어 찍기 출발, 문지기 돌진)은 잘라 낸 가장자리가 검다.
+- 새로 있으면 좋은 소리(만들지 않음): 크래셔 휘두르기 쇳물 '휙', 바닥 불 '쉬익', 수레 폭발 전 조여 드는 소리, 그을음 지글거림.
+- 다시 돌리는 법: `PYTHONUTF8=1 python tests/test_e3_fx.py`, `tests/test_e3_falls.py`, 모아 보기 `python tools/make_fx2.py --look crasher-stomp`.

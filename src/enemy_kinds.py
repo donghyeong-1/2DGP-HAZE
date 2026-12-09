@@ -36,6 +36,7 @@ MOVES['cast'] = dict(range=None, gap=0, windup=1.0, active=0.45)
 
 DRONE_RISE = 120            # 바닥 스폰 칸에서 이만큼 띄워 시작한다
 DRONE_ACCEL = 900.0         # 목표점으로 가는 가속(px/s^2)
+DRONE_SWAY = 16.0           # E3: 기다리는 자리에서 좌우로 흔들리는 폭(px). 이웃 드론과 100px 넘게 떨어져 있게
 FLAME_MAX = 640             # 불꽃 최대 길이(px)
 CART_DEATH_DELAY = 0.45     # 부순 수레가 터지기까지(초)
 CART_RETURN_TIME = 1.2      # 되밀린 수레가 굴러가는 최대 시간(초)
@@ -145,6 +146,7 @@ class Drone(Enemy):
         self.side = self.rng.choice((-1, 1))      # 머리 위에서 조금 비켜 서는 쪽 (여럿이 한 점에 겹치지 않게)
         self.slot = None                          # E1 3부: 기다리는 자리 번호 (config.DRONE_SLOTS, 그 뒤는 DRONE_SLOTS_OUTER)
         self.diving = False                       # 불꽃을 뿜으러 머리 위로 내려가는 중
+        self.sway_phase = self.rng.uniform(0.0, 2 * math.pi)   # E3: 자리에서 흔들리는 위상 (실행마다 같다)
 
     def update(self, dt):
         self.time += dt
@@ -323,7 +325,9 @@ class Drone(Enemy):
             self.slot = self._pick_slot(others)
             sx, sy = self._slots()[self.slot]
             tx, ty = self._slot_pos(self.slot) or (p.x + sx, p.y + self.stats['hover'] + sy)
-            tx += math.sin(self.time * 0.9 + id(self) % 7) * 28     # 자리에서 천천히 흔들린다
+            # 자리에서 천천히 흔들린다. E3: 위상은 메모리 주소(id) 대신 이 드론의 고정 난수(실행마다 같다), 폭은 이웃 자리 간격
+            # (가장 가까운 기본 자리끼리 146px)에서 둘이 반대로 흔들려도 100px 넘게 떨어져 있게 (28이면 92px까지 붙었다)
+            tx += math.sin(self.time * 0.9 + self.sway_phase) * DRONE_SWAY
         tx, ty = self._fly_to(tx, ty, dt)
         self._steer(tx, ty + math.sin(self.time * 2.4) * 12, dt, self._speed())
         above = self.y - p.y

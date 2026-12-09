@@ -278,6 +278,67 @@ def test_crasher_vents_more_steam_when_gauge_is_low():
     assert lo >= hi * 2 and lo > 0.25, (hi, lo)
 
 
+def test_crasher_low_gauge_steam_share_everywhere_and_still_no_safe_spot():
+    """봇 1차: 쇠파이프 판은 8~9초에 게이지 0%로 죽었다. 증기가 '닿지 않는 패턴'이라 가중치 맞추기에서 깎였다.
+    게이지가 낮으면 어느 칸에서든 증기 비중 25% 이상, 그래도 닿는 패턴이 절반 이상."""
+    inf = info('boss_arena')
+    for phase in (1, 2):
+        for cell in sorted(inf.reach)[::2]:
+            room, p, b = make('crasher', cell, phase)
+            p.gauge.value = 20.0
+            opts = b._options()
+            total = sum(opts.values())
+            good = sum(w for n, w in opts.items() if b._reaches(n))
+            assert opts.get('steam', 0) / total >= 0.25 and good / total >= 0.5, (phase, cell, opts)
+
+
+def test_crasher_spares_shockwave_when_it_would_empty_the_gauge():
+    """봇 2차: 쇠파이프 판은 첫 패턴 충격파(-20)로 게이지 30 -> 9, 그 뒤 피격 두 번에 0%로 죽었다.
+    첫 패턴은 게이지가 40 아래면 충격파가 아니고, 충격파 한 번(최종 -20)에 바닥이 날 게이지(25 이하)면 충격파를 고르지 않는다."""
+    inf = info('boss_arena')
+    for cell in sorted(inf.reach)[::3]:
+        room, p, b = make('crasher', cell)
+        p.gauge.value = 30.0
+        b.count = 0
+        assert b._choose_pattern() != 'slam', cell
+        p.gauge.value = 22.0
+        assert 'slam' not in b._options(), cell
+        b.count = 1
+        for _ in range(20):
+            name = b._choose_pattern()
+            assert name != 'slam', cell
+            b.note_end(name)
+
+
+def test_crasher_leap_landing_hit_costs_only_the_base_gauge():
+    """도약 직격은 피해만 (게이지는 피격 기본 -5). 충격파(-20)와 겹쳐 두 번 깎이던 것을 막는다."""
+    options.test_mode = False
+    room, p, b = make('crasher', (30, 17))
+    b.pattern = 'leap'
+    b.cooldown = 0
+    b.engage()
+    b.leap_target, b.leap_from = (b.x, b.y), b.x
+    p.x, p.y = b.x + 40, b.y
+    p.invuln_left = 0.0
+    g0 = p.gauge.value
+    b._land()
+    assert p.gauge.value == g0 + config.LOSS_DAMAGED, (g0, p.gauge.value)
+
+
+def test_crasher_shockwaves_only_drain_a_gauge_that_can_take_it():
+    """충격파의 게이지 깎기(-15)는 게이지가 넉넉할 때(OPEN_SLAM_GAUGE 이상)만. 낮으면 피해만 준다.
+    (조사: 쇠파이프 판이 게이지 29에서 도약 착지 충격파 -20을 맞고 9, 두 대 더 맞고 0%로 죽었다)"""
+    import boss, projectile
+    room, p, b = make('crasher', (30, 17))
+    for g, drains in ((boss.OPEN_SLAM_GAUGE + 10, True), (boss.OPEN_SLAM_GAUGE - 11, False)):
+        p.gauge.value = g
+        b._shockwaves()
+        waves = [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, projectile.Shockwave)][-2:]
+        assert len(waves) == 2
+        for w in waves:
+            assert (w.gauge_delta < 0) == drains, (g, w.gauge_delta)
+
+
 def test_crasher_charge_is_used_at_mid_range_and_crashes_into_walls():
     """돌진을 쓸모 있게: 같은 높이 300px 넘게 떨어지면 후보에 있고, 벽에 부딪히면 비틀거려 빈틈 + 천장에서 고철."""
     room, p, b = make('crasher', (30, 17))
@@ -346,12 +407,21 @@ def test_gatekeeper_has_more_hp_so_phase2_is_seen():
     assert config.ENEMY_STATS['gatekeeper']['hp'] >= 900
 
 
+def test_gatekeeper_single_hits_are_smaller_now_that_it_reaches_everywhere():
+    """체력을 두 배로 하고 발판까지 닿게 했더니 봇이 쌍권총·사슬로 0% (E2 1차 봇 결과).
+    한 방 피해를 줄여 버틸 틈을 준다: 내려찍기·뛰어 내려찍기 18 이하, 방패 돌진 16 이하, 밀쳐내기 10 이하."""
+    import gatekeeper
+    s = config.ENEMY_STATS['gatekeeper']
+    assert s['damage'] <= 18 and s['charge_damage'] <= 16, s
+    assert gatekeeper.SHOVE_DAMAGE <= 10
+
+
 def test_ark_bullets_are_big_enough_to_read():
     import projectile
     assert projectile.HazeBullet.R >= 11
     import json
     d = json.load(open(os.path.join(HERE, '..', 'assets', 'effects', 'orb-ark.json'), encoding='utf-8'))
-    assert d['size'][0] * 2 >= 4 * projectile.HazeBullet.R
+    assert d['frameSize'][0] * d.get('scale', 1) >= 4 * projectile.HazeBullet.R      # 그림 칸이 판정 지름의 두 배 이상
 
 
 def test_no_runtime_rectangles_in_boss_effects():

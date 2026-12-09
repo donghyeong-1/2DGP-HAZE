@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-death",
+ "frames": 27,
+ "frameSize": [
+  300,
+  300
+ ],
+ "columns": 27,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  150,
+  200
+ ],
+ "scale": 2,
+ "duration": 0.9,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

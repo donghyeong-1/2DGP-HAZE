@@ -3,6 +3,7 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
+- [Claude Code] O3 최종 보스 N-00 원형 코드 (브랜치 donghyeong-1/o3-origin-boss): src/origin*.py(새), src/stage.py, src/config.py(ORIGIN 묶음), src/ui.py(보스 막대 한 줄), src/boss_intro.py, src/heart.py(지움), data/, tests/, tools/fx_o3_origin.py(새), tools/ai_probe.py
 - [Claude Code] E1 일반 적 AI 개편 (브랜치 donghyeong-1/e1-enemy-ai): src/body.py, src/enemy.py, src/enemy_kinds.py, src/enemy_nav.py(새), src/stage.py, src/projectile.py, src/config.py, tests/, tools/ai_probe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)

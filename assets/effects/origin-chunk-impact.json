@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-chunk-impact",
+ "frames": 12,
+ "frameSize": [
+  90,
+  64
+ ],
+ "columns": 12,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  45,
+  58
+ ],
+ "scale": 2,
+ "duration": 0.4,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

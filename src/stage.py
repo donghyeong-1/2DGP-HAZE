@@ -799,7 +799,7 @@ class Stage:
             p.interact_pressed = False
             self.interact()
         self.block_left = max(0.0, self.block_left - dt)
-        self._summon_heart()
+        self._summon_final()
         ch = self.challenge
         if ch is not None and self.room.locked and ch['left'] > 0:      # v8 도전방: 시간이 간다
             ch['left'] -= dt
@@ -919,14 +919,15 @@ class Stage:
         if self.player is not None:
             self.grant_reward(kind, boost=won)
 
-    def _summon_heart(self):
-        """탑 꼭대기(final: heart): 아크가 쓰러지면 같은 방에 헤이즈 심장이 내려온다 (방은 잠긴 채, 11/22 v5)."""
+    def _summon_final(self):
+        """탑 꼭대기(final: origin): 아크가 쓰러지면 같은 방에 최종 보스 N-00 원형이 내려온다 (방은 잠긴 채, O3 2026-12-09.
+        그 전에는 헤이즈 심장이었다)."""
         b = self.boss
         if (b is None or b.alive or getattr(b, 'kind', '') != 'ark'
-                or self.layout[self.coord].get('final') != 'heart' or self.coord in self.cleared):
+                or self.layout[self.coord].get('final') != 'origin' or self.coord in self.cleared):
             return
-        import heart
-        self.boss = heart.spawn(self.room, self.player)
+        import origin
+        self.boss = origin.spawn(self.room, self.player)
 
     def _exit_direction(self):
         """플레이어가 지금 열린 출입구를 지나고 있다면 그 방향."""

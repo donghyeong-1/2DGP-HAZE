@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-column",
+ "frames": 15,
+ "frameSize": [
+  70,
+  60
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  35,
+  60
+ ],
+ "scale": 2,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "tile": 60
+}

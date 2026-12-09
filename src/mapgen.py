@@ -25,7 +25,7 @@ SPECS = {
     'stage2': dict(combat=8, specials=('gold', 'shop', 'rift'), end='boss', boss='crasher', main=(5, 6), fork=True, event=True,
                    pool={'thrower': 3, 'hound': 3, 'guard': 3, 'drone': 2, 'cart': 2, 'slum': 1},
                    swap={'slum': ('hound', 'guard', 'cart'), 'thrower': ('thrower', 'drone')}, high_haze=(1, 3)),
-    'stage3': dict(combat=5, specials=('shop', 'rift'), end='boss', boss='ark', final='heart', main=(3, 4),
+    'stage3': dict(combat=5, specials=('shop', 'rift'), end='boss', boss='ark', final='origin', main=(3, 4),
                    pool={'hound': 3, 'knight': 3, 'eye': 2, 'wraith': 2, 'guard': 1, 'thrower': 1},
                    swap={'slum': ('hound', 'knight'), 'thrower': ('eye', 'knight')}, high_haze=(1, 2)),
 }

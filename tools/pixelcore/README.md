@@ -105,7 +105,15 @@ python tools/m2_shots.py pair shots/m2/tiles shots/m2/now twin_11 out.png   # �
 
 테마 이름과 방: `python tools/bake_room.py combos`(테마를 안 적으면 전부). 2026-12-10 기준 70 조합:
 cell 23, foundry 22, haze 22(균열방 포함), gold 1, shop 1, boss 1. 황금방·정비방·균열방·고농도 방은 구역 1에 있어도 테마가 달라(gold·shop·haze)
-cell만 켠 지금은 타일로 그린다.
+M3a(12-10)부터 cell·foundry·gold·shop·boss를 켰다. haze만 타일.
+
+**M3a에서 배운 것**
+- 테마 장면은 `room_foundry`를 복사해 시작해도 된다(gold·shop·boss가 그렇게 만들어졌다: 색 램프·`masonry` 돌 치수·`frameAndPlates` 구획 비율·`roomFeatures` 목록·`near` 채움빛만 바꿈).
+- 게임 등 자리(room.json `lamps`)가 없는 테마(공장 등)는 `ownLamps()`로 천장에 직접 매단다. 두 칸보다 길게 매달면 굽기 검사가 '빈 칸이 가려져 있다'로 멈춘다 → 빛 반경을 키운다.
+- 예전 배경이 밝은 테마는 방이 묻힌다 → `config.ROOM_BG_VEIL_THEME`에 그 테마의 안개 색·세기.
+- 타일 모드의 장식(상자·통·수정, `room.decor`)은 구운 방에서 안 그린다. 테마의 얼굴인 장식(보스방 수정)은 장면이 그린다.
+- 테스트(`check_pixels`)가 테마의 `_pc` 배경 파일을 보므로 테마마다 처음 한 번은 `--no-bg` 없이 굽는다.
+- 실제 창: `python tools/m3a_shots.py rooms <폴더> <테마> [baked|tiles]`(테마에 맞는 구역으로 뛰어 그 테마로 방을 연다), `devices`, `board`(원래 크기 조각판).
 
 ## 6. 흔한 실패와 고치기
 
@@ -121,6 +129,7 @@ cell만 켠 지금은 타일로 그린다.
 | `n색` (256 넘음) | 도구가 256색으로 줄이므로 보통 안 남. 팔레트를 손으로 넘겼을 때 | `PAL`을 줄이거나 `_limit_colors` 확인 |
 | `.txt가 구운 그림보다 새롭다` | 템플릿이 바뀜 | `bake <테마> <템플릿>` |
 | `굽지 않은 방 [...]` | 켠 테마에 조합이 새로 생김(템플릿·변형 추가) | `bake <테마> <그 템플릿>` |
+| `벽에서 떨어진 빈 칸 (c,r)이 가려져 있다` 굴뚝·관이 천장까지 | 바닥 장식이 위로 길게 이어짐 | 천장이 세 칸보다 멀면 짧게 끊는다(공장 용광로 굴뚝) |
 | 게임에서 방 옮길 때 끊김 | 큰 PNG를 처음 읽음 (40~140ms, 화면 전환 중) | 지금은 그대로 둔다(전환 페이드 안). 더 줄이려면 이웃 방 미리 읽기 |
 
 ## 7. 빛 지도는 뺐다 (PC1 → M2)

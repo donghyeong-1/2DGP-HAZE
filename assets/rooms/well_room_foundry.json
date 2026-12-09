@@ -1,0 +1,12 @@
+{
+ "template": "well_room",
+ "theme": "foundry",
+ "grid_hash": "bb19f6d1b217bf20",
+ "seed": 813181760,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_foundry_pc.png",
+ "mid": "backgrounds/mid_foundry_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_foundry/main.js, code-drawn",
+ "lamps": []
+}

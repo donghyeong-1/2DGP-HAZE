@@ -1,0 +1,12 @@
+{
+ "template": "crossing",
+ "theme": "foundry",
+ "grid_hash": "d10ef71b2a0a266d",
+ "seed": 289788844,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_foundry_pc.png",
+ "mid": "backgrounds/mid_foundry_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_foundry/main.js, code-drawn",
+ "lamps": []
+}

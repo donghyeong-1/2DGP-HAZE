@@ -1,0 +1,12 @@
+{
+ "template": "atrium_17",
+ "theme": "foundry",
+ "grid_hash": "8b2a0d0bac0aef3f",
+ "seed": 813239010,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_foundry_pc.png",
+ "mid": "backgrounds/mid_foundry_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_foundry/main.js, code-drawn",
+ "lamps": []
+}

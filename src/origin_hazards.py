@@ -139,7 +139,7 @@ class Pillar:
         self._free()
         self.stage, self.time = 'break', 0.0
         effects.spawn('origin-pillar-break', self.x, self.y + self.rows * T * 0.5, duration=0.42)
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_pillar_break', 'hit_crystal')       # S5: N-00 전용 소리 (v6에 없으면 예전에 빌리던 소리)
 
     def update(self, dt):
         self.time += dt
@@ -205,7 +205,7 @@ class Chunk:
             fy = self.ty if fy is None else fy
             effects.spawn('origin-chunk-impact', self.x, fy, duration=0.4)
             effects.add_trauma(0.15)
-            assets.play_sound('hit_crystal')
+            assets.play_new('origin_chunk_land', 'hit_crystal')
             game_world.add_object(Pillar(o, self.x, fy, 'low', 0.0, 0 if self.hit else O['chunk_damage']),
                                   game_world.LAYER_EFFECT)
 
@@ -232,7 +232,7 @@ class GreatBlade:
         self.hit = False
         self.ghosts = []                   # O4: 떨어지며 남는 진홍 잔상 [칼끝 높이, 나이]
         self.ghost_t = 0.0
-        assets.play_sound('ult_cast')
+        assets.play_new('origin_great_fall', 'ult_cast')
 
     def rect(self):
         w = O['great_w']
@@ -260,7 +260,7 @@ class GreatBlade:
                 effects.spawn('origin-great-impact', self.x, self.floor, duration=0.8)
                 effects.add_trauma(0.9)
                 effects.ground_slam(self.x, self.floor, 1.2, (255, 120, 140))
-                assets.play_sound('ult_final_gauntlet')
+                assets.play_new('origin_great_impact', 'ult_final_gauntlet')
                 if not self.hit:
                     o.pd['whiff'] = o.pattern == 'greatblade' and abs(o.player.x - self.x) > 260
         elif self.stage == 'stuck':
@@ -268,7 +268,7 @@ class GreatBlade:
                 self.stage, self.time = 'break', 0.0
                 effects.spawn('origin-pillar-break', self.x, self.floor + 160, duration=0.42)
                 effects.spawn('origin-blade-hit', self.x, self.floor + 320, duration=0.3)
-                assets.play_sound('hit_crystal')
+                assets.play_new('origin_pillar_break', 'hit_crystal')
         elif self.time >= 0.25:
             game_world.remove_object(self)
 
@@ -314,7 +314,7 @@ class Meteor:
                 self.stage, self.time = 'rest', 0.0
                 effects.spawn('origin-meteor-impact', self.x, self.floor, duration=0.6)
                 effects.add_trauma(0.35)
-                assets.play_sound('impact_pipe_heavy')
+                assets.play_new('origin_meteor', 'impact_pipe_heavy')
                 k = int(self.x) % 3
                 self.bits = [(-34, (k + 0) % 3 + 1, -1), (30, (k + 1) % 3 + 1, 1), (4, (k + 2) % 3 + 1, 1)]
             return

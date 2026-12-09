@@ -1,0 +1,19 @@
+{
+ "id": "fx/k4-pipe-raise",
+ "frames": 16,
+ "frameSize": [
+  350,
+  360
+ ],
+ "columns": 4,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  318,
+  300
+ ],
+ "scale": 2,
+ "duration": 0.13333333333333333,
+ "source": "tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 4
+}

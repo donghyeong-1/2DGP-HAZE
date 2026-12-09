@@ -10,6 +10,11 @@
   python tools/k4_shots.py board                             # shots/review/K4_*.png
   python tools/k4_shots.py perf --display 2                  # 궁극기 동안 한 프레임 그리기 시간 (글로 출력)
   python tools/k4_shots.py grab --tag after --only pipe      # 일부만 (pipe, fists, basic, pool)
+
+K4-fix (12/10): --fix면 원본을 shots/k4fix/<tag>/에 두고 비교판은 shots/review/K4fix_*.png. 내려찍기 앞뒤(휘두름~분출)는 매 프레임,
+솟구침·머무름은 화면 전체(1920x1080)도 남긴다(쳐든 파이프 끝이 화면 위에서 잘리는지). pipehigh = 주인공이 화면 높이(공중 260px)에서 쓴 철파이프.
+  python tools/k4_shots.py grab --fix --tag after --only pipe,pipehigh,fists --display 2
+  python tools/k4_shots.py board --fix
 """
 import argparse
 import glob
@@ -27,6 +32,7 @@ from x4_shots import Shooter, label, sheet  # noqa: E402
 DT = 1 / 60
 BASE = os.path.join(ROOT, 'shots', 'k4')
 REVIEW = os.path.join(ROOT, 'shots', 'review')
+FIX = False
 FOES = (260, 420, -300)
 
 
@@ -73,31 +79,52 @@ def _save(img, tag, name):
     img.save(os.path.join(d, name + '.png'))
 
 
-def ult(s, tag, wid, every=4):
-    """궁극기 하나 전체: every 프레임마다 바닥 기준 띠(1920x720)를 저장한다. 이름: <wid>_NNN_<단계>."""
+FINE = ('swing', 'contact', 'slam')       # K4-fix: 이 단계와 그 뒤 wave 첫 FINE_WAVE 프레임은 매 프레임 저장 (<이름>_f_NNN_<단계>)
+FINE_WAVE = 14
+FULL = ('rise', 'hang', 'swing', 'contact')   # 화면 전체 저장 (<이름>_full_NNN_<단계>)
+
+
+def ult(s, tag, wid, every=4, name=None, lift=0):
+    """궁극기 하나 전체: every 프레임마다 바닥 기준 띠(1920x720)를 저장한다. 이름: <wid>_NNN_<단계>.
+    lift면 주인공을 그만큼 공중에 띄운 채 쓴다(화면 높은 곳에서 쓴 경우)."""
+    name = name or wid
     p = _room(s, wid)
     floor = p.y
     for dx in FOES:
         _spawn(s, 'guard', dx)
     s.step(20)
-    for f in glob.glob(os.path.join(BASE, tag, f'{wid}_*.png')):
+    for f in glob.glob(os.path.join(BASE, tag, f'{name}_*.png')):
         os.remove(f)
+    if lift:
+        p.y += lift
+        p.vy = 0.0
     _cast(s, p)
     n = 0
     x0 = p.x + 60
+    wave_n = 0
     while n < 60 * 5:
         ph = _phase(p)
+        if FIX and wid == 'gauntlet' and (ph in ('hush', 'fall') and n % 2 == 0 or ph == 'wave' and wave_n < 8):
+            wave_n += ph == 'wave'
+            _save(s.grab(), tag, f'{name}_full_{n:03d}_{ph}')
+        if FIX and wid == 'pipe':
+            img = s.grab()
+            if ph in FINE or (ph == 'wave' and wave_n < FINE_WAVE):
+                wave_n += ph == 'wave'
+                _save(_band(s, img, x0, floor), tag, f'{name}_f_{n:03d}_{ph}')
+            if ph in FULL and n % 2 == 0:
+                _save(img, tag, f'{name}_full_{n:03d}_{ph}')
         if n % every == 0:
-            _save(_band(s, s.grab(), x0, floor), tag, f'{wid}_{n:03d}_{ph}')
+            _save(_band(s, s.grab(), x0, floor), tag, f'{name}_{n:03d}_{ph}')
         if ph == 'end' and n > 30:
             for k in range(2):
                 s.step(every)
                 n += every
-                _save(_band(s, s.grab(), x0, floor), tag, f'{wid}_{n:03d}_end')
+                _save(_band(s, s.grab(), x0, floor), tag, f'{name}_{n:03d}_end')
             break
         s.step(1)
         n += 1
-    print(wid, tag, '프레임', n)
+    print(name, tag, '프레임', n)
 
 
 def basic(s, tag):
@@ -168,6 +195,8 @@ def grab(s, tag, only):
     os.makedirs(os.path.join(BASE, tag), exist_ok=True)
     if 'pipe' in only:
         ult(s, tag, 'pipe')
+    if 'pipehigh' in only:
+        ult(s, tag, 'pipe', name='pipehigh', lift=260)
     if 'fists' in only:
         ult(s, tag, 'gauntlet')
     if 'basic' in only:
@@ -209,7 +238,9 @@ def perf(s):
 
 # ----- 비교판 -----
 def _frames(tag, prefix):
-    return sorted(glob.glob(os.path.join(BASE, tag, prefix + '_*.png')))
+    """띠 그림만 (<이름>_NNN_<단계>). K4-fix의 매 프레임(_f_)·화면 전체(_full_)는 뺀다."""
+    return sorted(f for f in glob.glob(os.path.join(BASE, tag, prefix + '_*.png'))
+                  if os.path.basename(f)[len(prefix) + 1:len(prefix) + 4].isdigit())
 
 
 def _open(path, size=None):
@@ -234,6 +265,8 @@ def board_strip(wid, out, cols=6):
 
 
 def out_name(wid):
+    if FIX:
+        return {'pipe': 'K4fix_pipe_strip.png', 'gauntlet': 'K4fix_gauntlet_strip.png'}[wid]
     return {'pipe': 'K4_pipe_strip.png', 'gauntlet': 'K4_gauntlet_strip.png'}[wid]
 
 
@@ -371,7 +404,86 @@ def board_family(out):
     sheet(padded, 4, os.path.join(out, 'K4_family.png'))
 
 
+# ----- K4-fix 비교판 (원래 크기, 줄이지 않음) -----
+def _by_phase(tag, prefix):
+    """[(장 번호, 단계, 경로)] (띠 그림만, 매 프레임·전체 화면 제외)."""
+    out = []
+    for f in _frames(tag, prefix):
+        parts = os.path.basename(f)[:-4].split('_')
+        if len(parts) == 3 and parts[1].isdigit():
+            out.append((int(parts[1]), parts[2], f))
+    return out
+
+
+def _pick(tag, prefix, phase, k=0):
+    fs = [f for f in _by_phase(tag, prefix) if f[1] == phase]
+    return fs[min(k, len(fs) - 1)] if fs else None
+
+
+def _tag_name(tag):
+    return '전' if tag == 'before' else '후'
+
+
+def board_fix(out):
+    from PIL import Image
+    os.makedirs(out, exist_ok=True)
+    for wid in ('pipe', 'gauntlet'):
+        board_strip(wid, out)
+    # 거대한 주먹 (화면 전체 높이, 원래 크기): 내려옴(정적 가운데) / 내리꽂힘 / 닿은 뒤(흑백 장면 다음)
+    tiles = []
+    for tag in ('before', 'after'):
+        fs = sorted(glob.glob(os.path.join(BASE, tag, 'gauntlet_full_*.png')))
+        hush = [f for f in fs if f.endswith('_hush.png')]
+        fall = [f for f in fs if f.endswith('_fall.png')]
+        wave = [f for f in fs if f.endswith('_wave.png')]
+        for title, f in (('내려옴', hush[len(hush) // 2] if hush else None), ('내리꽂힘', fall[-1] if fall else None),
+                         ('닿은 뒤', wave[min(3, len(wave) - 1)] if wave else None)):
+            if f:
+                tiles.append(label(_open(f).crop((500, 0, 1500, 1080)), f'{_tag_name(tag)} {title} {os.path.basename(f)[14:17]}f'))
+    if tiles:
+        sheet(tiles, 3, os.path.join(out, 'K4fix_giant_fist.png'))
+    # 난타
+    tiles = []
+    for tag in ('before', 'after'):
+        bar = [f for f in _by_phase(tag, 'gauntlet') if f[1] == 'barrage']
+        for k in (len(bar) // 3, len(bar) * 2 // 3, len(bar) - 1):
+            if bar:
+                f = bar[k]
+                tiles.append(label(_open(f[2]).crop((300, 300, 1400, 640)), f'{_tag_name(tag)} 난타 {f[0]}f'))
+    if tiles:
+        sheet(tiles, 3, os.path.join(out, 'K4fix_barrage.png'))
+    # 철파이프 마무리: 휘두름 마지막부터 매 프레임 (전·후 줄)
+    rows = []
+    for tag in ('before', 'after'):
+        fs = sorted(glob.glob(os.path.join(BASE, tag, 'pipe_f_*.png')))
+        swing = [f for f in fs if f.endswith('_swing.png')]
+        start = fs.index(swing[-1]) if swing else 0
+        pick = fs[start:start + 10]
+        rows.append([label(_open(f).crop((700, 60, 1700, 720)),
+                           f'{_tag_name(tag)} {os.path.basename(f)[7:10]}f {os.path.basename(f)[11:-4]}') for f in pick])
+    if rows and all(rows):
+        n = max(len(r) for r in rows)
+        tiles = []
+        for r in rows:
+            tiles += r + [Image.new('RGB', r[0].size, (20, 20, 20))] * (n - len(r))
+        sheet(tiles, n // 2, os.path.join(out, 'K4fix_pipe_finale.png'))
+    # 쳐든 파이프 (화면 전체를 반으로): 보통 / 높은 곳, 전·후
+    tiles = []
+    for prefix in ('pipe', 'pipehigh'):
+        for tag in ('before', 'after'):
+            fs = sorted(glob.glob(os.path.join(BASE, tag, prefix + '_full_*.png')))
+            hang = [f for f in fs if f.endswith('_hang.png')]
+            for f in (hang[len(hang) // 2] if hang else None, hang[-1] if hang else None):
+                if f:
+                    tiles.append(label(_open(f, (960, 540)), f'{_tag_name(tag)} {prefix} 화면 전체 1/2 {os.path.basename(f)[-12:-4]}'))
+    if tiles:
+        sheet(tiles, 4, os.path.join(out, 'K4fix_pipe_raise.png'))
+
+
 def board(out):
+    if FIX:
+        board_fix(out)
+        return
     os.makedirs(out, exist_ok=True)
     for wid in ('pipe', 'gauntlet'):
         board_strip(wid, out)
@@ -389,7 +501,12 @@ def main():
     ap.add_argument('--only', default='pipe,fists,basic,pool')
     ap.add_argument('--out', default=REVIEW)
     ap.add_argument('--display', type=int)
+    ap.add_argument('--fix', action='store_true', help='K4-fix: shots/k4fix, K4fix_* 비교판')
     a = ap.parse_args()
+    global BASE, FIX
+    if a.fix:
+        FIX = True
+        BASE = os.path.join(ROOT, 'shots', 'k4fix')
     if a.scene == 'board':
         board(a.out)
         return

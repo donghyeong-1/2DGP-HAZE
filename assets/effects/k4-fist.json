@@ -1,6 +1,6 @@
 {
  "id": "fx/k4-fist",
- "frames": 48,
+ "frames": 96,
  "frameSize": [
   120,
   120
@@ -15,5 +15,5 @@
  "scale": 2,
  "duration": 0.2,
  "source": "tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)",
- "variants": 8
+ "variants": 16
 }

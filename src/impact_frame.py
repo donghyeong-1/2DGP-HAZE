@@ -14,7 +14,7 @@ import options
 import sprites
 
 FRAMES = 2
-BOSS_KINDS = ('gatekeeper', 'crasher', 'ark', 'heart')
+BOSS_KINDS = ('gatekeeper', 'crasher', 'ark', 'origin')
 MAX_VICTIMS = 6
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)

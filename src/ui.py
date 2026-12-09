@@ -66,7 +66,7 @@ NOTICE_Y = TOAST_Y
 # ----- 보스 체력 막대 (퀄리티 계획 4-4) -----
 BOSS_GHOST_HOLD = 0.35      # 맞은 뒤 이만큼은 깎인 부분이 밝게 남는다(초)
 BOSS_GHOST_SPEED = 0.5      # 그다음 초당 이만큼(체력 비율) 따라 준다
-BOSS_EPITHET = {'gatekeeper': '제9구역 관문 간수장', 'crasher': '용광로의 파수꾼', 'ark': '네뷸라 교도소 최고 통제관', 'heart': '탑의 진짜 주인'}
+BOSS_EPITHET = {'gatekeeper': '제9구역 관문 간수장', 'crasher': '용광로의 파수꾼', 'ark': '네뷸라 교도소 최고 통제관', 'origin': '첫 번째 실험체'}
 
 
 PICKUP_TIME = 2.8          # 아이템 띠를 보여 주는 시간(초)
@@ -121,8 +121,8 @@ def ghost_step(ghost, ratio, dt, held=0.0):
 
 def boss_phase_marks(kind):
     """페이즈가 바뀌는 체력 비율 (막대 위 눈금)."""
-    if kind == 'heart':
-        return sorted(config.HEART['phases'])
+    if kind == 'origin':                                     # O3 N-00 원형: 70%·40%
+        return sorted(config.ORIGIN['phases'])
     return sorted(config.ARK_PHASES) if kind == 'ark' else [0.5]
 
 
@@ -620,6 +620,9 @@ class GameUI:
         kit.hud_fill('boss', x, y, int(BOSS_W * ratio * fill), 16)
         for m in boss_phase_marks(kind):                                   # 페이즈 경계 눈금
             assets.draw_rect_color(x + int(BOSS_W * m) // 2 * 2 - 2, y - 6, 4, BOSS_H + 12, (242, 246, 250))
+        extra = getattr(boss, 'draw_bar_extra', None)                     # O3: 막대 아래 보스 고유 막대 (N-00 자기 게이지)
+        if extra:
+            extra(x, y, BOSS_W)
 
     # ----- 가운데: 잠깐 떴다 사라지는 알림 (판 없이 글자만) -----
     def _draw_toasts(self):

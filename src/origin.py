@@ -1,0 +1,1381 @@
+"""최종 보스 '실험체 N-00 원형' (O3, 2026-12-09). 헤이즈 심장을 대신한다.
+
+사용자(2026-12-09): "최종 보스 헤이즈 심장? 이거 없애고 좀 강력한 보스를 구상하자", 무기 "떠다니는 결정 검",
+"N-00 원형의 무기랑 이펙트를 빨간색으로 가자 주인공의 각성 상태를 항상 유지하는 듯한 느낌을 주기 위해",
+"몸 - 가안으로 하고 페이즈가 증가할수록 결정이 증가하여 나안처럼 변하도록", "검 - 가로 하고 페이즈가 증가하면 결정덩어리들도
+활용해서 공격하자", "특정 페이즈에서 보스와 비슷하게 생긴 애들 성별 다르게 해서 총 3 ~ 4명도 등장시켜서 같이 싸우게".
+아래 패턴·수치·흐름은 지휘 쪽 설계(docs/opus/TASKS.md 'O3')를 코드로 옮긴 것이다.
+
+흐름: 구역 3 끝방(stage3의 final: origin)에서 아크가 쓰러지면 방 위에서 천천히 내려온다(intro_left). 다 내려오면 등장씬(boss_intro).
+몸: 바닥 위 ORIGIN['hover']px에 떠서 미끄러지듯 난다(중력 없음). 자리를 옮기는 것(이동·순간이동·지휘 자리)은 모두 body.fits로
+몸이 들어가는지 본다. 높이는 늘 주인공이 선 바닥 높이에 맞춘다(닿지 않는 높이에 머물지 않는다).
+검: 결정 검 여섯 자루(Blade)가 몸 뒤에서 돈다. 패턴에 쓰인 검은 자리를 비웠다가 돌아온다(남은 검 수가 화면에서 보인다).
+   실행 중 회전 금지라 16방향 그림(sprites.origin_blade)을 고른다.
+페이즈: 1(100~70%) 검 / 2(70~40%) 검 + 결정 덩어리, 시작할 때 동료 넷(origin_allies)을 2+2로 부르고 위에서 지휘 /
+        3(40% 아래) + 대검·결정 낙하. 전환은 phase 동작(0.8초) 뒤 그림 접두가 바뀐다.
+자기 게이지(self_gauge): 패턴을 시작할 때·방벽 동안 오른다. 100%면 과적 폭발(burst) 뒤 무릎(KNEEL, 받는 피해 증가), 그 뒤 0%.
+패턴 고르기: boss_brain.BossBrain(2연속 상한, 헛친 패턴 피하기, 3초 막힘이면 순간이동 베기, 닿는 패턴 우선).
+예고는 적 공격 예고색 노랑(config.FALL_WARN_COLOR, 구운 시트·점), 보스 쪽 빛·궤적·폭발만 진홍.
+"""
+import math
+import random
+
+import assets
+import config
+import effects
+import game_world
+import projectile
+import room as room_module
+import sprites
+from body import fit_body, fits
+from boss_brain import LEVEL_DY, STALL_LIMIT, BossBrain
+from enemy import Enemy
+
+O = config.ORIGIN
+T = config.TILE
+WARN = config.FALL_WARN_COLOR          # 적 공격 예고 노랑
+CRIMSON = (255, 58, 84)                # 보스 빛 (밝은 심이 있는 보석 진홍)
+PREFIX = {1: 'v6_origin', 2: 'v6_origin_p2', 3: 'v6_origin_p3'}
+FRAME_T = {'idle': 0.15, 'move': 0.10, 'hurt': 0.08, 'phase': 0.10, 'kneel': 0.12, 'death': 0.12}
+GESTURE_T = 0.08                       # 손동작 한 장 (휘두르기 sweep은 0.06)
+
+# 패턴: 손동작(예고 그림), 처음 쓰는 페이즈, 쓰는 검 수 (돌아와 있어야 고를 수 있다)
+PATTERNS = {
+    'thrust':     dict(gesture='point',  phase=1, blades=1, name='찌르기'),
+    'rain':       dict(gesture='raise',  phase=1, blades=6, name='검 비'),
+    'fan':        dict(gesture='sweep',  phase=1, blades=6, name='순간이동 부채 베기'),
+    'guard':      dict(gesture='cross',  phase=1, blades=6, name='검 방벽'),
+    'prison':     dict(gesture='clench', phase=1, blades=6, name='검 감옥'),
+    'volley':     dict(gesture='spread', phase=1, blades=6, name='일제 관통'),
+    'pillar':     dict(gesture='clench', phase=2, blades=0, name='결정 기둥'),
+    'chunk':      dict(gesture='point',  phase=2, blades=0, name='조각 던지기'),
+    'greatblade': dict(gesture='spread', phase=3, blades=0, name='대검'),
+    'meteor':     dict(gesture='raise',  phase=3, blades=0, name='결정 낙하'),
+    'burst':      dict(gesture='cross',  phase=1, blades=0, name='과적 폭발'),
+}
+WEIGHTS = {1: dict(thrust=3, rain=2, fan=2, guard=1, prison=2, volley=2),
+           2: dict(thrust=2, rain=2, fan=2, guard=1, prison=2, volley=2, pillar=3, chunk=3),
+           3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3)}
+DRAINS = ('fan', 'greatblade')         # 게이지를 더 깎는 패턴 (주인공 게이지가 낮으면 덜 고른다)
+FX = ('origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
+      'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
+      'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
+      'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column')
+
+
+def phase_sets(phase):
+    """그 페이즈 몸 그림 세트 이름들."""
+    pre = PREFIX[phase]
+    return [f'{pre}_{m}' for m in sprites.ORIGIN_MOTIONS if f'{pre}_{m}' in sprites.FRAMES]
+
+
+def floor_at(room, x, y):
+    """(x, y)에서 아래로 처음 만나는 바닥 윗면 (없으면 방 바닥 칸 윗면)."""
+    f = projectile.floor_below(room, x, y)
+    return f if f is not None else T
+
+
+def spawn(room, player):
+    """N-00을 world에 넣고 돌려준다 (stage가 보스로 삼는다). 원경을 어둡고 차가운 결전 방으로 천천히 바꾼다."""
+    b = Origin(room, player)
+    room.set_far(FAR)
+    game_world.add_object(b, game_world.LAYER_ENEMY)
+    return b
+
+
+FAR = 'backgrounds/far_origin.png'
+
+
+# ----------------------------------------------------------------------------------------------------------------
+class Blade:
+    """떠 있는 결정 검 한 자루. 평소에는 몸 뒤에서 돌고(orbit), 패턴이 자리(move)·날기(fly)·꽂힘(stuck)·돌아옴(return)을 시킨다.
+    hurt가 있으면 닿은 주인공이 맞는다 (한 번 날 때 한 번)."""
+
+    def __init__(self, owner, i):
+        self.o, self.i = owner, i
+        self.x, self.y = owner.orbit_pos(i)
+        self.angle = owner.orbit_angle(i)
+        self.mode = 'orbit'
+        self.tx = self.ty = 0.0
+        self.speed = 0.0
+        self.vx = self.vy = 0.0
+        self.dist = self.range = 0.0
+        self.hurt = None
+        self.hit_done = False
+        self.trail = 0.0
+        self.wait = 0.0
+        self.on_stop = None
+
+    @property
+    def home(self):
+        return self.mode == 'orbit'
+
+    def tip(self):
+        a = math.radians(self.angle)
+        return self.x + math.cos(a) * 42, self.y + math.sin(a) * 42
+
+    def box(self):
+        tx, ty = self.tip()
+        return (min(self.x, tx) - 16, min(self.y, ty) - 16, max(self.x, tx) + 16, max(self.y, ty) + 16)
+
+    # ----- 명령 -----
+    def go(self, x, y, speed, angle=None):
+        self.mode, self.tx, self.ty, self.speed = 'move', x, y, speed
+        if angle is not None:
+            self.angle = angle
+
+    def fly(self, angle, speed, reach, hurt, on_stop=None):
+        a = math.radians(angle)
+        self.mode, self.angle = 'fly', angle
+        self.vx, self.vy = math.cos(a) * speed, math.sin(a) * speed
+        self.dist, self.range = 0.0, reach
+        self.hurt, self.hit_done, self.on_stop = hurt, False, on_stop
+
+    def back(self, after=0.0):
+        self.mode, self.hurt, self.wait = 'return', None, after
+
+    def place(self, x, y, angle):
+        """패턴이 매 프레임 자리를 정한다 (부채 베기·일제 관통)."""
+        self.mode, self.x, self.y, self.angle = 'held', x, y, angle
+
+    # ----- 갱신 -----
+    def update(self, dt):
+        o = self.o
+        if self.mode == 'orbit':
+            hx, hy = o.orbit_pos(self.i)
+            k = min(1.0, 12.0 * dt)
+            self.x += (hx - self.x) * k
+            self.y += (hy - self.y) * k
+            self.angle = o.orbit_angle(self.i)
+        elif self.mode == 'move':
+            self._toward(self.tx, self.ty, self.speed * dt)
+        elif self.mode == 'return':
+            if self.wait > 0:
+                self.wait -= dt
+                return
+            hx, hy = o.orbit_pos(self.i)
+            self.angle = math.degrees(math.atan2(hy - self.y, hx - self.x)) + 180.0
+            if self._toward(hx, hy, O['blade_return'] * dt):
+                self.mode = 'orbit'
+            self._trail(dt, O['blade_return'])
+        elif self.mode == 'fly':
+            step = math.hypot(self.vx, self.vy) * dt
+            self.x += self.vx * dt
+            self.y += self.vy * dt
+            self.dist += step
+            self._trail(dt, step / max(dt, 1e-6))
+            tx, ty = self.tip()
+            if o.break_pillar_at(tx, ty):
+                self._stop(tx, ty)
+            elif self.dist >= self.range or o.room.tile_at_world(tx, ty) == room_module.SOLID or not (
+                    0 <= tx <= o.room.width and 0 <= ty <= o.room.height):
+                self._stop(tx, ty)
+        if self.hurt is not None and not self.hit_done:
+            p = o.player
+            if o._player_alive() and p.hit_test(self.box(), o):
+                self.hit_done = True
+                o.hit_player(self.hurt['damage'], self.hurt.get('net', config.LOSS_DAMAGED), self.hurt.get('tag'))
+                effects.spawn('origin-blade-hit', *self.tip(), duration=0.3)
+
+    def _stop(self, tx, ty):
+        self.vx = self.vy = 0.0
+        self.hurt = None
+        if self.on_stop is not None:
+            cb, self.on_stop = self.on_stop, None
+            cb(self, tx, ty)
+            return
+        effects.spawn('origin-blade-hit', tx, ty, duration=0.3)
+        assets.play_sound('hit_crystal')
+        self.back(0.12)
+
+    def _toward(self, x, y, step):
+        dx, dy = x - self.x, y - self.y
+        d = math.hypot(dx, dy)
+        if d <= step or d < 1e-6:
+            self.x, self.y = x, y
+            return True
+        self.x += dx / d * step
+        self.y += dy / d * step
+        return False
+
+    def _trail(self, dt, speed):
+        if speed < 700:
+            return
+        self.trail += speed * dt
+        while self.trail >= 34:
+            self.trail -= 34
+            v = int(round(self.angle / 22.5)) % 16
+            effects.spawn('origin-trail', self.x, self.y, duration=0.22, variant=v)
+
+    def draw(self):
+        if self.mode in ('stuck', 'gone'):
+            return
+        sprites.draw(sprites.origin_blade(self.angle), 1, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1)
+
+
+# ----------------------------------------------------------------------------------------------------------------
+class Origin(BossBrain, Enemy):
+    BOSS, SPREAD, FLOATS = True, False, True
+    title = '실험체 N-00 원형'
+    pullable = False
+    MUSIC = 'ark'
+
+    def __init__(self, room, player, x=None):
+        x = room.width / 2 if x is None else x
+        super().__init__('origin', x, 0.0, room, player)
+        self.machine.add_states(['SHIFT', 'KNEEL', 'COMMAND'])
+        self.floor_y = floor_at(room, x, room.height - T)
+        self.y = self.floor_y + O['hover'] + O['intro_drop']
+        self.intro_left = O['intro']
+        self.face_dir = -1 if player.x < x else 1
+        self.phase = 1
+        self.time = self.anim_time = self.state_time = self.dead_time = 0.0
+        self.hurt_t = 9.0
+        self.self_gauge = 0.0
+        self.pattern = 'thrust'
+        self.pd = {}
+        self.count = 0
+        self.cooldown = 1.0
+        self.hidden = False
+        self.commanding = False
+        self.command_done = False
+        self.command_left = O['command_every']
+        self.command_next = 'thrust'
+        self.allies = []
+        self.wave = 0                    # 지금 나와 있는 동료 무리 (O['ally_waves'])
+        self.wave_wait = 0.0
+        self.revive_used = False
+        self.alt = self.floor_y            # 떠 있을 바닥 높이 (주인공이 선 바닥을 천천히 따라간다)
+        self.next_phase = None
+        self.rng = random.Random(23)
+        self.blades = [Blade(self, i) for i in range(6)]
+        self.pillars = []                  # 서 있는 결정 기둥 (origin_hazards.Pillar)
+        self.warmed = 0
+        self.brain_init()
+
+    # ----- 조회 -----
+    @property
+    def prefix(self):
+        return PREFIX[self.phase]
+
+    def body_center(self):
+        return self.x, self.y + self.hb_h * 0.55
+
+    def orbit_angle(self, i):
+        """검 i가 몸 둘레에서 놓인 각도 = 칼끝이 바깥을 향하는 각도(도)."""
+        spin = O['orbit_speed'] * (6.0 if self.state == 'ATTACK' and self.pattern == 'guard' else 1.0)
+        if self.commanding:
+            spin *= 3.0
+        return (90.0 + i * 60.0 + self.time * spin) % 360.0
+
+    def orbit_pos(self, i):
+        a = math.radians(self.orbit_angle(i))
+        guard = self.commanding or (self.state == 'ATTACK' and self.pattern == 'guard')
+        r = O['orbit_r'] * (0.62 if guard else 1.0) + 6 * math.sin(self.time * 1.7 + i)
+        cx, cy = self.x, self.y + O['orbit_cy']
+        return cx + math.cos(a) * r, cy + math.sin(a) * r * 0.82
+
+    def blades_ready(self):
+        return sum(1 for b in self.blades if b.home)
+
+    def ready_blades(self, n):
+        return [b for b in self.blades if b.home][:n]
+
+    def _player_alive(self):
+        return self.player.state != 'DEAD'
+
+    def player_floor(self):
+        p = self.player
+        return floor_at(self.room, p.x, p.y + 4)
+
+    def hover_y(self, x=None):
+        return self.alt + O['hover']
+
+    def dmg_mult(self):
+        if self.commanding:
+            return O['command_mult']
+        if self.state == 'KNEEL':
+            return O['kneel_mult']
+        return 1.0
+
+    def guarding(self):
+        return self.state == 'ATTACK' and self.pattern == 'guard'
+
+    def _blocks(self, from_x):
+        """검 방벽이 이 공격을 막는가: 앞에서 오고 위가 아니면 막는다 (등 뒤·위에서는 맞는다)."""
+        if not self.guarding():
+            return False
+        p = self.player
+        if p.y - self.y >= O['guard_above']:
+            return False
+        sx = from_x if from_x is not None else p.x
+        return (sx - self.x) * self.face_dir > 0
+
+    # ----- 피해 -----
+    def take_damage(self, damage, from_x=None, knock=1.0):
+        if not self.alive or self.intro_left > 0 or self.hidden:
+            return False
+        if self._blocks(from_x):
+            cx, cy = self.body_center()
+            effects.spawn('origin-block', cx + self.face_dir * 40, cy, flip=self.face_dir < 0, duration=0.3)
+            assets.play_sound('chain_clash')
+            self.self_gauge = min(100.0, self.self_gauge + O['guard_block_gain'])
+            return False
+        dealt = damage * self.dmg_mult()
+        floor_hp = 0.0                                            # 페이즈 경계에서 멈춘다: 한 방으로 페이즈(동료)를 건너뛰지 않는다
+        if self.phase < 3:
+            floor_hp = self.max_hp * O['phases'][self.phase - 1]
+        self.hp = max(floor_hp, self.hp - dealt)
+        self.flash = config.ENEMY_HIT_FLASH
+        self.hurt_t = 0.0
+        if self.state != 'KNEEL':
+            self.self_gauge = min(100.0, self.self_gauge + dealt * O['self_hit_gain'])
+        import drama
+        drama.damage_number(self, max(1, round(dealt)), self.player)
+        if self.hp <= 0 and self.phase == 3:
+            self._die()
+            return True
+        assets.play_sound('hit_boss_crystal')
+        return False
+
+    def hold(self, seconds):              # 사슬에 걸려도 묶이지 않는다
+        pass
+
+    def pull_step(self, dx):
+        return 0.0
+
+    def hit_player(self, damage, net=config.LOSS_DAMAGED, tag=None):
+        """주인공을 때린다. net = 맞았을 때 최종 게이지 변화. 게이지를 더 깎는 것은 주인공 게이지가 drain_floor 이상일 때만
+        (E2 '게이지 처형 막기'), 올리는 것은 burst_cap을 넘기지 않는다 (N-00의 공격으로 주인공이 오버로드되지 않는다)."""
+        p = self.player
+        g = p.gauge.value
+        if net < config.LOSS_DAMAGED and g < O['drain_floor']:
+            net = config.LOSS_DAMAGED
+        if net > config.LOSS_DAMAGED:
+            net = max(config.LOSS_DAMAGED, min(net, O['burst_cap'] - g))
+        p.take_hit(damage, gauge_delta=projectile._gauge_delta(net), source=self)
+
+    # ----- 갱신 -----
+    def update(self, dt):
+        self.time += dt
+        self.anim_time += dt
+        self.state_time += dt
+        self.hurt_t += dt
+        self.flash = max(0.0, self.flash - dt)
+        self.cooldown = max(0.0, self.cooldown - dt)
+        if not self.alive:
+            self.dead_time += dt
+            self._st_dead(dt)
+            for b in self.blades:
+                b.update(dt)
+            return
+        self.room.step_far(dt)
+        if self.intro_left > 0:
+            self.intro_left = max(0.0, self.intro_left - dt)
+            k = self.intro_left / O['intro']
+            self.y = self.floor_y + O['hover'] + O['intro_drop'] * k * k
+            for b in self.blades:
+                b.update(dt)
+            if self.intro_left <= 0:
+                self._arrived()
+            return
+        self._track_alt(dt)
+        self.brain_tick(dt)
+        getattr(self, '_st_' + self.state.lower())(dt)
+        for b in self.blades:
+            b.update(dt)
+        self._tick_allies(dt)
+
+    def finish_intro(self):
+        """테스트·촬영용: 내려오기를 바로 끝낸다."""
+        self.intro_left = 0.0
+        self.y = self.floor_y + O['hover']
+        for bl in self.blades:
+            bl.x, bl.y = self.orbit_pos(bl.i)
+        self._arrived()
+
+    def _arrived(self):
+        assets.play_sound('ark_roar')
+        effects.add_trauma(0.6)
+        effects.spawn('origin-appear', self.x, self.y, duration=0.4)
+        self.see()
+        self.state_time = 0.0
+        self.alt = self.floor_y
+
+    def brain_tick(self, dt):
+        """떠 있는 몸의 막힘: 쫓는 중 쿨다운이 끝났는데 고를 패턴이 없어 3초 넘게 서성였다."""
+        if self.state == 'CHASE' and self.cooldown <= 0 and abs(self.x - self._stall_x) < 2.0:
+            self.stall_time += dt
+        elif self.state != 'CHASE' or self.cooldown > 0:
+            self.stall_time = 0.0
+        self._stall_x = self.x
+
+    def _track_alt(self, dt):
+        """떠 있을 높이: 주인공이 선 바닥을 따라간다 (뛰는 동안은 그대로). 지휘 중에는 쓰지 않는다."""
+        p = self.player
+        if getattr(p, 'on_ground', True):
+            self.alt = self.player_floor()
+
+    # ----- 상태: 쫓기 (패턴 사이) -----
+    def _st_idle(self, dt):
+        self.see()
+
+    def _st_chase(self, dt):
+        p = self.player
+        if not self._player_alive():
+            self._glide(self.x, self.hover_y(), dt, 0.4)
+            return
+        self._check_phase()
+        if self.next_phase is not None:
+            self._begin_shift()
+            return
+        self.face_dir = 1 if p.x >= self.x else -1
+        tx = self._keep_x()
+        self._glide(tx, self.hover_y(), dt)
+        if self.cooldown <= 0:
+            name = self._choose_pattern()
+            if name is not None:
+                self.start_pattern(name)
+
+    def _keep_x(self):
+        p = self.player
+        lo, hi = O['keep']
+        d = self.x - p.x
+        side = 1 if d >= 0 else -1
+        if abs(d) > hi:
+            tx = p.x + side * hi
+        elif abs(d) < lo:
+            tx = p.x + side * lo
+            if not (2 * T <= tx <= self.room.width - 2 * T):
+                tx = p.x - side * lo
+        else:
+            tx = self.x
+        tx += math.sin(self.time * 0.9) * 26                       # 숨 쉬듯 조금씩 흔들린다
+        return min(max(tx, 2 * T), self.room.width - 2 * T)
+
+    def _glide(self, tx, ty, dt, speed_k=1.0):
+        """(tx, ty)로 미끄러진다. 몸이 들어가지 않는 쪽으로는 가지 않는다 (fits)."""
+        speed, acc = O['speed'] * speed_k, O['accel']
+        dx, dy = tx - self.x, ty - self.y
+        d = math.hypot(dx, dy)
+        want = (dx / d * min(speed, d * 5), dy / d * min(speed * 1.6, d * 6)) if d > 1e-3 else (0.0, 0.0)
+        self.vx += max(-acc * dt, min(acc * dt, want[0] - self.vx))
+        self.vy += max(-acc * 1.6 * dt, min(acc * 1.6 * dt, want[1] - self.vy))
+        self._move(self.vx * dt, self.vy * dt)
+
+    def _move(self, mx, my):
+        w, h = self.hb_w, self.hb_h
+        if not fits(self.room, self.x, self.y, w, h):
+            spot = fit_body(self.room, self.x, self.y, w, h, grounded=False, max_dist=400)
+            if spot is not None:
+                self.x, self.y = spot
+            return
+        if mx and fits(self.room, self.x + mx, self.y, w, h):
+            self.x += mx
+        else:
+            self.vx = 0.0
+        if my and fits(self.room, self.x, self.y + my, w, h):
+            self.y += my
+        else:
+            self.vy = 0.0
+
+    # ----- 패턴 고르기 -----
+    def _choose_pattern(self):
+        if self.self_gauge >= 100:
+            return 'burst'
+        if self.commanding:
+            return None
+        if self.count == 0:
+            return 'thrust' if not self.sight_blocked() else 'rain'      # 첫 패턴: 검 한 자루씩 (무엇을 하는 보스인지)
+        return self._pick(self._options())
+
+    def _options(self):
+        if self.stall_time >= STALL_LIMIT and self.fan_spot() is not None and self.blades_ready() >= 6:
+            return {'fan': 1}
+        opts = {}
+        ready = self.blades_ready()
+        for name, w in WEIGHTS[self.phase].items():
+            if PATTERNS[name]['blades'] <= ready:
+                opts[name] = w
+        if not opts:
+            opts = {n: w for n, w in WEIGHTS[self.phase].items() if PATTERNS[n]['blades'] == 0} or {'thrust': 1}
+        if ready < len(self.blades) and set(opts) <= set(self.history[-1:]):
+            return {}                                                # 검이 덜 돌아와 같은 패턴밖에 없다: 돌아올 때까지 기다린다 (찌르기만 잇달지 않게)
+        d, dy = self.rel()
+        if d < O['near'] and abs(dy) < LEVEL_DY:                     # 바짝 붙었다: 순간이동 베기·방벽·감옥
+            for n, k in (('fan', 2), ('guard', 1), ('prison', 1)):
+                if n in opts:
+                    opts[n] += k
+        if self.sight_blocked():                                     # 벽 너머: 곧게 나는 것은 빼고 위에서 떨어지는 것
+            for n in ('thrust', 'volley', 'chunk'):
+                opts.pop(n, None)
+            for n in ('rain', 'meteor', 'pillar'):
+                if n in opts:
+                    opts[n] += 2
+        if self.player.gauge.value <= O['low_gauge']:                # 게이지가 낮다: 깎는 패턴을 덜
+            for n in DRAINS:
+                if n in opts:
+                    opts[n] *= 0.3
+        if 'fan' in opts and self.fan_spot() is None:
+            opts.pop('fan')
+        if 'guard' in opts and self.history[-1:] == ['guard']:
+            opts.pop('guard')
+        return self._balanced(opts)
+
+    def _reaches(self, name):
+        if name in ('thrust', 'volley', 'chunk'):
+            return not self.sight_blocked()
+        if name == 'fan':
+            return self.fan_spot() is not None
+        if name in ('rain', 'meteor', 'greatblade', 'pillar', 'prison'):
+            return True
+        if name == 'burst':
+            cx, cy = self.body_center()
+            px, py = self.player.center
+            return math.hypot(px - cx, py - cy) <= O['burst_r']
+        return False                                                 # 방벽은 막기만 한다
+
+    def sight_blocked(self):
+        cx, cy = self.body_center()
+        px, py = self.player.center
+        return self.room.line_blocked(cx, cy, px, py)
+
+    def rel(self):
+        return abs(self.player.x - self.x), self.player.y - self.y
+
+    # ----- 자리 -----
+    def fan_spot(self):
+        """순간이동 부채 베기 자리: 주인공 등 뒤(없으면 앞) fan_gap, 주인공이 선 바닥 높이에 떠서, 몸이 들어가고(fits)
+        주인공 몸과 겹치지 않으며 주인공 사이에 벽이 없는 곳. 없으면 None."""
+        p = self.player
+        pf = self.player_floor()
+        y = pf + O['hover']
+        w, h = self.hb_w, self.hb_h
+        prect = p.rect()
+        for side in (-(p.face_dir or 1), p.face_dir or 1):
+            for extra in (0, 30, -30, 60):
+                x = p.x + side * (O['fan_gap'] + extra)
+                if not (1.5 * T <= x <= self.room.width - 1.5 * T):
+                    continue
+                if not fits(self.room, x, y, w, h):
+                    continue
+                if abs(floor_at(self.room, x, y) - pf) > 4:          # 발판 끝 너머 허공에 나타나지 않는다
+                    continue
+                if projectile.overlap((x - w / 2, y, x + w / 2, y + h), prect):
+                    continue
+                if self.room.line_blocked(x, y + h * 0.5, p.x, p.y + 54):
+                    continue
+                return x, y
+        return None
+
+    def command_spot(self):
+        """지휘 자리: 방 가운데, 방 아래 바닥에서 command_height 위. 몸이 들어가는 가장 가까운 곳.
+        (처음에는 위에서 처음 만나는 바닥(가운데 높은 발판) 기준이라 천장에 붙어 화면 위 끝에 잘렸다)"""
+        x = self.room.width / 2
+        y = floor_at(self.room, x, 2 * T + 4) + O['command_height']
+        return fit_body(self.room, x, y, self.hb_w, self.hb_h, grounded=False, max_dist=600) or (self.x, self.y)
+
+    # ----- 패턴 실행 -----
+    def start_pattern(self, name):
+        """패턴을 시작한다 (ATTACK). 테스트는 이것으로 패턴을 강제한다."""
+        self.pattern = name
+        self.pd = {}
+        self.count += 1
+        self.vx = self.vy = 0.0
+        if self.state != 'CHASE':
+            self.to_CHASE()
+        self.engage()
+        if name != 'burst':
+            self.self_gauge = min(100.0, self.self_gauge + O['self_gain'].get(name, 0))
+        getattr(self, '_start_' + name)()
+
+    def on_attack_start(self):
+        super().on_attack_start()
+        self.state_time = 0.0
+        self.attack_time = 0.0
+        if self.player.x != self.x:
+            self.face_dir = 1 if self.player.x > self.x else -1
+
+    def _wm(self):
+        return O['windup_mult'][self.phase]
+
+    def _windup_time(self):
+        """지금 패턴의 예고 시간 = 시작부터 처음 맞을 수 있는 때까지(초). 일반 적처럼 이 값을 읽는 것(봇의 피하기 등)이 쓴다."""
+        wm = self._wm()
+        name = self.pattern
+        return {'thrust': 0.2 + O['thrust_aim'] * wm, 'rain': O['rain_rise'] + O['rain_warn'] * wm,
+                'fan': O['fan_vanish'] + O['fan_appear'] * wm, 'prison': O['prison_form'] + O['prison_warn'] * wm,
+                'volley': O['volley_align'] * wm, 'pillar': O['pillar_warn'] * wm, 'chunk': O['chunk_flight'] + 0.2,
+                'greatblade': O['great_warn'] * wm + 0.25, 'meteor': O['meteor_warn'] * wm + 0.3,
+                'burst': O['burst_warn']}.get(name, 99.0)
+
+    def _st_attack(self, dt):
+        self.attack_time += dt
+        if getattr(self, '_run_' + self.pattern)(self.attack_time, dt):
+            self._end_pattern()
+
+    def _end_pattern(self, whiff=None):
+        name = self.pattern
+        if whiff is None:
+            whiff = self.pd.get('whiff', False)
+        self.note_end(name, whiff)
+        self.hidden = False
+        self.cooldown = O['cooldown'][self.phase] * self.rng.uniform(0.9, 1.15)
+        if name == 'burst':
+            self._begin_kneel()
+            return
+        self.recover()
+        if self.commanding:
+            self.to_COMMAND()
+            self.state_time = 0.0
+        self._check_phase()
+
+    # 1. 찌르기: 검이 한 자루씩 주인공을 겨눈다 (끝 lock초는 방향 고정, 점선이 빨리 깜빡인다) -> 곧게 날아간다
+    def _start_thrust(self):
+        n = 1 if self.commanding else O['thrust_count'][self.phase - 1]
+        self.pd = dict(blades=self.ready_blades(n), aims=[None] * n, launched=0)
+        assets.play_sound('warn_low')
+
+    def _thrust_station(self, k):
+        cx, cy = self.body_center()
+        return cx + self.face_dir * (70 + 26 * (k % 2)), cy + 60 + 46 * ((k % 3) - 1)
+
+    def _run_thrust(self, t, dt):
+        pd = self.pd
+        aim, lock, gap = O['thrust_aim'] * self._wm(), O['thrust_lock'], O['thrust_gap'] * self._wm()
+        px, py = self.player.center
+        for k, b in enumerate(pd['blades']):
+            t0 = 0.2 + k * gap
+            if t < t0 or k < pd['launched']:
+                continue
+            sx, sy = self._thrust_station(k)
+            if t < t0 + aim:
+                if t < t0 + aim - lock or pd['aims'][k] is None:
+                    pd['aims'][k] = math.degrees(math.atan2(py - sy, px - sx))
+                    if t >= t0 + aim - lock:
+                        assets.play_sound('warn_high')
+                b.go(sx, sy, 1800.0, pd['aims'][k])
+                continue
+            if k == pd['launched']:
+                pd['launched'] += 1
+                b.x, b.y = sx, sy
+                b.fly(pd['aims'][k], O['thrust_speed'], O['thrust_range'], dict(damage=O['thrust_damage'], tag='thrust'))
+                assets.play_sound('swing_critical')
+                effects.add_trauma(0.12)
+        return pd['launched'] >= len(pd['blades']) and t >= 0.2 + (len(pd['blades']) - 1) * gap + aim + 0.25
+
+    def thrust_aims(self):
+        """그리기·테스트: 지금 겨누는 (검, 각도, 고정됐나) 목록."""
+        out = []
+        if self.state != 'ATTACK' or self.pattern != 'thrust':
+            return out
+        t = self.attack_time
+        aim, lock, gap = O['thrust_aim'] * self._wm(), O['thrust_lock'], O['thrust_gap'] * self._wm()
+        for k, b in enumerate(self.pd['blades']):
+            t0 = 0.2 + k * gap
+            if t0 <= t < t0 + aim and self.pd['aims'][k] is not None and k >= self.pd['launched']:
+                out.append((b, self.pd['aims'][k], t >= t0 + aim - lock))
+        return out
+
+    # 2. 검 비: 검이 위로 올라 표시된 자리 위에 선다 -> 차례로 내리꽂힌다 -> 꽂힌 검은 잠시 남는다
+    def _start_rain(self):
+        import origin_hazards as hz
+        p = self.player
+        xs = self._spread_xs(p.x, 6, O['rain_spacing'], self.rng.choice((-1, 1)))
+        top = min(self.room.height - 1.2 * T, max(p.y, self.y) + 620)
+        drops = []
+        for x in xs:
+            land = floor_at(self.room, x, p.y + 40)            # 주인공 발 높이의 바닥 (위의 한쪽 발판은 뚫고 떨어진다)
+            drops.append((x, land))
+            game_world.add_object(hz.Mark(x, land, O['rain_rise'] + O['rain_warn'] * self._wm() + 0.1), game_world.LAYER_EFFECT)
+        order = list(range(len(drops)))
+        self.rng.shuffle(order)
+        self.pd = dict(drops=drops, order=order, top=top, blades=self.ready_blades(len(drops)), fallen=0)
+        assets.play_sound('warn_low')
+
+    def _spread_xs(self, px, n, spacing, side):
+        """px부터 좌우로 spacing씩 n자리 (방 안·벽 칸이 아닌 곳). 둘 사이 빈틈으로 피한다."""
+        out = []
+        k = 0
+        while len(out) < n and k < 4 * n:
+            off = ((k + 1) // 2) * spacing * (side if k % 2 else -side) if k else 0
+            k += 1
+            x = px + off
+            if not (1.5 * T <= x <= self.room.width - 1.5 * T):
+                continue
+            if self.room.tile_at_world(x, floor_at(self.room, x, self.room.height - T) + 4) == room_module.SOLID:
+                continue
+            out.append(x)
+        return out
+
+    def _run_rain(self, t, dt):
+        pd = self.pd
+        rise, warn, gap = O['rain_rise'], O['rain_warn'] * self._wm(), O['rain_gap']
+        for k, b in enumerate(pd['blades']):
+            x, land = pd['drops'][k]
+            if t < rise + warn + pd['order'].index(k) * gap:
+                if b.mode != 'fly':
+                    b.go(x, pd['top'], 2200.0, 270.0)
+                continue
+            if b.mode in ('move', 'held') or (b.mode == 'orbit' and not pd.get(('fell', k))):
+                pd[('fell', k)] = True
+                pd['fallen'] += 1
+                b.x, b.y = x, pd['top']
+                b.fly(270.0, O['rain_speed'], pd['top'] - land - 30, dict(damage=O['rain_damage'], tag='rain'),
+                      on_stop=self._blade_stuck)
+        return pd['fallen'] >= len(pd['blades']) and t >= rise + warn + len(pd['blades']) * gap + 0.25
+
+    def _blade_stuck(self, blade, tx, ty):
+        import origin_hazards as hz
+        land = floor_at(self.room, blade.x, ty + 20)
+        blade.mode = 'stuck'
+        effects.spawn('origin-rain-impact', blade.x, land, duration=0.4)
+        effects.add_trauma(0.18)
+        assets.play_sound('hit_crystal')
+        game_world.add_object(hz.StuckBlade(self, blade, blade.x, land, O['rain_stay'][self.phase - 1]), game_world.LAYER_EFFECT)
+
+    # 3. 순간이동 부채 베기: 흩어짐 -> 주인공 곁에 나타남 -> 팔을 뒤로 (부채꼴 예고) -> 여섯 자루가 앞을 쓸어 벤다
+    def _start_fan(self):
+        self.pd = dict(moved=False, struck=False, spot=None)
+        effects.spawn('origin-vanish', self.x, self.y, duration=0.36)
+        assets.play_sound('ark_teleport')
+
+    def _run_fan(self, t, dt):
+        pd = self.pd
+        vanish, appear = O['fan_vanish'], O['fan_appear'] * self._wm()
+        if t < vanish:
+            self.hidden = t > vanish * 0.5
+            return False
+        if not pd['moved']:
+            pd['moved'] = True
+            spot = self.fan_spot()
+            self.hidden = False
+            if spot is None:
+                pd['whiff'] = True
+            else:
+                self.x, self.y = spot
+                self.vx = self.vy = 0.0
+                for b in self.blades:
+                    if b.home:
+                        b.x, b.y = self.orbit_pos(b.i)
+            self.face_dir = 1 if self.player.x >= self.x else -1
+            effects.spawn('origin-appear', self.x, self.y, duration=0.36)
+        if t < vanish + appear:
+            return False
+        if not pd['struck']:
+            pd['struck'] = True
+            self._fan_strike()
+        k = min(1.0, (t - vanish - appear) / 0.18)
+        self._fan_blades(k)
+        if t >= vanish + appear + 0.4:
+            for b in self.blades:
+                if b.mode == 'held':
+                    b.back()
+            return True
+        return False
+
+    def fan_box(self):
+        x0 = self.x + self.face_dir * self.hb_w * 0.3
+        x1 = self.x + self.face_dir * O['fan_reach']
+        return (min(x0, x1), self.y - 30, max(x0, x1), self.y + self.hb_h + 60)
+
+    def _fan_strike(self):
+        cx, cy = self.body_center()
+        effects.spawn('origin-fan', cx, cy, flip=self.face_dir < 0, duration=0.4)
+        effects.add_trauma(0.4)
+        assets.play_sound('swing_enh3')
+        p = self.player
+        if self._player_alive() and p.hit_test(self.fan_box(), self):
+            self.hit_player(O['fan_damage'], O['fan_net'], 'fan')
+        elif not self._player_alive() or abs(p.x - self.x) > O['fan_reach'] + 80:
+            self.pd['whiff'] = True
+
+    def _fan_blades(self, k):
+        """여섯 자루가 몸 뒤 위에서 앞 아래로 부채꼴을 그린다 (그림만, 판정은 _fan_strike)."""
+        cx, cy = self.body_center()
+        for i, b in enumerate(self.blades):
+            if not (b.home or b.mode == 'held'):
+                continue
+            a = 110 - 170 * min(1.0, k * (1.0 + i * 0.08))
+            r = 120 + 22 * i
+            ang = a if self.face_dir > 0 else 180 - a
+            b.place(cx + math.cos(math.radians(ang)) * r, cy + math.sin(math.radians(ang)) * r, ang)
+
+    # 4. 검 방벽: 검이 몸 둘레를 빠르게 돈다. 앞에서 오는 공격을 막고 자기 게이지가 오른다
+    def _start_guard(self):
+        self.pd = dict(face=self.face_dir)
+        assets.play_sound('chain_throw')
+
+    def _run_guard(self, t, dt):
+        self.face_dir = self.pd['face']
+        self.self_gauge = min(100.0, self.self_gauge + O['guard_gain'] * dt)
+        self._glide(self.x, self.hover_y(), dt, 0.3)
+        return t >= O['guard_time']
+
+    # 5. 검 감옥: 주인공 둘레에 검이 둥글게 선다 (가운데는 시작 때 고정) -> 예고 -> 한꺼번에 안으로 찌른다
+    def _start_prison(self):
+        cx, cy = self.player.center
+        rot = self.rng.uniform(0, 60)
+        spots = []
+        for k in range(6):
+            a = rot + k * 60
+            r = O['prison_r']
+            while r > 90:
+                x = cx + math.cos(math.radians(a)) * r
+                y = cy + math.sin(math.radians(a)) * r
+                if self.room.tile_at_world(x, y) != room_module.SOLID and 0 < x < self.room.width and 0 < y < self.room.height:
+                    break
+                r -= 20
+            spots.append((x, y, a + 180))
+        self.pd = dict(center=(cx, cy), spots=spots, blades=self.ready_blades(6), closed=False)
+        assets.play_sound('warn_low')
+
+    def _run_prison(self, t, dt):
+        pd = self.pd
+        form, warn = O['prison_form'], O['prison_warn'] * self._wm()
+        cx, cy = pd['center']
+        if t < form + warn:
+            for b, (x, y, a) in zip(pd['blades'], pd['spots']):
+                jit = 2 if t > form + warn - 0.3 and int(t * 30) % 2 else 0
+                b.go(x + jit, y, 2400.0, a)
+            return False
+        k = min(1.0, (t - form - warn) / 0.1)
+        for b, (x, y, a) in zip(pd['blades'], pd['spots']):
+            b.place(x + (cx - x) * k * 0.82, y + (cy - y) * k * 0.82, a)
+        if k >= 1.0 and not pd['closed']:
+            pd['closed'] = True
+            effects.spawn('origin-prison-close', cx, cy, duration=0.45)
+            effects.add_trauma(0.35)
+            assets.play_sound('chain_latch_heavy')
+            p = self.player
+            px, py = p.center
+            inside = math.hypot(px - cx, py - cy) <= O['prison_r'] - 40
+            if self._player_alive() and inside and p.invuln_left <= 0:
+                self.hit_player(O['prison_damage'], O['prison_net'], 'prison')
+            elif inside:
+                p.hit_test(p.rect(), self)                           # 대시 무적으로 버텼다: 저스트 대시
+            else:
+                pd['whiff'] = True
+        if t >= form + warn + 0.32:
+            for b in pd['blades']:
+                b.back(0.05)
+            return True
+        return False
+
+    def prison_ring(self):
+        """그리기·테스트: (가운데, 반지름, 예고 진행 0~1) 또는 None."""
+        if self.state != 'ATTACK' or self.pattern != 'prison' or self.pd.get('closed'):
+            return None
+        t = self.attack_time
+        warn = O['prison_warn'] * self._wm()
+        return self.pd['center'], O['prison_r'], max(0.0, min(1.0, (t - O['prison_form']) / warn))
+
+    # 6. 일제 관통: 검이 몸 둘레로 퍼져 바깥을 겨눈다(한 줄은 주인공) -> 뻗었다가 돌아온다 (두 번 판정). 2페이즈부터 두 번
+    def _start_volley(self):
+        waves = 1 if self.phase == 1 else 2
+        self.pd = dict(waves=waves, wave=0, blades=self.ready_blades(6))
+        self._volley_wave()
+        assets.play_sound('warn_low')
+
+    def _volley_wave(self):
+        cx, cy = self.body_center()
+        px, py = self.player.center
+        base = math.degrees(math.atan2(py - cy, px - cx)) + (30.0 if self.pd['wave'] % 2 else 0.0)
+        lines = []
+        for k in range(6):
+            a = base + k * 60
+            reach = O['volley_range']
+            step = 30
+            d = 90
+            while d < reach:
+                x = cx + math.cos(math.radians(a)) * d
+                y = cy + math.sin(math.radians(a)) * d
+                if self.room.tile_at_world(x, y) == room_module.SOLID or not (0 < x < self.room.width and 0 < y < self.room.height):
+                    break
+                d += step
+            lines.append((a, max(90, d - 20)))
+        self.pd['lines'] = lines
+        self.pd['t0'] = self.attack_time
+        self.pd['hit_out'] = self.pd['hit_back'] = False
+
+    def volley_phase(self, t):
+        """(단계, 진행 0~1): align / out / hold / back / done."""
+        a = O['volley_align'] * self._wm()
+        s = t - self.pd['t0']
+        for name, d in (('align', a), ('out', O['volley_out']), ('hold', O['volley_hold']), ('back', O['volley_back'])):
+            if s < d:
+                return name, s / d
+            s -= d
+        return 'done', 1.0
+
+    def _run_volley(self, t, dt):
+        pd = self.pd
+        cx, cy = self.body_center()
+        stage, k = self.volley_phase(t)
+        for b, (a, reach) in zip(pd['blades'], pd['lines']):
+            if stage == 'align':
+                d = 90
+            elif stage == 'out':
+                d = 90 + (reach - 90) * (1 - (1 - k) ** 2)
+            elif stage == 'hold':
+                d = reach
+            elif stage == 'back':
+                d = reach - (reach - 90) * k * k
+            else:
+                d = 90
+            ang = a if stage != 'back' else a + 180
+            b.place(cx + math.cos(math.radians(a)) * d, cy + math.sin(math.radians(a)) * d, ang)
+            if stage in ('out', 'back') and not pd['hit_' + stage]:
+                if self._player_alive() and self.player.hit_test(b.box(), self):
+                    pd['hit_' + stage] = True
+                    self.hit_player(O['volley_damage'], config.LOSS_DAMAGED, 'volley')
+                    effects.spawn('origin-blade-hit', *b.tip(), duration=0.3)
+        if stage == 'out' and not pd.get('snd_out'):
+            pd['snd_out'] = True
+            assets.play_sound('swing_critical')
+            effects.add_trauma(0.25)
+        if stage == 'back' and not pd.get('snd_back'):
+            pd['snd_back'] = True
+            assets.play_sound('chain_latch')
+        if stage == 'done':
+            pd['wave'] += 1
+            pd['snd_out'] = pd['snd_back'] = False
+            if pd['wave'] < pd['waves']:
+                self._volley_wave()
+                return False
+            for b in pd['blades']:
+                b.back()
+            return True
+        return False
+
+    # 7. 결정 기둥 (2페이즈~): 발밑과 양옆에 표시 -> 솟는다. 발밑 것은 솟자마자 깨지고, 옆 것은 잠깐 벽이 된다
+    def _start_pillar(self):
+        import origin_hazards as hz
+        p = self.player
+        pf = self.player_floor()
+        spots = [(p.x, pf, 'low', False)]
+        if not self.commanding:
+            sides = (-1, 1) if self.phase >= 2 else ()
+            for s in sides:
+                x = p.x + s * O['pillar_side']
+                if 1.5 * T <= x <= self.room.width - 1.5 * T:
+                    f = floor_at(self.room, x, pf + 30)
+                    if abs(f - pf) < 2 * T:
+                        spots.append((x, f, 'high', True))
+        for x, f, _k, _w in spots:
+            game_world.add_object(hz.Mark(x, f, O['pillar_warn'] * self._wm()), game_world.LAYER_EFFECT)
+        self.pd = dict(spots=spots, risen=False)
+        assets.play_sound('warn_low')
+
+    def _run_pillar(self, t, dt):
+        import origin_hazards as hz
+        pd = self.pd
+        if not pd['risen'] and t >= O['pillar_warn'] * self._wm():
+            pd['risen'] = True
+            for x, f, kind, wall in pd['spots']:
+                pil = hz.Pillar(self, x, f, kind, O['pillar_stand'] if wall else 0.0)
+                game_world.add_object(pil, game_world.LAYER_EFFECT)
+            effects.add_trauma(0.3)
+            assets.play_sound('impact_pipe_plunge')
+        return t >= O['pillar_warn'] * self._wm() + 0.4
+
+    def break_pillar_at(self, x, y):
+        """검이 기둥에 닿으면 기둥이 깨진다 (그 검은 멈춘다)."""
+        for pil in list(self.pillars):
+            if pil.solid and projectile.overlap((x - 2, y - 2, x + 2, y + 2), pil.rect()):
+                pil.shatter()
+                return True
+        return False
+
+    # 8. 조각 던지기 (2페이즈~): 손에 결정이 맺혔다가 포물선으로 (떨어질 자리 노랑 표시). 땅에 닿으면 작은 기둥
+    def _start_chunk(self):
+        self.pd = dict(thrown=0, n=O['chunk_count'][self.phase - 1])
+        assets.play_sound('warn_low')
+
+    def _run_chunk(self, t, dt):
+        import origin_hazards as hz
+        pd = self.pd
+        t0, gap = 0.45 * self._wm(), O['chunk_gap']
+        while pd['thrown'] < pd['n'] and t >= t0 + pd['thrown'] * gap:
+            p = self.player
+            lead = p.vx * 0.35 if hasattr(p, 'vx') else 0.0
+            tx = min(max(p.x + lead + (pd['thrown'] - 1) * 90 * self.rng.uniform(0.6, 1.2), 1.5 * T), self.room.width - 1.5 * T)
+            ty = floor_at(self.room, tx, p.y + 40)
+            hx, hy = self.x + self.face_dir * 46, self.y + 150
+            game_world.add_object(hz.Chunk(self, hx, hy, tx, ty, pd['thrown'] % 3 + 1), game_world.LAYER_EFFECT)
+            pd['thrown'] += 1
+            assets.play_sound('throw_critical')
+        return pd['thrown'] >= pd['n'] and t >= t0 + pd['n'] * gap + 0.3
+
+    # 9. 대검 (3페이즈): 화면 높이 절반짜리 대검이 표시된 세로 줄에 내리꽂힌다 (줄은 track초 동안 주인공을 따라간 뒤 고정)
+    def _start_greatblade(self):
+        self.pd = dict(x=self.player.x, dropped=False)
+        effects.add_trauma(0.2)
+        assets.play_sound('ark_field')
+
+    def _run_greatblade(self, t, dt):
+        import origin_hazards as hz
+        pd = self.pd
+        warn = O['great_warn'] * self._wm()
+        if t < O['great_track'] * self._wm():
+            k = min(1.0, 6.0 * dt)
+            pd['x'] = min(max(pd['x'] + (self.player.x - pd['x']) * k, 1.5 * T), self.room.width - 1.5 * T)
+            pd['floor'] = floor_at(self.room, pd['x'], self.player.y + 40)     # 주인공 발 높이의 바닥까지 (위 발판은 뚫는다)
+        elif not pd.get('locked'):
+            pd['locked'] = True
+            assets.play_sound('warn_high')
+        if not pd['dropped'] and t >= warn:
+            pd['dropped'] = True
+            game_world.add_object(hz.GreatBlade(self, pd['x'], pd.get('floor')), game_world.LAYER_EFFECT)
+        return pd['dropped'] and t >= warn + 0.5
+
+    def great_column(self):
+        """그리기·테스트: (x, 바닥, 고정됐나, 진행 0~1) 또는 None."""
+        if self.state != 'ATTACK' or self.pattern != 'greatblade' or self.pd.get('dropped'):
+            return None
+        x = self.pd['x']
+        return x, self.pd.get('floor') or floor_at(self.room, x, self.player.y + 40), bool(self.pd.get('locked')), \
+            min(1.0, self.attack_time / (O['great_warn'] * self._wm()))
+
+    # 10. 결정 낙하 (3페이즈): 여러 곳에 표시 -> 큰 결정이 차례로 떨어진다
+    def _start_meteor(self):
+        import origin_hazards as hz
+        p = self.player
+        xs = self._spread_xs(p.x, O['meteor_count'], O['meteor_spacing'], self.rng.choice((-1, 1)))
+        self.rng.shuffle(xs)
+        if p.x in xs:
+            xs.remove(p.x)
+            xs.insert(0, p.x)                                        # 주인공 자리부터
+        warn = O['meteor_warn'] * self._wm()
+        drops = []
+        for k, x in enumerate(xs):
+            f = floor_at(self.room, x, self.room.height - T)
+            if abs(x - p.x) < 1:
+                f = floor_at(self.room, x, p.y + 40)
+            delay = warn + k * O['meteor_gap']
+            game_world.add_object(hz.Mark(x, f, delay, big=True), game_world.LAYER_EFFECT)
+            game_world.add_object(hz.Meteor(self, x, f, delay), game_world.LAYER_EFFECT)
+            drops.append(x)
+        self.pd = dict(n=len(drops))
+        assets.play_sound('warn_low')
+
+    def _run_meteor(self, t, dt):
+        return t >= O['meteor_warn'] * self._wm() + self.pd['n'] * O['meteor_gap'] + 0.5
+
+    # 과적 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
+    def _start_burst(self):
+        self.pd = dict(done=False)
+        assets.play_sound('ark_field')
+        effects.float_text(self.x, self.y + self.hb_h + 90, '과적', CRIMSON, big=True, life=1.2)
+
+    def _run_burst(self, t, dt):
+        pd = self.pd
+        self._glide(self.x, self.hover_y(), dt, 0.2)
+        if not pd['done'] and t >= O['burst_warn']:
+            pd['done'] = True
+            cx, cy = self.body_center()
+            effects.spawn('origin-burst', cx, cy, duration=0.9)
+            effects.add_trauma(1.0)
+            effects.request_flash(0.18)
+            assets.play_sound('overload')
+            p = self.player
+            px, py = p.center
+            if self._player_alive() and math.hypot(px - cx, py - cy) <= O['burst_r'] and not self.room.line_blocked(cx, cy, px, py):
+                if p.invuln_left <= 0:
+                    self.hit_player(O['burst_damage'], O['burst_net'], 'burst')
+                else:
+                    p.hit_test(p.rect(), self)
+            else:
+                pd['whiff'] = True
+        return pd['done'] and t >= O['burst_warn'] + 0.35
+
+    # ----- 무릎 (과적 뒤 빈틈) -----
+    def _begin_kneel(self):
+        self.to_KNEEL()
+        self.state_time = 0.0
+        self.vx = self.vy = 0.0
+        effects.float_text(self.x, self.y + self.hb_h + 60, '빈틈', (255, 230, 140), big=True, life=1.0)
+
+    def _st_kneel(self, dt):
+        f = floor_at(self.room, self.x, self.y + 4)
+        t = self.state_time
+        if t < O['kneel_time'] - 0.35:
+            self.y = max(f + O['kneel_lift'], self.y - 900 * dt)
+            return
+        self._glide(self.x, self.hover_y(), dt, 0.8)
+        if t >= O['kneel_time']:
+            self.self_gauge = 0.0
+            self.to_CHASE()
+            self.state_time = 0.0
+            self.cooldown = max(self.cooldown, O['kneel_recover'])      # 일어나 숨 고르는 틈
+            self._check_phase()
+
+    # ----- 페이즈 -----
+    def _check_phase(self):
+        a, b = O['phases']
+        if self.phase == 1 and self.hp <= self.max_hp * a:
+            self.next_phase = 2
+        elif self.phase == 2 and self.command_done and self.hp <= self.max_hp * b:
+            self.next_phase = 3
+
+    def _begin_shift(self):
+        self.to_SHIFT()
+        self.state_time = 0.0
+        self.vx = self.vy = 0.0
+        for b in self.blades:
+            if b.mode in ('held', 'move'):
+                b.back()
+        assets.play_sound('ark_roar')
+
+    def _st_shift(self, dt):
+        if self.state_time < 0.8:
+            return
+        nxt, self.next_phase = self.next_phase, None
+        self.phase = nxt
+        cx, cy = self.body_center()
+        effects.spawn('origin-phase', cx, cy, duration=0.6)
+        effects.add_trauma(0.8)
+        word = '공명' if nxt == 2 else '해방'
+        effects.float_text(self.x, self.y + self.hb_h + 90, word, CRIMSON, big=True, life=1.2)
+        import boss_intro
+        boss_intro.bark(self, f'phase{nxt}')
+        import cut_in
+        cut_in.boss_phase(self, nxt, word)
+        self.cooldown = max(self.cooldown, 1.0)
+        self.state_time = 0.0
+        if nxt == 2:
+            self._begin_command()
+        else:
+            self.to_CHASE()
+
+    # ----- 동료 (2페이즈 시작) -----
+    def _begin_command(self):
+        import origin_allies
+        self.commanding = True
+        self.to_COMMAND()
+        self.wave, self.wave_wait = 0, 0.0
+        self.allies = origin_allies.summon(self, O['ally_waves'][0])
+        self.command_left = O['command_every']
+
+    def _st_command(self, dt):
+        sx, sy = self.command_spot()
+        self.face_dir = 1 if self.player.x >= self.x else -1
+        self._glide(sx, sy, dt, 0.8)
+        if not self.commanding:
+            self.to_CHASE()
+            return
+        self.command_left -= dt
+        if self.command_left <= 0 and self._player_alive():
+            self.command_left = O['command_every']
+            name = self.command_next if self.blades_ready() >= 1 or self.command_next == 'pillar' else 'pillar'
+            self.command_next = 'pillar' if name == 'thrust' else 'thrust'
+            self.to_CHASE()
+            self.start_pattern(name)
+
+    def _tick_allies(self, dt):
+        """동료 무리가 모두 쓰러져 흡수되면 wave_gap초 뒤 다음 무리를 부르고, 마지막 무리까지 끝나면 지휘를 끝내고 내려온다."""
+        if not self.commanding:
+            return
+        import origin_allies
+        if not origin_allies.all_absorbed(self):
+            return
+        if self.wave + 1 < len(O['ally_waves']):
+            self.wave_wait += dt
+            if self.wave_wait >= O['wave_gap']:
+                self.wave, self.wave_wait = self.wave + 1, 0.0
+                self.allies = self.allies + origin_allies.summon(self, O['ally_waves'][self.wave])
+            return
+        self.commanding = False
+        self.command_done = True
+        effects.add_trauma(0.5)
+        assets.play_sound('ark_roar')
+        if self.state == 'COMMAND':
+            self.to_CHASE()
+        self.cooldown = max(self.cooldown, 0.8)
+        self._check_phase()
+
+    def absorb(self, gain):
+        """쓰러진 동료의 결정이 빨려 들어왔다."""
+        self.self_gauge = min(100.0, self.self_gauge + gain)
+        cx, cy = self.body_center()
+        effects.spawn('origin-phase', cx, cy, duration=0.6)
+        effects.add_trauma(0.2)
+        assets.play_sound('ark_absorb')
+
+    # ----- 쓰러짐 -----
+    def _die(self):
+        self.alive = False
+        self.die()
+        self.vx = self.vy = 0.0
+        p = self.player
+        p.run_kills = getattr(p, 'run_kills', 0) + 1
+        p.shards += O['shards']
+        import origin_hazards as hz
+        hz.clear(self)
+        for b in self.blades:
+            if b.mode != 'gone':
+                effects.spawn('origin-blade-hit', b.x, b.y, duration=0.3)
+                b.mode = 'gone'
+        effects.add_trauma(1.0)
+        effects.request_flash(0.3)
+        assets.play_sound('enemy_die')
+        import boss_intro
+        boss_intro.bark(self, 'death')
+        import postfx
+        postfx.boss_kill(self)
+
+    def _st_dead(self, dt):
+        f = floor_at(self.room, self.x, self.y + 4)
+        self.y = max(f + O['kneel_lift'], self.y - 700 * dt)
+        if self.dead_time >= 0.62 and not getattr(self, '_shattered', False):
+            self._shattered = True
+            cx, cy = self.body_center()
+            effects.spawn('origin-death', self.x, self.y + 60, duration=0.9)
+            effects.add_trauma(0.7)
+            assets.play_sound('hit_crystal')
+        if self.dead_time >= 5.0:
+            game_world.remove_object(self)
+
+    def _st_hit(self, dt):                       # 경직 없음 (안전장치)
+        self.to_CHASE()
+
+    def _st_open(self, dt):
+        self.to_CHASE()
+
+    # ----- 그리기 -----
+    def _frame(self):
+        """(세트 이름, 번호)."""
+        pre = self.prefix
+        if self.state == 'DEAD':
+            return f'{pre}_death', min(8, 1 + int(self.dead_time / FRAME_T['death']))
+        if self.state == 'KNEEL':
+            t = self.state_time
+            left = O['kneel_time'] - t
+            n = 1 + int(t / FRAME_T['kneel']) if left > 0.35 else 1 + int(left / 0.06)
+            return f'{pre}_kneel', max(1, min(6, n))
+        if self.state == 'SHIFT' and self.phase < 3:
+            return f'{pre}_phase', min(8, 1 + int(self.state_time / FRAME_T['phase']))
+        if self.state == 'ATTACK':
+            g = PATTERNS[self.pattern]['gesture']
+            ft = 0.06 if g == 'sweep' else GESTURE_T
+            t = self.attack_time
+            if self.pattern == 'fan':
+                t = max(0.0, t - O['fan_vanish'] - O['fan_appear'] * self._wm() + 3 * ft)
+            if self.pattern == 'burst' and t >= O['burst_warn'] - 0.15:
+                g, t = 'spread', t - O['burst_warn'] + 0.15
+            name = f'{pre}_{g}'
+            return name, max(1, min(sprites.count(name), 1 + int(t / ft)))
+        if self.hurt_t < 0.16:
+            return f'{pre}_hurt', 1 if self.hurt_t < 0.08 else 2
+        if abs(self.vx) > 70:
+            return f'{pre}_move', 1 + int(self.anim_time / FRAME_T['move']) % 4
+        return f'{pre}_idle', 1 + int(self.anim_time / FRAME_T['idle']) % 4
+
+    def _body_frame(self):
+        """처형·강타 실루엣과 컷인이 고르는 그림 (weapon.enemy_frame)."""
+        return self._frame()
+
+    def aura_name(self):
+        if self.state in ('KNEEL', 'DEAD'):
+            return 'origin-aura-low'
+        return f'origin-aura-{self.phase}'
+
+    def draw(self):
+        if self.warmed != self.phase:                 # 이 페이즈 그림의 테두리 판을 처음 그릴 때 한꺼번에 만든다
+            self.warmed = self.phase
+            sprites.warm_outlines(phase_sets(self.phase))
+        x, y = int(self.x) // 2 * 2, int(self.y) // 2 * 2
+        alive_or_fading = self.alive or self.dead_time < 5.0
+        if not alive_or_fading:
+            return
+        alpha = 1.0 if self.alive else max(0.0, 1.0 - max(0.0, self.dead_time - 3.5) / 1.5)
+        if not self.hidden and (self.alive or self.dead_time < 0.62):
+            effects.draw_loop(self.aura_name(), x, y, self.time, flip=self.face_dir < 0)
+        for b in self.blades:
+            if b.home:
+                b.draw()
+        if not self.hidden:
+            name, n = self._frame()
+            sprites.draw(name, n, x, y, self.face_dir, alpha=alpha)
+            if self.flash > 0 and self.alive:
+                sprites.draw_white(name, n, x, y, self.face_dir)
+        for b in self.blades:
+            if not b.home:
+                b.draw()
+        if self.alive:
+            self._draw_telegraphs()
+
+    def _draw_telegraphs(self):
+        """노란 예고 (구운 점 dots를 늘어놓는다: 길이·방향이 실행 중에 정해진다)."""
+        t = self.attack_time
+        for b, ang, locked in self.thrust_aims():
+            blink = locked and int(t * 16) % 2 == 0
+            self._dot_line(b.x, b.y, ang, 900, 0.85 if not blink else 0.4, 1 if locked else 0)
+        if self.state == 'ATTACK' and self.pattern == 'volley':
+            stage, k = self.volley_phase(t)
+            if stage == 'align':
+                cx, cy = self.body_center()
+                for a, reach in self.pd['lines']:
+                    self._dot_line(cx, cy, a, reach, 0.35 + 0.5 * k, 0, start=110)
+        ring = self.prison_ring()
+        if ring is not None:
+            (cx, cy), r, k = ring
+            self._dot_ring(cx, cy, r - 40, 0.4 + 0.5 * k, 26, 1 if k > 0.75 else 0)
+        if self.state == 'ATTACK' and self.pattern == 'burst' and not self.pd.get('done'):
+            cx, cy = self.body_center()
+            k = min(1.0, t / O['burst_warn'])
+            self._dot_ring(cx, cy, O['burst_r'], 0.35 + 0.55 * k, 44, 1 if k > 0.7 else 0)
+            effects.draw_loop('origin-gather', cx, cy, t)
+        col = self.great_column()
+        if col is not None:
+            x, f, locked, k = col
+            top = min(self.room.height, f + 1100)
+            effects.draw_beam('origin-column', x, f, top, t if not locked else t * 2.5)
+        if self.state == 'ATTACK' and self.pattern == 'fan' and self.pd.get('moved') and not self.pd.get('struck'):
+            x0, y0, x1, y1 = self.fan_box()
+            k = (self.attack_time - O['fan_vanish']) / max(0.05, O['fan_appear'] * self._wm())
+            self._dot_arc(k)
+
+    def _dot_line(self, x0, y0, ang, length, alpha, size, start=50):
+        a = math.radians(ang)
+        ca, sa = math.cos(a), math.sin(a)
+        d = start
+        while d < length:
+            x, y = x0 + ca * d, y0 + sa * d
+            if self.room.tile_at_world(x, y) == room_module.SOLID:
+                break
+            effects.draw_dot(x, y, WARN, size, alpha * (1.0 - 0.6 * d / length), glow=d < start + 40)
+            d += 34
+
+    def _dot_ring(self, cx, cy, r, alpha, n, size):
+        rot = self.time * 0.6
+        for i in range(n):
+            a = rot + i / n * math.tau
+            effects.draw_dot(cx + math.cos(a) * r, cy + math.sin(a) * r, WARN, size, alpha, glow=False)
+
+    def _dot_arc(self, k):
+        """부채 베기 예고: 몸 앞 반원 점선 (예고가 끝날수록 진하다)."""
+        cx, cy = self.body_center()
+        r = O['fan_reach'] - 30
+        n = 11
+        for i in range(n):
+            a = math.radians(100 - 170 * i / (n - 1))
+            dx = math.cos(a) * r * self.face_dir
+            effects.draw_dot(cx + dx, cy + math.sin(a) * r * 0.9, WARN, 1 if k > 0.7 else 0, 0.35 + 0.55 * min(1.0, k),
+                             glow=False)
+
+    def _draw_hp_bar(self):
+        pass
+
+    def draw_bar_extra(self, x, y, w):
+        """보스 체력 막대 아래: 자기 게이지(과적). ui._draw_boss_bar가 부른다."""
+        import hud_kit as kit
+        gy = y - 20
+        kit.hud_fill('empty', x, gy, w, 8)
+        ratio = self.self_gauge / 100.0
+        hot = ratio >= 0.85 and int(self.time * 8) % 2 == 0
+        kit.hud_fill('white' if hot else 'red', x, gy, int(w * ratio), 8)
+        if self.state == 'KNEEL':
+            kit.text(x, gy - 28, '빈틈 · 받는 피해 증가', (255, 230, 140), small=True)
+        else:
+            kit.text(x, gy - 28, '과적', (255, 140, 150), small=True)

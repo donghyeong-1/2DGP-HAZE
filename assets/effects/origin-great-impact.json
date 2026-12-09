@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-great-impact",
+ "frames": 20,
+ "frameSize": [
+  340,
+  240
+ ],
+ "columns": 20,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  170,
+  228
+ ],
+ "scale": 2,
+ "duration": 0.66,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

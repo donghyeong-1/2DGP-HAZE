@@ -19,7 +19,7 @@ STAGE3 = {
     (2, 0): {"template": "hub_cavern", "type": "combat",
              "enemies": ["guard", "hound", "eye", "knight", "hound", "wraith"]},
     (3, 0): {"template": "arena_05", "type": "combat", "high_haze": True, "swap": {"slum": "hound", "thrower": "knight"}},
-    (4, 0): {"template": "boss_arena", "type": "boss", "boss": "ark", "final": "heart"},   # 아크 뒤에 헤이즈 심장 (11/22 v5)
+    (4, 0): {"template": "boss_arena", "type": "boss", "boss": "ark", "final": "origin"},   # 아크 뒤에 최종 보스 N-00 원형 (O3 12/09, 그 전은 헤이즈 심장)
     (2, -1): {"template": "shop_room", "type": "shop"},
     (3, 1): {"template": "rift_room", "type": "rift"},     # 교차로 오른쪽: 균열방 (11/19)
     (2, 1): {"template": "crossing", "type": "combat",

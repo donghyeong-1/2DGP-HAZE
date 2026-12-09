@@ -1,0 +1,19 @@
+{
+ "id": "fx/origin-trail",
+ "frames": 112,
+ "frameSize": [
+  48,
+  48
+ ],
+ "columns": 7,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  24,
+  24
+ ],
+ "scale": 2,
+ "duration": 0.22,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

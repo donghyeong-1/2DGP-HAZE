@@ -550,8 +550,8 @@ def n1_barks(s):
     """보스 대사 띠: 바뀐 줄을 한 줄씩."""
     import boss_intro
     lines = [('gatekeeper', boss_intro.LINES['gatekeeper']['intro'][1]), ('ark', boss_intro.LINES['ark']['phase2']),
-             ('heart', boss_intro.LINES['heart']['intro'][0]), ('heart', boss_intro.LINES['heart']['intro'][2]),
-             ('heart', boss_intro.LINES['heart']['phase2'])]
+             ('origin', boss_intro.LINES['origin']['intro'][0]), ('origin', boss_intro.LINES['origin']['intro'][2]),
+             ('origin', boss_intro.LINES['origin']['phase2'])]
     p, st = _room(s, 66, 'stage3', 'combat')
     for i, (kind, text) in enumerate(lines):
         info = boss_intro.LINES[kind]

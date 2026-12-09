@@ -3001,7 +3001,7 @@ def _backflow(p, weapon):
         game_world.add_object(back, game_world.LAYER_EFFECT)
 
 
-PARRY_KINDS = ('Scrap', 'Lob', 'Debris', 'HazeBullet', 'CrystalShard')   # 쳐 낼 수 있는 날아오는 것 (충격파·장판·증기는 못 쳐 낸다)
+PARRY_KINDS = ('Scrap', 'Lob', 'Debris', 'HazeBullet', 'Bolt')   # Bolt: N-05·N-08의 결정 조각 (O3)   # 쳐 낼 수 있는 날아오는 것 (충격파·장판·증기는 못 쳐 낸다)
 
 
 def _parry_shots(p, radius):

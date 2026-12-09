@@ -134,7 +134,9 @@ def bot_step(p, bot, weapon_id, state):
     if not foes:
         p.attack_held = False
         return
-    e = min(foes, key=lambda f: abs(f.x - p.x))
+    # O3 2026-12-09: 위에서 지휘하는 N-00(동료가 있는 동안 피해를 거의 받지 않는다)은 동료가 남아 있으면 노리지 않는다 (사람처럼 동료부터)
+    ground = [f for f in foes if not getattr(f, 'commanding', False)]
+    e = min(ground or foes, key=lambda f: abs(f.x - p.x))
     side = 1 if e.x >= p.x else -1
     dist = abs(e.x - p.x)
     ex, ey = e.center if hasattr(e, 'center') else (e.x, e.y + 60)
@@ -168,8 +170,17 @@ def bot_step(p, bot, weapon_id, state):
         p.request_jump()
     if dist > keep + 20:
         p.right, p.left = side > 0, side < 0
+        # O3 2026-12-09: 바닥의 턱(보스방 가운데 한 칸 블록 등)에 막혀 제자리면 뛰어넘는다 (사람처럼)
+        if p.on_ground and abs(p.x - state.get('last_x', p.x + 99)) < 0.5:
+            state['blocked'] = state.get('blocked', 0) + 1
+            if state['blocked'] >= 8:
+                p.request_jump()
+                state['blocked'] = 0
+        else:
+            state['blocked'] = 0
     elif held not in ('pipe', 'gauntlet') and dist < keep * 0.5:
         p.right, p.left = side < 0, side > 0            # 원거리 무기는 너무 가까우면 물러난다
+    state['last_x'] = p.x
     in_reach = dist <= keep + 40
     if in_reach:
         p.request_attack()

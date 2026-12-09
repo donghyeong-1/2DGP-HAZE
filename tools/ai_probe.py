@@ -54,8 +54,9 @@ COMBAT_ROOMS = ('hall_01', 'pit_02', 'tower_03', 'cover_04', 'arena_05', 'bridge
                 'causeway_12', 'plaza_13', 'foundry_14', 'ascent_15', 'descent_16', 'atrium_17')
 KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'drone', 'cart', 'eye', 'knight', 'wraith')
 GROUND_KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'cart', 'knight')
-BOSSES = {'gatekeeper': 'gate_arena', 'crasher': 'boss_arena', 'ark': 'boss_arena'}
-BOSS_PHASE_HP = {'gatekeeper': {1: 1.0, 2: 0.45}, 'crasher': {1: 1.0, 2: 0.45}, 'ark': {1: 1.0, 2: 0.6, 3: 0.3}}
+BOSSES = {'gatekeeper': 'gate_arena', 'crasher': 'boss_arena', 'ark': 'boss_arena', 'origin': 'boss_arena'}   # origin: O3 최종 보스
+BOSS_PHASE_HP = {'gatekeeper': {1: 1.0, 2: 0.45}, 'crasher': {1: 1.0, 2: 0.45}, 'ark': {1: 1.0, 2: 0.6, 3: 0.3},
+                 'origin': {1: 1.0, 2: 0.7, 3: 0.4}}   # 2: 체력이 70%면 바로 페이즈 전환(동료 지휘)으로 들어간다
 OLD_JUMP_LOOP = os.environ.get('HAZE_PROBE_OLD_JUMP') == '1'   # 1이면 예전 jump_loop 정의(높이를 보지 않음)로 센다 (기준과 같은 잣대로 비교할 때)
 SPOTS = ('entry', 'high', 'low', 'far', 'hide', 'kite')
 SHOT_TYPES = ('Scrap', 'Lob', 'HazeBullet')
@@ -465,13 +466,16 @@ class Probe:
             elif self.kind == 'ark':
                 from ark import Ark
                 b = Ark(bx, by, self.room, p)
+            elif self.kind == 'origin':
+                b = _make_origin(self.room, p, self.phase or 1)
             else:
                 from boss import Boss
                 b = Boss(bx, by, self.room, p)
             b.rng = random.Random(self.seed)
             frac = BOSS_PHASE_HP[self.kind].get(self.phase or 1, 1.0)
             b.hp = b.max_hp * frac
-            game_world.add_object(b, game_world.LAYER_ENEMY)
+            if b not in game_world.world[game_world.LAYER_ENEMY]:
+                game_world.add_object(b, game_world.LAYER_ENEMY)
             if self.phase and self.phase > 1:      # 페이즈 전환(포효·컷인)을 먼저 지나가게 한다
                 for _ in range(int(2.0 / DT)):
                     game_world.update(DT)
@@ -681,6 +685,20 @@ def displace_room(room_name, kind, seed, verbose=False):
 
 # ----------------------------------------------------------------------------------------------------------------
 # 3) 보스 봇 싸움 (balance_sim의 봇, 실제 보스방)
+ORIGIN_LIMIT = 240.0          # N-00은 목표 싸움 길이가 90~150초라 넉넉히 본다
+
+
+def _make_origin(room, p, phase):
+    """N-00 원형: 아크가 쓰러진 뒤처럼 방 위에서 내려온 상태로 만든다 (내려오기는 건너뛴다).
+    phase 3이면 동료 단계를 지난 것으로 둔다."""
+    import origin
+    b = origin.spawn(room, p)
+    b.finish_intro()
+    if phase >= 3:
+        b.phase, b.command_done = 3, True
+    return b
+
+
 def boss_fight(kind, weapon_id, bot, seed, limit=150.0):
     import balance_sim
     import gauge_orbs
@@ -709,14 +727,19 @@ def boss_fight(kind, weapon_id, bot, seed, limit=150.0):
     elif kind == 'ark':
         from ark import Ark
         b = Ark(bx, by, room, p)
+    elif kind == 'origin':
+        b = _make_origin(room, p, 1)
+        limit = max(limit, ORIGIN_LIMIT)
     else:
         from boss import Boss
         b = Boss(bx, by, room, p)
     b.rng = random.Random(seed)
-    game_world.add_object(b, game_world.LAYER_ENEMY)
+    if b not in game_world.world[game_world.LAYER_ENEMY]:
+        game_world.add_object(b, game_world.LAYER_ENEMY)
     pr = Probe(BOSSES[kind], kind, 'bot', seed, limit)
     pr.player, pr.room, pr.info = p, room, info
     w = Watch(b, pr)
+    allies = {}
     state, t, result = {}, 0.0, 'timeout'
     phase_t = {}
     while t < limit:
@@ -726,6 +749,11 @@ def boss_fight(kind, weapon_id, bot, seed, limit=150.0):
         t += DT
         REC.t = t
         w.step(t)
+        for e in game_world.world[game_world.LAYER_ENEMY]:          # O3: N-00의 동료도 끼임·멈춤을 본다
+            if e is not b and hasattr(e, 'hb_h') and id(e) not in allies:
+                allies[id(e)] = Watch(e, pr)
+        for aw in allies.values():
+            aw.step(t)
         ph = getattr(b, 'phase', 1)
         phase_t.setdefault(ph, round(t, 1))
         if p.state == 'DEAD':

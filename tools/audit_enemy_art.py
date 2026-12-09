@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 
 # 일반 적 11종 (config.ENEMY_STATS에서 보스·심장 부위를 뺀 것) + 보스
-BOSSES = ('crasher', 'ark', 'gatekeeper', 'heart', 'heart_hand')
+BOSSES = ('crasher', 'ark', 'gatekeeper', 'origin')   # O3: 헤이즈 심장 대신 N-00 원형
 SAMPLES = 2500
 
 
@@ -92,7 +92,6 @@ def _make(kind, room, p, floor):
     import boss
     import enemy_kinds
     import gatekeeper
-    import heart
     x = p.x + 300
     if kind == 'crasher':
         return boss.Boss(x, floor, room, p)
@@ -100,10 +99,9 @@ def _make(kind, room, p, floor):
         return ark.Ark(x, floor, room, p)
     if kind == 'gatekeeper':
         return gatekeeper.Gatekeeper(x, floor, room, p)
-    if kind == 'heart':
-        return heart.HeartCore(room, p)
-    if kind == 'heart_hand':
-        return heart.HeartHand(heart.HeartCore(room, p), 1)
+    if kind == 'origin':
+        import origin
+        return origin.Origin(room, p)
     return enemy_kinds.make(kind, x, floor, room, p)
 
 
@@ -175,7 +173,7 @@ def collect(kinds=None, samples=SAMPLES, seed=7):
 
     _install_fakes(record)
     if kinds is None:
-        kinds = [k for k in config.ENEMY_STATS if k not in BOSSES and k != 'heart_hand'] + list(BOSSES)
+        kinds = [k for k in config.ENEMY_STATS if k not in BOSSES and not k.startswith('origin_')] + list(BOSSES)
     rng = random.Random(seed)
     for kind in kinds:
         room, p, floor = _world()

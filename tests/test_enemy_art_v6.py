@@ -5,7 +5,7 @@
 1. 간수가 멈춰 서 있을 때(대기·추적 중 정지)와 그 자세로 쓰러질 때의 조각·두 동강·처형 실루엣이
    예전 정지 그림 sprites/unified/enemy_guard_idle.png를 그렸다. skin_guard.json의 대응표에
    'enemy_guard'만 있고 게임이 쓰는 이름 'enemy_guard_idle'(config 'sprite')이 빠져 있었다.
-2. 헤이즈 심장 본체·손은 그리기 함수가 따로라, 처형·강타 실루엣·컷인이 쓰는 그림 고르기(weapon.enemy_frame)가
+2. (2026-12-09 심장은 없어지고 N-00 원형이 대신한다) 헤이즈 심장 본체·손은 그리기 함수가 따로라, 처형·강타 실루엣·컷인이 쓰는 그림 고르기(weapon.enemy_frame)가
    일반 적 규칙으로 넘어가 config의 정지 그림 이름 'boss_ark_idle' = 아크 그림을 집었다.
 
 v6 그림 = skin_*.json(PixelLab 그림을 게임에 넣는 도구가 쓴다)과 hero6.json에 등록된 세트.
@@ -44,25 +44,22 @@ def test_guard_standing_is_v6():
     assert sprites.path(name, n) == 'sprites/unified/v6_guard_idle_1.png'
 
 
-def test_heart_effect_frames_are_heart():
-    """처형·강타 실루엣이 고르는 심장 그림은 심장 그림이다 (아크 그림이 아니다)."""
+def test_origin_effect_frames_are_origin():
+    """처형·강타 실루엣이 고르는 N-00·동료 그림은 제 그림이다 (아크 그림이 아니다)."""
     import audit_enemy_art as audit
     import weapon
     room, p, floor = audit._world()
-    core = audit._make('heart', room, p, floor)
-    hand = audit._make('heart_hand', room, p, floor)
-    for e in (core, hand):
-        name, n = weapon.enemy_frame(e)
-        assert name.startswith('heart_'), (type(e).__name__, name)
-        assert _v6(sprites.resolve(name, n)[0])
-    assert hand.face_dir == hand.side                 # 실루엣도 그림처럼 손 쪽을 본다 (왼손은 뒤집힌 그림)
+    boss = audit._make('origin', room, p, floor)
+    name, n = weapon.enemy_frame(boss)
+    assert name.startswith('v6_origin'), name
+    assert _v6(sprites.resolve(name, n)[0])
 
 
 def test_audit_finds_no_old_art():
     """모든 적·보스를 상태 조합 수천 개로 그려 보고 부른 그림이 모두 v6인지 (그리기·쓰러짐·조각·두 동강·실루엣)."""
     import audit_enemy_art as audit
     out, hits, _names = audit.old_uses(samples=800)
-    assert len(hits) >= 16, sorted(hits)              # 일반 11종 + 보스 넷(심장 손 따로)
+    assert len(hits) >= 15, sorted(hits)              # 일반 11종 + 보스 넷
     assert not out, [(k, r, s[:3]) for k, r, s in out]
 
 

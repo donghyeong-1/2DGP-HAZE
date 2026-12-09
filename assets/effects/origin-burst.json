@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-burst",
+ "frames": 22,
+ "frameSize": [
+  440,
+  440
+ ],
+ "columns": 22,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  220,
+  220
+ ],
+ "scale": 2,
+ "duration": 0.72,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

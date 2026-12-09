@@ -439,7 +439,7 @@ class Ark(BossBrain, Enemy):
             self.vx = 0.0
             assets.play_sound('enemy_die')
             import boss_intro
-            boss_intro.bark(self, 'death')                        # v8 6일 차: 쓰러지며 한 줄 (곧 헤이즈 심장이 내려온다)
+            boss_intro.bark(self, 'death')                        # v8 6일 차: 쓰러지며 한 줄 (곧 N-00 원형이 내려온다, O3)
             import postfx
             postfx.boss_kill(self)                            # O6: 보스 막타 줌
             self.player.run_kills = getattr(self.player, 'run_kills', 0) + 1     # 판 기록 (계획 4-2)

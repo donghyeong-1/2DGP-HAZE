@@ -42,6 +42,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- (사용자) **L2 움직이는 빛 확인 (12/09)**: 주인공 둘레 빛 웅덩이(게이지 구간 색·크기)와 무거운 기술의 번쩍임이 맵을 밝힌다. 움직이며 볼 것: 빛 가장자리가 눈에 걸리는지, 일렁임 정도, 번쩍임이 피로한지, 강화 2·3의 큰 웅덩이 위쪽 끝이 반달처럼 보이는지. 끄려면 `config.DYN_LIGHT = False`. 비교판 `shots/review/L2_*.png`, 값 표와 약점은 `docs/opus/TASKS.md` 'L2'.
 - ~~(사용자) 최종 보스 시안 고르기 (12/09 O1)~~ -> 해결됨(12/09): 몸 가(페이즈마다 결정이 늘어 나처럼), 검 가 + 높은 페이즈에서 결정 덩어리, 동료 실험체 3~4명(성별 섞음). O2에서 그림을 만들었다.
 - **(사용자) O2 최종 보스·동료 그림 확인 (12/09)**: 비교판 `shots/review/O2_phases.png`, `O2_motions_p1~p3.png`, `O2_gestures_silhouette.png`, `O2_blades.png`, `O2_chunks.png`, `O2_allies.png`, `O2_scene.png`, `O2_portrait_card.png`. 정할 것은 셋이다.
   1. ~~P3의 손동작 point·raise·clench가 날개 때문에 실루엣이 비슷하다~~ -> 지휘 결정으로 다시 그렸다(O2-fix, 날개 접음·세움·감쌈, `shots/review/O2fix_p3_gestures.png`).
@@ -545,3 +546,4 @@
 2026-12-09 [Claude Code] UX1 2부 HUD: pixelcore 부품 장면(`tools/pixelcore/ui_parts/`)으로 HUD 부품 81개를 다시 구움(9칸 판 테두리 위 밝게·아래 어둡게·안쪽 그늘 한 줄, 유리관 막대 속, 빛나는 헤이즈 게이지 속), 자리·크기·글자는 mist와 같은 그리기 기록, 테스트 추가 / tools/(bake_ui.py, pixelcore/ui_parts/), tests/test_ui_core.py, assets/ui/uk_*(HUD), docs/(ASSETS, PROGRESS)
 2026-12-09 [Claude Code] UX1 3부 증강 카드: 카드 테두리(등급 색 그대로 위 밝게·아래 어둡게), 고른 카드 아래 청록 계단 띠, 불규칙한 안개 웅덩이, 구분선·단계 점 15개를 구움, 비교판 `shots/review/UX1_*`(전·후, 잘라 보기, 부품 모음, 보기, 글자 4배), 문서 정리 / tools/(bake_ui.py, ux1_shots.py, pixelcore/ui_parts/), tests/test_ui_core.py, assets/ui/uk_*(카드), docs/(ASSETS, DECISIONS, PROGRESS, SKILLS, opus/TASKS)
 2026-12-09 [Claude Code] UX1-2: 'core' 타이틀 2차(밝기·안개로 세 겹을 가름, 먼 판자촌 줄 없앰, 벽을 판 덩어리로, 위층부터 칠해 지붕이 보이게, 메뉴 뒤 기둥 위 낮은 집 두 줄, 소품, 메뉴 대비 7.44 이상), 최종 보스 N-00 결전 방 원경 far_origin_core.png 새로 구움(봉인실, 빨강 없음, 아직 배선 안 함), 비교판 shots/review/UX1b_* / tools/(pixelcore/ui_title/, pixelcore/arena_origin/, bake_ui.py, ux1b_boards.py), tests/test_ui_core.py, assets/backgrounds/(title_core*, far_origin_core.png), docs/(ASSETS, PROGRESS, opus/TASKS)
+2026-12-09 [Claude Code] L2 움직이는 빛: 주인공 빛 웅덩이(구간별 색·크기 5단계)와 무거운 기술 번쩍임(땅 강타·처치·폭발·오버로드·궁극기 마무리·보스 착탄, 최대 6개), 번쩍임 줄이기·DYN_LIGHT 끔 대응, 실제 창 비교판·프레임 시간 / src/light.py(새), src/play_mode.py, src/effects.py, src/config.py, tools/make_dyn_light.py(새), tools/l2_shots.py(새), assets/light/pool_*·flash_*, tests/test_dyn_light.py(새), docs/opus/TASKS.md, docs/DECISIONS.md, docs/ASSETS.md, docs/changes_from_plan.md

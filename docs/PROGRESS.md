@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code] E1-fix 일반 적 AI 되돌아간 수치 고치기 (브랜치 donghyeong-1/e1-enemy-ai: src/enemy.py, src/enemy_kinds.py, src/body.py)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -557,3 +556,4 @@
 2026-12-09 [Claude Code] O3 합치기(지휘): main에 합치고 결전 방 원경을 UX1-2의 봉인실 그림으로 바꿈(`origin.FAR`), 실제 창 확인(`shots/o3_main_b`·`o3_main_c`, 커밋 안 함), 보스 조사 origin 사건 1(동료 stuck) / src/origin.py, tools/ai_probe.py, docs/ASSETS.md, docs/PROGRESS.md, docs/DECISIONS.md
 2026-12-09 [Antigravity neon + Claude Code] T3 N-00 원형 화면 글 검토(`docs/project/text_review_origin_1209.md`)와 반영: 대사 일곱 줄과 기록관 한 줄을 '불/꺼지다' 비유 대신 본편 말(마르다·터지다·버티다)로, '형제들'을 뺌. 표시 '과적'을 '폭주'로 바꿀지는 사용자 결정으로 남김 / src/boss_intro.py, data/dialogue.py, docs/project/text_review_origin_1209.md, docs/DECISIONS.md
 2026-12-09 [Claude Code] E2-fx 보스 이펙트 키우기: 크래셔 연타 착탄 1~3(폭 68/144/220→172/206/276px, 마무리 한 단계 크게), 증원 표시(노랑 고리·빛 기둥·꺾쇠, 0.8초)·등장, 문지기 뛰어 찍기 착지·밀쳐내기 새 시트, 던지는 고철 새 시트, 아크 순간이동(조각난 몸 프레임이 "초록 잎"의 원인 → 몸을 숨기고 몸 키의 서리 시트) / tools/fx_e2_boss.py, tools/e2fx_shots.py, assets/effects·assets/light 보스 시트, src/(ark, gatekeeper, boss, projectile, light 한 줄), tests/(test_e2_bosses, test_ark), docs/(opus/TASKS, ASSETS, PROGRESS)
+2026-12-09 [Claude Code] E1-fix 일반 적 AI 조사 숫자 고치기: 설 칸 FOOTING 16px·DROP_TIME 0.12·떨어지는 길 x(가시 사망 304→87), 닿을 수 없으면 웅크렸다 1.2배 높이 뛰기·간수 울림 찍기 FAR_REACH까지(주인공 아래 898→216), 투척병 뒤 뛰기 고침과 몸 높이에서만 곧게 던지기(반복 점프 217→1, 헛던짐 3→1), 기다림(waiting)과 막힘 나눠 세기·슬럼 사거리 여유·무당 길찾기(막힘 1965→213, 기다림 1439), 드론 자리 ±145와 바깥 자리, arena_05 벽 아래 문, 테스트 17개 / src/enemy.py, src/enemy_nav.py, src/enemy_kinds.py, src/config.py, tools/ai_probe.py, tools/ai_probe_after_e1fix.json, data/rooms/arena_05.txt, tests/test_e1_fix.py, docs/opus/TASKS.md, docs/project/enemy_audit_1209.md, docs/DECISIONS.md, docs/changes_from_plan.md (실제 창 전·후 `shots/review/E1fix_01~07_*.png`, 커밋 안 함)

@@ -924,3 +924,11 @@
 - **건틀릿 평타에 주먹마다 압력 이펙트**(k4-punch): 크기 = 연타 단계, 색 = 게이지 구간 색(`config.ZONE_GLOW`).
 - 피해·시간·판정·효과음은 바꾸지 않았다. 자세히 `docs/opus/TASKS.md` 'K4'.
 
+## 2026-12-10 M2 pixelcore 방 그림: 구역 1(cell) 전부를 기본으로
+- 사용자: "맵 전체적으로 pixelcore로 넓히자." (PC1 시험을 보고). "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임"(같은 굵기 직선·같은 간격 반복은 방에도).
+- **테마 단위로 켠다**: `config.ROOM_ART = 'baked'`(기본), `config.ROOM_ART_THEMES = ('cell',)`. 이 테마의 방은 구운 그림, 다른 테마(foundry·haze·gold·shop·boss)는 지금 타일 그대로.
+  **되돌리기**: `ROOM_ART = 'tiles'`면 모든 방이 PC1 전 타일 그림(그리기 기록 해시가 같다, `tests/test_baked_room.py`).
+- 테마를 켜기 전에 판 생성기가 만드는 그 테마의 조합(`python tools/bake_room.py combos <테마>`, COMBAT_VARIANTS·큰 방 포함)을 **전부** 굽는다. 테스트가 빠진 방을 찾는다. cell은 23개.
+- 장면은 테마마다 하나(`tools/pixelcore/room_<테마>/`)이고 `?room=<템플릿>`으로 방을 고른다. 방 씨앗 = crc32(템플릿 이름).
+- PC1의 빛 지도(캐릭터 위 곱하기)는 뺐다: 효과가 작고 파일이 두 배, 큰 방에서 가정이 깨짐. `config.ROOM_LIGHTMAP = False`로 둔다(src/light.py가 읽는다). 구운 방도 움직이는 빛은 타일 방처럼 적 층 앞에서.
+- 구역 1에 있어도 황금방(gold)·정비방(shop)·균열방·고농도 방(haze)은 테마가 달라 타일 그대로다(2차에서 굽는다).

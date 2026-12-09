@@ -1,5 +1,6 @@
 // @ts-check
-// 《헤이즈》 PC1: 구역 1 슬럼의 전투방 하나를 방 템플릿 격자(room.json, tools/bake_room.py setup)에서 직접 굽는다.
+// 《헤이즈》 테마 cell(구역 1 슬럼) 방 장면: 방 템플릿 격자(rooms/<템플릿>.json, tools/bake_room.py가 쓴다)에서 방 하나를 직접 굽는다.
+// ?room=<템플릿>&part=<부분>. 씨앗은 방 이름에서(ROOM.seed): 다시 구워도 같은 그림. PC1(12/09) pillars_08 시험 -> M2(12/10) 테마 전부.
 // 같은 장면을 ?part= 로 나눠 찍는다 (tools/bake_room.py가 합친다):
 //   all       합친 것 (보기·검사용)            room      방 그림 (알파는 depth로)
 //   plankmask 얇은 발판만 (depth = 발판 자리)  plug      문 칸을 벽으로 막은 방 (이어진 방이 없는 문에 잘라 쓴다)
@@ -8,20 +9,22 @@
 // 계획은 DECISIONS.md. 격자 한 칸 = 그림 30px (게임 60px = 도트 2px). 충돌은 게임의 격자를 그대로 쓰므로 벽·발판·문 자리는
 // 칸에 픽셀 단위로 맞춘다: 벽 칸은 꽉 채우고, 얇은 발판의 윗면은 칸의 윗줄이다. 단단한 것은 모두 돌(벽), 밟고 내려설 수 있는
 // 얇은 발판은 모두 나무 + 쇠 (재질로 벽과 발판을 가른다).
-import ROOM from './room.json' with { type: 'json' };
 import {
   createApp, setFrame, withUrlEnv, bakeScene, layerStack, buildPalette, paletteBudget, registerPalette, hexToLinear, rampFrom,
-  mixRamps, litRamp, paintSurface, shapeRect, shapeFn, shapeEdge, shapeOp, shapeEllipse, formFlat, formBevel, formPlane, formRound, formRidged,
+  mixRamps, litRamp, paintSurface, shapeRect, shapeFn, shapeEdge, shapeOp, shapeEllipse, formFlat, formBevel, formPlane, formRound, formRidged, formRelief,
   patternOf, patternSum, OCC_CAST, Z, bakeOcclusion, hash2, valueNoise, mergeEnv, keyLight,
 } from './engine/pixelcore.js';
 
 const Q = new URLSearchParams(globalThis.location?.search ?? '');
 const PART = Q.get('part') || 'all';
+const ROOM = await (await fetch(`./rooms/${Q.get('room') || 'pillars_08'}.json`)).json();
+const RS = ROOM.seed % 9973;                     // 방 씨앗 (템플릿 이름의 crc32)
 const PLUG = PART === 'plug';
 const C = ROOM.cell;
 const [RW, RH] = ROOM.size;
+const BG = PART === 'far' || PART === 'mid';
 const W = PART === 'far' ? 960 : PART === 'mid' ? 1440 : RW;
-const H = RH;
+const H = BG ? 540 : RH;
 setFrame(W, H);
 const ROWS = /** @type {string[]} */ (ROOM.rows);
 const NR = ROWS.length, NC = ROWS[0].length;
@@ -34,7 +37,7 @@ const at = (/** @type {number} */ c, /** @type {number} */ r) => {
 const isSolid = (/** @type {number} */ c, /** @type {number} */ r) => at(c, r) === '#';
 
 // ---------------------------------------------------------------- 색 (어두움 -> 밝음). 방은 캐릭터(간수 #4d657a 계열)보다 채도·명도를 낮춘다
-const STONE = rampFrom([0x0a0d14, 0x1b2130, 0x2f384b, 0x465166, 0x626d82, 0x7d879a], 10);   // 낡은 석조: 푸른 회색 (HUD 남색과 같은 쪽)
+const STONE = rampFrom([0x0d1119, 0x222a3a, 0x384357, 0x535f76, 0x727e95, 0x96a0b2], 10);   // 낡은 석조: 푸른 회색. M2에서 한 단 밝게 (배경보다 확실히 밝게)
 const BRICK = rampFrom([0x0e0b0c, 0x261c1d, 0x3f2e2c, 0x58403a, 0x6f564b], 8);              // 덧댄 벽돌: 바랜 적갈색 (드물게)
 const IRON = rampFrom([0x0d0c0c, 0x231d1b, 0x3b302a, 0x564236, 0x725846], 8);               // 녹슨 쇠 (띠·죔쇠·문틀)
 const STEEL = rampFrom([0x080a0e, 0x171c24, 0x2a313c, 0x434c59, 0x66707d, 0x8c95a1], 9);   // 강철 관·보·쇠줄
@@ -42,8 +45,10 @@ const WOOD = rampFrom([0x0f0b08, 0x281e16, 0x433326, 0x5f4a35, 0x7d6448, 0x9a805
 const LAMP = rampFrom([0x6a3410, 0xc46d1c, 0xf5a845, 0xffe2a0], 5);                         // 전구 몸 (빛을 낸다)
 const SKY = rampFrom([0x05070e, 0x0b1324, 0x16233d, 0x24375a, 0x395078, 0x546c92], 8);                // 밤하늘
 const FAR = rampFrom([0x04070e, 0x080d18, 0x0f1626, 0x18223a, 0x24314d], 7);                // 먼 판자촌
-const MID = rampFrom([0x05070c, 0x0b0f18, 0x131925, 0x1c2433, 0x283143, 0x353f53], 8);   // 방 벽보다 한참 어둡게 (단단한 벽과 배경을 가른다)                // 감옥 안쪽 벽 (방 벽보다 어둡고 흐리다)
+const MID = rampFrom([0x05070c, 0x0a0e17, 0x111723, 0x19202e, 0x232b3b, 0x2e3648], 8);   // 감옥 안쪽 벽: 방 벽보다 한참 어둡고 채도가 낮다 (단단한 벽과 배경을 가른다)
 const CLOTH = rampFrom([0x14111a, 0x33283a, 0x4d3c50, 0x6a5468, 0x87707f], 6);                        // 빨랫줄 천 (바랜 보라)
+const TARP = rampFrom([0x10120c, 0x262a1c, 0x3c412b, 0x565b3c, 0x707550], 6);                          // 방수포 (바랜 국방색, 방 안에 거는 천)
+const RUST = rampFrom([0x120a06, 0x2c160b, 0x4a2612, 0x6a3a1c], 5);                                     // 녹물 자국
 const WIN = rampFrom([0x5a3010, 0xb8661c, 0xe9a04a], 3);                                     // 먼 창 불빛
 const MOON = rampFrom([0x9aa7c2, 0xc9d3e6, 0xeef2fa], 3);                                    // 달
 
@@ -97,9 +102,11 @@ const scaffoldFoot = (/** @type {any} */ p) => { for (let k = p.r + 1; k < Math.
 const zS = Z.SURFACE;
 /** 석조 덩어리 한 판: 쌓은 돌(단 7px), 모서리는 둥글게 닳고, 구조를 따라 벽돌로 메운 자리 */
 function masonry(/** @type {any} */ L, /** @type {any} */ shape, /** @type {number} */ seed, /** @type {number} */ z) {
+  // 덩어리마다 단 높이(6~9px)·어긋남·큰 돌 비율이 다르다: 같은 줄눈이 방 전체에 찍혀 보이지 않게 (M2)
+  const cell = 6 + Math.floor(hash2(seed, RS, 1) * 4), tall = 0.1 + hash2(seed, RS, 2) * 0.25, jitter = 0.3 + hash2(seed, RS, 3) * 0.25;
   paintSurface(L, shape, formBevel(shape, { width: 3, profile: 'round' }),
-    { ramp: STONE, body: 5, pattern: patternSum(patternOf('courses', { cell: 7, jitter: 0.35, tall: 0.15, seed }), patternOf('grain', { align: 'rows', seed: seed + 1 })),
-      wear: { amount: 0.3 }, vary: 0.3, occ: 255, seed: seed + 2 }, { z });
+    { ramp: STONE, body: 6, pattern: patternSum(patternOf('courses', { cell, jitter, tall, seed: seed + RS }), patternOf('grain', { align: 'rows', seed: seed + RS + 1 })),
+      wear: { amount: 0.3 }, vary: 0.35, occ: 255, seed: seed + RS + 2 }, { z });
 }
 
 /** @param {any} L PixelBuf @param {boolean} planksOnly */
@@ -110,23 +117,25 @@ function paintRoom(L, planksOnly) {
   const inShell = new Set(shell.flatMap((k) => k.cells.map(([c, r]) => r * NC + c)));
   const shellShape = cellMask((c, r) => inShell.has(r * NC + c));
   const floorTop = Math.min(...shell.filter((k) => k.r1 === NR - 1).map((k) => k.r0)) * C;   // 바닥 윗면 (그림 px)
-  masonry(L, shellShape, 3, zS);
+  shell.forEach((k, i) => {                              // 덩어리마다 따로 (단 높이가 다르다)
+    const set = new Set(k.cells.map(([c, r]) => r * NC + c));
+    masonry(L, cellMask((c, r) => set.has(r * NC + c)), 3 + i * 11, zS);
+  });
+  void shellShape;
   // 무너진 석조를 벽돌로 메운 자리: 옆벽 몸통에서 단 단위로 (구조를 따른다)
   const patch = shapeFn(0, 0, RW, RH, (x, y) => {
     const c = Math.floor(x / C), r = Math.floor(y / C);
     if (!inShell.has(r * NC + c) || y < C + 8 || y >= floorTop - 4) return 0;
-    const course = Math.floor(y / 7), n = valueNoise(x / 22, course / 3, 7);
-    return n > 0.7 ? 1 : 0;
+    const course = Math.floor(y / 7), n = valueNoise(x / 22, course / 3, 7 + RS);
+    return n > 0.72 ? 1 : 0;
   });
   paintSurface(L, patch, formBevel(patch, { width: 1, profile: 'chamfer' }),
-    { ramp: BRICK, body: 3, pattern: patternOf('courses', { cell: 4, jitter: 0.2, seed: 9 }), wear: 0.3, occ: 255, seed: 12 }, { z: zS - 0.004 });
+    { ramp: BRICK, body: 3, pattern: patternOf('courses', { cell: 4, jitter: 0.2, seed: 9 + RS }), wear: 0.3, occ: 255, seed: 12 + RS }, { z: zS - 0.004 });
+  stains(L, inShell, floorTop);
   // 바닥 윗면: 닳은 판석 (밟는 면은 위를 본다), 바로 아래 줄눈 그늘
-  const floorCap = shapeFn(0, 0, RW, RH, (x, y) => (y >= floorTop && y < floorTop + 5 && isSolid(Math.floor(x / C), Math.floor(y / C)) ? 1 : 0));
-  paintSurface(L, floorCap, formPlane({ origin: [0, floorTop], pitch: 64 }),
-    { ramp: STONE, body: 6, pattern: patternOf('boards', { along: 'u', cell: 5, jitter: 0.5, seed: 5 }), wear: 0.25, occ: 255, seed: 13 }, { z: zS - 0.008 });
   // 바닥 앞 가장자리의 배수 홈 뚜껑 몇 개 (쇠 격자)
   for (let gx = 3 * C + 7; gx < RW - 3 * C; gx += 7 * C + 11) {
-    if (hash2(gx, 5, 3) < 0.35) continue;
+    if (hash2(gx, 5, 3 + RS) < 0.35 || ROWS[Math.floor(floorTop / C) - 1]?.[Math.floor(gx / C)] === '^') continue;
     L.brush({ z: zS - 0.012, occ: 255 });
     L.rect(gx, floorTop + 1, 14, 3, STEEL[2]);
     for (let i = 1; i < 14; i += 3) L.vline(gx + i, floorTop + 1, floorTop + 3, STEEL[0]);
@@ -170,9 +179,178 @@ function paintRoom(L, planksOnly) {
   for (const p of PLANKS) if (!(scaffoldFoot(p) > 0 && (p.c1 - p.c0 + 1) <= 6)) hangers(L, p);
   // (4) 얇은 발판
   for (const p of PLANKS) plankRun(L, p);
-  // (5) 등: 게임이 이 방에 놓는 전구 자리(room.json lamps) 그대로. 전선 + 갓 + 빛나는 전구
+  // (5) 밟는 윗면: 위가 빈 벽 칸의 윗줄은 모두 밝은 판석 (싸움 중에도 '여기 설 수 있다'가 읽히게, M2)
+  walkTops(L);
+  // (6) 가시 칸: 바닥에 파인 구덩이 (가시는 게임이 그 위에 그린다)
+  spikePits(L);
+  // (7) 방마다 다른 것 (방 이름의 씨앗으로 고른다): 무너진 구석, 관 다발, 방수포, 매단 철창, 벽 구멍
+  for (const f of roomFeatures()) f(L, floorTop);
+  // (8) 등: 게임이 이 방에 놓는 전구 자리(room.json lamps) 그대로. 전선 + 갓 + 빛나는 전구
   for (const lm of ROOM.lamps) lamp(L, lm.x, lm.top, lm.bottom);
   bakeOcclusion(L, { reach: 4, contact: 0.8, crevice: 0.6 });
+}
+
+/** 얼룩: 벽 몸통에 세로로 흘러내린 물 자국(어둡게)과 녹물(관 죔쇠 아래). 씨앗마다 자리가 다르다 */
+function stains(/** @type {any} */ L, /** @type {Set<number>} */ inShell, /** @type {number} */ floorTop) {
+  const wet = shapeFn(0, 0, RW, RH, (x, y) => {
+    const c = Math.floor(x / C), r = Math.floor(y / C);
+    if (!inShell.has(r * NC + c) && !isSolid(c, r)) return 0;
+    if (y < 4 || (y >= floorTop - 2 && y < floorTop + 6)) return 0;
+    const col = valueNoise(x / 7, 0.5, 31 + RS), run = valueNoise(x / 7, y / 60, 33 + RS);
+    return col > 0.66 && run > 0.45 ? 1 : 0;
+  });
+  paintSurface(L, wet, formFlat({ origin: [0, 0] }),
+    { ramp: STONE, body: 3, pattern: patternOf('streaks', { along: 'v', amount: 0.5, seed: 35 + RS }), wear: 0.2, occ: 255, seed: 36 + RS }, { z: zS - 0.002 });
+  // 바닥 몸통 위쪽의 젖은 띠 (윗면 바로 아래, 군데군데)
+  const damp = shapeFn(0, 0, RW, RH, (x, y) => (y >= floorTop + 6 && y < floorTop + 14 + Math.round(6 * valueNoise(x / 16, 0, 37 + RS)) && isSolid(Math.floor(x / C), Math.floor(y / C))
+    && valueNoise(x / 40, 0, 38 + RS) > 0.5 ? 1 : 0));
+  paintSurface(L, damp, formFlat({ origin: [0, floorTop] }), { ramp: STONE, body: 3, wear: 0.4, occ: 255, seed: 39 + RS }, { z: zS - 0.003 });
+}
+
+/** 위가 빈 벽 칸의 윗줄: 밟는 판석 4px (위를 보는 면, 앞 모서리는 닳아 밝다) + 바로 아래 그늘 1px */
+function walkTops(/** @type {any} */ L) {
+  const isTop = (/** @type {number} */ c, /** @type {number} */ r) => r > 0 && isSolid(c, r) && !isSolid(c, r - 1) && !'LRUD'.includes(at(c, r - 1));
+  const cap = shapeFn(0, 0, RW, RH, (x, y) => (isTop(Math.floor(x / C), Math.floor(y / C)) && y % C < 4 ? 1 : 0));
+  paintSurface(L, cap, formPlane({ origin: [0, 0], pitch: 62 }),
+    { ramp: STONE, body: 7, pattern: patternOf('boards', { along: 'u', cell: 6, jitter: 0.6, seed: 5 + RS }), wear: 0.3, vary: 0.25, occ: 255, seed: 13 + RS }, { z: zS - 0.014 });
+  L.brush({ z: zS - 0.014, occ: 255 });
+  for (let r = 1; r < NR; r++) for (let c = 0; c < NC; c++) {
+    if (!isTop(c, r)) continue;
+    const y = r * C;
+    for (let x = c * C; x < c * C + C; x++) {
+      L.put(x, y + 4, STONE[2]);                                                          // 판석 밑 그늘
+      if (hash2(x, y, 41 + RS) < 0.08) L.put(x, y, STONE[9]);                              // 닳아 반짝이는 모서리 (드물게)
+    }
+    if (!isTop(c - 1, r)) { L.put(c * C, y, STONE[5]); L.put(c * C, y + 1, STONE[5]); }   // 끝 모서리는 둥글게 닳았다
+    if (!isTop(c + 1, r)) { L.put(c * C + C - 1, y, STONE[5]); L.put(c * C + C - 1, y + 1, STONE[5]); }
+  }
+}
+
+/** 가시 칸(^): 바닥에 파인 얕은 구덩이. 안쪽 벽은 어둡고, 바닥에 녹슨 쇠판 */
+function spikePits(/** @type {any} */ L) {
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    if (ROWS[r][c] !== '^') continue;
+    const pit = shapeRect(c * C, r * C + 6, C, C - 6);
+    paintSurface(L, pit, formBevel(pit, { width: 2, profile: 'chamfer' }), { ramp: STONE, body: 2, pattern: patternOf('courses', { cell: 6, seed: 44 + RS }), occ: 255, seed: 45 + RS + c }, { z: zS + 0.006 });
+    L.brush({ z: zS + 0.004, occ: 255 });
+    L.rect(c * C, r * C + C - 5, C, 5, IRON[2]); L.hline(c * C, c * C + C - 1, r * C + C - 5, IRON[4]);
+  }
+}
+
+/** 방마다 다른 것: 방 씨앗으로 다섯 가운데 둘~셋을 고른다 (같은 방은 다시 구워도 같다) */
+function roomFeatures() {
+  const all = [rubbleCorner, pipeBundle, tarp, cage, breach];
+  const order = all.map((f, i) => [hash2(i, RS, 101), f]).sort((a, b) => /** @type {number} */ (a[0]) - /** @type {number} */ (b[0])).map((p) => p[1]);
+  return order.slice(0, 2 + (hash2(RS, 7, 102) < 0.5 ? 1 : 0));
+}
+/** 바닥 위 빈 칸이 이어진 구간 [시작 칸, 끝 칸] (바닥 줄 = floorTop) */
+function floorRuns(/** @type {number} */ floorTop) {
+  const r = Math.floor(floorTop / C) - 1, out = [];
+  let c = 1;
+  while (c < NC - 1) {
+    if (at(c, r) !== '.' || !isSolid(c, r + 1)) { c++; continue; }
+    let e = c; while (e + 1 < NC - 1 && at(e + 1, r) === '.' && isSolid(e + 1, r + 1)) e++;
+    out.push([c, e]); c = e + 1;
+  }
+  return out;
+}
+/** 무너진 구석: 벽에 붙은 바닥에 깨진 돌 무더기 (높이 8~12px = 게임 16~24px, 밟는 판이 아니라 바닥에 놓인 잔해) */
+function rubbleCorner(/** @type {any} */ L, /** @type {number} */ floorTop) {
+  const runs = floorRuns(floorTop).filter(([a, b]) => b - a >= 4);
+  if (!runs.length) return;
+  const [a, b] = runs[Math.floor(hash2(RS, 1, 111) * runs.length)];
+  const left = hash2(RS, 2, 111) < 0.5, w = 44 + Math.round(hash2(RS, 3, 111) * 30);
+  const x0 = left ? a * C : (b + 1) * C - w;
+  const hgt = 8 + Math.round(hash2(RS, 4, 111) * 4);
+  const pile = shapeFn(x0, floorTop - hgt - 2, w, hgt + 2, (x, y) => {
+    const u = (x - x0) / w, edge = left ? 1 - u : u;                                       // 벽 쪽이 높다
+    const top = floorTop - Math.round(hgt * Math.pow(Math.max(0, edge), 0.7) * (0.75 + 0.5 * valueNoise(x / 5, 0, 112 + RS)));
+    return y >= top && y < floorTop ? 1 : 0;
+  });
+  paintSurface(L, pile, formRelief({ shape: pile, round: 3, bumps: [[0.2, 2], [0.5, 1]], seed: 113 + RS }), { ramp: STONE, body: 5, pattern: patternOf('grain', { seed: 114 + RS }), wear: 0.5, vary: 0.4, occ: 255, seed: 115 + RS }, { z: Z.PROP + 0.004 });
+  L.brush({ z: Z.PROP, occ: 255 });                                                          // 굴러 나온 돌 몇 개
+  for (let i = 0; i < 3; i++) {
+    const sx = left ? x0 + w + 4 + Math.round(hash2(i, RS, 116) * 20) : x0 - 8 - Math.round(hash2(i, RS, 116) * 20), sw = 3 + Math.round(hash2(i, RS, 117) * 3);
+    L.rect(sx, floorTop - 2, sw, 2, STONE[4]); L.rect(sx, floorTop - 3, sw - 1, 1, STONE[6]);
+  }
+  for (let i = 0; i < 2; i++) {                                                               // 부서진 각목 하나
+    const bx = x0 + Math.round(w * (0.3 + 0.3 * i)), by = floorTop - hgt + 2 + i * 3;
+    for (let k = 0; k < 16; k++) L.put(bx + k, by + Math.round(k * (left ? 0.35 : -0.35)), WOOD[3 + (k & 1)]);
+  }
+}
+/** 관 다발: 오른쪽(또는 왼쪽) 벽 안쪽을 따라 천장에서 바닥까지 내려오는 관 두셋, 죔쇠로 벽에 붙는다. 문 위에서 꺾인다 */
+function pipeBundle(/** @type {any} */ L, /** @type {number} */ floorTop) {
+  const right = hash2(RS, 1, 121) < 0.7, n = 2 + (hash2(RS, 2, 121) < 0.5 ? 1 : 0);
+  const side = right ? 'R' : 'L', dc = doorCells(side);
+  const bot = dc.length ? Math.min(...dc.map((p) => p[1])) * C - 12 : floorTop;
+  const top = C;
+  for (let i = 0; i < n; i++) {
+    const pw = i === 0 ? 7 : 4 + (i & 1);
+    const px = right ? RW - C - 3 - (i === 0 ? 7 : 7 + 3 + (pw + 2) * i) : C + 9 + (pw + 3) * i;
+    const end = bot - i * 6;
+    paintSurface(L, shapeRect(px, top, pw, end - top), formRound({ of: 'cylinder', box: [px, top, pw, end - top] }),
+      { ramp: i === 1 ? IRON : STEEL, body: 3, pattern: patternOf('streaks', { along: 'v', amount: 0.35, seed: 122 + i + RS }), wear: 0.45, occ: 0, seed: 123 + i + RS }, { z: Z.PROP + 0.002 * i });
+    L.brush({ z: Z.PROP - 0.004, occ: 0 });
+    L.rect(px - 1, end - 3, pw + 2, 3, STEEL[4]);                                             // 관 끝 플랜지
+    for (let y = top + 22 + Math.round(hash2(i, RS, 124) * 30); y < end - 10; y += 54 + Math.round(hash2(y, RS, 125) * 30)) L.rect(px - 1, y, pw + 2, 2, IRON[5]);
+  }
+  // 녹물: 관 끝 아래 벽·바닥에 번진 자국
+  L.brush({ z: zS - 0.003, occ: 255 });
+  for (let k = 0; k < 10; k++) { const rx = (right ? RW - C - 20 : C + 6) + Math.round(hash2(k, RS, 126) * 14); if (isSolid(Math.floor(rx / C), Math.floor((floorTop + 6) / C))) L.rect(rx, floorTop + 5, 2, 2 + Math.round(hash2(k, RS, 127) * 5), RUST[2]); }
+}
+/** 방수포: 천장 관에 매단 낡은 천 한 장 (주름 = 세로 골, 아래 끝은 해져 들쭉날쭉) */
+function tarp(/** @type {any} */ L) {
+  const runs = [];
+  for (let c = 2; c < NC - 6; c++) if (isSolid(c, 0) && !isSolid(c, 1) && !isSolid(c + 3, 1) && !ROOM.lamps.some((/** @type {any} */ l) => Math.abs(l.x - (c + 2) * C) < 50)) runs.push(c);
+  if (!runs.length) return;
+  const c = runs[Math.floor(hash2(RS, 1, 131) * runs.length)];
+  const x0 = c * C + 4, w = 46 + Math.round(hash2(RS, 2, 131) * 26), y0 = C + 6, h = 30 + Math.round(hash2(RS, 3, 131) * 18);
+  const sh = shapeFn(x0, y0, w, h, (x, y) => {
+    const u = (x - x0) / w, hang = h * (0.55 + 0.45 * Math.sin(Math.PI * u)) - 6 * valueNoise(x / 4, 0, 132 + RS);
+    return y - y0 < hang ? 1 : 0;
+  });
+  paintSurface(L, sh, formRidged(formFlat({ origin: [x0, y0] }), { along: 'u', period: 9, profile: 'round', jitter: 0.5, seed: 133 + RS }),
+    { ramp: TARP, body: 3, pattern: patternOf('streaks', { along: 'v', amount: 0.35, seed: 134 + RS }), wear: 0.35, occ: 0, seed: 135 + RS }, { z: Z.PROP + 0.006 });
+  L.brush({ z: Z.PROP + 0.004, occ: 0 });
+  for (let x = x0 + 3; x < x0 + w - 2; x += 11) { L.rect(x, y0 - 1, 3, 2, IRON[4]); L.vline(x + 1, C, y0, STEEL[2]); }   // 고리와 끈
+}
+/** 매단 쇠창살 우리: 천장에서 쇠줄로 내려온 작은 우리 (감옥 구역) */
+function cage(/** @type {any} */ L) {
+  const cs = [];
+  for (let c = 3; c < NC - 3; c++) if (isSolid(c, 0) && !isSolid(c, 1) && !isSolid(c, 2) && at(c, 2) === '.' && at(c, 3) === '.' && !ROOM.lamps.some((/** @type {any} */ l) => Math.abs(l.x - c * C) < 60)) cs.push(c);
+  if (!cs.length) return;
+  const c = cs[Math.floor(hash2(RS, 1, 141) * cs.length)];
+  const x = c * C + 6, w = 16, top = C + 16 + Math.round(hash2(RS, 2, 141) * 10), h = 22;
+  chain(L, x + w / 2, C, top);
+  const body = shapeRect(x, top, w, h);
+  paintSurface(L, body, formRound({ of: 'cylinder', box: [x, top, w, h] }), { ramp: IRON, body: 2, occ: 0, seed: 142 + RS }, { z: Z.PROP + 0.01 });
+  L.brush({ z: Z.PROP + 0.006, occ: 0 });
+  for (let k = 0; k < 6; k++) L.rect(x + 1 + k * 3 - (k > 2 ? 1 : 0), top + 2, 1, h - 3, k === 0 || k === 5 ? IRON[3] : IRON[1]);
+  L.vline(x + 2, top + 3, top + h - 2, STEEL[1]); L.vline(x + w - 3, top + 3, top + h - 2, STEEL[1]);
+  L.rect(x - 1, top, w + 2, 3, IRON[4]); L.rect(x - 1, top + h - 2, w + 2, 3, IRON[3]);
+  for (let k = 0; k < w + 2; k += 3) L.put(x - 1 + k, top, IRON[6]);
+  L.rect(x + 4, top + h + 1, 8, 2, IRON[2]);                                                   // 바닥판 밑 쇠 꼭지
+}
+/** 벽 구멍: 옆벽이나 천장 몸통 한 곳의 돌이 빠져 안쪽 어둠이 보이고, 둘레에 깨진 벽돌 */
+function breach(/** @type {any} */ L, /** @type {number} */ floorTop) {
+  const spots = [];
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    if (!isSolid(c, r) || r * C >= floorTop - C) continue;
+    const thick = isSolid(c - 1, r) || isSolid(c + 1, r) || c === 0 || c === NC - 1;
+    if (thick && (c === 0 || c === NC - 1 || r === 0) && !doorCells('L').concat(doorCells('R')).some(([dc, dr]) => Math.abs(dr - r) < 2 && Math.abs(dc - c) < 2)) spots.push([c, r]);
+  }
+  if (!spots.length) return;
+  const [c, r] = spots[Math.floor(hash2(RS, 1, 151) * spots.length)];
+  const cx = c * C + C / 2, cy = r * C + C / 2 + (r === 0 ? 4 : 0), rx = 6 + Math.round(hash2(RS, 2, 151) * 2), ry = 5 + Math.round(hash2(RS, 3, 151) * 2);
+  const hole = shapeFn(cx - rx - 4, cy - ry - 4, 2 * rx + 8, 2 * ry + 8, (x, y) => (Math.hypot((x - cx) / rx, (y - cy) / ry) < 0.85 + 0.3 * valueNoise(x / 3, y / 3, 152 + RS) ? 1 : 0));
+  paintSurface(L, hole, formBevel(hole, { width: 3, profile: 'groove' }), { ramp: STONE, body: 1, occ: 255, seed: 153 + RS }, { z: zS - 0.006 });
+  L.brush({ z: zS - 0.007, occ: 255 });
+  for (let a = 0; a < 14; a++) {                                                                // 둘레 깨진 벽돌
+    const t = a / 14 * Math.PI * 2 + hash2(a, RS, 154);
+    const bx = Math.round(cx + Math.cos(t) * (rx + 2)), by = Math.round(cy + Math.sin(t) * (ry + 2));
+    if (hash2(a, RS, 155) < 0.6) { L.rect(bx - 1, by - 1, 3, 2, BRICK[3]); L.put(bx - 1, by - 1, BRICK[4]); }
+  }
+  L.rect(cx - 2, cy + ry - 3, 5, 2, STONE[0]);
 }
 
 /** 천장 아랫면에 죔쇠로 붙은 쇠 관: 이음매 띠, 녹물 자국, 밸브 바퀴 하나 */
@@ -182,11 +360,11 @@ function pipeRun(/** @type {any} */ L, /** @type {number} */ x0, /** @type {numb
     { ramp: STEEL, body: 3, pattern: patternOf('streaks', { along: 'u', amount: 0.25, seed: 71 }), wear: { amount: 0.45 }, occ: 0, seed: 72 }, { z: Z.PROP });
   L.brush({ z: Z.PROP - 0.004, occ: 0 });
   let i = 0;
-  for (let x = x0 + 40 + Math.round(hash2(1, 2, 71) * 20); x < x1 - 8; x += 92 + Math.round(hash2(i++, 3, 71) * 40)) {
+  for (let x = x0 + 40 + Math.round(hash2(1, RS, 71) * 20); x < x1 - 8; x += 70 + Math.round(hash2(i++, RS, 71) * 70)) {
     L.rect(x, y - 1, 3, ph + 2, IRON[3]); L.put(x, y - 1, IRON[5]);                        // 이음매 띠
     L.rect(x + 1, y - 2, 1, 1, STEEL[1]);                                                  // 천장에 박은 죔쇠
   }
-  const vx = Math.round(x0 + (x1 - x0) * 0.58);                                            // 밸브 바퀴
+  const vx = Math.round(x0 + (x1 - x0) * (0.3 + 0.4 * hash2(RS, 2, 72)));                                            // 밸브 바퀴
   L.rect(vx - 1, y + ph, 3, 3, STEEL[2]);
   for (const [dx, dy] of [[-3, 3], [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2], [3, 3], [-3, 4], [3, 4], [-2, 5], [2, 5], [-1, 5], [0, 5], [1, 5]]) L.put(vx + dx, y + ph + dy + 1, IRON[dy < 4 ? 4 : 2]);
 }
@@ -226,7 +404,7 @@ function hangingBlock(/** @type {any} */ L, /** @type {any} */ k) {
   // 매단 쇠줄: 위 쇠띠에서 천장(또는 그 위 발판)까지
   for (const [sx] of straps) {
     const hx = sx + 1, col = Math.floor(hx / C), top = (Math.max(solidAbove(col, k.r0), 0) + 1) * C;
-    if (top < y - 4) chain(L, hx, top, y);
+    if (top < y - 4 && y - top <= 6 * C) chain(L, hx, top, y);
   }
 }
 
@@ -249,6 +427,7 @@ function hangers(/** @type {any} */ L, /** @type {any} */ p) {
   for (let i = 0; i < n; i++) {
     const hx = Math.round(x + 14 + (w - 30) * (n === 1 ? 0.5 : i / (n - 1)));
     const top = (Math.max(solidAbove(Math.floor(hx / C), p.r), 0) + 1) * C;
+    if (y - top > 5 * C) continue;                 // 천장이 멀면 매달지 않는다 (방을 가로지르는 가는 직선 금지, M2)
     L.brush({ z: Z.PROP + 0.004, occ: 0 });
     L.vline(hx, top, y - 4, STEEL[3]); L.vline(hx + 1, top, y - 4, STEEL[1]);
     L.rect(hx - 1, top, 4, 2, STEEL[2]);
@@ -269,10 +448,12 @@ function catwalk(/** @type {any} */ L, /** @type {number} */ x, /** @type {numbe
   const seed = p.c0 * 13 + p.r;
   const deck = shapeRect(x, y, w, 3);
   paintSurface(L, deck, formPlane({ origin: [x, y], pitch: 66 }),
-    { ramp: WOOD, body: 6, pattern: patternOf('boards', { along: 'v', cell: 7, jitter: 0.45, seed }), wear: 0.3, occ: 255, seed: seed + 1 }, { z: zS - 0.008 });
+    { ramp: WOOD, body: 7, pattern: patternOf('boards', { along: 'v', cell: 7, jitter: 0.45, seed: seed + RS }), wear: 0.3, occ: 255, seed: seed + RS + 1 }, { z: zS - 0.008 });
+  L.brush({ z: zS - 0.01, occ: 255 });
+  for (let xx = x; xx < x + w; xx++) if (hash2(xx, seed, 6 + RS) > 0.12) L.put(xx, y, WOOD[hash2(xx, seed, 7) < 0.2 ? 8 : 7]);   // 판 앞 모서리 (밟는 줄이 늘 읽히게)
   const rim = shapeRect(x, y + 3, w, 6);
   paintSurface(L, rim, formBevel(rim, { width: 2, profile: 'bevel' }),
-    { ramp: STEEL, body: 4, pattern: patternOf('panels', { cell: [44, 6], seed: seed + 2 }), wear: 0.4, occ: 255, seed: seed + 3 }, { z: zS - 0.004 });
+    { ramp: STEEL, body: 5, pattern: patternOf('panels', { cell: [36 + Math.round(hash2(seed, RS, 3) * 20), 6], seed: seed + 2 }), wear: 0.4, occ: 255, seed: seed + 3 }, { z: zS - 0.004 });
   L.brush({ z: zS - 0.008, occ: 255 });
   for (let rx = x + 4; rx < x + w - 2; rx += 11) L.put(rx, y + 5, STEEL[7]);
   L.put(x, y + 3, STEEL[2]); L.put(x + w - 1, y + 3, STEEL[2]);
@@ -289,9 +470,7 @@ function catwalk(/** @type {any} */ L, /** @type {number} */ x, /** @type {numbe
   const patch = shapeRect(px0, y - 1, patchW, 4);
   paintSurface(L, patch, formPlane({ origin: [px0, y], pitch: 60 }), { ramp: WOOD, body: 4, wear: 0.5, occ: 255, seed: seed + 7 }, { z: zS - 0.016 });
   L.brush({ z: zS - 0.016, occ: 255 }); L.put(px0 + 2, y, STEEL[6]); L.put(px0 + patchW - 3, y, STEEL[6]);
-  const rx = x + Math.round(w * (0.55 + 0.3 * hash2(seed, 3, 5)));
-  const rag = shapeFn(rx, y + 9, 13, 16, (qx, qy) => (qy - (y + 9) < 6 + Math.round(5 * Math.sin((qx - rx) * 0.8) + 3 * hash2(qx, seed, 8)) ? 1 : 0));
-  paintSurface(L, rag, formFlat({ origin: [rx, y + 9] }), { ramp: CLOTH, body: 2, pattern: patternOf('streaks', { along: 'v', amount: 0.5, seed: seed + 9 }), occ: 0, seed: seed + 10 }, { z: Z.PROP - 0.008 });
+  // (PC1의 '걸쳐 놓은 천 조각'은 뺐다: 통로마다 같은 갈색 덩이가 찍혀 보였다, M2)
 }
 
 /** 받침대 위 비계 판자: 두꺼운 판자 한 장(윗면 + 앞면)과 아래 돌판에 선 받침 기둥 둘 + 대각 버팀 */
@@ -299,7 +478,9 @@ function scaffold(/** @type {any} */ L, /** @type {number} */ x, /** @type {numb
   const seed = p.c0 * 17 + p.r;
   const top = shapeRect(x, y, w, 3);
   paintSurface(L, top, formPlane({ origin: [x, y], pitch: 66 }),
-    { ramp: WOOD, body: 6, pattern: patternOf('boards', { along: 'u', cell: 4, seed }), wear: 0.25, occ: 255, seed: seed + 1 }, { z: zS - 0.008 });
+    { ramp: WOOD, body: 7, pattern: patternOf('boards', { along: 'u', cell: 4, seed }), wear: 0.25, occ: 255, seed: seed + 1 }, { z: zS - 0.008 });
+  L.brush({ z: zS - 0.01, occ: 255 });
+  for (let xx = x; xx < x + w; xx++) if (hash2(xx, seed, 8 + RS) > 0.12) L.put(xx, y, WOOD[7]);
   const face = shapeRect(x, y + 3, w, 6);
   paintSurface(L, face, formBevel(face, { width: 2, profile: 'round' }),
     { ramp: WOOD, body: 4, pattern: patternOf('streaks', { along: 'u', amount: 0.4, seed: seed + 2 }), wear: 0.35, occ: 255, seed: seed + 3 }, { z: zS - 0.004 });
@@ -336,20 +517,38 @@ function paintSky(S, w) {
   S.brush({ z: 1, occ: 0 });
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < w; x++) {
-      const t = y / H + (valueNoise(x / 140, y / 26, 3) - 0.5) * 0.08;          // 옅은 구름 띠 (가로로 길게)
+      const t = y / H + (valueNoise(x / 260, y / 40, 3) - 0.5) * 0.035;         // 옅은 구름 띠 (가로로 길게, 얕게: 등고선 무늬가 되지 않게)
       const d = t;
       const glow = 1 - Math.min(1, Math.abs(d - 0.56) / 0.46);                   // 판자촌 불빛에 밝아진 지평선 (y≈300)
       S.put(x, y, SKY[Math.min(SKY.length - 1, Math.max(0, Math.floor(glow * glow * 6.9)))]);
     }
   }
   // 달: 오른쪽 위, 구름에 아랫부분이 걸린다 (빛을 내는 원판, 번짐은 bloom)
-  const mx = Math.round(w * 0.64), my = 212, mr = 13;
-  S.brush({ z: 1, occ: 0, emis: 70 });
+  // 별: 위쪽 하늘에 드물게 (1px, 한두 개는 2px 십자)
+  for (let y = 4; y < H * 0.3; y++) for (let x = 0; x < w; x++) {
+    const h = hash2(x, y, 401);
+    if (h < 0.0009) S.put(x, y, SKY[h < 0.0003 ? 5 : 4]);
+  }
+  // 구름 덩이: 달 둘레와 지평선 위에 길게 누운 덩이 셋, 아랫면이 판자촌 불빛을 받아 밝다 (덩이 = 빛 받는 면이 있는 형태)
+  for (const [cx0, cy0, cw, ch, sd] of [[w * 0.5, 186, 260, 22, 411], [w * 0.12, 226, 210, 16, 412], [w * 0.86, 214, 180, 18, 413]]) {
+    const cl = shapeFn(Math.round(cx0 - cw / 2), cy0 - ch, cw, ch * 2, (x, y) => {
+      const u = (x - cx0) / (cw / 2), top = cy0 - ch * (1 - u * u) * (0.6 + 0.5 * valueNoise(x / 18, 0, sd));
+      return Math.abs(u) < 1 && y >= top && y < cy0 + 3 - Math.round(2 * valueNoise(x / 9, 1, sd)) ? 1 : 0;
+    });
+    paintSurface(S, cl, formRelief({ shape: cl, round: 6, bumps: [[0.08, 3]], seed: sd }), { ramp: SKY, body: 2, wear: 0.1, occ: 0, seed: sd + 1 }, { z: 0.98 });
+  }
+  // 달 (M2): 납작한 원판이 아니라 공. 빛은 왼쪽 위에서 (오른쪽 아래 가장자리가 어둡다), 바다(어두운 얼룩) 셋, 아래쪽에 구름이 걸린다
+  const mx = Math.round(w * 0.64), my = 200, mr = 16;
   for (let y = my - mr; y <= my + mr; y++) for (let x = mx - mr; x <= mx + mr; x++) {
-    const dd = Math.hypot(x - mx, y - my); if (dd > mr) continue;
-    const cloud = valueNoise(x / 70, y / 2.5, 19) > 0.68;                     // 가로로 긴 구름 띠가 달을 가로지른다
+    const dx = (x - mx) / mr, dy = (y - my) / mr, dd = dx * dx + dy * dy; if (dd > 1) continue;
+    const nz = Math.sqrt(1 - dd), lit = Math.max(0, -0.55 * dx - 0.45 * dy + 0.7 * nz);
+    const sea = valueNoise(x / 5, y / 5, 21) > 0.62 || Math.hypot(x - mx - 4, y - my + 3) < 4.5 || Math.hypot(x - mx + 5, y - my - 5) < 3.5;
+    const cloud = y > my + 7 + Math.round(3 * valueNoise(x / 9, 0, 19));             // 구름 둑이 아랫부분을 가린다 (한 덩이, 줄무늬 아님)
     if (cloud) continue;
-    S.put(x, y, MOON[dd > mr - 3 ? 1 : valueNoise(x / 6, y / 6, 21) > 0.6 ? 1 : 2]);
+    let k = lit > 0.78 ? 2 : lit > 0.45 ? 1 : 0;
+    if (sea && k > 0) k -= 1;
+    S.brush({ z: 1, occ: 0, emis: 40 + k * 25 });
+    S.put(x, y, MOON[k]);
   }
   S.brush({ emis: 0 });
 }
@@ -374,6 +573,15 @@ function paintFar(/** @type {any} */ F, /** @type {number} */ w, /** @type {numb
     });
     paintSurface(F, sil, formRidged(formBevel(sil, { width: 2, profile: 'bevel' }), { along: 'v', period: Math.round(cell * 0.9), profile: 'saw', jitter: 0.8, seed }),
       { ramp: FAR, body, wear: 0.1, vary: 0.1, occ: 0, detail: L_FAR.detail, seed: seed + 1 }, { z: zf - (3 - body) * 0.004 });
+    // 지붕 윗모서리: 달빛을 받는 1px (평지붕은 끝까지, 박공은 왼쪽 비탈만 = 빛이 왼쪽 위에서), 건물 사이 그늘 1px
+    F.brush({ z: zf - 0.008, occ: 0 });
+    for (const [x0, bw, top, kind] of tops) {
+      for (let px = x0; px < x0 + bw; px++) {
+        const gable = kind < 0.35, roof = Math.ceil(gable ? top + Math.abs(px - x0 - bw / 2) * 0.5 : top);
+        if (!gable || px < x0 + bw / 2) F.put(px, roof, FAR[Math.min(FAR.length - 1, body + 2)]);
+      }
+      F.vline(x0, top + 2, Math.min(H - 1, top + 40), FAR[Math.max(0, body - 1)]);
+    }
     F.brush({ z: zf - 0.01, occ: 0 });
     for (const [x0, bw, top, kind] of tops) {
       if (kind > 0.8) { F.rect(x0 + 3, top - 10, 3, 10, FAR[body]); F.put(x0 + 4, top - 11, FAR[body + 1]); }            // 굴뚝
@@ -405,7 +613,10 @@ function paintMid(/** @type {any} */ M, /** @type {number} */ w, /** @type {numb
     return 1;
   });
   paintSurface(M, wall, formRidged(formBevel(wall, { width: 4, profile: 'round' }), { along: 'u', period: 12, profile: 'round', jitter: 0.3, seed: 57 }),
-    { ramp: MID, body: 2, pattern: patternOf('courses', { cell: 12, jitter: 0.3, seed: 52 }), wear: 0.15, vary: 0.15, occ: 0, detail: L_MID.detail, seed: 54 }, { z: zm });
+    { ramp: MID, body: 3, pattern: patternSum(patternOf('courses', { cell: 10, jitter: 0.35, tall: 0.2, seed: 52 }), patternOf('streaks', { along: 'v', amount: 0.25, seed: 53 })), wear: 0.25, vary: 0.25, occ: 0, detail: L_MID.detail, seed: 54 }, { z: zm });
+  // 젖은 자국: 위층 창 아래와 돌림띠 아래로 흘러내린 어두운 줄 (벽면이 한 색 판으로 보이지 않게)
+  const drip = shapeFn(0, 0, w, H, (x, y) => (y > 70 && y < 470 && valueNoise(x / 6, 0.5, 59) > 0.7 && valueNoise(x / 6, y / 90, 60) > 0.4 ? 1 : 0));
+  paintSurface(M, shapeOp(drip, wall, 'and'), formFlat({ origin: [0, 0] }), { ramp: MID, body: 1, wear: 0.3, occ: 0, detail: L_MID.detail, seed: 61 }, { z: zm - 0.002 });
   // 아치 사이 기둥 (벽에서 한 단 앞으로 나온 붙임 기둥: 따로 면을 가져 빛을 받는 쪽이 갈린다)
   for (let i = 0; i < n; i++) {
     const px0 = i * bay - 16, pw = 32, ptop = ragged(i * bay) + 18 + Math.round(hash2(i, 9, 51) * 30);
@@ -422,12 +633,21 @@ function paintMid(/** @type {any} */ M, /** @type {number} */ w, /** @type {numb
       { ramp: MID, body: 4, pattern: patternOf('courses', { cell: 6, jitter: 0.1, seed: by }), wear: 0.3, occ: 0, detail: L_MID.detail, seed: by + 1 }, { z: zm - 0.01 });
   }
   // 위층의 작은 쇠창살 창: 기둥 사이마다 하나, 몇 개만 불이 켜져 있다 (감옥에 사람이 산다)
-  for (let i = 0; i < n; i++) {
-    const cx = i * bay + bay / 2 + Math.round((hash2(i, 11, 51) - 0.5) * 40), wy = 52 + Math.round(hash2(i, 12, 51) * 16);
-    const lit = hash2(i, 13, 51) < 0.45;
-    M.brush({ z: zm - 0.012, occ: 0, emis: lit ? 100 : 0 });
-    M.rect(cx - 7, wy, 14, 20, lit ? WIN[1] : MID[0]);
-    if (lit) { M.rect(cx - 6, wy + 12, 12, 7, WIN[0]); }
+  for (let j = 0; j < n * 2; j++) {
+    const i = j;
+    const cx = Math.round(j * bay / 2 + bay / 4 + (hash2(i, 11, 51) - 0.5) * 30), wy = 50 + Math.round(hash2(i, 12, 51) * 10);
+    if (hash2(i, 14, 51) < 0.3) continue;                                                      // 창이 없는 칸 (벽이 막혔다)
+    const lit = hash2(i, 13, 51) < 0.22;
+    M.brush({ z: zm - 0.01, occ: 0 });
+    M.rect(cx - 9, wy - 3, 18, 25, MID[4]); M.rect(cx - 10, wy + 21, 20, 3, MID[5]);           // 돌 창틀과 창턱 (불이 꺼져도 창이 읽힌다)
+    M.brush({ z: zm - 0.012, occ: 0, emis: lit ? 70 + Math.round(hash2(i, 15, 51) * 40) : 0 });
+    M.rect(cx - 7, wy, 14, 20, lit ? WIN[hash2(i, 16, 51) < 0.5 ? 1 : 0] : MID[0]);
+    if (lit) {                                                                                   // 창마다 다르게: 반쯤 친 천, 안쪽 사람 그림자
+      M.brush({ z: zm - 0.014, occ: 0, emis: 0 });
+      const k = hash2(i, 17, 51);
+      if (k < 0.4) M.rect(cx - 7, wy, 7 + Math.round(k * 10), 20, CLOTH[1]);
+      else if (k < 0.7) { M.rect(cx - 1, wy + 8, 5, 12, MID[0]); M.rect(cx, wy + 5, 3, 3, MID[0]); }
+    }
     M.brush({ z: zm - 0.016, occ: 0, emis: 0 });
     for (let bx = cx - 5; bx < cx + 7; bx += 4) M.vline(bx, wy, wy + 19, MID[3]);
     M.hline(cx - 8, cx + 7, wy - 2, MID[4]); M.hline(cx - 8, cx + 7, wy + 20, MID[1]);
@@ -451,11 +671,15 @@ function paintMid(/** @type {any} */ M, /** @type {number} */ w, /** @type {numb
     for (let x = xa; x <= xb; x++) M.put(x, sag(x), MID[1]);
     let x = xa + 12;
     while (x < xb - 20) {
-      const cw = 5 + Math.round(hash2(x, i, 62) * 7), ch = 14 + Math.round(hash2(x, i, 63) * 16);   // 좁고 길게 늘어진 천
-      const cloth = shapeRect(x, sag(x + cw / 2) + 1, cw, ch);
-      paintSurface(M, shapeEdge(cloth, { kind: 'wobble', amp: 1, cell: 4, seed: x, sides: 'bottom' }), formFlat({ origin: [x, ly] }),
-        { ramp: hash2(x, i, 64) < 0.5 ? CLOTH : MID, body: 2, pattern: patternOf('streaks', { along: 'v', amount: 0.4, seed: x }), occ: 0, detail: L_MID.detail, seed: x + i }, { z: zm - 0.012 });
-      x += cw + 6 + Math.round(hash2(x, i, 65) * 20);
+      // M2: 1배에서도 천으로 읽히게 크게 (폭 12~26px, 길이 18~40px), 세로 주름 골, 아래 끝은 해져 들쭉날쭉. 집게 자리는 어둡게
+      const cw = 12 + Math.round(hash2(x, i, 62) * 14), ch = 18 + Math.round(hash2(x, i, 63) * 22);
+      const y0c = sag(x + cw / 2) + 1;
+      const cloth = shapeFn(x, y0c, cw, ch, (qx, qy) => (qy - y0c < ch - Math.round(5 * valueNoise(qx / 3, i, x)) - (qx - x < 2 || x + cw - qx <= 2 ? 3 : 0) ? 1 : 0));
+      paintSurface(M, cloth, formRidged(formFlat({ origin: [x, ly] }), { along: 'u', period: 5 + Math.round(hash2(x, i, 66) * 3), profile: 'round', jitter: 0.5, seed: x }),
+        { ramp: hash2(x, i, 64) < 0.6 ? CLOTH : MID, body: 3, pattern: patternOf('streaks', { along: 'v', amount: 0.3, seed: x }), occ: 0, detail: L_MID.detail, seed: x + i }, { z: zm - 0.012 });
+      M.brush({ z: zm - 0.014, occ: 0 });
+      M.rect(x + 2, y0c - 1, 2, 3, MID[0]); M.rect(x + cw - 4, y0c - 1, 2, 3, MID[0]);
+      x += cw + 10 + Math.round(hash2(x, i, 65) * 30);
     }
   }
   // 바닥 쪽 잔해 더미 (주기에 맞춘다)
@@ -479,7 +703,7 @@ if (PART === 'all' || PART === 'mid') stages.push({ name: 'mid', paint(/** @type
 if (ROOMISH.includes(PART)) stages.push({ name: 'room', paint(/** @type {any} */ ctx) { paintRoom(ctx.layers.surface, PART === 'plankmask'); if (PART === 'probe') paintProbe(ctx.layers.surface); } });
 
 // 팔레트: 재질 램프 + 등불·달빛·문빛 아래에서 생기는 색
-const near = [0.2, 0.21, 0.27];
+const near = [0.36, 0.37, 0.45];                 // M2: 방 근처 채움빛을 올린다 (그림자 쪽 벽도 읽히게)
 const slice = (/** @type {number[]} */ r, /** @type {number} */ b, n = 2) => r.slice(Math.max(0, b - n), b + n + 1);
 const lampCore = LAMP_C.map((c) => c * 1.7 * 3), moonMax = MOON_C.map((c) => c * 0.7 * 1.75), doorMax = DOOR_C.map((c) => c * 0.8 * 3);
 const o = { steps: 6, from: 0, to: 1, litClamp: 0.75, fill: near };

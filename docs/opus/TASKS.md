@@ -4219,3 +4219,45 @@ pico2d에는 셰이더가 없어 그림자·방향 계산은 못 한다. 미리 
 - 사진: `python tools/k4_shots.py grab --tag after --display 2` -> `python tools/k4_shots.py board`, 방법 비교 `python tools/k4_shots.py method --plab <PixelLab 시트>`
 - 테스트: `python tests/test_k4_ults.py`, `python tests/test_dyn_light.py`
 
+## M2 pixelcore 방 그림 넓히기 1차: 틀 + 구역 1 전부 (2026-12-10, Claude Code, 끝남)
+사용자: "**맵 전체적으로 pixelcore로 넓히자.**" / 처음 말: "지금 우리 맵 퀄리티가 너무 낮음 (파이썬으로 직선을 직직 그은 느낌)", "실제 스팀 게임 수준으로 올리는 것이 목표이다. ai티가 안나도록 잘 해줘" / 이펙트에 한 말: "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임."
+
+### 한 것
+- 틀: `tools/bake_room.py` 다시 짬(`combos`·`bake <테마> [템플릿…]`·`check`·`spec`), 테마 장면 하나 `tools/pixelcore/room_cell/`(pillars_08 전용 장면을 옮겨 `?room=`으로 방을 읽게), 사용법 `tools/pixelcore/README.md`(README만 보고 다른 테마를 굽게: 환경·명령·시간·규칙·테마 더하기·흔한 실패).
+- 게임: `config.ROOM_ART = 'baked'` 기본 + `ROOM_ART_THEMES = ('cell',)`(테마 단위로 켬, `'tiles'`로 되돌림). 빛 지도 코드·파일 뺌(`room.draw_lightmap`, `play_mode`의 곱하기 훅, `_lm`·`_light` 6파일).
+- 구운 방(cell 23, 판에서 나오는 조합 전부): start_hall, gate_arena, event_room, twin_11, terrace_10, shaft_09, foundry_14, ascent_15, causeway_12, atrium_17, descent_16, plaza_13, crossing, hub_cavern, bridge_06, pillars_08, stairs_07, well_room, cover_04, tower_03, pit_02, hall_01, arena_05(변형으로만 나올 수 있다, 300판에 0).
+- 테스트 `tests/test_baked_room.py` 11개(구운 방 전부 격자·픽셀·해시, **켠 테마에 빠진 방 없음**, 빛 지도 파일 없음, tiles 되돌리기 그대로, 켜지 않은 테마는 타일 그대로, 구운 방 그리기, 무너진 발판). `test_dyn_light`(구운 방도 적 층 앞에서 빛), `test_atmosphere`(타일 방 등 번짐은 tiles로) 고침.
+
+### PC1 약점을 어떻게 고쳤나 (pillars_08에서 먼저, 자세히 `tools/pixelcore/room_cell/DECISIONS.md`)
+1. 어둡고 대비가 낮다: 돌 램프 한 단 밝게, 채움빛 0.20→0.36, **밟는 윗면 전부 밝은 판석 4px + 밑 그늘**, 발판 앞 모서리 1px 밝게.
+2. 벽과 중경 아치가 헷갈린다: 중경은 한 단 어둡고 채도 낮게, 벽은 그보다 2~3단 밝고 세부(쌓은 돌·얼룩·쇠띠)가 있다.
+3. 코드 반복: 덩어리마다 단 높이 6~9px·어긋남이 다르고, 덧댄 벽돌·물 얼룩·관 이음매·밸브가 방 씨앗으로 바뀐다. 통로마다 같은 천 조각을 뺐다. 천장이 멀면(5칸 넘게) 매단 막대·쇠줄을 그리지 않는다(방을 가로지르는 가는 직선 금지).
+4. 방마다 다른 것: 무너진 구석·관 다발·방수포·매단 우리·벽 구멍 가운데 방 이름 씨앗으로 둘~셋.
+5. 납작한 달·작은 천·적은 배경 세부: 달을 공으로(빛·바다·구름 둑), 별·빛 받는 구름 덩이, 하늘 등고선 띠 없앰, 빨랫줄 천 크게(주름·해진 끝), 중경 창틀·창마다 다른 불빛·젖은 자국, 먼 지붕 윗모서리.
+6. 큰 방: 빛 지도를 빼서 '미리 밝힌 배경' 가정 자체가 없다. 실제 창에서 causeway_12·ascent_15를 카메라 셋으로 확인(`M2_big_room*.png`).
+
+### 숫자
+- 굽는 시간: 방 하나 10~16초, 원경·중경 5~6초, 23방 4~5분. 장면 고치기 한 바퀴(굽기 + 실제 창 23방 촬영 + 판) 약 10분. 실제 창 고치기 4바퀴(r1~r4).
+- 크기: 방 23벌 3.4MB(방 하나 평균 143KB, PC1 430KB에서 빛 지도를 빼서), 배경 2장 112KB.
+- 성능(실제 창, 모니터 2, 같은 시드): 방 옮김(enter_room + 첫 그리기) 타일 6~31ms → 구운 방 38~190ms(첫 PNG 읽기, 화면 전환 안), 전투 프레임(갱신+그리기 평균 90프레임) 타일 4.5~10.0ms → 구운 방 4.0~8.8ms(같거나 조금 빠름). 미리 읽기는 넣지 않았다.
+
+### 비교판 (`shots/review/`, 커밋 안 함)
+`M2_pillars08_before_after.png`(PC1 대 지금, 전체 + 원래 크기 부분), `M2_pillars08_before_after_fight.png`, `M2_rooms_cell_1~4.png`(23방 실제 게임 화면 여섯 장씩), `M2_before_after_<twin_11·terrace_10·shaft_09·start_hall>.png`(타일 대 구운 방), `M2_crop_<wall_corner·plank·lamp·floor>.png`(원래 크기), `M2_big_room.png`(causeway_12 카메라 셋), `M2_big_room_ascent_15.png`, `M2_combat.png`(이펙트·탄·예고).
+
+### 남은 약점 (솔직히)
+- 원경·중경이 23방 모두 같다. 방이 공중이 넓은 구조라 화면의 반 이상이 같은 배경이고, 방마다 다른 것(구석 더미·관·천)은 화면에 비해 작다.
+- **나아졌다고 말하기 어려운 방: start_hall** (그리고 같은 이유로 넓은 방들): 예전 Codex 중경 그림(판잣집·불빛이 가득)보다 새 중경의 세부가 적다. 벽·발판·바닥은 나아졌지만 배경만 보면 예전이 더 풍성하다.
+- 달이 중경 기둥에 거의 가려지는 카메라 자리에서는 흰 조각처럼 보인다(start_hall).
+- 세상 그림에 윤곽선이 없어 윤곽선 있는 캐릭터와 화풍이 조금 다르다(PC1과 같음).
+- 등 아래 덩어리·천장이 주황으로 넓게 밝혀져 방마다 비슷한 주황 판이 생긴다.
+- 방 옮길 때 첫 PNG 읽기로 40~190ms 걸린다(화면 전환 중). 끊김으로 보이면 이웃 방 미리 읽기가 필요하다.
+- 구역 1의 황금방·정비방·균열방·고농도 방은 테마가 달라 타일 그대로다.
+- `src/light.py` 13줄 주석(빛 지도 다음)은 낡았다(다른 작업 파일이라 안 고침). `player.draw_glow`, `effects.draw_loop_added`, `assets.draw_image_mod`는 이제 안 쓰인다(남겨 둠).
+
+### 2차 견적
+foundry 22방 + haze 22방(균열방 포함) + gold·shop·boss 1방씩 = 47조합. 테마마다 장면 고치기(재질·방마다 다른 것·배경) 1.5~2시간 + 굽기 5분 + 실제 창 고치기 세 바퀴 30~40분: foundry 약 2.5시간, haze 약 2.5시간, gold·shop·boss 합쳐 약 1.5시간, 모두 6~7시간. README: `tools/pixelcore/README.md`.
+
+### 다시 돌리는 법
+- 굽기 `python tools/bake_room.py bake cell`, 검사 `python tools/bake_room.py check cell`
+- 실제 창 `HAZE_DISPLAY=2 python tools/m2_shots.py rooms shots/m2/now baked` → `python tools/m2_shots.py sheet shots/m2/now shots/review/M2_rooms_cell`
+- 테스트 `python tests/test_baked_room.py`

@@ -1,0 +1,31 @@
+{
+ "template": "gate_arena",
+ "theme": "cell",
+ "grid_hash": "fa069a35fb458ed0",
+ "seed": 2102824020,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_cell_pc.png",
+ "mid": "backgrounds/mid_cell_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_cell/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "cell_bulb",
+   "x": 315,
+   "top": 56,
+   "bottom": 108
+  },
+  {
+   "name": "cell_bulb",
+   "x": 405,
+   "top": 26,
+   "bottom": 78
+  },
+  {
+   "name": "cell_bulb",
+   "x": 1065,
+   "top": 26,
+   "bottom": 78
+  }
+ ]
+}

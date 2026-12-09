@@ -1,0 +1,25 @@
+{
+ "template": "hall_01",
+ "theme": "cell",
+ "grid_hash": "9a4fb0d432c20351",
+ "seed": 584551600,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_cell_pc.png",
+ "mid": "backgrounds/mid_cell_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_cell/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "cell_bulb",
+   "x": 615,
+   "top": 26,
+   "bottom": 78
+  },
+  {
+   "name": "cell_bulb",
+   "x": 675,
+   "top": 26,
+   "bottom": 78
+  }
+ ]
+}

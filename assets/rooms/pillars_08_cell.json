@@ -2,16 +2,12 @@
  "template": "pillars_08",
  "theme": "cell",
  "grid_hash": "e24fe580d029dca3",
+ "seed": 2277887670,
  "cell": 30,
  "scale": 2,
- "light_ref": 0.8,
- "light_floor": 0.42,
- "light_tint": 0.55,
- "light_blur": 10,
- "bg_gain": 1.371,
  "far": "backgrounds/far_cell_pc.png",
  "mid": "backgrounds/mid_cell_pc.png",
- "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/pillars_08/main.js, code-drawn",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_cell/main.js, code-drawn",
  "lamps": [
   {
    "name": "cell_bulb",

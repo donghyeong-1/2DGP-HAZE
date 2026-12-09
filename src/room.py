@@ -210,9 +210,9 @@ class Room:
         self.baked = self._load_baked()
 
     def _load_baked(self):
-        """PC1: config.ROOM_ART == 'baked'이고 이 방·테마의 구운 그림(tools/bake_room.py)이 있으면 그 정보 dict, 아니면 None.
-        구운 방은 벽·발판·등·벽 장식을 한 장으로 그리고, 빛 지도를 캐릭터 위에 곱한다 (draw_lightmap)."""
-        if config.ROOM_ART != 'baked' or not self.name:
+        """config.ROOM_ART == 'baked'이고 테마가 ROOM_ART_THEMES에 있고 이 방·테마의 구운 그림(tools/bake_room.py)이 있으면
+        그 정보 dict, 아니면 None(타일). 구운 방은 벽·발판·등·벽 장식을 한 장으로 그린다."""
+        if config.ROOM_ART != 'baked' or not self.name or self.theme not in config.ROOM_ART_THEMES:
             return None
         key = f'{self.name}_{self.theme}'
         path = os.path.join(assets.ASSET_DIR, 'rooms', key + '.json')
@@ -222,19 +222,15 @@ class Room:
         with open(path, encoding='utf-8') as f:
             meta = json.load(f)
         meta['key'] = key
-        meta['light'] = f'rooms/{key}_light.png'
         return meta
 
     def baked_path(self, part=''):
-        """구운 방 그림 경로. part: '' 방, '_planks' 얇은 발판, '_plug' 문 막이. 빛 지도를 켜면 빛 지도로 미리 나눈 판(_lm)을 쓴다
-        (빛 지도가 방 위에도 곱해지므로: 곱하면 구운 색 그대로)."""
-        lm = '_lm' if config.ROOM_LIGHTMAP else ''
-        return f'rooms/{self.baked["key"]}{part}{lm}.png'
+        """구운 방 그림 경로. part: '' 방, '_planks' 얇은 발판, '_plug' 문 막이."""
+        return f'rooms/{self.baked["key"]}{part}.png'
 
     def baked_bg(self, which):
-        """구운 방과 짝인 새 원경·중경 ('far' | 'mid'). 빛 지도를 켜면 빛 지도에 어두워지는 만큼 미리 밝힌 판(_lm)."""
-        path = self.baked[which]
-        return path[:-4] + '_lm.png' if config.ROOM_LIGHTMAP else path
+        """구운 방과 짝인 테마의 원경·중경 ('far' | 'mid')."""
+        return self.baked[which]
 
     @classmethod
     def load(cls, name, links=None, high_haze=False, theme='cell'):
@@ -451,11 +447,6 @@ class Room:
                         assets.draw_clip(assets.image(self.baked_path('_plug')), col * t, bottom, t, t, col * t, bottom)
                 elif ch == SPIKE:
                     self._cell(atlas, ATLAS_SPIKE + _hash(col, row) % 2, ROW_MISC, col, bottom)
-
-    def draw_lightmap(self):
-        """PC1 구운 빛 지도를 곱하기로 (play_mode가 캐릭터 뒤·이펙트 앞에서 부른다)."""
-        if self.baked is not None:
-            assets.draw_image_mod(assets.image(self.baked['light']), self.width // 2, 0)
 
     def _draw_tiles(self, atlas, c0, c1, r0, r1):
         t = config.TILE

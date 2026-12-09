@@ -1,10 +1,11 @@
-"""PC1 (2026-12-09): pixelcore로 구운 방 그림 시험 (구역 1 슬럼 전투방 pillars_08). 실행: python tests/test_baked_room.py
+"""pixelcore로 구운 방 그림 (PC1 2026-12-09 pillars_08 시험 -> M2 2026-12-10 구역 1(cell) 전부). 실행: python tests/test_baked_room.py
 
-사용자: "지금 우리 맵 퀄리티가 너무 낮음 (파이썬으로 직선을 직직 그은 느낌)" -> 방 하나를 pixelcore로 구워 붙여 본다.
-- 구운 그림은 격자와 픽셀 단위로 맞아야 한다(충돌은 격자 그대로): 벽 칸은 거의 불투명, 벽에서 떨어진 빈 칸은 거의 투명,
-  얇은 발판 칸의 윗줄은 불투명(밟는 면), 문 자리는 막혀 있지 않다. 템플릿을 고치면 그림이 낡았다고 알린다(격자 해시).
-- config.ROOM_ART 기본값 'tiles'면 방 그리기 기록이 PC1 전과 같다. 'baked'여도 구운 그림이 없는 방은 같다.
-  'baked'인 pillars_08(슬럼)은 타일을 그리지 않고 새 원경·중경 -> 구운 방 -> 문 순서로 그리고, 빛 지도는 캐릭터 뒤·이펙트 앞에 곱하기로.
+사용자: "지금 우리 맵 퀄리티가 너무 낮음 (파이썬으로 직선을 직직 그은 느낌)", "맵 전체적으로 pixelcore로 넓히자."
+- 구운 그림(assets/rooms/*.json 전부)은 격자와 픽셀 단위로 맞아야 한다(충돌은 격자 그대로): 벽 칸은 거의 불투명, 벽에서 떨어진
+  빈 칸은 거의 투명, 얇은 발판 칸의 윗줄은 불투명(밟는 면), 문 자리는 막혀 있지 않다. 템플릿을 고치면 그림이 낡았다고 알린다.
+- 켠 테마(config.ROOM_ART_THEMES)는 판 생성기가 만드는 조합이 하나도 빠지지 않고 구워져 있어야 한다.
+- ROOM_ART='tiles'(되돌리기)면 방 그리기 기록이 PC1 전과 같다. 켜지 않은 테마의 방도 같다.
+  켠 테마의 방은 타일을 그리지 않고 테마의 원경·중경 -> 구운 방 -> 문 순서로 그린다.
 """
 import hashlib
 import json
@@ -35,6 +36,11 @@ def _rows(template):
 
 def _rgba(path):
     return np.asarray(Image.open(path).convert('RGBA'))
+
+
+def baked_rooms():
+    import bake_room
+    return bake_room.baked_list()
 
 
 def check_grid_match(template=TEMPLATE, theme=THEME):
@@ -76,15 +82,10 @@ def _two_px(a):
 def check_pixels(template=TEMPLATE, theme=THEME):
     meta = json.load(open(os.path.join(ROOMS, f'{template}_{theme}.json'), encoding='utf-8'))
     room = _rgba(os.path.join(ROOMS, f'{template}_{theme}.png'))
-    light = _rgba(os.path.join(ROOMS, f'{template}_{theme}_light.png'))
     planks = _rgba(os.path.join(ROOMS, f'{template}_{theme}_planks.png'))
     plug = _rgba(os.path.join(ROOMS, f'{template}_{theme}_plug.png'))
     far = _rgba(os.path.join(ROOT, 'assets', meta['far']))
     mid = _rgba(os.path.join(ROOT, 'assets', meta['mid']))
-    for which in ('far', 'mid'):                                       # 빛 지도용으로 밝힌 판도 같은 크기·같은 알파
-        lm = _rgba(os.path.join(ROOT, 'assets', meta[which][:-4] + '_lm.png'))
-        base = far if which == 'far' else mid
-        assert lm.shape == base.shape and (lm[:, :, 3] == base[:, :, 3]).all() and _two_px(lm), which
     rows = _rows(template)
     t = config.TILE
     for r, line in enumerate(rows):                                   # 문 막이는 문 칸을 가득 채운다 (이어진 방이 없는 문)
@@ -93,44 +94,59 @@ def check_pixels(template=TEMPLATE, theme=THEME):
                 assert (plug[r * t:(r + 1) * t, c * t:(c + 1) * t, 3] == 255).all(), f'문 막이 ({c},{r})'
     planks_rows = {r for r, line in enumerate(rows) if '=' in line}
     ys = np.nonzero(planks[:, :, 3].any(axis=1))[0]
-    assert all(min(planks_rows) * t - t <= y < (max(planks_rows) + 4) * t for y in ys), '발판 그림이 칸마다 그리는 범위를 벗어난다'
-    extra = [(f'{part}{lm}', _rgba(os.path.join(ROOMS, f'{template}_{theme}{part}{lm}.png')))
-             for part in ('', '_planks', '_plug') for lm in ('', '_lm') if part or lm]
-    for name, a in [('room', room), ('light', light), ('far', far), ('mid', mid)] + extra:
-        assert _two_px(a), f'{name}: 2px 격자가 아니다'
-        assert set(np.unique(a[:, :, 3])) <= {0, 255}, f'{name}: 반투명 px'
-    assert light.shape[:2] == room.shape[:2] and (light[:, :, 3] == 255).all()
-    for name, a in extra:                                              # 나눈 판도 같은 자리가 불투명하다
+    if len(ys):
+        assert all(min(planks_rows) * t - t <= y < (max(planks_rows) + 4) * t for y in ys), '발판 그림이 칸마다 그리는 범위를 벗어난다'
+    for name, a in [('room', room), ('planks', planks), ('plug', plug), ('far', far), ('mid', mid)]:
+        assert _two_px(a), f'{template} {name}: 2px 격자가 아니다'
+        assert set(np.unique(a[:, :, 3])) <= {0, 255}, f'{template} {name}: 반투명 px'
+        n = len(np.unique(a[a[:, :, 3] == 255][:, :3], axis=0))
+        assert n <= MAX_ROOM_COLORS, f'{template} {name}: {n}색'
+    for name, a in [('planks', planks), ('plug', plug)]:
         assert a.shape == room.shape, name
-    assert ((dict(extra)['_lm'][:, :, 3] == 255) == (room[:, :, 3] == 255)).all()
-    floor = int(meta['light_floor'] * 255 * 0.6)                       # 바닥값(선형)은 sRGB로 더 밝다: 넉넉히
-    assert light[:, :, :3].max(axis=2).min() >= floor, '빛 지도가 너무 어둡다 (캐릭터가 안 보인다)'
     assert far.shape[:2] == (config.SCREEN_H, config.SCREEN_W) and (far[:, :, 3] == 255).all()
     assert mid.shape[0] == config.SCREEN_H and mid.shape[1] >= config.SCREEN_W
-    for name, a in [('room', room), ('far', far), ('mid', mid)] + extra:
-        if name.endswith('light'):
-            continue
-        n = len(np.unique(a[a[:, :, 3] == 255][:, :3], axis=0))
-        assert n <= MAX_ROOM_COLORS, f'{name}: {n}색'
 
 
 def check_fresh(template=TEMPLATE, theme=THEME):
     meta = json.load(open(os.path.join(ROOMS, f'{template}_{theme}.json'), encoding='utf-8'))
     now = hashlib.sha1('\n'.join(_rows(template)).encode('utf-8')).hexdigest()[:16]
     assert meta['grid_hash'] == now, (f'{template}.txt가 구운 그림보다 새롭다: 다시 굽는다 '
-                                      f'(python tools/bake_room.py setup/shoot/finish)')
+                                      f'(python tools/bake_room.py bake {theme} {template})')
 
 
-def test_baked_room_matches_the_grid():
-    check_grid_match()
+def test_every_baked_room_matches_the_grid():
+    got = baked_rooms()
+    assert (TEMPLATE, THEME) in got
+    for key in got:
+        check_grid_match(*key)
 
 
-def test_baked_room_pixels_follow_the_rules():
-    check_pixels()
+def test_every_baked_room_follows_the_pixel_rules():
+    for key in baked_rooms():
+        check_pixels(*key)
 
 
-def test_baked_room_is_not_stale():
-    check_fresh()
+def test_no_baked_room_is_stale():
+    for key in baked_rooms():
+        check_fresh(*key)
+
+
+def test_enabled_themes_have_no_missing_room():
+    """켠 테마의 방은 판에서 어느 모양이 나와도 구운 그림이 있다 (하나라도 빠지면 그 방만 타일로 보인다)."""
+    import bake_room
+    have = set(baked_rooms())
+    for theme in config.ROOM_ART_THEMES:
+        need = set(bake_room.combos(theme, runs=120))
+        missing = sorted(need - have)
+        assert not missing, f'{theme}: 굽지 않은 방 {missing} (python tools/bake_room.py bake {theme})'
+
+
+def test_lightmap_files_are_gone():
+    """M2: PC1의 빛 지도(_light, _lm)는 뺐다 (큰 방에서 가정이 깨지고 파일이 두 배)."""
+    assert config.ROOM_LIGHTMAP is False
+    left = [f for f in os.listdir(ROOMS) if f.endswith('_light.png') or f.endswith('_lm.png')]
+    left += [f for f in os.listdir(os.path.join(ROOT, 'assets', 'backgrounds')) if f.endswith('_pc_lm.png')]
+    assert not left, left
 
 
 def test_grid_hash_changes_with_the_template():
@@ -181,15 +197,16 @@ def _digest(log):
     return len(log), hashlib.sha1(repr(log).encode()).hexdigest()[:16]
 
 
-def test_default_is_tiles_and_tiles_draw_is_unchanged():
-    assert config.ROOM_ART == 'tiles'
+def test_tiles_art_draws_like_before():
+    """ROOM_ART='tiles'(되돌리기 값)면 PC1 전 그림 그대로."""
     for key, want in TILES_BEFORE.items():
         assert _digest(_draw_log(*key)[1]) == want, key
 
 
-def test_baked_mode_without_baked_art_draws_like_tiles():
+def test_default_bakes_zone_one_and_other_themes_stay_tiles():
+    assert config.ROOM_ART == 'baked' and 'cell' in config.ROOM_ART_THEMES
     for key, want in TILES_BEFORE.items():
-        if key[:2] == (TEMPLATE, THEME):
+        if key[1] in config.ROOM_ART_THEMES:
             continue
         assert _digest(_draw_log(*key, art='baked')[1]) == want, key
 
@@ -198,21 +215,20 @@ def test_baked_room_draws_the_baked_image_instead_of_tiles():
     r, log = _draw_log(TEMPLATE, THEME, ('L', 'R'), art='baked')
     assert r.baked is not None
     paths = [e[1] for e in log if len(e) > 1 and isinstance(e[1], str)]
-    room_png = f'rooms/{TEMPLATE}_{THEME}_lm.png'                     # 빛 지도를 켜면 빛 지도로 미리 나눈 판
-    assert room_png in paths and f'rooms/{TEMPLATE}_{THEME}.png' not in paths
-    assert 'backgrounds/far_cell_pc_lm.png' in paths and 'backgrounds/mid_cell_pc_lm.png' in paths
+    room_png = f'rooms/{TEMPLATE}_{THEME}.png'
+    assert room_png in paths
+    assert 'backgrounds/far_cell_pc.png' in paths and 'backgrounds/mid_cell_pc.png' in paths
     assert 'backgrounds/far_cell.png' not in paths and 'backgrounds/mid_cell.png' not in paths
-    i_far = paths.index('backgrounds/far_cell_pc_lm.png')
-    i_room = paths.index(room_png)
-    assert i_far < i_room
+    assert paths.index('backgrounds/far_cell_pc.png') < paths.index(room_png)
     tile_draws = [e for e in log if len(e) > 1 and e[1] == f'tiles/tile_set_{THEME}.png' and e[0] == 'draw_clip']
     doors = sum(1 for line in _rows(TEMPLATE) for ch in line if ch in 'LR')
     assert len(tile_draws) <= doors * 2, '타일을 그리고 있다'        # 문(문틀 + 빛)만 타일 세트에서
     assert all(log.index(next(e for e in log if len(e) > 1 and e[1] == room_png)) < log.index(e) for e in tile_draws)
-    planks = [e for e in log if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_planks_lm.png']
+    planks = [e for e in log if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_planks.png']
     assert len(planks) == sum(line.count('=') for line in _rows(TEMPLATE)), '얇은 발판은 칸마다'
     for e in log:                                                     # 벽 장식·전구 소품·벽 소품은 끈다 (구운 그림과 겹친다)
         assert not (len(e) > 1 and isinstance(e[1], str) and ('cell_bulb' in e[1] or 'barred_window' in e[1] or 'wanted_poster' in e[1])), e
+        assert not (len(e) > 1 and e[0] == 'draw_image_mod'), '빛 지도는 뺐다'
     assert r.lights() == []                                           # 등 빛 번짐(분위기 층)도 구운 빛이 맡는다
     import light_shafts
     with _recorder() as rec:                                          # 빛줄기도 끈다 (등 자리와 맞지 않는다)
@@ -221,16 +237,8 @@ def test_baked_room_draws_the_baked_image_instead_of_tiles():
     # 잠기면 문에 쇠창살 (타일 세트), 이어진 방이 없는 문은 막는다
     r2, log2 = _draw_log(TEMPLATE, THEME, ('L',), locked=True, art='baked')
     assert any(e[0] == 'draw_clip' and e[1] == f'tiles/tile_set_{THEME}.png' for e in log2)
-    plugs = [e for e in log2 if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_plug_lm.png']
+    plugs = [e for e in log2 if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_plug.png']
     assert len(plugs) == sum(line.count('R') for line in _rows(TEMPLATE)), '이어진 방이 없는 오른쪽 문은 구운 벽으로 막는다'
-    # 빛 지도를 끄면 미리 나누지 않은 판
-    config.ROOM_LIGHTMAP = False
-    try:
-        _, log3 = _draw_log(TEMPLATE, THEME, ('L', 'R'), art='baked')
-    finally:
-        config.ROOM_LIGHTMAP = True
-    assert any(len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}.png' for e in log3)
-    assert any(len(e) > 1 and e[1] == 'backgrounds/far_cell_pc.png' for e in log3)
 
 
 def test_crumbled_plank_cells_are_not_drawn():
@@ -247,69 +255,20 @@ def test_crumbled_plank_cells_are_not_drawn():
             r.draw()
     finally:
         config.ROOM_ART = old
-    planks = [e for e in rec.log if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_planks_lm.png']
+    planks = [e for e in rec.log if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_planks.png']
     assert len(planks) == sum(line.count('=') for line in _rows(TEMPLATE)) - 3
     drawn_x = {e[6] for e in planks}
     assert not any(c * config.TILE in drawn_x and any(cc == c for cc, _ in cells) for c, _ in cells)
 
 
-def test_light_map_draws_with_multiply_after_characters_and_before_effects():
-    import game_world
-    import play_mode
+def test_tiles_art_has_no_baked_room():
     import room as R
     old = config.ROOM_ART
-    calls = []
     try:
-        config.ROOM_ART = 'baked'
-        r = R.Room.load(TEMPLATE, {'L', 'R'}, False, THEME)
-        with _recorder() as rec:
-            r.draw_lightmap()
-        assert [e[0] for e in rec.log] == ['draw_image_mod'] and rec.log[0][1] == f'rooms/{TEMPLATE}_{THEME}_light.png'
-
-        class P:
-            def draw_glow(self):
-                calls.append('glow')
-        saved = play_mode.room, play_mode.player
-        play_mode.room, play_mode.player = r, P()
-        r.draw_lightmap = lambda: calls.append('light')
-        try:
-            with _recorder():
-                for layer in range(game_world.LAYER_UI):
-                    calls.append(f'layer{layer}')
-                    play_mode._apply_shake(layer)
-        finally:
-            play_mode.room, play_mode.player = saved
-        i = calls.index('light')
-        assert calls.index(f'layer{game_world.LAYER_EFFECT}') < i < calls.index('glow')     # 캐릭터 뒤, 이펙트 앞, 그다음 더하기 빛
-        assert calls.index(f'layer{game_world.LAYER_PLAYER}') < i
-        config.ROOM_LIGHTMAP = False
-        calls.clear()
-        play_mode.room, play_mode.player = r, P()
-        try:
-            play_mode._apply_shake(game_world.LAYER_EFFECT)
-        finally:
-            play_mode.room, play_mode.player = saved
-        assert calls == []
+        config.ROOM_ART = 'tiles'
+        assert R.Room.load(TEMPLATE, {'L', 'R'}, False, THEME).baked is None
     finally:
         config.ROOM_ART = old
-        config.ROOM_LIGHTMAP = True
-
-
-def test_tiles_mode_draws_no_light_map():
-    import game_world
-    import play_mode
-    import room as R
-    r = R.Room.load(TEMPLATE, {'L', 'R'}, False, THEME)
-    assert r.baked is None
-    calls = []
-    r.draw_lightmap = lambda: calls.append('light')
-    saved = play_mode.room
-    play_mode.room = r
-    try:
-        play_mode._apply_shake(game_world.LAYER_EFFECT)
-    finally:
-        play_mode.room = saved
-    assert calls == []
 
 
 if __name__ == '__main__':

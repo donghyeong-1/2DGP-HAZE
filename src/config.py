@@ -8,10 +8,12 @@ TILE = 60
 ROOM_COLS = SCREEN_W // TILE  # 32
 ROOM_ROWS = SCREEN_H // TILE  # 18
 # 픽셀 아트는 확대·축소하지 않고 1배(원본 크기)로만 그린다. docs/pixel_rules.md 참고
-# PC1 (2026-12-09 시험, 확정 아님): 방 그림. 'tiles' 지금의 타일 세트 / 'baked' pixelcore로 구운 방 그림이 있는 방만 그것으로
-#   (assets/rooms/<템플릿>_<테마>.png, tools/bake_room.py). ROOM_LIGHTMAP은 'baked'인 방에 구운 빛 지도를 곱해 그릴지
-ROOM_ART = 'tiles'
-ROOM_LIGHTMAP = True
+# 방 그림 (PC1 2026-12-09 시험 -> M2 2026-12-10 구역 1 기본). 'baked' ROOM_ART_THEMES에 든 테마의 방은 pixelcore로 구운 그림으로
+#   (assets/rooms/<템플릿>_<테마>.png, tools/bake_room.py, tools/pixelcore/README.md) / 'tiles' 모든 방을 예전 타일 세트로 (되돌리기)
+#   테마를 켜기 전에 그 테마의 조합을 전부 굽는다 (tests/test_baked_room.py가 빠진 방이 없는지 본다)
+ROOM_ART = 'baked'
+ROOM_ART_THEMES = ('cell',)
+ROOM_LIGHTMAP = False        # PC1의 구운 빛 지도(캐릭터 위에 곱하기). M2에서 뺐다: 늘 False (src/light.py가 그리는 층을 고를 때 읽는다)
 # L2 (2026-12-09): 움직이는 빛. 주인공 둘레 빛 웅덩이와 무거운 기술의 번쩍임이 맵을 밝힌다 (src/light.py). False면 L2 전과 같은 그림
 DYN_LIGHT = True
 

@@ -1158,6 +1158,9 @@ class Player(TileBody):
         stunned = self.stunned and self.state != 'DEAD'
         for name in self.aura_names():   # 게이지 구간·강화·기절에 따른 몸 주위 오라 (캐릭터 뒤에 깔린다)
             effects.draw_loop(name, self.x, self.y, self.aura_time, flip=self.draw_face() < 0)   # 몸 실루엣과 같은 쪽을 보게
+        rig = self.weapon if self.state != 'DEAD' and hasattr(self.weapon, 'draw_back') else None   # W1 원형의 검: 떠 있는 검
+        if rig is not None:
+            rig.draw_back()                             # 등 뒤 부채꼴에 떠 있는 검 (몸 뒤)
         blink = (self.invuln_left > 0 and self.steady_left <= 0 and self.state not in ('DASH', 'DEAD')
                  and int(self.invuln_left * 20) % 2 == 0)
         if not blink:                                   # 피격 무적 중에는 깜빡인다
@@ -1170,6 +1173,8 @@ class Player(TileBody):
             if self.absorb_glow > 0:                    # v7 흡수: 입자가 닿으면 몸이 청록·흰 빛으로 번쩍
                 k = self.absorb_glow / effects.ABSORB_GLOW
                 sprites.draw_silhouette(name, n, x, self.y, self.draw_face(), (190, 255, 245), 0.6 * k)
+        if rig is not None:
+            rig.draw_front()                            # 날아가는 검과 잔상 (몸 앞)
         # 머리 위 차징 게이지는 play_mode의 층 훅이 세계 층 맨 위에서 그린다 (X4: 여기서 그리면 이펙트에 가렸다)
         if config.DEBUG:
             self._draw_debug()

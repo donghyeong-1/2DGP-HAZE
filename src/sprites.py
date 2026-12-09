@@ -193,6 +193,26 @@ SKIN.update(_skin_more)
 OWN_OUTLINE = set(HERO6) | set(SKIN_FRAMES)   # 테두리를 그림에 이미 가진 세트 (PixelLab 그림)
 OWN_RIM = 2                       # 그런 세트에 두를 밝은 선 두께 (화면 px = 원본 1px)
 
+# 최종 보스 '실험체 N-00 원형'과 동료 실험체 (2026-12-09 O2, PixelLab, tools/apply_pixellab_origin.py).
+# 장수·기준점은 unified/skin_origin.json에서 위 FRAMES로 들어온다(옛 이름이 없어 바꾸기 표는 비어 있다).
+# 이름·장수·기준점·권장 시간은 assets/sprites/pixellab/origin_v6/FRAMES.md. 보스 코드는 이 이름들을 골라 그린다.
+ORIGIN_PHASES = ('v6_origin', 'v6_origin_p2', 'v6_origin_p3')        # P1(100~70%), P2(70~40%), P3(40% 아래)
+ORIGIN_MOTIONS = ('idle', 'move', 'point', 'raise', 'sweep', 'cross', 'clench', 'spread', 'hurt', 'phase', 'kneel', 'death')
+ORIGIN_ALLIES = ('v6_origin_ally_a', 'v6_origin_ally_b', 'v6_origin_ally_c', 'v6_origin_ally_d')   # N-03, N-05, N-07, N-08
+ORIGIN_ALLY_MOTIONS = ('idle', 'move', 'attack', 'hurt', 'death')
+ORIGIN_PROPS = tuple(f'origin_blade_{k:02d}' for k in range(16)) + (   # 칼 16방향: 0 = 오른쪽, 반시계로 22.5도씩
+    'origin_blade_stuck', 'origin_chunk', 'origin_meteor', 'origin_greatblade',
+    'origin_pillar_low_rise', 'origin_pillar_low', 'origin_pillar_low_break',
+    'origin_pillar_high_rise', 'origin_pillar_high', 'origin_pillar_high_break')
+ORIGIN_SETS = tuple(f'{p}_{m}' for p in ORIGIN_PHASES for m in ORIGIN_MOTIONS
+                    if not (p == 'v6_origin_p3' and m == 'phase')) + \
+    tuple(f'{a}_{m}' for a in ORIGIN_ALLIES for m in ORIGIN_ALLY_MOTIONS) + ORIGIN_PROPS
+
+
+def origin_blade(angle_deg):
+    """칼이 향하는 각도(도, 수학 방향: 0 = 오른쪽, 90 = 위)에 가장 가까운 16방향 칼 세트 이름."""
+    return f'origin_blade_{int(round(angle_deg / 22.5)) % 16:02d}'
+
 
 def resolve(name, n):
     """새 주인공 그림이 있는 동작이면 (hero6 세트, 번호)로 바꾼다. 정지 그림(0)은 1번으로."""

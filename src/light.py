@@ -51,6 +51,7 @@ FLASH_ALPHA = 0.42                     # 터지는 순간의 세기 (색을 곱�
 MAX_FLASHES = 6
 MERGE_DIST = 160                       # 이 거리 안에서
 MERGE_AGE = 0.06                       # 이 시간 안에 또 터지면 하나로 합친다
+ORIGIN_RED = (255, 42, 90)             # N-00 원형의 진홍 (origin.LIGHT_COLOR와 같다, tests/test_o3_fix.py)
 # 시트 이름 -> (반지름, 시간, 색). effects.spawn이 부른다. 색은 그 시트의 색
 SHEET_FLASH = {
     'haze-blast': (400, 0.14, (46, 230, 214)),           # 폭발 (격발·강화 폭발·자폭·보스 폭발)
@@ -62,6 +63,12 @@ SHEET_FLASH = {
     'crasher-crash': (700, 0.22, (255, 106, 46)),        # 크래셔 돌진 충돌
     'crasher-slam-3': (550, 0.2, (255, 106, 46)),        # 크래셔 연타의 마지막 (바닥 균열)
     'gk-vault-land': (550, 0.2, (255, 170, 90)),         # E2-fx 문지기 뛰어올라 내려찍기 착지
+    # O3-fix 최종 보스 N-00 원형의 무거운 기술: 진홍(origin.LIGHT_COLOR). 검 비·조각 착지는 여러 발이 잇달아 깜빡거려 넣지 않는다
+    'origin-burst': (700, 0.24, ORIGIN_RED),             # 과적 폭발
+    'origin-great-impact': (700, 0.22, ORIGIN_RED),      # 대검 착지
+    'origin-meteor-impact': (400, 0.16, ORIGIN_RED),     # 결정 낙하 착지 (다섯 발: 작게·짧게)
+    'origin-phase': (550, 0.2, ORIGIN_RED),              # 페이즈 전환·동료 흡수
+    'origin-death': (700, 0.25, ORIGIN_RED),             # 쓰러짐 (결정이 깨진다)
 }
 KILL_FLASH = (400, 0.14)
 OVERLOAD_FLASH = (700, 0.25)

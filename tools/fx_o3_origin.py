@@ -19,7 +19,8 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 O3_NAMES = ('origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
             'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
             'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
-            'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column')
+            'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column',
+            'origin-aim', 'origin-prison-ring', 'origin-burst-ring', 'origin-fan-warn')
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -91,6 +92,7 @@ def register(mod):
         BUILDERS[name] = _build_dir16
     for name in LOOPS:
         BUILDERS[name] = _build_aura
+    _register_states()
 
 
 def _K():
@@ -837,3 +839,162 @@ def _build_aura(name, look):
     data.pop('duration', None)
     json.dump(data, open(jp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('구움', name, info['frames'], '프레임 (반복)')
+
+
+# ===== O3-fix (2026-12-09): 점선 예고를 구운 결정 그림으로 (지휘 검토 "어두운 배경에서 약하고 모두 같은 점이라 기계적") =====
+# 색은 적 공격 예고 노랑(warn) 그대로, 진홍은 실제 공격(판정)의 색이다. 상태(밝기 단계·잠김·진행)마다 한 장씩 굽고 게임이 고른다:
+#   origin-aim         줄 예고 조각 (32방향 x [보통 밝기 4단계 + 잠김 4단계]). 게임이 줄 따라 늘어놓고 검 -> 과녁 쪽으로 흘린다
+#   origin-prison-ring 감옥 고리 (진행 12장: 검이 선 자리 230px에서 판정 경계 190px로 조여 든다, 결정 가시는 안쪽을 겨눈다)
+#   origin-burst-ring  과적 고리 (진행 12장: 닿는 거리 400px 고리가 처음부터 흐리게 보이고, 위에서 시계 방향으로 밝게 차오른다)
+#   origin-fan-warn    부채 호 (진행 8장: 몸 앞 반원 220px, 결정 가시가 바깥을 겨눈다. 왼쪽은 게임이 뒤집는다)
+STATES = {}       # 이름 -> (meta, 상태 목록(줄마다), draw(p, R, **상태))
+AIM_DIRS = 32
+AIM_LEVELS = 4
+
+
+def _paint(meta, fn, state):
+    fx = M.fx
+    w, h = meta['size']
+    ox, oy = meta['origin']
+    p = fx.Painter(w, h, ox, oy, seed=meta['options']['seed'])
+    fn(p, M.RAMPS['warn'], **state)
+    return p.images()
+
+
+def _aim_piece(p, R, deg, level, locked):
+    """줄 예고 조각 하나: 앞이 뾰족한 결정 파편(어두운 테 -> 노란 몸 -> 밝은 심). level이 클수록(과녁 쪽) 작고 어둡다.
+    잠김은 한 단계 굵고 밝다(흰 심)."""
+    a = math.radians(deg)
+    dx, dy = math.cos(a), -math.sin(a)                       # 그림 좌표 (y 아래)
+    nx, ny = -dy, dx
+    s = 1.0 - 0.12 * level
+    ln = (16.0 if locked else 13.5) * s
+    w = (4.2 if locked else 3.4) * s
+
+    def pt(f, side):
+        return (dx * ln * f + nx * side, dy * ln * f + ny * side)
+    p.glow_line(*pt(0.45, 0), *pt(-0.4, 0), 8 if locked else 6, R[2], 150 if locked else (95, 72, 50, 32)[level])
+    outer = R[2] if locked else (R[1] if level < 3 else R[0])                   # 연 하나: 앞이 짧고 뒤가 길게 가늘어진다
+    p.poly([pt(0.62, 0), pt(0.12, w / 2 + 0.6), pt(-0.58, 0), pt(0.12, -w / 2 - 0.6)], outer)
+    body = R[3] if locked else (R[2] if level < 3 else R[1])
+    p.poly([pt(0.54, 0), pt(0.14, w / 2 - 0.2), pt(-0.22, 0), pt(0.14, -w / 2 + 0.2)], body)   # 빛 받은 앞쪽
+    core = WHITE if locked else (R[3] if level < 2 else R[2])
+    p.line(*pt(0.46, 0), *pt(0.16, 0), core, 1.0)
+
+
+def _crystal_arc(p, R, cx, cy, r, a0, a1, w, col, edge, seed, n_spk, spk_len, spk_dir, spk_col, tip, sy=1.0, gap=0.16):
+    """끊어진 결정 고리 한 구간: a0~a1(라디안, 그림 좌표)을 길이가 다른 토막으로 나누고, 토막 사이마다 결정 가시를 박는다.
+    spk_dir 1 = 바깥, -1 = 안쪽. 매끈한 원으로 보이지 않게 토막 길이·가시 길이·각도를 조금씩 흔든다."""
+    span = a1 - a0
+    if span <= 0.01:
+        return
+    n = max(1, int(round(n_spk * span / TAU)))
+    cuts = [0.0]
+    for i in range(1, n):
+        cuts.append((i + 0.32 * math.sin(i * 2.31 + seed)) / n)
+    cuts.append(1.0)
+    for i in range(n):
+        u0, u1 = cuts[i], cuts[i + 1]
+        g = gap * (u1 - u0) * (0.6 + 0.8 * _frac(math.sin(i * 7.7 + seed) * 91.3))
+        b0, b1 = a0 + span * (u0 + g), a0 + span * (u1 - g)
+        if b1 - b0 < 0.01:
+            continue
+        p.ring(cx, cy, r, w + 1.2, edge, sy=sy, a0=b0, a1=b1)
+        p.ring(cx, cy, r, w, col, sy=sy, a0=b0, a1=b1)
+        if spk_len > 0:                                       # 토막 가운데에 결정 가시 (연 모양, 토막마다 길이가 다르다)
+            am = (b0 + b1) / 2 + 0.05 * math.sin(i * 3.3 + seed)
+            c, s = math.cos(am), math.sin(am) * sy
+            ln = spk_len * (0.65 + 0.6 * _frac(math.sin(i * 12.99 + seed) * 437.5))
+            x0, y0 = cx + c * r, cy + s * r
+            ux, uy = c * spk_dir, s * spk_dir
+            nx, ny = -uy, ux
+            hw = 2.2 + 0.5 * _frac(i * 0.618 + seed)
+
+            def q(f, side):
+                return (x0 + ux * ln * f + nx * side, y0 + uy * ln * f + ny * side)
+            p.poly([q(-0.12, 0), q(0.22, hw + 0.6), q(1.0, 0), q(0.22, -hw - 0.6)], edge)
+            p.poly([q(-0.02, 0), q(0.24, hw), q(0.9, 0), q(0.24, -hw)], col)
+            p.line(*q(0.15, 0), *q(0.78, 0), spk_col, 1.0)
+            if tip is not None:
+                p.px(*q(0.86, 0), tip)
+
+
+def _ring_glow(p, R, cx, cy, r, a0, a1, k, sy=1.0, step=None):
+    """고리를 따라 이어진 빛 (점처럼 보이지 않게 빛 반지름보다 촘촘히)."""
+    step = 4.0 / r
+    a = a0
+    while a < a1:
+        p.glow(cx + math.cos(a) * r, cy + math.sin(a) * r * sy, 9, R[2], k * 0.45)
+        a += step
+
+
+def _prison_ring(p, R, k):
+    """감옥: 검이 선 자리(115)에서 판정 경계(95, 게임 190px)로 조여 든다. 가시는 안쪽(가운데의 주인공)을 겨눈다. 끝 25%는 밝게."""
+    r = 115 - 20 * min(1.0, k / 0.8) ** 0.8
+    hot = k >= 0.75
+    col = R[3] if hot else (R[2] if k > 0.3 else R[1])
+    _ring_glow(p, R, 0, 0, r, -math.pi, math.pi, 60 + 70 * k + (40 if hot else 0))
+    _crystal_arc(p, R, 0, 0, r, -math.pi + 0.1, math.pi + 0.1, 3.0 if hot else 2.4, col, R[0], 11.0, 12, 9 + 5 * k, -1,
+                 WHITE if hot else R[3], WHITE if hot else None)
+
+
+def _burst_ring(p, R, k):
+    """과적: 닿는 거리 200(게임 400px) 고리. 처음부터 흐린 고리 전체가 보이고, 위에서 시계 방향으로 밝은 결정 고리가 차오른다.
+    다 차면(끝 20%) 고리 전체가 밝아지고 가시 끝이 하얗다. 가시는 바깥(밀려 나가는 폭발)을 겨눈다."""
+    top = -math.pi / 2
+    _crystal_arc(p, R, 0, 0, 200, top, top + TAU, 1.8, R[1], R[0], 23.0, 26, 7, 1, R[1], None)
+    hot = k >= 0.8
+    fill = min(1.0, k / 0.8)
+    if fill > 0.02:
+        _ring_glow(p, R, 0, 0, 200, top, top + TAU * fill, 70 + (60 if hot else 0), step=0.08)
+        _crystal_arc(p, R, 0, 0, 200, top, top + TAU * fill, 3.0 if hot else 2.6, R[3] if hot else R[2], R[0], 23.0,
+                     26 * fill, 13 + (4 if hot else 0), 1, WHITE if hot else R[3], WHITE if hot else None)
+
+
+def _fan_warn(p, R, k):
+    """부채 호: 몸 앞 반원(반지름 110 = 게임 220px, 세로 0.9). 위 뒤쪽(-100도)에서 앞 아래(+70도)까지. 가시는 바깥(베어 나갈 쪽).
+    진행에 따라 호가 위에서 아래로 그어지고(앞쪽 40%), 끝 30%는 밝다."""
+    a0, a1 = math.radians(-100), math.radians(70)
+    draw = min(1.0, k / 0.4)
+    hot = k >= 0.7
+    end = a0 + (a1 - a0) * draw
+    _ring_glow(p, R, 0, 0, 110, a0, end, 70 + (60 if hot else 0), sy=0.9, step=0.1)
+    _crystal_arc(p, R, 0, 0, 110, a0, end, 3.0 if hot else 2.6, R[3] if hot else R[2], R[0], 5.0, 16, 11 + (3 if hot else 0), 1,
+                 WHITE if hot else R[3], WHITE if hot else None, sy=0.9)
+    if draw < 1.0:                                            # 그어 가는 끝의 밝은 점
+        p.glow(math.cos(end) * 110, math.sin(end) * 99, 10, R[3], 140)
+        p.px(math.cos(end) * 110, math.sin(end) * 99, WHITE)
+
+
+def _register_states():
+    rows = []
+    for v in range(AIM_DIRS):
+        rows.append([dict(deg=v * 360 / AIM_DIRS, level=lv, locked=lk) for lk in (False, True) for lv in range(AIM_LEVELS)])
+    STATES['origin-aim'] = (dict(size=[24, 24], origin=[12, 12], duration=8 / 30, fps=30, options=dict(seed=631)), rows, _aim_piece)
+    STATES['origin-prison-ring'] = (dict(size=[250, 250], origin=[125, 125], duration=12 / 30, fps=30, options=dict(seed=632)),
+                                    [[dict(k=i / 11) for i in range(12)]], _prison_ring)
+    STATES['origin-burst-ring'] = (dict(size=[424, 424], origin=[212, 212], duration=12 / 30, fps=30, options=dict(seed=633)),
+                                   [[dict(k=i / 11) for i in range(12)]], _burst_ring)
+    STATES['origin-fan-warn'] = (dict(size=[150, 240], origin=[24, 120], duration=8 / 30, fps=30, options=dict(seed=634)),
+                                 [[dict(k=i / 7) for i in range(8)]], _fan_warn)
+    for name in STATES:
+        BUILDERS[name] = _build_states
+
+
+def _build_states(name, look):
+    fx = M.fx
+    meta, rows, fn = STATES[name]
+    variants = [[_paint(meta, fn, st) for st in row] for row in rows]
+    if name == 'origin-aim':
+        show = [f for v in (0, 2, 4, 6, 8, 12, 16, 20) for f in variants[v]]
+        zoom, cols = 4, 8
+    else:
+        show = variants[0]
+        zoom, cols = (1 if meta['size'][0] > 300 else 2), (4 if meta['size'][0] > 300 else 6)
+    path = fx.contact(show, os.path.join(fx.ROOT, 'shots', 'fx', name + '.png'), zoom=zoom, cols=cols, origin=meta['origin'],
+                      label=f"{name}  {meta['size'][0]}x{meta['size'][1]}  {len(variants[0])}f x {len(variants)}")
+    if look:
+        print('본다', path)
+        return
+    info = fx.export(name, dict(meta), variants)
+    print('구움', name, info['frames'], '프레임')

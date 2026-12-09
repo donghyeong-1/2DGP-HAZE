@@ -34,6 +34,11 @@ from enemy import Enemy
 O = config.ORIGIN
 T = config.TILE
 WARN = config.FALL_WARN_COLOR          # 적 공격 예고 노랑
+DEATH_SCENE = 5.0                      # 쓰러지는 장면(마지막 말·결정이 깨짐·몸이 사라짐) 길이. 끝나야 안내와 엔딩 (O3-fix, stage.final_scene_left)
+LIGHT_COLOR = (255, 42, 90)            # 움직이는 빛(L2) 번쩍임 색: 진홍 띠의 밝은 붉음 (tools/fx_o3_origin.py ruby #ff2a5a)
+AIM_DIRS, AIM_LEVELS = 32, 4             # 줄 예고 조각 시트 origin-aim (tools/fx_o3_origin.py): 32방향 x (밝기 4단계 + 잠김 4단계)
+AIM_GAP = 40                           # 조각 사이 (px)
+AIM_FLOW, AIM_FLOW_LOCKED = 90.0, 200.0   # 조각이 과녁 쪽으로 흐르는 빠르기 (px/초)
 CRIMSON = (255, 58, 84)                # 보스 빛 (밝은 심이 있는 보석 진홍)
 PREFIX = {1: 'v6_origin', 2: 'v6_origin_p2', 3: 'v6_origin_p3'}
 FRAME_T = {'idle': 0.15, 'move': 0.10, 'hurt': 0.08, 'phase': 0.10, 'kneel': 0.12, 'death': 0.12}
@@ -60,7 +65,8 @@ DRAINS = ('fan', 'greatblade')         # 게이지를 더 깎는 패턴 (주인�
 FX = ('origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
       'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
       'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
-      'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column')
+      'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column',
+      'origin-aim', 'origin-prison-ring', 'origin-burst-ring', 'origin-fan-warn')
 
 
 def phase_sets(phase):
@@ -1233,8 +1239,13 @@ class Origin(BossBrain, Enemy):
             effects.spawn('origin-death', self.x, self.y + 60, duration=0.9)
             effects.add_trauma(0.7)
             assets.play_sound('hit_crystal')
-        if self.dead_time >= 5.0:
+        if self.dead_time >= DEATH_SCENE:
             game_world.remove_object(self)
+
+    @property
+    def death_scene_left(self):
+        """쓰러지는 장면의 남은 시간(초). 살아 있으면 0 (stage가 안내·엔딩을 이만큼 미룬다)."""
+        return 0.0 if self.alive else max(0.0, DEATH_SCENE - self.dead_time)
 
     def _st_hit(self, dt):                       # 경직 없음 (안전장치)
         self.to_CHASE()
@@ -1285,7 +1296,7 @@ class Origin(BossBrain, Enemy):
             self.warmed = self.phase
             sprites.warm_outlines(phase_sets(self.phase))
         x, y = int(self.x) // 2 * 2, int(self.y) // 2 * 2
-        alive_or_fading = self.alive or self.dead_time < 5.0
+        alive_or_fading = self.alive or self.dead_time < DEATH_SCENE
         if not alive_or_fading:
             return
         alpha = 1.0 if self.alive else max(0.0, 1.0 - max(0.0, self.dead_time - 3.5) / 1.5)
@@ -1306,25 +1317,25 @@ class Origin(BossBrain, Enemy):
             self._draw_telegraphs()
 
     def _draw_telegraphs(self):
-        """노란 예고 (구운 점 dots를 늘어놓는다: 길이·방향이 실행 중에 정해진다)."""
+        """노란 예고 (O3-fix: 구운 결정 그림. 길이·방향·자리만 실행 중에 정한다).
+        줄(찌르기·관통) = origin-aim 조각을 줄 따라 늘어놓아 검 -> 과녁 쪽으로 흘린다. 고리(감옥·과적)·부채 호 = 진행 단계 시트 한 장."""
         t = self.attack_time
         for b, ang, locked in self.thrust_aims():
-            blink = locked and int(t * 16) % 2 == 0
-            self._dot_line(b.x, b.y, ang, 900, 0.85 if not blink else 0.4, 1 if locked else 0)
+            self._aim_line(b.x, b.y, ang, 900, locked)
         if self.state == 'ATTACK' and self.pattern == 'volley':
             stage, k = self.volley_phase(t)
             if stage == 'align':
                 cx, cy = self.body_center()
                 for a, reach in self.pd['lines']:
-                    self._dot_line(cx, cy, a, reach, 0.35 + 0.5 * k, 0, start=110)
+                    self._aim_line(cx, cy, a, reach, False, start=110, dim=0 if k > 0.5 else 1)
         ring = self.prison_ring()
         if ring is not None:
             (cx, cy), r, k = ring
-            self._dot_ring(cx, cy, r - 40, 0.4 + 0.5 * k, 26, 1 if k > 0.75 else 0)
+            effects.draw_sheet_frame('origin-prison-ring', cx, cy, k)
         if self.state == 'ATTACK' and self.pattern == 'burst' and not self.pd.get('done'):
             cx, cy = self.body_center()
             k = min(1.0, t / O['burst_warn'])
-            self._dot_ring(cx, cy, O['burst_r'], 0.35 + 0.55 * k, 44, 1 if k > 0.7 else 0)
+            effects.draw_sheet_frame('origin-burst-ring', cx, cy, k)
             effects.draw_loop('origin-gather', cx, cy, t)
         col = self.great_column()
         if col is not None:
@@ -1332,37 +1343,26 @@ class Origin(BossBrain, Enemy):
             top = min(self.room.height, f + 1100)
             effects.draw_beam('origin-column', x, f, top, t if not locked else t * 2.5)
         if self.state == 'ATTACK' and self.pattern == 'fan' and self.pd.get('moved') and not self.pd.get('struck'):
-            x0, y0, x1, y1 = self.fan_box()
             k = (self.attack_time - O['fan_vanish']) / max(0.05, O['fan_appear'] * self._wm())
-            self._dot_arc(k)
+            cx, cy = self.body_center()
+            effects.draw_sheet_frame('origin-fan-warn', cx, cy, max(0.0, min(1.0, k)), flip=self.face_dir < 0)
 
-    def _dot_line(self, x0, y0, ang, length, alpha, size, start=50):
+    def _aim_line(self, x0, y0, ang, length, locked, start=50, dim=0):
+        """줄 예고: 결정 조각(origin-aim, 32방향)을 AIM_GAP마다 늘어놓는다. 검 쪽이 크고 밝고 과녁 쪽으로 갈수록 작고 어둡다(4단계).
+        조각은 시간에 따라 바깥으로 흐른다(잠기면 더 빠르게). 벽 칸에서 멈춘다. dim은 밝기 단계를 그만큼 낮춘다(관통 정렬 초반)."""
         a = math.radians(ang)
         ca, sa = math.cos(a), math.sin(a)
-        d = start
+        v = effects.dir_variant(ca, sa, AIM_DIRS)
+        flow = (self.time * (AIM_FLOW_LOCKED if locked else AIM_FLOW)) % AIM_GAP
+        d = start + flow
         while d < length:
             x, y = x0 + ca * d, y0 + sa * d
             if self.room.tile_at_world(x, y) == room_module.SOLID:
                 break
-            effects.draw_dot(x, y, WARN, size, alpha * (1.0 - 0.6 * d / length), glow=d < start + 40)
-            d += 34
-
-    def _dot_ring(self, cx, cy, r, alpha, n, size):
-        rot = self.time * 0.6
-        for i in range(n):
-            a = rot + i / n * math.tau
-            effects.draw_dot(cx + math.cos(a) * r, cy + math.sin(a) * r, WARN, size, alpha, glow=False)
-
-    def _dot_arc(self, k):
-        """부채 베기 예고: 몸 앞 반원 점선 (예고가 끝날수록 진하다)."""
-        cx, cy = self.body_center()
-        r = O['fan_reach'] - 30
-        n = 11
-        for i in range(n):
-            a = math.radians(100 - 170 * i / (n - 1))
-            dx = math.cos(a) * r * self.face_dir
-            effects.draw_dot(cx + dx, cy + math.sin(a) * r * 0.9, WARN, 1 if k > 0.7 else 0, 0.35 + 0.55 * min(1.0, k),
-                             glow=False)
+            level = min(AIM_LEVELS - 1, int(AIM_LEVELS * (d - start) / max(1.0, length - start)) + dim)
+            frame = level + (AIM_LEVELS if locked else 0)
+            effects.draw_sheet_frame('origin-aim', x, y, (frame + 0.5) / (2 * AIM_LEVELS), variant=v)
+            d += AIM_GAP
 
     def _draw_hp_bar(self):
         pass

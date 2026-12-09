@@ -18,14 +18,21 @@ room = None
 player = None
 stage = None
 clear_notice = 0.0  # "방 클리어" 안내를 보여 줄 남은 시간
+clear_title = '방 클리어'   # 그 안내의 큰 글 (O3-fix: 최종 보스는 다른 한 줄)
+clear_hint = None   # 그 아래 작은 글. None이면 ui가 정한다(처음 하는 사람에게만 '열린 문으로 이동하세요')
+final_notice_wait = False   # 최종 보스가 쓰러지는 장면이 끝나면 안내를 띄운다
+# O3-fix: 최종 보스 방은 문이 없다. 쓰러지는 장면이 끝나면 이 한 줄 뒤 저절로 엔딩(탈출 화면)으로 간다 (글 검토 전 초안)
+FINAL_CLEAR_TITLE = '최종 보스 처치'
+FINAL_CLEAR_HINT = '탑을 빠져나갑니다'
 message = ''        # 아이템 획득·구매 실패 같은 짧은 안내
 message_time = 0.0
 TEST_KEYS = {SDLK_F6: 'stage1', SDLK_F7: 'stage2', SDLK_F8: 'stage3', SDLK_F9: 'boss'}   # 테스트 모드 바로가기
 
 
 def enter():
-    global room, player, stage, clear_notice, message_time
+    global room, player, stage, clear_notice, message_time, clear_title, clear_hint, final_notice_wait
     message_time = 0.0
+    clear_title, clear_hint, final_notice_wait = '방 클리어', None, False
     hide_cursor()  # 화면의 조준점(십자)을 대신 쓴다
     game_world.clear()
     effects.reset()
@@ -131,8 +138,12 @@ def _on_pickup(item_id, text):
 
 
 def _on_room_cleared(stage_):
-    global clear_notice
-    clear_notice = 3.0
+    global clear_notice, clear_title, clear_hint, final_notice_wait
+    clear_title, clear_hint = '방 클리어', None
+    if getattr(stage_, 'final_scene_left', lambda: 0.0)() > 0:                  # O3-fix: 최종 보스의 마지막 말·몸이 사라지는 장면 위에 일반 안내를 겹치지 않는다
+        clear_notice, final_notice_wait = 0.0, True
+    else:
+        clear_notice = 3.0
     import drama
     assets.play_sound('kill_last')                     # 방의 마지막 적: 깊은 일격 + 종소리 (11/21)
     effects.request_hit_stop(drama.LAST_KILL_STOP)     # 그 순간 잠깐 멈춘다
@@ -208,7 +219,7 @@ def handle_events():
 
 
 def update():
-    global clear_notice, room, message_time, stage
+    global clear_notice, room, message_time, stage, final_notice_wait, clear_title, clear_hint
     dt = game_framework.frame_time
     import cut_in
     if cut_in.running():                         # O1 실루엣 컷인: 실제 시간으로 그것만 돌고 세계는 멈춘다 (흔들림·대사도 그 뒤에)
@@ -237,6 +248,9 @@ def update():
     dt *= scale
     clear_notice = max(0.0, clear_notice - dt)
     message_time = max(0.0, message_time - dt)
+    if final_notice_wait and stage.final_scene_left() <= 0:    # O3-fix: 쓰러지는 장면이 끝났다 -> 최종 보스용 한 줄 (그 뒤 엔딩)
+        final_notice_wait = False
+        clear_notice, clear_title, clear_hint = 3.0, FINAL_CLEAR_TITLE, FINAL_CLEAR_HINT
     light.update(dt)                             # L2 움직이는 빛: 게임 시간으로 잦아든다 (타격 멈춤·컷인 동안 멈추고 느린 동작에 맞춘다)
     game_world.update(dt)
     stage.update(dt)                             # F2 1-7: 세계와 같은 게임 시간 (보상 대기는 느려진 죽는 연출에 맞춘다)

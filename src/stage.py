@@ -843,6 +843,8 @@ class Stage:
             self._update_door_texts()
         self._tick_pending_reward(dt)
         if self.type_of(self.coord) in END_TYPES and self.coord in self.cleared and not self.finished:
+            if self.final_scene_left() > 0:            # O3-fix: 최종 보스가 쓰러지는 장면이 끝날 때까지 보상·엔딩을 미룬다
+                return
             self.finish_timer += dt
             if self.end_reward and self.finish_timer >= config.BOSS_REWARD_DELAY and p is not None:
                 held = self._reward_held() and self.finish_timer < config.BOSS_REWARD_DELAY + config.REWARD_MAX_WAIT
@@ -876,6 +878,13 @@ class Stage:
     # ----- W-E 방 보상 타이밍 (2026-11-29 사용자: "완전히 적이 죽은 후 증강 선택이 나오도록") -----
     HOLD_NAMES = {'CutHalves', 'Shatter', 'FinisherCut', 'ExecDim', 'ImpactFrame',   # 이것이 화면에 있는 동안은 기다린다 (weapon·impact_frame의 연출)
                   'ChainSwing', 'WallBreak'}   # F2 1-9: 사슬 휘두르기, 건틀릿 궁극기 벽 붕괴 (궁극기 본체는 is_ultimate, 드론 잔해는 holds_reward)
+
+    def final_scene_left(self):
+        """최종 보스(N-00)가 쓰러지는 장면의 남은 시간(초). 그런 장면이 없으면 0 (O3-fix: 그동안 안내·보상·엔딩을 미룬다)."""
+        b = self.boss
+        if b is None or b.alive:
+            return 0.0
+        return getattr(b, 'death_scene_left', 0.0)
 
     def _reward_held(self):
         """마지막 적의 죽는 연출이나 주인공의 공격 동작이 아직 이어지는가: 쓰러진 몸(Corpse)이 흩어지기 전, 두 동강·조각·처형·

@@ -42,6 +42,17 @@ PH, PH_DIM, PH_MENU, PH_BG = mm.PH, mm.PH_DIM, mm.PH_MENU, mm.PH_BG
 TERM_HEAD = mm.TERM_HEAD                   # 머리글 첫 줄 (왼쪽, 글자 가운데 y)
 TERM_MARGIN = 110                          # 오른쪽 아래 판번호의 오른쪽 여백
 BRACKET_MARGIN = mm.BRACKET_MARGIN         # 화면 네 귀퉁이 꺾쇠
+# UX1 'core' (2026-12-09): pixelcore로 구운 같은 장면의 빛 상태 판 (tools/bake_ui.py). 등불 깜빡임은 평소 판과 다른 px만 담은 조각
+# title_core_flick_<k>.png를 FLICK_STEP초마다 FLICK_SEQ 차례로 얹는다 (-1 = 얹지 않음). 대부분 평소, 가끔 짧게 떨린다
+FLICK_STEP = 0.09
+FLICK_SEQ = (-1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, 4, 4, -1, -1, -1, -1, -1, -1, -1, -1, 1, 5, -1, -1, -1, -1,
+             -1, -1, -1, -1, -1, -1, -1, 3, 7, 3, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, 0, -1,
+             -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1)
+
+
+def flick_frame(t):
+    """t초의 등불 깜빡임 조각 번호 (-1 = 평소)."""
+    return FLICK_SEQ[int(t / FLICK_STEP) % len(FLICK_SEQ)]
 SCAN_STEP, SCAN_ALPHA = mm.SCAN_STEP, mm.SCAN_ALPHA
 
 
@@ -133,13 +144,16 @@ def _draw_terminal():
     띠·판·줄무늬로 감싸지 않는다. 11/27 사용자: 왼쪽 아래 발판과 주인공, 오른쪽 위 등 판은 지운다."""
     storm = _get_storm()
     phase = storm.phase()
-    _draw_mist_background()
-    if phase == 'flash':                                  # 번쩍: 미리 구운 대비 판 (흰 하늘, 검은 실루엣, 먼 하늘의 번갯줄기)
-        assets.draw_image(assets.image(f'backgrounds/title_flash_{storm.flash_plate() + 1}.png'), W // 2, 0)
-    elif phase == 'glow':                                 # 잔광: 조금 밝은 푸른 판을 옅게 덮어 원래대로
-        assets.draw_image_tinted(assets.image('backgrounds/title_glow.png'), W // 2, 0, '', (255, 255, 255), storm.glow_alpha())
-    elif storm.bolt_plate() is not None:                  # 번쩍이기 직전·두 깜빡임 사이: 어두운 하늘에 흰 번갯줄기 (대비 판과 같은 자리)
-        assets.draw_image(assets.image(f'backgrounds/title_bolt_{storm.bolt_plate() + 1}.png'), W // 2, 0)
+    if kit.is_core():
+        _draw_core_background(storm, phase)
+    else:
+        _draw_mist_background()
+        if phase == 'flash':                              # 번쩍: 미리 구운 대비 판 (흰 하늘, 검은 실루엣, 먼 하늘의 번갯줄기)
+            assets.draw_image(assets.image(f'backgrounds/title_flash_{storm.flash_plate() + 1}.png'), W // 2, 0)
+        elif phase == 'glow':                             # 잔광: 조금 밝은 푸른 판을 옅게 덮어 원래대로
+            assets.draw_image_tinted(assets.image('backgrounds/title_glow.png'), W // 2, 0, '', (255, 255, 255), storm.glow_alpha())
+        elif storm.bolt_plate() is not None:              # 번쩍이기 직전·두 깜빡임 사이: 어두운 하늘에 흰 번갯줄기 (대비 판과 같은 자리)
+            assets.draw_image(assets.image(f'backgrounds/title_bolt_{storm.bolt_plate() + 1}.png'), W // 2, 0)
     _weather().draw()
     # 글자 뒤 어둠: 절반 크기 그림을 2배로 (빛 층 예외: 부드러운 알파). 대비 판일 때는 머리글·로고·메뉴 뒤 어둠을 뺀 시트
     # (11/27 L1: 흰 하늘 위에서 머리글 뒤 어둠이 회색 얼룩으로 보였다. R1: 로고 뒤 어둠도 둥근 회색 그늘로 보였다 ->
@@ -160,6 +174,21 @@ def _draw_terminal():
     kit.text(W - TERM_MARGIN, 60, VERSION, PH_DIM, small=True, right=True)
 
 
+def _draw_core_background(storm, phase):
+    """UX1 'core': pixelcore로 구운 같은 장면 (평소 / 줄기만 / 번쩍 / 잔광). 단계·시간은 title_storm 그대로."""
+    if phase == 'flash':                                  # 번쩍: 하늘 뒤에서 친 번개 빛 (밝은 하늘 + 테두리 빛을 받은 실루엣 + 줄기)
+        assets.draw_image(assets.image(f'backgrounds/title_core_flash_{storm.flash_plate() + 1}.png'), W // 2, 0)
+        return
+    assets.draw_image(assets.image('backgrounds/title_core.png'), W // 2, 0)
+    k = flick_frame(age)
+    if k >= 0:
+        assets.draw_image(assets.image(f'backgrounds/title_core_flick_{k}.png'), W // 2, 0)
+    if phase == 'glow':
+        assets.draw_image_tinted(assets.image('backgrounds/title_core_glow.png'), W // 2, 0, '', (255, 255, 255), storm.glow_alpha())
+    elif storm.bolt_plate() is not None:
+        assets.draw_image(assets.image(f'backgrounds/title_core_bolt_{storm.bolt_plate() + 1}.png'), W // 2, 0)
+
+
 def _draw_mist_background():
     """감시 단말 배경 그림 (tools/make_ui_mist.py): 발판·주인공 없는 슬럼."""
     assets.draw_image(assets.image('backgrounds/title_mist.png'), W // 2, 0)
@@ -169,7 +198,10 @@ def draw_scene():
     """위에 쌓인 메뉴 화면(설정·키 설정, mist)이 깔 배경: 타이틀의 배경과 비만 (로고·메뉴·글자 뒤 어둠·번개 없이).
     번개는 설정 창이 떠 있는 동안 멈춰 있어서 (흰 대비 판에서 멈출 수 있다) 그리지 않는다."""
     if kit.is_mist():
-        _draw_mist_background()
+        if kit.is_core():
+            assets.draw_image(assets.image('backgrounds/title_core.png'), W // 2, 0)
+        else:
+            _draw_mist_background()
         _weather().draw()
         return
     draw_frozen()

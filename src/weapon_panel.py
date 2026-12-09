@@ -28,7 +28,7 @@ COOL = (96, 108, 130)           # 교체기 막대가 덜 찼을 때
 
 
 def _put(name, left, bottom):
-    img = assets.image(f'ui/um_wp_{name}.png')
+    img = assets.image(kit.um(f'wp_{name}.png'))
     assets.draw_image(img, left + img.w // 2, bottom)
     return img
 
@@ -126,7 +126,7 @@ def draw_a(u):
     cl, cb = cx - 12 + 6, cy - 26                                   # 결정 24x52 (가운데에서 조금 오른쪽: 왼쪽에 키 글자)
     if hot:
         _put('a_crystal_empty', cl, cb)
-        img = assets.image(f'ui/um_wp_a_crystal_e{_tier(g)}.png')
+        img = assets.image(kit.um(f'wp_a_crystal_e{_tier(g)}.png'))
         hh = _even(img.h * max(0.0, min(1.0, g.enhance_timer / config.ENHANCE_TIME)))
         if hh > 0:
             assets.draw_clip(img, 0, 0, img.w, hh, cl, cb)
@@ -212,7 +212,7 @@ def draw_c(u):
     rl = R - C_RULE_W
     _put('c_rule_line', rl, ry)
     if hot:
-        rimg = assets.image(f'ui/um_wp_c_rule_e{_tier(g)}.png')
+        rimg = assets.image(kit.um(f'wp_c_rule_e{_tier(g)}.png'))
         r = max(0.0, min(1.0, g.enhance_timer / config.ENHANCE_TIME))
         half = _even(rimg.w // 2 * r)
         if half > 0:
@@ -239,7 +239,7 @@ D_RECHARGE = ((216, 221, 230), (128, 137, 152))   # 든 칸 아래 재충전 줄
 
 
 def _well(name, left, bottom, alpha=D_ALPHA):
-    img = assets.image(f'ui/um_wp_{name}.png')
+    img = assets.image(kit.um(f'wp_{name}.png'))
     assets.draw_image_tinted(img, left + img.w // 2, bottom, '', (255, 255, 255), alpha)
 
 
@@ -366,7 +366,7 @@ def draw_da(u):
     cl, cb = cx - 12, cy - 26
     if hot:
         _put('a_crystal_empty', cl, cb)
-        img = assets.image(f'ui/um_wp_a_crystal_e{lv}.png')
+        img = assets.image(kit.um(f'wp_a_crystal_e{lv}.png'))
         hh = _even(img.h * max(0.0, min(1.0, g.enhance_timer / config.ENHANCE_TIME)))
         if hh > 0:
             assets.draw_clip(img, 0, 0, img.w, hh, cl, cb)
@@ -501,7 +501,7 @@ _PX_HAVE = {}                   # PixelLab 부품이 있는지 (한 번만 찾�
 
 
 def _put_art(name, left, bottom):
-    img = assets.image(f'ui/um_{_art(name)}.png')
+    img = assets.image(kit.um(f'{_art(name)}.png'))
     assets.draw_image(img, left + img.w // 2, bottom)
     return img
 
@@ -571,11 +571,11 @@ def draw_row(u):
     ready, hot = g.can_enhance(), g.enhanced
     lv = _tier(g)
     _put_art(f'{sock}e{lv}' if hot else sock + 'line', cx - ROW_SOCKET // 2, s_bottom)
-    probe = assets.image(f'ui/um_{_art("a_crystal_empty")}.png')       # 결정 그림 크기 (코드 24x52, PixelLab 28x56): 소켓 가운데에
+    probe = assets.image(kit.um(f'{_art("a_crystal_empty")}.png'))       # 결정 그림 크기 (코드 24x52, PixelLab 28x56): 소켓 가운데에
     cl, cb = cx - probe.w // 2, cy - probe.h // 2
     if hot:
         _put_art('a_crystal_empty', cl, cb)
-        img = assets.image(f'ui/um_{_art(f"a_crystal_e{lv}")}.png')
+        img = assets.image(kit.um(f'{_art(f"a_crystal_e{lv}")}.png'))
         hh = _even(img.h * max(0.0, min(1.0, g.enhance_timer / config.ENHANCE_TIME)))
         if hh > 0:
             assets.draw_clip(img, 0, 0, img.w, hh, cl, cb)

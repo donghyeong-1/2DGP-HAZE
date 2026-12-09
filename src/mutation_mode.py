@@ -215,11 +215,11 @@ def _card_back(x, y, rarity, hot, color):
     """카드 뒤판: 고른 표시, 속 바탕, 테두리. 글자·아이콘은 그 위에."""
     if kit.is_mist():
         if hot:
-            pool = assets.image('ui/um_mist_pool.png')
+            pool = assets.image(kit.um('mist_pool.png'))
             assets.draw_image(pool, x + CARD_W // 2, y - pool.h // 2 - 22)
         assets.draw_rect_color(x + 2, y + 2, CARD_W - 4, CARD_H - 4, MIST_WELL, MIST_WELL_ALPHA)
-        assets.draw_image(assets.image(f'ui/um_card_{rarity}{"_hot" if hot else ""}.png'), x + CARD_W // 2, y)
-        div = assets.image(f'ui/um_divider_{MIST_DIVIDER[rarity]}.png')
+        assets.draw_image(assets.image(kit.um(f'card_{rarity}{"_hot" if hot else ""}.png')), x + CARD_W // 2, y)
+        div = assets.image(kit.um(f'divider_{MIST_DIVIDER[rarity]}.png'))
         lift = div.h // 2 - 1                              # 장식선의 선 줄(그림 세로 가운데 도트)을 테두리 선(2px)에 맞춘다
         assets.draw_image(div, x + CARD_W // 2, y + CARD_H - 2 - lift)
         assets.draw_image(div, x + CARD_W // 2, y - lift)
@@ -384,6 +384,7 @@ def _wrap(text, n):
     return out
 
 
+@kit.core_scope
 def draw():
     clear_canvas()
     if _under is not None and hasattr(_under, 'draw_frozen'):

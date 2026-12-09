@@ -560,7 +560,13 @@ class Room:
             self._draw_reward(ch, reward, cx, bottom)
 
     def _draw_reward(self, ch, reward, cx, bottom):
-        """문 너머 방의 보상: 문 안쪽 옆 작은 판에 아이콘 + 이름 (하데스의 문 위 보상처럼 길을 고르게, 11/22)."""
+        """문 너머 방의 보상: 문 안쪽 옆 작은 판에 아이콘 + 이름 (하데스의 문 위 보상처럼 길을 고르게, 11/22).
+        UX1: HUD 부품이라 'core' 스킨에서는 pixelcore 판(uk_)으로 그린다."""
+        import hud_kit as kit
+        with kit.core_parts():
+            Room._draw_reward_in(self, ch, reward, cx, bottom)
+
+    def _draw_reward_in(self, ch, reward, cx, bottom):
         import hud_kit as kit
         import mutations
         name, icon, color = mutations.REWARDS[reward]

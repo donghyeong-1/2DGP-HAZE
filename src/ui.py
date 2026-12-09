@@ -171,6 +171,7 @@ class GameUI:
         self.boss_last = ratio
         self.boss_ghost = ghost_step(self.boss_ghost, ratio, dt, self.boss_held)
 
+    @kit.core_scope
     def draw(self):
         import boss_intro
         if boss_intro.hud_hidden():     # v8 보스 등장씬 동안은 HUD를 숨긴다 (위아래 검은 띠와 대사만)

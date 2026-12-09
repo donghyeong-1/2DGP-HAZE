@@ -3214,3 +3214,10 @@ Codex는 이 PC에서 모델 오류로 시작하지 못했고, Antigravity(Gemin
   - 몸 충돌의 바뀐 점: `TileBody._resolve_x`는 움직이기 전 몸 가운데보다 **앞**에 있는 벽만 막고 지나온 길 전체를 본다(크게 끌려도 벽을 건너뛰지 않는다). 이미 박힌 몸은 `move_with_tiles` 끝에서 `_unstick()`이 최소 거리만 빼낸다(2.5칸 안에 빈자리가 없으면 그대로). 보스도 TileBody라 같은 규칙을 받는다.
   - **5부 예고 그림 커밋 `f02b05bd`**: `import enemy_fx` → `enemy_fx.draw_bang(x, y, t, big=True)`(머리 위 '!', (x, y)=글자 아래 가운데, 보스는 big), `enemy_fx.draw_rush(몸 앞 끝 x, 바닥 y, 길이, 방향(1/-1), t)`(돌진 바닥 띠 + 화살촉), `enemy_fx.snap_angle(각도)`·`draw_segments(시트, 프레임 이름, x, y, 각도, 길이)`(곧은 광선을 마디로 이어 붙임, `eye-beam`·`eye-aim` 128방향). `Enemy._draw_telegraph`가 `telegraph()`가 돌려준 강한 기술에 이것을 그린다(보스는 `BOSS`이거나 키 150 이상이면 큰 '!'). 시트는 `python tools/make_enemy_fx.py [--look] [이름]`.
   - 끼임 구조: `Enemy.note_stall`(쫓는 중 `STALL_REPATH_TIME` 3초 동안 24px도 못 가고 공격도 못 함 → `repath()`), 두 배(6초)면 `stage.rescue_stalled`가 `stall_spot()`으로 옮긴다. **`BOSS`는 옮기지 않는다.**
+
+### 2부 방을 아는 움직임 (길찾기·시야·떨지 않기)
+- `src/enemy_nav.py`(새): 잠긴 방(문 = 벽)을 몸 크기·도약 힘마다 '설 수 있는 칸' 그래프로 만든다(방 텍스트 + `extra_solids`, 칸마다 단단함의 누적 합으로 사각형 검사 O(1), 한 장 2~8ms, 방 틀·임시 벽·몸마다 기억). 간선은 걷기·낭떠러지로 떨어지기(가시에 내리면 간선 없음)·얇은 발판 아래로 빠지기·뛰기(곧게 올라 목표 바닥보다 14px 높아진 뒤 옆으로, 칸 끝에서 뛰고 칸 끝에 내릴 수 있다). 주인공 칸까지의 거리장(Dijkstra)을 같은 그래프를 쓰는 적끼리 나눠 쓴다. 적은 0.4~0.6초마다 엇갈려 목표를 다시 보고, 걷는 길은 이어 붙여 칸마다 서지 않는다. 뛰었다가 목표에 못 내리면 그 간선에 비용을 더한다(모두 피한다).
+- `Enemy._chase_nav`(일반 적, 보스는 `_chase_old` 그대로): 공격·'사거리 안이라 멈춤'은 주인공이 벽에 가리지 않을 때만. 길이 없으면 주인공에 가장 가까운 갈 수 있는 칸으로 가서 `_unreachable()`(3부에서 종류마다).
+- 시야: IDLE에서 `room.line_blocked`로 벽 너머는 못 본다. 방이 잠기면(전투 시작) `WAKE_DELAY`(0.2~1.2초) 사이에 엇갈려 모두 깨어나 머리 위에 `alert-ping`(박하색 갈매기표, `enemy_fx.spawn_alert`). 쫓는 중 안 보이면 마지막으로 본 자리로 가서 두리번거리고(`LOOK_TIME`), `HEAR_TIME`이 지나면 지금 자리를 안다. 던지는 적은 막힌 곧은 길로 던지지 않고 포물선이 벽에 안 닿을 때만 포물선.
+- 떨지 않기: 돌아서기는 길을 따라가는 쪽, 아니면 주인공 쪽인데 `FACE_DEADZONE`(24px) 안이면 그대로, 돌아선 뒤 `FACE_HOLD`(0.3초) 동안 다시 안 돈다. 목표 x는 남은 거리만큼만 움직여 지나치지 않는다.
+- 조사 도구: 전투 시작에 깬 적(`alarmed`)은 `sees_through_wall`로 세지 않는다. 성능 `python tools/e1_perf.py`(적 20마리 hall_01: 평균 1.0ms/프레임, 예전 0.73ms).

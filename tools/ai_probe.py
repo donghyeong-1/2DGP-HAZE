@@ -282,7 +282,7 @@ class Watch:
             self.ever_seen = True
             cx, cy = e.center
             px, py = p.center
-            if room.line_blocked(cx, cy, px, py):
+            if room.line_blocked(cx, cy, px, py) and not getattr(e, 'alarmed', False):   # E1: 전투 시작(방 잠김)에 깬 것은 본 것이 아니다
                 self.p.event('sees_through_wall', e, t, dx=int(px - cx), dy=int(py - cy))
         self.hist.append((t, e.x, e.y, e.state, self.engages))
         while self.hist and self.hist[0][0] < t - 6.0:

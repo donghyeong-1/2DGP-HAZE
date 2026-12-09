@@ -150,6 +150,7 @@ class Drone(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         getattr(self, '_do_' + self.state.lower())(dt)
         self.move_with_tiles(dt)                  # 중력 없음
         self._settle_float_launch()
@@ -172,8 +173,9 @@ class Drone(Enemy):
         s = self.stats
         self.vx *= 0.9
         self.vy = math.sin(self.time * 2.4) * 18.0                # 제자리에서 둥실
-        if self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']:
-            self.see()
+        if (self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']
+                and self._has_los()):                              # E1: 벽 너머는 못 본다
+            self.wake()
 
     def _do_chase(self, dt):
         if not self._player_alive():
@@ -480,13 +482,14 @@ class Eye(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         self.vx = self.vy = 0.0
         getattr(self, '_do_' + self.state.lower())(dt)
         self._settle_float_launch()
 
     def _do_idle(self, dt):
         if self._sees_player() and self.distance_x() <= self.stats['sight']:
-            self.see()
+            self.wake()
 
     def _do_chase(self, dt):
         if self.cooldown <= 0 and self._sees_player():
@@ -748,6 +751,7 @@ class Wraith(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         getattr(self, '_do_' + self.state.lower())(dt)
         self.x += self.vx * dt
         self.y += self.vy * dt
@@ -768,7 +772,7 @@ class Wraith(Enemy):
         self.vx *= 0.9
         self.vy = math.sin(self.time * 2.0) * 14.0
         if self._player_alive() and self.distance_x() <= self.stats['sight'] and abs(self.player.y - self.y) < self.stats['sight_dy']:
-            self.see()
+            self.wake()                                            # 망령은 벽을 지나므로 벽 너머도 느낀다
 
     def _do_chase(self, dt):
         if not self._player_alive():

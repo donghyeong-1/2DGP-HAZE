@@ -8,6 +8,8 @@
   eye-aim                     감시 눈 예고 조준선: 가는 점선이 목표 쪽으로 흐른다. 앞 4장 노랑(따라감), 뒤 4장 빨강(고정, 피할 때).
   scrap-spin                  고철 탄: 도는 고철 조각 + 짧은 꼬리 (32방향, 반복).
   knight-shards               결정 기사 순간이동: 결정 조각이 흩어지며 사라진다 (한 번 재생).
+  alert-ping                  전투가 시작돼 깨어난 적의 머리 위 짧은 표시: 아래를 가리키는 박하색 갈매기표가 튀어나왔다가
+                              옅어지고 둥근 물결이 한 번 퍼진다 ('!'와 색·모양이 달라 공격 예고로 읽히지 않는다).
 
   python tools/make_enemy_fx.py --look [이름...]   모아 보기만 (shots/fx/<이름>.png)
   python tools/make_enemy_fx.py [이름...]          assets/effects/<이름>.png·json, assets/light/glow_<이름>.png
@@ -327,6 +329,37 @@ def _shards_create(o):
     return F()
 
 
+# ----- 6. 깨어남 표시 -----
+def _alert_create(o):
+    """갈매기표 V(아래 끝 = 기준점 위 4px)가 0.08초 동안 커지며 위로 튀고, 0.3초부터 옅어진다. 둥근 물결 하나가 퍼진다."""
+    R = RAMPS['mint']
+    t = [0.0]
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+
+        def draw(self, p):
+            k = t[0]
+            grow = min(1.0, k / 0.08)
+            fade = 1.0 if k < 0.32 else max(0.0, 1.0 - (k - 0.32) / 0.2)     # 옅어지는 대신 작아진다 (점으로 부서지지 않게)
+            if fade <= 0.05:
+                return
+            size = grow * (0.4 + 0.6 * fade)
+            lift = -4.0 - 3.0 * grow - 3.0 * (1 - fade)
+            w, h = 6.0 * size, 5.0 * size
+            if k < 0.12:                                                       # 튀어나올 때 한 번 터지는 빛
+                p.disc(0, lift - h * 0.5, 2 + 5 * (k / 0.12), R[3], 1.0 - k / 0.12)
+            for side in (-1, 1):
+                p.line(side * (w + 1), lift - h - 1, 0, lift + 1, INK, 3.4)
+            for side in (-1, 1):
+                p.line(side * w, lift - h, 0, lift, R[2], 2.4)
+                p.line(side * w * 0.8, lift - h * 0.8, side * 1.0, lift - 1, R[3], 1.0)
+            p.px(0, lift - 1, R[4] if k < 0.15 else R[3])
+            p.glow(0, lift - h * 0.5, 10, R[2], 70 * fade)
+    return F()
+
+
 LOOPS = {
     'warn-bang': (dict(size=[16, 32], origin=[8, 31], duration=6 / 30, fps=30, options=dict(ramp='crimson', seed=61, period=6 / 30, k=1.0)),
                   m._periodic(_bang_draw)),
@@ -345,6 +378,7 @@ DIRS = {
 }
 ONCE = {
     'knight-shards': (dict(size=[96, 96], origin=[48, 70], duration=0.5, fps=30, options=dict(ramp='violet', seed=67)), _shards_create),
+    'alert-ping': (dict(size=[28, 28], origin=[14, 26], duration=0.55, fps=30, options=dict(ramp='mint', seed=68)), _alert_create),
 }
 
 

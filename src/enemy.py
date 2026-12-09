@@ -93,6 +93,17 @@ class Enemy(TileBody):
         self.patrol_wait = 0.0
         self.trap_cool = 0.0       # W-E: 가시에 찔린 뒤 다시 찔리기까지 남은 시간
         self.spiked = False        # W-E: 가시에 찔려 튕겨 나가는 중 (땅에 닿을 때까지 밀리는 힘을 유지한다)
+        # E1 2부: 길찾기·시야·돌아서기
+        self.nav = None            # enemy_nav.Navigator (처음 쫓을 때 만든다)
+        self.nav_face = 0          # 길을 따라가는 방향 (0이면 주인공 쪽을 본다)
+        self.face_hold = 0.0       # 돌아선 뒤 다시 돌아서지 않는 남은 시간
+        self.wake_left = None      # 방이 잠긴 뒤 깨어나기까지 남은 시간
+        self.alarmed = False       # 보고 깬 것이 아니라 전투 시작(방 잠김)에 깼다
+        self.los_ok = False        # 주인공이 보이는가 (LOS_CHECK마다 잰다)
+        self.los_timer = 0.0
+        self.known = None          # 주인공이 있다고 아는 자리 (x, 발 y)
+        self.unseen = 0.0          # 주인공을 못 본 시간
+        self.look_left = 0.0       # 마지막으로 본 자리에서 두리번거린 시간
         # 적마다 조금씩 다르게: 같은 자리·종류면 늘 같은 값이라 테스트와 재현이 된다
         self.rng = random.Random(f'{kind}:{int(x)}:{int(y)}')
         self.speed_scale = self.rng.uniform(*self.stats.get('speed_jitter', (1.0, 1.0)))
@@ -255,8 +266,13 @@ class Enemy(TileBody):
         self.retreat_left = max(0.0, self.retreat_left - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
-        if self.player.x != self.x and self.state in ('CHASE',):
-            self.face_dir = 1 if self.player.x > self.x else -1
+        self.drop_timer = max(0.0, self.drop_timer - dt)
+        if getattr(self, 'BOSS', False):
+            if self.player.x != self.x and self.state in ('CHASE',):
+                self.face_dir = 1 if self.player.x > self.x else -1
+        else:
+            self._turn(dt)
+            self._alarm(dt)
 
         before_x = self.x
         if self.state in ('CHASE', 'IDLE') and self.on_ground and self.vx != 0:
@@ -285,6 +301,67 @@ class Enemy(TileBody):
             self.blocked_time = 0.0
         self.note_stall(dt)
 
+    # ----- E1 2부: 돌아서기·깨어나기·시야 -----
+    def _turn(self, dt):
+        """쫓는 중 돌아서기: 길을 따라가면 가는 쪽, 아니면 주인공 쪽. 주인공이 바로 위·아래(FACE_DEADZONE 안)면 그대로,
+        한 번 돌아서면 FACE_HOLD 동안은 다시 돌아서지 않는다 (위층 주인공 아래에서 떨지 않는다)."""
+        self.face_hold = max(0.0, self.face_hold - dt)
+        if self.state != 'CHASE':
+            return
+        want = self.nav_face
+        if not want:
+            dx = self.player.x - self.x
+            want = (1 if dx > 0 else -1) if abs(dx) > config.FACE_DEADZONE else 0
+        if want and want != self.face_dir and self.face_hold <= 0:
+            self.face_dir = want
+            self.face_hold = config.FACE_HOLD
+
+    def _alarm(self, dt):
+        """방이 잠기면(전투 시작) 자던 적도 WAKE_DELAY 사이에 엇갈려 깨어나 머리 위에 짧은 표시를 띄운다."""
+        if self.state != 'IDLE' or not self.alive or self.room is None or not self.room.locked:
+            return
+        if self.wake_left is None:
+            self.wake_left = self.rng.uniform(*config.WAKE_DELAY)
+        self.wake_left -= dt
+        if self.wake_left <= 0:
+            self.alarmed = True
+            self.wake()
+
+    def wake(self):
+        """깨어나 쫓기 시작한다 (머리 위 표시)."""
+        if self.state != 'IDLE':
+            return
+        self.see()
+        import enemy_fx
+        enemy_fx.spawn_alert(self)
+
+    def _eye(self):
+        return self.x, self.y + self.hb_h * 0.75
+
+    def _has_los(self):
+        """주인공이 벽에 가리지 않고 보이는가 (눈 높이에서 주인공 몸 가운데까지)."""
+        ex, ey = self._eye()
+        px, py = self.player.center
+        return not self.room.line_blocked(ex, ey, px, py)
+
+    def _perceive(self, dt):
+        """시야를 재고 주인공이 있다고 아는 자리(known)를 고친다. 안 보이면 마지막으로 본 자리를 쫓고,
+        HEAR_TIME이 지나면 소리로 지금 자리를 안다."""
+        import enemy_nav
+        self.los_timer -= dt
+        if self.los_timer <= 0:
+            self.los_timer = config.LOS_CHECK
+            self.los_ok = self._has_los()
+        p = self.player
+        if self.los_ok or self.known is None:
+            self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+            self.unseen = self.look_left = 0.0
+            return
+        self.unseen += dt
+        if self.unseen >= config.HEAR_TIME:
+            self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+            self.unseen = self.look_left = 0.0
+
     # ----- E1 끼임 감시: 쫓는 중인데 STALL_REPATH_TIME 동안 거의 못 움직이고 공격도 못 했다 -----
     stall_time = 0.0
     stall_anchor = None
@@ -309,8 +386,10 @@ class Enemy(TileBody):
             self.repath()
 
     def repath(self):
-        """길을 다시 구한다 (길찾기가 붙으면 그쪽이 덮어쓴다)."""
+        """길을 다시 구한다: 지금 따라가던 간선을 막힌 것으로 보고 다른 길을 찾는다."""
         self.repaths += 1
+        if self.nav is not None:
+            self.nav.force()
 
     def stall_spot(self):
         """오래 멈춘 적을 옮길 자리 (x, y) 또는 None. 기본: 지금 자리에서 가장 가까운 다른 스폰 자리 근처의 설 수 있는 곳."""
@@ -352,8 +431,9 @@ class Enemy(TileBody):
     def _do_idle(self, dt):
         s = self.stats
         self.vx = 0.0
-        if self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']:
-            self.see()
+        if (self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']
+                and (getattr(self, 'BOSS', False) or self._has_los())):       # E1: 벽 너머의 주인공은 못 본다
+            self.wake() if not getattr(self, 'BOSS', False) else self.see()
             return
         patrol = s.get('patrol', 0)
         if patrol <= 0 or not self.on_ground:
@@ -372,6 +452,137 @@ class Enemy(TileBody):
 
     # ----- 추적: 종류마다 다르게 움직인다 -----
     def _do_chase(self, dt):
+        if getattr(self, 'BOSS', False) or self.room is None:
+            self._chase_old(dt)
+            return
+        self._chase_nav(dt)
+
+    def _chase_nav(self, dt):
+        """E1 2부: 일반 적의 쫓기. 기술·물러나기·거리 두기는 예전과 같고, 움직임은 길찾기(enemy_nav)가 정한다.
+        공격과 '사거리 안이라 멈춤'은 주인공이 벽에 가리지 않을 때만."""
+        s = self.stats
+        self.nav_face = 0
+        if not self._player_alive():
+            self.vx = 0.0
+            return
+        self._perceive(dt)
+        dy = self.player.y - self.y
+        d = self.distance_x()
+        clear = self.los_ok
+        if self.cooldown <= 0 and self.on_ground and self.retreat_left <= 0 and clear:
+            move = self._pick_move(d, dy)
+            if move:
+                self.move = move
+                self.vx = 0.0
+                self.engage()
+                return
+        if self.retreat_left > 0 and self.on_ground:
+            room_behind = self._floor_behind() and self._ally_near(-self.face_dir) is None
+            self.vx = -self.face_dir * self._speed() * 0.75 if room_behind else 0.0
+            return
+        if s.get('keep_away') and d < s['keep_away'] and abs(dy) < 120 and clear:
+            if self.on_ground and self.hop_cooldown <= 0 and self._floor_behind(far=True):
+                self.vy, self.vx = 560.0, -self.face_dir * 330.0
+                self.hop_cooldown = 1.6
+                effects.spawn('puff', self.x, self.y + 10, duration=0.3)
+            elif self.on_ground:
+                back = s.get('back_speed', 0.0) * self._speed()
+                self.vx = -self.face_dir * back if back > 0 and self._floor_behind() else 0.0
+            return
+        if self._speed() <= 0:
+            self.vx = 0.0 if self.on_ground else self.vx
+            return
+        if s.get('approach'):
+            in_range = d <= s['approach'] and abs(dy) < s['reach_dy'] and self._has_shot(d)
+        else:
+            in_range = d <= s['attack_range'] and abs(dy) < s['reach_dy'] and clear
+        if in_range and self.on_ground:
+            self.vx = 0.0
+            return
+        if s.get('stagger') and self.on_ground:
+            if self.pause_left > 0:
+                self.pause_left -= dt
+                self.vx = 0.0
+                return
+            self.stagger_timer -= dt
+            if self.stagger_timer <= 0:
+                self.stagger_timer = self.rng.uniform(2.2, 4.5)
+                self.pause_left = self.rng.uniform(0.25, 0.5)
+        if self.on_ground and clear and self._ally_ahead() is not None:
+            self.vx = 0.0
+            return
+        self._navigate(dt)
+
+    def _navigate(self, dt):
+        """아는 자리(known)로 길을 따라간다. 안 보이는 채 그 자리에 왔으면 두리번거린다."""
+        import enemy_nav
+        if self.nav is None:
+            self.nav = enemy_nav.Navigator(self)
+        gx, gy = self.known
+        if (not self.los_ok and self.on_ground and abs(self.x - gx) < 50 and abs(self.y - gy) < 30):
+            self.vx = 0.0                                   # 마지막으로 본 자리: 두리번거린다
+            self.look_left += dt
+            self.nav_face = -self.face_dir if int(self.look_left / 0.35) % 2 else 0
+            if self.look_left >= config.LOOK_TIME:
+                p = self.player
+                self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+                self.look_left = self.unseen = 0.0
+            return
+        status = self.nav.drive(dt, gx, gy, self._speed())
+        self.nav_face = self.nav.face
+        if status in ('direct', 'lost'):
+            self._approach(dt, gx)
+        elif status == 'unreachable':
+            self._unreachable(dt)
+
+    def _approach(self, dt, gx):
+        """같은 바닥: 목표 x로 곧장 다가간다 (넘어가지 않게 남은 거리만큼만). 낭떠러지·함정 앞에서는 선다."""
+        if not self.on_ground:
+            return
+        dx = gx - self.x
+        if abs(dx) <= 6:
+            self.vx = 0.0
+            return
+        d = 1 if dx > 0 else -1
+        if self._hazard_ahead(d) or not self._floor_ahead(d):
+            self.vx = 0.0
+            return
+        self.vx = d * min(self._speed(), abs(dx) / max(dt, 1e-3))
+
+    def _unreachable(self, dt):
+        """주인공에게 닿을 길이 없다: 가장 가까운 자리에서 주인공을 본다 (3부에서 종류마다 다른 행동을 붙인다)."""
+        self.vx = 0.0
+
+    def _has_shot(self, d):
+        """던지는 적: 지금 자리에서 곧게 던지거나 포물선으로 던져 맞힐 길이 있는가 (첫 공격은 곧게 던지기뿐)."""
+        if self.attacks == 0:
+            return self._throw_clear()
+        return self._throw_clear() or (d > MOVES['lob']['gap'] and self._lob_clear())
+
+    def _hand(self):
+        d = 1 if self.player.x >= self.x else -1
+        return self.x + d * 30, self.y + self.hb_h * 0.62
+
+    def _throw_clear(self):
+        """곧게 던진 고철이 벽에 막히지 않고 주인공 x까지 가는가 (고철은 가로로 난다)."""
+        sx, sy = self._hand()
+        return not self.room.line_blocked(sx, sy, self.player.x, sy)
+
+    def _lob_clear(self):
+        """포물선으로 던진 고철이 벽에 닿지 않고 주인공 자리에 떨어지는가 (_move_lob와 같은 궤적을 짚어 본다)."""
+        sx, sy = self.x + (1 if self.player.x >= self.x else -1) * 30, self.y + self.hb_h * 0.8
+        px, py = self.player.center
+        t, g = projectile.LOB_TIME, projectile.LOB_GRAVITY
+        vx, vy = (px - sx) / t, (py - sy + 0.5 * g * t * t) / t
+        n = 24
+        for i in range(1, n):
+            tt = t * i / n
+            if self.room.tile_at_world(sx + vx * tt, sy + vy * tt - 0.5 * g * tt * tt) == room_module.SOLID:
+                return False
+        return True
+
+    def _chase_old(self, dt):
+        """E1 전의 쫓기 (보스가 쓴다: 보스는 자기 패턴과 지형이 따로 있다)."""
         s = self.stats
         if not self._player_alive():
             self.vx = 0.0
@@ -443,6 +654,11 @@ class Enemy(TileBody):
             m = MOVES[name]
             reach = s['attack_range'] if m['range'] is None else m['range']
             if m['gap'] < d <= reach or (m['gap'] == 0 and d <= reach):
+                if not getattr(self, 'BOSS', False):        # E1: 벽 너머로 곧게 던지지 않는다 (포물선이 넘어가면 그것만)
+                    if name in ('throw', 'volley') and not self._throw_clear():
+                        continue
+                    if name == 'lob' and not self._lob_clear():
+                        continue
                 ok.append((name, weight))
         if self.attacks == 0:                             # 첫 공격은 기본기만: 처음 보는 적도 읽을 수 있다
             ok = [(n, w) for n, w in ok if n == moves[0][0]]

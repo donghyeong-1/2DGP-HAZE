@@ -3,6 +3,7 @@
 보스(E2)도 같은 것을 쓴다:
   draw_bang(x, y, t, big=False)          강한 기술의 머리 위 '!'. (x, y) = 글자 아래 가운데. big은 큰 몸·보스용.
   draw_rush(x0, y, length, direction, t) 돌진 바닥 띠: 몸 앞 끝 x0에서 direction(1/-1) 쪽으로 length px, y = 바닥 윗면.
+  spawn_alert(e)                         깨어난 적 머리 위 짧은 표시 (공격 예고가 아니다).
   snap_angle(angle) / draw_segments(...)  감시 눈 레이저처럼 방향이 실행 중에 정해지는 곧은 광선 (128방향 마디를 이어 붙임).
 """
 import math
@@ -73,3 +74,8 @@ def draw_segments(sheet, frame, x, y, angle, length):
         assets.draw_clip_added(glow, left, bottom, fw, fh, sx, sy, '', s, ga)
     for sx, sy in spots:
         assets.draw_clip(img, left, bottom, fw, fh, sx, sy, '', s)
+
+
+def spawn_alert(e):
+    """전투가 시작돼(방 잠김) 깨어난 적의 머리 위 짧은 표시 (박하색 갈매기표, '!'와 다르다)."""
+    effects.spawn('alert-ping', int(e.x) // 2 * 2, int(e.y + e.hb_h + 10) // 2 * 2, duration=0.55)

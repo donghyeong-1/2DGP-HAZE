@@ -255,6 +255,7 @@ def test_guard_under_hero_on_platform_does_not_flip_back_and_forth():
         game_world.add_object(p, game_world.LAYER_PLAYER)
         e = enemy_kinds.make('guard', 8 * T + 30, room.tile_top(16), room, p)      # 윗층 두꺼운 바닥(3~11열) 바로 아래
         game_world.add_object(e, game_world.LAYER_ENEMY)
+        assert abs(e.x - 8 * T - 30) < 2, e.x                             # 스폰이 옮겨지지 않았다
         e.see()
         flips, face, signs, last = 0, e.face_dir, 0, 0
         for i in range(60 * 5):
@@ -270,7 +271,6 @@ def test_guard_under_hero_on_platform_does_not_flip_back_and_forth():
                 signs += 1
             if sg:
                 last = sg
-        assert abs(e.x - 8 * T - 30) < 2 * T, e.x                         # 스폰이 옮겨지지 않았다
         assert flips <= 2 and signs <= 2, (flips, signs)
     finally:
         options.test_mode = False

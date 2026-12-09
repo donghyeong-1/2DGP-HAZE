@@ -31,6 +31,8 @@ ARRIVE = 4.0             # 목표 x에 이만큼 가까우면 도착
 TAKEOFF = 8.0            # 뛰기 전 출발 칸 x에 이만큼 가까우면 뛴다
 DROP_TIME = 0.3          # 얇은 발판 아래로 빠질 때 발판을 무시하는 시간(초)
 FIELD_CACHE = 12         # 그래프마다 기억하는 거리장 수
+UNDER_COST = 150.0       # 닿을 수 없을 때 설 자리: 머리 위가 막힌 칸(발판 아래)은 이만큼 멀게 본다 (착지 자리를 지킨다)
+TAKEN_COST = 500.0       # 다른 적이 이미 고른 자리 가까이는 이만큼 멀게 본다 (한 자리에 몰리지 않는다)
 
 
 def air_speed(stats):
@@ -343,6 +345,23 @@ class NavGraph:
             out = [n for n in ((c, row) for c in range(int(x // T) - 3, int(x // T) + 4)) if n in self.nodes]
         return out
 
+    def wait_spot(self, cells, x, y, taken=()):
+        """닿을 수 없는 주인공 (x, 발 y)을 기다릴 칸: 가까운 곳, 머리 위가 트인 곳(발판 아래 말고 내려올 자리),
+        다른 적이 고른 자리(taken = [(x, y)])와 겹치지 않는 곳."""
+        best, bd = None, 1e18
+        gap = self.w + 40
+        for n in cells:
+            nx, ny = self.nodes[n]
+            d = math.hypot(nx - x, (ny - y) * 1.3)
+            if not self.free(nx, nx, ny, ny + 4 * T):                # 머리 위 네 칸 안에 바닥이 덮였다
+                d += UNDER_COST
+            for tx, ty in taken:
+                if abs(ty - ny) < T and abs(tx - nx) < gap:
+                    d += TAKEN_COST
+            if d < bd:
+                best, bd = n, d
+        return best
+
     def nearest(self, cells, x, y):
         """cells 가운데 (x, y)에 가장 가까운 칸 (높이 차는 조금 더 무겁게)."""
         best, bd = None, 1e18
@@ -443,8 +462,23 @@ class Navigator:
         if self.unreachable or (here is not None and not self.goals):
             self.unreachable = True
             cells = g.reachable(here)
-            self.spot = g.nearest(cells, gx, gy)
+            self.spot = g.wait_spot(cells, gx, gy, self._taken(g))
             self.dist = g.field([self.spot]) if self.spot is not None else {}
+
+    def _taken(self, g):
+        """같은 그래프를 쓰는 다른 적들이 기다리려고 고른 자리."""
+        import game_world
+        out = []
+        for o in game_world.world[game_world.LAYER_ENEMY]:
+            nav = getattr(o, 'nav', None)
+            if o is self.e or nav is None or not o.alive or nav.spot is None or nav.graph is not g:
+                continue
+            out.append(g.nodes[nav.spot])
+        return out
+
+    @property
+    def spot_xy(self):
+        return self.graph.nodes[self.spot] if self.spot is not None and self.graph is not None else None
 
     def drive(self, dt, gx, gy, speed):
         """목표 (gx, 발 gy)로 간다. 돌려주는 값:
@@ -479,6 +513,11 @@ class Navigator:
             self._plan(gx, gy)
             if here not in self.dist:
                 return 'lost'
+        if self.unreachable and self.spot is not None:          # 기다릴 자리 근처: 부르는 쪽이 서성이고 원거리 행동을 한다
+            sx, sy = g.nodes[self.spot]
+            if abs(e.y - sy) < 2 and abs(e.x - sx) <= T * 0.6 + config.PROWL_DIST:
+                self.edge = None
+                return 'unreachable'
         path = g.path(here, self.dist, limit=40)
         if self.unreachable:
             if not path:
@@ -517,7 +556,7 @@ class Navigator:
     def _settle(self, g, here, speed, dt):
         """닿을 수 없는 주인공에 가장 가까운 칸에 선다 (그 칸 가운데로 맞춘 뒤 멈춘다)."""
         x = g.node_x(here)
-        if abs(self.e.x - x) > ARRIVE * 3:
+        if abs(self.e.x - x) > T * 0.6:
             self._walk_to(x, speed, dt, 'move', None)
         else:
             self.e.vx = 0.0

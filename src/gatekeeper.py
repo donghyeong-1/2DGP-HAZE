@@ -24,7 +24,7 @@ import projectile
 import room as room_module
 import sprites
 from body import body_rect
-from boss_brain import ABOVE_DY, LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
+from boss_brain import ABOVE_DY, LAND_LOOKAHEAD, LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Corpse, Enemy
 
 # 기술 표 등록 (enemy.MOVES의 형식: range/gap은 고르는 거리, windup은 예고 배율, active는 예고 뒤 시간)
@@ -178,6 +178,15 @@ class Gatekeeper(BossBrain, Enemy):
             if self.stall_time < STALL_LIMIT:
                 return None                                  # 이미 그 바닥 가까이: 뛰면 헛돈다
             spot = stand_spot(self.room, p.x - side * 240, floor, self.hb_w, self.hb_h, reach=200, floor_y=floor)
+        if spot is not None and not self._vault_arc(spot)[3]:
+            # E3: 위쪽 벽(매달린 벽)을 피하는 궤적으로는 닿지 못한다 (머리를 박고 바닥으로 떨어지던 것).
+            # 같은 바닥에서 주인공에게 가까운 순서로 닿는 자리를 찾는다. 없으면 None (다른 기술·다가가기)
+            spot = None
+            for off in (70, -70, 140, -140, 210, -210, 280, -280):
+                cand = stand_spot(self.room, p.x + side * off, floor, self.hb_w, self.hb_h, reach=30, floor_y=floor)
+                if cand is not None and abs(cand[1] - floor) < 1 and self._vault_arc(cand)[3]:
+                    spot = cand
+                    break
         return spot
 
     def summon_spots(self, n):
@@ -335,14 +344,7 @@ class Gatekeeper(BossBrain, Enemy):
             self.vault_from = self.x
             target = self.vault_landing() or (self.player.x, self.y)
             self.vault_target = target
-            dh = target[1] - self.y
-            apex = max(VAULT_MIN_APEX, dh + VAULT_CLEAR)
-            dx = abs(target[0] - self.x)
-            while apex < VAULT_MAX_APEX and dx > VAULT_SPEED_CAP * ((2 * apex / g) ** 0.5 + (2 * (apex - dh) / g) ** 0.5):
-                apex += 30                                   # 멀다: 더 높이 떠서 닿는다 (가로 속도 상한 안에서)
-            self.vy = (2 * g * apex) ** 0.5
-            flight = self.vy / g + (2 * (apex - dh) / g) ** 0.5
-            self.vault_vx = max(-VAULT_SPEED_CAP, min(VAULT_SPEED_CAP, (target[0] - self.x) / flight))
+            apex, self.vault_vx, self.vy, _ok = self._vault_arc(target)
             if self.vault_vx:
                 self.face_dir = 1 if self.vault_vx > 0 else -1
             self.vx = self.vault_vx
@@ -354,11 +356,59 @@ class Gatekeeper(BossBrain, Enemy):
             self.air_seen = True
             self.vx = self.vault_vx
             ty = self.vault_target[1] if self.vault_target else self.y
-            self.drop_timer = 1.0 if self.y > ty + 12 else 0.0
+            self.drop_timer = 1.0 if self.y + min(0.0, self.vy) * LAND_LOOKAHEAD > ty + 12 else 0.0   # E3: 다음 프레임 자리로 본다
             return
         if self.air_seen or after > 1.2:
             self.drop_timer = 0.0
             self._vault_land()
+
+    def _vault_arc(self, target):
+        """뛰어 찍기 궤적 (꼭대기, 가로 속도, 세로 속도, 닿나). 멀면 더 높이 떠서 체공을 늘리고(가로 속도 상한 안에서),
+        E3: 위쪽 벽에 머리가 닿지 않는 높이로 낮춘다. 닿나 = 실제 물리와 같은 프레임 계산으로 그 궤적이 착지 높이에 왔을 때
+        발밑이 그 바닥이다(머리를 박지 않고, 발판 끝에 못 미치지 않는다)."""
+        g = config.GRAVITY
+        dh = target[1] - self.y
+        apex = max(VAULT_MIN_APEX, dh + VAULT_CLEAR)
+        dx = abs(target[0] - self.x)
+        while apex < VAULT_MAX_APEX and dx > VAULT_SPEED_CAP * ((2 * apex / g) ** 0.5 + (2 * (apex - dh) / g) ** 0.5):
+            apex += 30                                   # 멀다: 더 높이 떠서 닿는다 (가로 속도 상한 안에서)
+        first = None
+        a = apex
+        while a >= max(dh + 40, 60):
+            vx, vy, _f = self._flight(target, a, dh)
+            res = self._simulate(vx, vy, target)
+            first = first or (a, vx, vy)
+            if res == 'ok':
+                return a, vx, vy, True
+            if res == 'short' and a < apex:
+                break                                    # 더 낮추면 더 못 미친다
+            a -= 20
+        a, vx, vy = first
+        return a, vx, vy, False
+
+    def _flight(self, target, apex, dh):
+        g = config.GRAVITY
+        vy = (2 * g * apex) ** 0.5
+        flight = vy / g + (2 * (apex - dh) / g) ** 0.5
+        vx = max(-VAULT_SPEED_CAP, min(VAULT_SPEED_CAP, (target[0] - self.x) / flight))
+        return vx, vy, flight
+
+    def _simulate(self, vx, vy, target):
+        """E3: 몸이 이 속도로 뛰면 'ok'(착지 높이에서 발밑이 바닥이고 착지 자리 60px 안) / 'bump'(벽에 닿는다) /
+        'short'(못 미치거나 발밑에 바닥이 없다)."""
+        tx, ty = target
+        from body import _hits_solid, _on_floor
+        g, dt = config.GRAVITY, 1 / 60
+        x, y = self.x, self.y
+        for _ in range(240):
+            vy = max(vy - g * dt, -config.MAX_FALL_SPEED)
+            x += vx * dt
+            y += vy * dt
+            if vy < 0 and y <= ty + 1:
+                return 'ok' if _on_floor(self.room, x, ty, self.hb_w) and abs(x - tx) <= 60 else 'short'
+            if _hits_solid(self.room, x, y, self.hb_w, self.hb_h):
+                return 'bump'
+        return 'short'
 
     def _vault_land(self):
         self.vx = 0.0

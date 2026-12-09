@@ -21,7 +21,7 @@ import game_world
 import projectile
 import room as room_module
 import sprites
-from boss_brain import ABOVE_DY, STALL_LIMIT, BossBrain, stand_spot
+from boss_brain import ABOVE_DY, LAND_LOOKAHEAD, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Enemy
 
 PATTERNS = ('smash', 'combo', 'slam', 'charge', 'leap', 'rubble', 'steam', 'toss')
@@ -469,7 +469,9 @@ class Boss(BossBrain, Enemy):
             self.air_seen = True
             self.vx = self.leap_vx                             # 공중: 계단·기둥에 걸려 0이 됐어도 다시 (먼저 위로, 그다음 가로)
             ty = self.leap_target[1] if self.leap_target else self.y
-            self.drop_timer = 1.0 if self.y > ty + 12 else 0.0  # 착지 자리보다 높은 발판은 지나친다 (그 발판에 잘못 내려앉지 않게)
+            # 착지 자리보다 높은 발판은 지나친다 (그 발판에 잘못 내려앉지 않게). E3: 다음 프레임 자리로 본다
+            # (떨어지는 속도가 빠르면 한 프레임에 착지 높이를 건너뛰어 낮은 발판까지 지나쳤다)
+            self.drop_timer = 1.0 if self.y + min(0.0, self.vy) * LAND_LOOKAHEAD > ty + 12 else 0.0
             return
         if self.air_seen or self.attack_time > self._windup() + 2.0:
             self.drop_timer = 0.0

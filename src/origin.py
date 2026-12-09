@@ -1275,9 +1275,7 @@ class Origin(BossBrain, Enemy):
         warn = O['meteor_warn'] * self._wm()
         drops = []
         for k, x in enumerate(xs):
-            f = floor_at(self.room, x, self.room.height - T)
-            if abs(x - p.x) < 1:
-                f = floor_at(self.room, x, p.y + 40)
+            f = floor_at(self.room, x, p.y + 40)                # E3: 주인공 발 높이의 바닥 (위 발판은 뚫는다: 발판 밑이 안전하지 않게)
             delay = warn + k * O['meteor_gap']
             game_world.add_object(hz.Mark(x, f, delay, big=True), game_world.LAYER_EFFECT)
             game_world.add_object(hz.Meteor(self, x, f, delay), game_world.LAYER_EFFECT)

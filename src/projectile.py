@@ -39,8 +39,9 @@ class Scrap:
             game_world.remove_object(self)
 
     def draw(self):
-        img = assets.image('sprites/unified/proj_scrap.png')
-        assets.draw_image(img, self.x, self.y - img.h / 2, 'h' if self.dir < 0 else '')
+        """E1: 도는 고철 조각 + 짧은 불티 꼬리 (구운 32방향 시트 scrap-spin)."""
+        self.t = getattr(self, 't', 0.0) + 1 / 60
+        effects.draw_loop('scrap-spin', int(self.x), int(self.y), self.t, variant=0 if self.dir > 0 else 16)
 
 
 class Shockwave:
@@ -116,8 +117,9 @@ class Lob:
             game_world.remove_object(self)
 
     def draw(self):
-        img = assets.image('sprites/unified/proj_scrap.png')
-        assets.draw_image(img, self.x, self.y - img.h / 2, 'h' if self.vx < 0 else '')
+        """E1: 날아가는 방향으로 도는 고철 (scrap-spin)."""
+        self.t = getattr(self, 't', 0.0) + 1 / 60
+        effects.draw_loop('scrap-spin', int(self.x), int(self.y), self.t, variant=effects.dir_variant(self.vx, self.vy))
 
 
 def floor_below(room, x, y):

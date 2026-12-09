@@ -56,6 +56,7 @@ KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'drone', 'cart', 
 GROUND_KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'cart', 'knight')
 BOSSES = {'gatekeeper': 'gate_arena', 'crasher': 'boss_arena', 'ark': 'boss_arena'}
 BOSS_PHASE_HP = {'gatekeeper': {1: 1.0, 2: 0.45}, 'crasher': {1: 1.0, 2: 0.45}, 'ark': {1: 1.0, 2: 0.6, 3: 0.3}}
+OLD_JUMP_LOOP = os.environ.get('HAZE_PROBE_OLD_JUMP') == '1'   # 1이면 예전 jump_loop 정의(높이를 보지 않음)로 센다 (기준과 같은 잣대로 비교할 때)
 SPOTS = ('entry', 'high', 'low', 'far', 'hide', 'kite')
 SHOT_TYPES = ('Scrap', 'Lob', 'HazeBullet')
 SEVERITY = {'in_wall': 3, 'out_of_room': 3, 'spawn_overlap': 2, 'endless_fall': 3, 'safe_spot': 3, 'stuck': 2, 'under_player': 2,
@@ -282,7 +283,7 @@ class Watch:
             self.ever_seen = True
             cx, cy = e.center
             px, py = p.center
-            if room.line_blocked(cx, cy, px, py):
+            if room.line_blocked(cx, cy, px, py) and not getattr(e, 'alarmed', False):   # E1: 전투 시작(방 잠김)에 깬 것은 본 것이 아니다
                 self.p.event('sees_through_wall', e, t, dx=int(px - cx), dy=int(py - cy))
         self.hist.append((t, e.x, e.y, e.state, self.engages))
         while self.hist and self.hist[0][0] < t - 6.0:
@@ -325,9 +326,11 @@ class Watch:
         self.cond('jitter', jit, t, 0.0, x=int(e.x), y=int(e.y), state=e.state)
         # 5. 같은 자리 점프 되풀이
         if self.prev_ground and not e.on_ground and e.vy > 400 and e.state == 'CHASE':
-            self.takeoffs.append((t, e.x))
+            self.takeoffs.append((t, e.x, e.y))
         self.takeoffs = [k for k in self.takeoffs if k[0] >= t - 6.0]
-        loop = len(self.takeoffs) >= 3 and max(k[1] for k in self.takeoffs) - min(k[1] for k in self.takeoffs) < 60
+        # E1: 같은 높이에서 뛴 것만 센다 (발판을 층층이 오르는 것은 같은 x라도 되풀이가 아니다)
+        loop = (len(self.takeoffs) >= 3 and max(k[1] for k in self.takeoffs) - min(k[1] for k in self.takeoffs) < 60
+                and (OLD_JUMP_LOOP or max(k[2] for k in self.takeoffs) - min(k[2] for k in self.takeoffs) < 60))
         self.cond('jump_loop', loop, t, 0.0, x=int(e.x), y=int(e.y), dy_player=int(p.y - e.y))
         # 6. 벽에 대고 걷기
         self.cond('wall_push', getattr(e, 'blocked_time', 0.0) >= 1.5, t, 0.0, x=int(e.x), y=int(e.y))

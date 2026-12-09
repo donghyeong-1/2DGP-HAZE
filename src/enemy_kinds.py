@@ -143,6 +143,8 @@ class Drone(Enemy):
         self.move = 'torch'
         self.time = self.rng.uniform(0, 3)
         self.side = self.rng.choice((-1, 1))      # 머리 위에서 조금 비켜 서는 쪽 (여럿이 한 점에 겹치지 않게)
+        self.slot = None                          # E1 3부: 기다리는 자리 번호 (config.DRONE_SLOTS)
+        self.diving = False                       # 불꽃을 뿜으러 머리 위로 내려가는 중
 
     def update(self, dt):
         self.time += dt
@@ -150,6 +152,7 @@ class Drone(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         getattr(self, '_do_' + self.state.lower())(dt)
         self.move_with_tiles(dt)                  # 중력 없음
         self._settle_float_launch()
@@ -172,24 +175,151 @@ class Drone(Enemy):
         s = self.stats
         self.vx *= 0.9
         self.vy = math.sin(self.time * 2.4) * 18.0                # 제자리에서 둥실
-        if self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']:
-            self.see()
+        if (self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']
+                and self._has_los()):                              # E1: 벽 너머는 못 본다
+            self.wake()
+
+    def _drones(self):
+        return [o for o in game_world.world[game_world.LAYER_ENEMY] if isinstance(o, Drone) and o.alive and o is not self]
+
+    def _fly_free(self, c, r):
+        """몸 가운데를 칸 (c, r) 가운데에 두면 벽에 걸리지 않는가."""
+        T, rm = config.TILE, self.room
+        cx, cy = (c + 0.5) * T, rm.height - (r + 0.5) * T
+        hw, hh = self.hb_w / 2 - 4, self.hb_h / 2 - 4
+        if not (hw <= cx <= rm.width - hw and hh <= cy <= rm.height - hh):
+            return False
+        return all(rm.tile_at_world(cx + ox, cy + oy) != room_module.SOLID for ox in (-hw, 0, hw) for oy in (-hh, 0, hh))
+
+    def _fly_path(self, tx, ty):
+        """벽을 돌아 (tx, ty)(몸 바닥 가운데)까지 날아갈 칸 경유점들 (BFS, 8방향). 못 찾으면 빈 목록."""
+        from collections import deque
+        T, rm = config.TILE, self.room
+        h2 = self.hb_h / 2
+        start = (rm.col_of(self.x), rm.row_of(self.y + h2))
+        goal = (rm.col_of(tx), rm.row_of(ty + h2))
+        prev, q = {start: None}, deque([start])
+        near, nd = start, abs(start[0] - goal[0]) + abs(start[1] - goal[1])
+        while q and len(prev) < 1500:
+            cur = q.popleft()
+            d = abs(cur[0] - goal[0]) + abs(cur[1] - goal[1])
+            if d < nd:
+                near, nd = cur, d
+            if cur == goal:
+                break
+            c, r = cur
+            for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                n = (c + dc, r + dr)
+                if n in prev or not self._fly_free(*n):
+                    continue
+                if dc and dr and not (self._fly_free(c + dc, r) and self._fly_free(c, r + dr)):
+                    continue                            # 모서리를 깎아 지나가지 않는다
+                prev[n] = cur
+                q.append(n)
+        if goal not in prev:
+            goal = near                                 # 목표 칸에 들어갈 수 없다: 갈 수 있는 가장 가까운 칸까지
+        out, n = [], goal
+        while n is not None and n != start:
+            out.append(((n[0] + 0.5) * T, rm.height - (n[1] + 0.5) * T - h2))
+            n = prev[n]
+        return out[::-1]
+
+    def _fly_to(self, tx, ty, dt):
+        """E1: 목표가 벽 너머면 칸 길찾기의 다음 경유점을, 트였으면 목표를 돌려준다 (드론이 바닥·천장 아래에 걸려 멈추지 않게)."""
+        h2 = self.hb_h / 2
+        if not self.room.line_blocked(self.x, self.y + h2, tx, ty + h2):
+            self.fly_path = None
+            return tx, ty
+        self.fly_timer = getattr(self, 'fly_timer', 0.0) - dt
+        if getattr(self, 'fly_path', None) is None or self.fly_timer <= 0:
+            self.fly_path, self.fly_timer = self._fly_path(tx, ty), 0.4
+        while self.fly_path and math.hypot(self.fly_path[0][0] - self.x, self.fly_path[0][1] - self.y) < 24:
+            self.fly_path.pop(0)
+        return self.fly_path[0] if self.fly_path else (tx, ty)
+
+    def _open_at(self, x, y):
+        """몸(바닥 가운데 x, y)이 이 자리에 들어가고 주인공이 보이는 곳인가 (벽 속·방 밖·벽 너머 자리는 쓰지 않는다)."""
+        r, hw, h = self.room, self.hb_w / 2, self.hb_h
+        if not (hw <= x <= r.width - hw and 0 <= y <= r.height - h):
+            return False
+        if any(r.tile_at_world(x + ox, y + oy) == room_module.SOLID for ox in (-hw + 4, 0, hw - 4) for oy in (4, h / 2, h - 4)):
+            return False
+        cx, cy = self.player.center
+        return not r.line_blocked(cx, cy, x, y + h / 2)
+
+    def _place(self, x, y):
+        """(x, y) 자리를 방 안으로 당기고, 천장·벽에 걸리면 주인공 머리 쪽으로 조금씩 내린다. 들어갈 곳이 없으면 None."""
+        p, hw = self.player, self.hb_w / 2
+        x = min(max(x, hw + 2), self.room.width - hw - 2)
+        floor = p.y + 60
+        while y >= floor:
+            if self._open_at(x, y):
+                return x, y
+            y -= 30
+        return None
+
+    def _slot_pos(self, i):
+        sx, sy = config.DRONE_SLOTS[i]
+        p = self.player
+        return self._place(p.x + sx, p.y + self.stats['hover'] + sy)
+
+    def _pick_slot(self, others):
+        """비어 있는 기다리는 자리 중 가장 가까운 것 (다른 드론이 쓰는 자리, 들어갈 수 없는 자리는 건너뛴다). 지금 자리가 괜찮으면 그대로."""
+        used = {o.slot for o in others if not o.diving and o.slot is not None}
+        pos = {i: self._slot_pos(i) for i in range(len(config.DRONE_SLOTS))}
+        if self.slot is not None and self.slot not in used and pos[self.slot] is not None:
+            return self.slot
+        best, bd = None, 1e18
+        for i, xy in pos.items():
+            if i in used or xy is None:
+                continue
+            d = math.hypot(xy[0] - self.x, xy[1] - self.y)
+            if d < bd:
+                best, bd = i, d
+        if best is None:                                # 빈 자리가 없다: 들어갈 수 있는 자리를 함께 쓴다, 그것도 없으면 첫 자리
+            ok = [i for i, xy in pos.items() if xy is not None]
+            best = min(ok, key=lambda i: math.hypot(pos[i][0] - self.x, pos[i][1] - self.y)) if ok else 0
+        return best
 
     def _do_chase(self, dt):
+        """E1 3부: 드론은 주인공 둘레의 자리(왼쪽 위·오른쪽 위·더 높이)를 나눠 쓰고, 쿨다운이 찬 드론만(동시에 둘까지)
+        머리 위로 내려가 불꽃을 뿜는다. 서로 밀어내지 않아 떨지 않는다."""
         if not self._player_alive():
             self.vx = self.vy = 0.0
             return
-        if self.player.x != self.x:
-            self.face_dir = 1 if self.player.x > self.x else -1
-        tx, ty = self._target()
+        p = self.player
+        dx = p.x - self.x
+        if abs(dx) > config.FACE_DEADZONE:
+            self.face_dir = 1 if dx > 0 else -1
+        others = self._drones()
+        divers = [o for o in others if o.diving or o.state == 'ATTACK']
+        if not self.diving and self.cooldown <= 0 and len(divers) < 2 and self._token_ok():
+            self.diving = True
+            taken = {o.side for o in divers}
+            if self.side in taken or self._place(p.x + self.side * config.DRONE_DIVE_SIDE, p.y + self.stats['hover']) is None:
+                self.side = -self.side                  # 다른 드론이 쓰는 쪽, 벽에 막힌 쪽은 피한다
+        if self.diving:
+            self.dive_time = getattr(self, 'dive_time', 0.0) + dt
+            if self.dive_time > 3.0:                    # 머리 위로 못 가면(천장 등) 자리로 돌아갔다가 다시
+                self.diving, self.dive_time = False, 0.0
+                self.cooldown = 0.8
+        else:
+            self.dive_time = 0.0
+        if self.diving:
+            tx, ty = p.x + self.side * config.DRONE_DIVE_SIDE, p.y + self.stats['hover']
+            tx, ty = self._place(tx, ty) or (tx, ty)
+        else:
+            self.slot = self._pick_slot(others)
+            sx, sy = config.DRONE_SLOTS[self.slot]
+            tx, ty = self._slot_pos(self.slot) or (p.x + sx, p.y + self.stats['hover'] + sy)
+            tx += math.sin(self.time * 0.9 + id(self) % 7) * 28     # 자리에서 천천히 흔들린다
+        tx, ty = self._fly_to(tx, ty, dt)
         self._steer(tx, ty + math.sin(self.time * 2.4) * 12, dt, self._speed())
-        for o in game_world.world[game_world.LAYER_ENEMY]:      # 다른 드론과 겹치지 않게
-            if o is not self and isinstance(o, Drone) and o.alive and abs(o.x - self.x) < 90 and abs(o.y - self.y) < 70:
-                self.vx += (1 if self.x >= o.x else -1) * 160.0 * dt * 10
-        above = self.y - self.player.y
-        if (self.cooldown <= 0 and abs(self.player.x - self.x) <= self.stats['attack_range']
+        above = self.y - p.y
+        if (self.diving and self.cooldown <= 0 and abs(p.x - self.x) <= self.stats['attack_range']
                 and 80 < above < self.stats['hover'] + 200):
             self.vx = self.vy = 0.0
+            self.diving = False
             self.engage()
 
     def _do_attack(self, dt):
@@ -480,13 +610,14 @@ class Eye(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         self.vx = self.vy = 0.0
         getattr(self, '_do_' + self.state.lower())(dt)
         self._settle_float_launch()
 
     def _do_idle(self, dt):
         if self._sees_player() and self.distance_x() <= self.stats['sight']:
-            self.see()
+            self.wake()
 
     def _do_chase(self, dt):
         if self.cooldown <= 0 and self._sees_player():
@@ -529,7 +660,8 @@ class Eye(Enemy):
     def _beam_angle(self):
         """발사 중 레이저 방향: 고정한 조준선에서 시작해 바닥을 훑는다."""
         k = min(1.0, max(0.0, (self.attack_time - self._windup_time()) / max(0.05, self._active_time())))
-        return self.aim + self.sweep_dir * self.stats['sweep'] * k
+        import enemy_fx
+        return enemy_fx.snap_angle(self.aim + self.sweep_dir * self.stats['sweep'] * k)   # E1: 그림(128방향 마디)과 판정이 같은 방향
 
     def _do_hit(self, dt):
         self.hit_left -= dt
@@ -560,24 +692,41 @@ class Eye(Enemy):
         super().draw()
 
     def _draw_aim(self):
-        """예고: 렌즈에서 조준선 (점점 진하게, 고정되면 또렷하게)."""
+        """예고: 렌즈에서 가는 조준선이 목표 쪽으로 흐른다 (노랑 = 따라감, 빨강 = 고정: 이제 피할 때). E1 구운 마디 eye-aim."""
+        import enemy_fx
         windup = self._windup_time()
-        k = self.attack_time / windup
         locked = self.attack_time >= windup - EYE_LOCK
-        for i, (x, y) in enumerate(self.beam_path(self.aim)):
-            if i % 3 == 0 and (locked or (i // 3 + int(self.attack_time * 10)) % 2 == 0):
-                effects.draw_dot(x, y, (255, 90, 70) if locked else (255, 200, 120), 0, 0.35 + 0.55 * k, glow=locked)
+        frame = ('lock' if locked else 'aim') + str(int(self.attack_time * 30) % 4)
+        self._draw_ray('eye-aim', frame, enemy_fx.snap_angle(self.aim))
 
     def _draw_beam(self):
-        """발사: 청록 레이저. 방향이 실행 중에 정해져, 구운 둥근 점(흰 심 + 번지는 빛)을 길을 따라 촘촘히 놓는다."""
-        flick = int(self.attack_time * 30) % 2
-        pts = self.beam_path(self._beam_angle())
-        for (x, y), (nx, ny) in zip(pts, pts[1:]):                                    # 사이를 메워 한 줄기로 이어 보이게
-            effects.draw_dot((x + nx) / 2, (y + ny) / 2, (60, 230, 214), 2, glow=False)
-        for i, (x, y) in enumerate(pts):
-            effects.draw_dot(x, y, (60, 230, 214), 3 if (i + flick) % 4 == 0 else 2)
+        """발사: 판정 폭(beam_w 34)과 같은 굵기의 청록 광선. 터지는 첫 장 -> 흐르는 몸 -> 끝에 가늘어진다 (E1 eye-beam)."""
+        import enemy_fx
+        after = self.attack_time - self._windup_time()
+        left = self._active_time() - after
+        if after < 0.034:
+            frame = 'burst'
+        elif left < 0.06:
+            frame = 'w20'
+        elif left < 0.12:
+            frame = 'w40'
+        elif left < 0.18:
+            frame = 'w66'
+        else:
+            frame = f'full{int(after * 30) % 4}'
+        angle = self._beam_angle()
+        self._draw_ray('eye-beam', frame, angle)
+        pts = self.beam_path(angle)
         if pts:
             effects.draw_dot(*pts[-1], (190, 255, 245), 3)                            # 닿은 자리
+
+    def _draw_ray(self, sheet, frame, angle):
+        import enemy_fx
+        pts = self.beam_path(angle)
+        mx, my = self.muzzle()
+        length = math.hypot(pts[-1][0] - mx, pts[-1][1] - my) if pts else 0.0
+        if length > 4:
+            enemy_fx.draw_segments(sheet, frame, mx, my, angle, length)
 
 
 # ----- 결정 기사 (탑) -----
@@ -625,6 +774,12 @@ class Knight(Enemy):
             return 'slash'
         return None
 
+    def _far_move(self):
+        """E1 3부: 닿을 수 없는 자리(위층)의 주인공에게는 거리·높이와 상관없이 옆자리가 있으면 순간이동한다."""
+        if self.blink_cooldown <= 0 and self._blink_spot() is not None:
+            return 'blink'
+        return None
+
     def on_attack_start(self):
         super().on_attack_start()
         if self.move == 'blink':
@@ -660,13 +815,14 @@ class Knight(Enemy):
                 self.finish_attack()
 
     def _teleport(self):
-        effects.spawn('death-burst', self.x, self.y + 60, duration=0.4)
+        effects.spawn('knight-shards', self.x, self.y, duration=0.5)             # E1: 결정 조각이 흩어진다
         spot = self._blink_spot()
         if spot is not None:
             self.x, self.y = spot
             self.vy = 0.0
         if self.player.x != self.x:
             self.face_dir = 1 if self.player.x > self.x else -1
+        effects.spawn('knight-shards', self.x, self.y, duration=0.5, flip=True)
         effects.spawn('puff', self.x, self.y + 20, duration=0.35)
 
     def telegraph(self):
@@ -729,6 +885,7 @@ class Wraith(Enemy):
         self.cooldown = max(0.0, self.cooldown - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
+        self._alarm(dt)                           # E1: 전투가 시작되면 깨어난다
         getattr(self, '_do_' + self.state.lower())(dt)
         self.x += self.vx * dt
         self.y += self.vy * dt
@@ -749,7 +906,7 @@ class Wraith(Enemy):
         self.vx *= 0.9
         self.vy = math.sin(self.time * 2.0) * 14.0
         if self._player_alive() and self.distance_x() <= self.stats['sight'] and abs(self.player.y - self.y) < self.stats['sight_dy']:
-            self.see()
+            self.wake()                                            # 망령은 벽을 지나므로 벽 너머도 느낀다
 
     def _do_chase(self, dt):
         if not self._player_alive():

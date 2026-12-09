@@ -149,7 +149,9 @@ def test_floating_enemies_recover_from_launch():
     for kind in ('drone', 'wraith', 'eye'):
         room, p = world()
         e = add(kind, p.x + 500, room, p)
-        step(p, 180)                                               # 쫓아와 제 높이(드론은 머리 위)에 자리 잡는다
+        if kind == 'drone':
+            e.cooldown = 99.0                                      # E1 3부: 쿨다운 중인 드론은 제 자리에서 기다린다
+        step(p, 180)                                               # 쫓아와 제 높이(드론은 기다리는 자리)에 자리 잡는다
         y0 = e.y
         assert combo.launch(e, config.JUGGLE_RISE)
         for f in range(240):

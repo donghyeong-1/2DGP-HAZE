@@ -41,7 +41,11 @@ MOVES = {
     'throw':  dict(range=None, gap=0, windup=1.0, active=None),
     'volley': dict(range=None, gap=200, windup=1.2, active=0.5),
     'lob':    dict(range=None, gap=160, windup=1.1, active=None),
+    # E1 3부: 닿을 수 없는 위층 주인공에게 (슬럼 고철 던지기, 간수 울림 찍기). 기술 목록(moves)에는 없고 _far_move가 고른다
+    'toss':   dict(range=None, gap=0, windup=1.6, active=None),
+    'quake':  dict(range=None, gap=0, windup=1.45, active=0.35),
 }
+MOVE_ART = {'quake': 'heavy'}     # 전용 그림이 없는 기술이 빌려 쓰는 기술 그림
 COMBO_GAP = 0.3          # 두 번 치기의 두 번째 타격 시각(첫 타격 뒤 초)
 VOLLEY_GAP = 0.16        # 세 개 연달아 던지기 간격(초)
 POUNCE_VY = 700.0        # 덮치기로 뛰어오르는 속도(px/s). 낮게 날아 플레이어가 서 있던 자리에 떨어진다
@@ -93,6 +97,32 @@ class Enemy(TileBody):
         self.patrol_wait = 0.0
         self.trap_cool = 0.0       # W-E: 가시에 찔린 뒤 다시 찔리기까지 남은 시간
         self.spiked = False        # W-E: 가시에 찔려 튕겨 나가는 중 (땅에 닿을 때까지 밀리는 힘을 유지한다)
+        # E1 2부: 길찾기·시야·돌아서기
+        self.nav = None            # enemy_nav.Navigator (처음 쫓을 때 만든다)
+        self.nav_face = 0          # 길을 따라가는 방향 (0이면 주인공 쪽을 본다)
+        self.face_hold = 0.0       # 돌아선 뒤 다시 돌아서지 않는 남은 시간
+        self.wake_left = None      # 방이 잠긴 뒤 깨어나기까지 남은 시간
+        self.alarmed = False       # 보고 깬 것이 아니라 전투 시작(방 잠김)에 깼다
+        self.los_ok = False        # 주인공이 보이는가 (LOS_CHECK마다 잰다)
+        self.los_timer = 0.0
+        self.known = None          # 주인공이 있다고 아는 자리 (x, 발 y)
+        self.unseen = 0.0          # 주인공을 못 본 시간
+        self.look_left = 0.0       # 마지막으로 본 자리에서 두리번거린 시간
+        # E1 3부: 무리·기다리기
+        self.side = 0              # 다가갈 쪽 (주인공의 왼쪽 -1 / 오른쪽 1)
+        self.side_hold = 0.0
+        self.prowl_dir = 0         # 서성이는 방향
+        self.prowl_wait = 0.0
+        self.prowl_x = None        # 서성이는 가운데
+        self.holding = False       # 사거리 안에서 공격 차례를 기다리는 중
+        self.prowling = False      # 동료 뒤에서 기다리며 서성이는 중 (들어갈 때와 나올 때 거리가 달라 떨지 않는다)
+        self.arrive_x = None       # 다가갈 자리에 닿았을 때의 목표 x (조금 밀려도 다시 걷지 않는다)
+        self.queue_back = None     # 동료 뒤에서 기다리는 거리(주인공에서)
+        self.queue_side = 0
+        self.queue_left = 0.0
+        self.quake_at = None       # 간수 울림 찍기: 충격파가 시작할 위층 바닥 (x, y)
+        self.shot_goal = None      # 투척병: 던질 길이 트인 자리 (x, 발 y)
+        self.shot_timer = 0.0
         # 적마다 조금씩 다르게: 같은 자리·종류면 늘 같은 값이라 테스트와 재현이 된다
         self.rng = random.Random(f'{kind}:{int(x)}:{int(y)}')
         self.speed_scale = self.rng.uniform(*self.stats.get('speed_jitter', (1.0, 1.0)))
@@ -255,8 +285,13 @@ class Enemy(TileBody):
         self.retreat_left = max(0.0, self.retreat_left - dt)
         if self.state != 'HIT':
             self.stagger_guard = max(0.0, self.stagger_guard - dt)
-        if self.player.x != self.x and self.state in ('CHASE',):
-            self.face_dir = 1 if self.player.x > self.x else -1
+        self.drop_timer = max(0.0, self.drop_timer - dt)
+        if getattr(self, 'BOSS', False):
+            if self.player.x != self.x and self.state in ('CHASE',):
+                self.face_dir = 1 if self.player.x > self.x else -1
+        else:
+            self._turn(dt)
+            self._alarm(dt)
 
         before_x = self.x
         if self.state in ('CHASE', 'IDLE') and self.on_ground and self.vx != 0:
@@ -285,6 +320,67 @@ class Enemy(TileBody):
             self.blocked_time = 0.0
         self.note_stall(dt)
 
+    # ----- E1 2부: 돌아서기·깨어나기·시야 -----
+    def _turn(self, dt):
+        """쫓는 중 돌아서기: 길을 따라가면 가는 쪽, 아니면 주인공 쪽. 주인공이 바로 위·아래(FACE_DEADZONE 안)면 그대로,
+        한 번 돌아서면 FACE_HOLD 동안은 다시 돌아서지 않는다 (위층 주인공 아래에서 떨지 않는다)."""
+        self.face_hold = max(0.0, self.face_hold - dt)
+        if self.state != 'CHASE':
+            return
+        want = self.nav_face
+        if not want:
+            dx = self.player.x - self.x
+            want = (1 if dx > 0 else -1) if abs(dx) > config.FACE_DEADZONE else 0
+        if want and want != self.face_dir and self.face_hold <= 0:
+            self.face_dir = want
+            self.face_hold = config.FACE_HOLD
+
+    def _alarm(self, dt):
+        """방이 잠기면(전투 시작) 자던 적도 WAKE_DELAY 사이에 엇갈려 깨어나 머리 위에 짧은 표시를 띄운다."""
+        if self.state != 'IDLE' or not self.alive or self.room is None or not self.room.locked:
+            return
+        if self.wake_left is None:
+            self.wake_left = self.rng.uniform(*config.WAKE_DELAY)
+        self.wake_left -= dt
+        if self.wake_left <= 0:
+            self.alarmed = True
+            self.wake()
+
+    def wake(self):
+        """깨어나 쫓기 시작한다 (머리 위 표시)."""
+        if self.state != 'IDLE':
+            return
+        self.see()
+        import enemy_fx
+        enemy_fx.spawn_alert(self)
+
+    def _eye(self):
+        return self.x, self.y + self.hb_h * 0.75
+
+    def _has_los(self):
+        """주인공이 벽에 가리지 않고 보이는가 (눈 높이에서 주인공 몸 가운데까지)."""
+        ex, ey = self._eye()
+        px, py = self.player.center
+        return not self.room.line_blocked(ex, ey, px, py)
+
+    def _perceive(self, dt):
+        """시야를 재고 주인공이 있다고 아는 자리(known)를 고친다. 안 보이면 마지막으로 본 자리를 쫓고,
+        HEAR_TIME이 지나면 소리로 지금 자리를 안다."""
+        import enemy_nav
+        self.los_timer -= dt
+        if self.los_timer <= 0:
+            self.los_timer = config.LOS_CHECK
+            self.los_ok = self._has_los()
+        p = self.player
+        if self.los_ok or self.known is None:
+            self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+            self.unseen = self.look_left = 0.0
+            return
+        self.unseen += dt
+        if self.unseen >= config.HEAR_TIME:
+            self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+            self.unseen = self.look_left = 0.0
+
     # ----- E1 끼임 감시: 쫓는 중인데 STALL_REPATH_TIME 동안 거의 못 움직이고 공격도 못 했다 -----
     stall_time = 0.0
     stall_anchor = None
@@ -309,8 +405,10 @@ class Enemy(TileBody):
             self.repath()
 
     def repath(self):
-        """길을 다시 구한다 (길찾기가 붙으면 그쪽이 덮어쓴다)."""
+        """길을 다시 구한다: 지금 따라가던 간선을 막힌 것으로 보고 다른 길을 찾는다."""
         self.repaths += 1
+        if self.nav is not None:
+            self.nav.force()
 
     def stall_spot(self):
         """오래 멈춘 적을 옮길 자리 (x, y) 또는 None. 기본: 지금 자리에서 가장 가까운 다른 스폰 자리 근처의 설 수 있는 곳."""
@@ -352,8 +450,9 @@ class Enemy(TileBody):
     def _do_idle(self, dt):
         s = self.stats
         self.vx = 0.0
-        if self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']:
-            self.see()
+        if (self._player_alive() and self.distance_x() <= s['sight'] and abs(self.player.y - self.y) < s['sight_dy']
+                and (getattr(self, 'BOSS', False) or self._has_los())):       # E1: 벽 너머의 주인공은 못 본다
+            self.wake() if not getattr(self, 'BOSS', False) else self.see()
             return
         patrol = s.get('patrol', 0)
         if patrol <= 0 or not self.on_ground:
@@ -372,6 +471,428 @@ class Enemy(TileBody):
 
     # ----- 추적: 종류마다 다르게 움직인다 -----
     def _do_chase(self, dt):
+        if getattr(self, 'BOSS', False) or self.room is None:
+            self._chase_old(dt)
+            return
+        self._chase_nav(dt)
+
+    def _chase_nav(self, dt):
+        """E1 2·3부: 일반 적의 쫓기. 기술·물러나기·거리 두기는 예전과 같고, 움직임은 길찾기(enemy_nav)가 정한다.
+        공격과 '사거리 안이라 멈춤'은 주인공이 벽에 가리지 않을 때만. 근접 적은 주인공의 비어 있는 쪽으로 가고(줄 서지 않음),
+        동시에 공격하는 적은 ATTACK_TOKENS까지."""
+        s = self.stats
+        self.nav_face = 0
+        self.side_hold = max(0.0, self.side_hold - dt)
+        self.queue_left = max(0.0, self.queue_left - dt)
+        if not self._player_alive():
+            self.vx = 0.0
+            return
+        self._perceive(dt)
+        dy = self.player.y - self.y
+        d = self.distance_x()
+        clear = self.los_ok
+        token = self._token_ok()
+        if self.cooldown <= 0 and self.on_ground and self.retreat_left <= 0 and clear and token:
+            move = self._pick_move(d, dy)
+            if move:
+                self.move = move
+                self.vx = 0.0
+                self.engage()
+                return
+        if self.retreat_left > 0 and self.on_ground:
+            room_behind = self._floor_behind() and self._ally_near(-self.face_dir) is None
+            self.vx = -self.face_dir * self._speed() * 0.75 if room_behind else 0.0
+            return
+        if s.get('keep_away') and d < s['keep_away'] and abs(dy) < 120 and clear:
+            if self.on_ground and self.hop_cooldown <= 0 and self._floor_behind(far=True):
+                self.vy, self.vx = 560.0, -self.face_dir * 330.0
+                self.hop_cooldown = 1.6
+                effects.spawn('puff', self.x, self.y + 10, duration=0.3)
+            elif self.on_ground:
+                back = s.get('back_speed', 0.0) * self._speed()
+                self.vx = -self.face_dir * back if back > 0 and self._floor_behind() else 0.0
+            return
+        if self._speed() <= 0:
+            self.vx = 0.0 if self.on_ground else self.vx
+            return
+        if s.get('approach'):
+            near = d <= s['approach'] and abs(dy) < s['reach_dy']
+            if near and self._has_shot(d):
+                self._hold(dt, token)
+                return
+            if near and self.on_ground:                     # 가까운데 던질 길이 막혔다: 트인 자리로 옮긴다
+                goal = self._shot_spot(dt)
+                if goal is not None:
+                    self._navigate(dt, goal)
+                    return
+        elif (d <= s['attack_range'] + (config.ARRIVE_HOLD if self.holding else 0) and abs(dy) < s['reach_dy']
+              and clear and self.on_ground and self._on_my_side()):
+            self.holding = True                             # 사거리 안에서 기다리는 중: 조금 밀려나도 다시 걷지 않는다
+            self._hold(dt, token)
+            return
+        self.holding = False
+        if s.get('stagger') and self.on_ground:
+            if self.pause_left > 0:
+                self.pause_left -= dt
+                self.vx = 0.0
+                return
+            self.stagger_timer -= dt
+            if self.stagger_timer <= 0:
+                self.stagger_timer = self.rng.uniform(2.2, 4.5)
+                self.pause_left = self.rng.uniform(0.25, 0.5)
+        self._navigate(dt)
+
+    def _hold(self, dt, token):
+        """사거리 안: 공격 차례를 기다린다. 공격 수가 꽉 찼으면 제자리에서 서성인다 (멈춰 서 있지 않는다)."""
+        if token:
+            self.vx = 0.0
+            self.prowl_x = None
+        else:
+            if self.prowl_x is None:
+                self.prowl_x = self.x
+            self._prowl(dt, self.prowl_x, dist=14)         # 사거리 안: 조금만 (차례가 오면 바로 칠 수 있게)
+
+    def _token_ok(self):
+        """동시에 공격 중인 일반 적이 ATTACK_TOKENS보다 적은가 (보스·멀리 있는 적은 세지 않는다)."""
+        p = self.player
+        n = 0
+        for o in game_world.world[game_world.LAYER_ENEMY]:
+            if (o is not self and isinstance(o, Enemy) and o.alive and o.state == 'ATTACK'
+                    and not getattr(o, 'BOSS', False) and abs(o.x - p.x) < 700 and abs(o.y - p.y) < 500):
+                n += 1
+        return n < config.ATTACK_TOKENS
+
+    pounce_land = None             # 덮치는 중이면 내릴 (x, y): 다른 적이 그 자리를 비워 둔다
+
+    def _melee_allies(self):
+        """같은 바닥에서 주인공에게 다가가는 다른 근접 적들의 x (거리를 두는 투척병·무당은 빼고).
+        덮치며 날아오는 동료는 내릴 자리로 센다."""
+        for o in game_world.world[game_world.LAYER_ENEMY]:
+            if (o is self or not isinstance(o, Enemy) or not o.alive or not o.SPREAD or getattr(o, 'BOSS', False)
+                    or o.stats.get('approach') or o.stats.get('keep_away')):
+                continue
+            if o.on_ground:
+                if abs(o.y - self.y) < 40:
+                    yield o.x
+            elif o.state == 'ATTACK' and o.pounce_land is not None and abs(o.pounce_land[1] - self.y) < 40:
+                yield o.pounce_land[0]
+
+    def _stand_off(self):
+        return self.stats['attack_range'] * 0.6
+
+    def _side_cap(self):
+        """한쪽에서 동시에 칠 수 있는 수: 사거리 안에 몸을 나란히 세울 수 있는 만큼 (지금 수치로는 모두 하나)."""
+        gap = self.hb_w * config.ENEMY_SPACING + 4
+        return 1 + max(0, int((self.stats['attack_range'] - 4 - self._stand_off()) // gap))
+
+    def _attack_side(self):
+        """다가갈 쪽: 내 쪽에 이미 주인공에게 더 가까운 동료가 꽉 찼고(큰 몸 하나, 작은 몸 둘) 건너편이 비었으면 건너편으로.
+        한 번 정하면 SIDE_HOLD 동안 유지한다."""
+        p = self.player
+        mine = 1 if self.x >= p.x else -1
+        if self.side_hold > 0 and self.side:
+            return self.side
+        allies = list(self._melee_allies())
+        cap = self._side_cap()
+        mine_d = abs(self.x - p.x)
+        ahead = sum(1 for ox in allies if (ox - p.x) * mine > 0 and abs(ox - p.x) < mine_d)
+        other = sum(1 for ox in allies if (ox - p.x) * -mine > 0 and abs(ox - p.x) < self.stats['attack_range'] * 2)
+        side = mine
+        if ahead >= cap and other < cap and self._walkable_to(p.x - mine * self._stand_off()):
+            side = -mine
+        self.side, self.side_hold = side, config.SIDE_HOLD
+        return side
+
+    def _walkable_to(self, x):
+        """주인공이 선 바닥을 따라 x까지 걸어갈 수 있는가 (그 사이 칸마다 이 몸이 설 칸이 있다)."""
+        if self.nav is None or self.nav.graph is None:
+            return False
+        g = self.nav.graph
+        import enemy_nav
+        foot = enemy_nav.hero_foot(self.room, self.player)
+        a, b = g.locate(self.x, self.y), g.locate(x, foot)
+        if a is None or b is None or a[1] != b[1]:
+            return False
+        lo, hi = sorted((a[0], b[0]))
+        return all((c, a[1]) in g.nodes for c in range(lo, hi + 1))
+
+    def _on_my_side(self):
+        """정한 쪽에 와 있는가 (아직 정하지 않았거나 주인공과 거의 겹치면 그렇다고 본다)."""
+        if not self.side:
+            return True
+        dx = self.x - self.player.x
+        return dx * self.side > 0 or abs(dx) < 20
+
+    def _side_target(self, px):
+        """같은 바닥에서 다가갈 x. 정한 쪽에서 사거리 조금 안.
+        건너편으로 가야 하는데 사이에 동료가 서 있으면: 도약하는 적은 낮게 뛰어넘고, 못 뛰는 적은 내 쪽 동료 뒤로 물러서 기다린다.
+        돌려주는 값: (x, 기다리는 중인가)."""
+        side = self._attack_side()
+        mine = 1 if self.x >= px else -1
+        stand = self._stand_off()
+        tx = px + side * stand
+        if side != mine:
+            lo, hi = sorted((self.x, tx))
+            between = [ox for ox in self._melee_allies() if lo - 10 < ox < hi + 10]
+            if not between:
+                return tx, False
+            g = self.nav.graph if self.nav is not None else None
+            if (self.stats.get('leap', 0) >= config.CROSS_HOP_VY and self.on_ground and self.leap_cooldown <= 0
+                    and g is not None and g.free(self.x, tx, self.y + 4, self.y + 110)):
+                air = 2 * config.CROSS_HOP_VY / config.GRAVITY
+                self.vy = config.CROSS_HOP_VY
+                self.vx = (tx - self.x) / air
+                self.leap_cooldown = config.NAV_LEAP_GAP
+                self.on_ground = False
+                return tx, False
+            self.side = side = mine
+        ahead = sum(1 for ox in self._melee_allies() if (ox - px) * mine > 0 and abs(ox - px) < abs(self.x - px))
+        cap = self._side_cap()
+        if ahead >= cap and side == mine:                   # 내 쪽이 꽉 찼다: 동료 뒤에 물러서 기다린다
+            if self.queue_back is None or self.queue_left <= 0 or self.queue_side != mine:
+                self.queue_back, self.queue_side = self._queue_slot(px, mine, stand), mine
+                self.queue_left = config.QUEUE_HOLD          # 줄 순서는 밀고 밀리며 흔들리므로 잠시 붙든다
+            return px + mine * self.queue_back, True
+        self.queue_back = None
+        return tx, False
+
+    def _queue_slot(self, px, mine, stand):
+        """동료 뒤에서 기다릴 거리: 줄의 칸(사거리 밖으로 한 몸씩) 가운데 다른 적이 잡지 않았고 걸어서 갈 수 있는 칸,
+        지금 거리에 가장 가까운 칸. 없으면(낭떠러지·가시 너머뿐) 지금 자리."""
+        dist = abs(self.x - px)
+        step = self.hb_w * config.ENEMY_SPACING + 24
+        taken = [o.queue_back for o in self._neighbors()
+                 if o.queue_back is not None and o.queue_side == mine and o.state != 'DEAD']
+        best = None
+        for k in range(1, 9):
+            back = stand + step * k + 40
+            if any(abs(back - t) < step * 0.6 for t in taken) or not self._walkable_to(px + mine * back):
+                continue
+            if best is None or abs(back - dist) < abs(best - dist):
+                best = back
+        return best if best is not None else dist
+
+    def _landing_x(self):
+        """덮치기로 내릴 x: 주인공의 내 쪽, 안 되면 건너편에서 몸이 주인공에 걸치는 곳. 바닥이 있고 동료와 겹치지 않는 곳. 없으면 None."""
+        p = self.player
+        mine = 1 if self.x >= p.x else -1
+        stand = self.hb_w * 0.35                            # 몸이 주인공에 걸치게 (닿아야 피해)
+        for side in (mine, -mine):
+            x = p.x + side * stand
+            if self.room.tile_at_world(x, self.y - 4) not in (room_module.SOLID, room_module.ONEWAY):
+                continue
+            if any(abs(ox - x) < self.hb_w * config.ENEMY_SPACING for ox in self._melee_allies()):
+                continue
+            return x
+        return None
+
+    def _prowl(self, dt, cx, dist=None):
+        """기다리는 동안 cx 둘레를 천천히 서성인다 (낭떠러지·함정·벽 앞에서는 돌아선다). 주인공을 본 채로."""
+        self.nav_face = 0
+        if not self.on_ground:
+            return
+        if self.prowl_wait > 0:
+            self.prowl_wait -= dt
+            self.vx = 0.0
+            return
+        from body import _on_floor
+        d = self.prowl_dir or self.face_dir or 1
+        nx = self.x + d * 10                                 # 한 걸음 뒤에도 몸이 바닥에 걸쳐 있어야 한다 (가장자리에 걸친 큰 몸도)
+        wall = self.room.tile_at_world(self.x + d * (self.hb_w / 2 + 6), self.y + 20) == room_module.SOLID
+        if ((self.x - cx) * d >= (dist or config.PROWL_DIST) or wall or not _on_floor(self.room, nx, self.y, self.hb_w)
+                or self._hazard_ahead(d) or self._busy_ally(d)):
+            self.prowl_dir = -d
+            self.prowl_wait = self.rng.uniform(*config.PROWL_PAUSE)
+            self.vx = 0.0
+            return
+        self.prowl_dir = d
+        self.vx = d * self._speed() * config.PROWL_SPEED
+
+    def _navigate(self, dt, goal=None):
+        """아는 자리(known)로 (goal을 주면 그곳으로) 길을 따라간다. 안 보이는 채 그 자리에 왔으면 두리번거린다."""
+        import enemy_nav
+        if self.nav is None:
+            self.nav = enemy_nav.Navigator(self)
+        gx, gy = goal or self.known
+        if goal is None and (not self.los_ok and self.on_ground and abs(self.x - gx) < 50 and abs(self.y - gy) < 30):
+            self.vx = 0.0                                   # 마지막으로 본 자리: 두리번거린다
+            self.look_left += dt
+            self.nav_face = -self.face_dir if int(self.look_left / 0.35) % 2 else 0
+            if self.look_left >= config.LOOK_TIME:
+                p = self.player
+                self.known = (p.x, enemy_nav.hero_foot(self.room, p))
+                self.look_left = self.unseen = 0.0
+            return
+        status = self.nav.drive(dt, gx, gy, self._speed())
+        self.nav_face = self.nav.face
+        if status == 'direct' and goal is None and self.los_ok and not self.stats.get('approach') and self.on_ground:
+            gx, waiting = self._side_target(gx)             # 근접 적: 주인공의 비어 있는 쪽으로
+            if not self.on_ground:
+                return                                      # 앞 동료를 뛰어넘는 중
+            near = abs(self.x - gx) < (config.PROWL_DIST * 2 + 20 if self.prowling else config.PROWL_DIST)
+            self.prowling = waiting and near
+            if self.prowling:
+                if self.prowl_x is None or abs(self.prowl_x - gx) > config.PROWL_DIST * 2:
+                    self.prowl_x = gx
+                self._prowl(dt, self.prowl_x)               # 물러서 기다리는 동안 서성인다
+                return
+        if status == 'move' and goal is None and self.nav.unreachable and self._try_far_move():
+            return                                          # 기다릴 자리로 가는 길에도 던질 길이 트이면 던진다
+        if status in ('direct', 'lost'):
+            self._approach(dt, gx)
+        elif status == 'unreachable':
+            self._unreachable(dt)
+
+    def _approach(self, dt, gx):
+        """같은 바닥: 목표 x로 곧장 다가간다 (넘어가지 않게 남은 거리만큼만). 낭떠러지·함정 앞에서는 선다."""
+        if not self.on_ground:
+            return
+        dx = gx - self.x
+        if self.arrive_x is not None and abs(gx - self.arrive_x) < config.ARRIVE_HOLD and abs(dx) < config.ARRIVE_HOLD:
+            self.vx = 0.0                                   # 닿은 뒤 무리에 조금 밀린 것은 따라가지 않는다 (떨림 방지)
+            return
+        if abs(dx) <= 6:
+            self.vx = 0.0
+            self.arrive_x = gx
+            return
+        self.arrive_x = None
+        d = 1 if dx > 0 else -1
+        if self._hazard_ahead(d) or not self._floor_ahead(d):
+            self.vx = 0.0
+            self.arrive_x = gx                              # 더 못 간다: 여기를 닿은 자리로 친다 (가장자리에서 떨지 않게)
+            return
+        self.vx = d * min(self._speed(), abs(dx) / max(dt, 1e-3))
+
+    def _unreachable(self, dt):
+        """주인공에게 닿을 길이 없다: 기다릴 자리(내려올 곳, 다른 적과 겹치지 않는 곳) 둘레를 서성이며,
+        종류마다 원거리 행동(_far_move)을 쓴다. 쓸 것이 없는 종류(사냥개·쥐·수레)는 착지 자리를 지킨다."""
+        if self._try_far_move():
+            return
+        xy = self.nav.spot_xy if self.nav is not None else None
+        self._prowl(dt, xy[0] if xy else self.x)
+
+    def _try_far_move(self):
+        """쿨다운·땅·공격 차례가 되면 원거리 행동을 시작한다. 시작했으면 True."""
+        if self.cooldown <= 0 and self.on_ground and self.retreat_left <= 0 and self._token_ok():
+            move = self._far_move()
+            if move:
+                self.move = move
+                self.vx = 0.0
+                self.engage()
+                return True
+        return False
+
+    def _far_move(self):
+        """닿을 수 없을 때 쓸 기술 (없으면 None). 슬럼: 느린 고철 포물선, 간수: 위층까지 울리는 찍기, 투척병: 포물선."""
+        p = self.player
+        if math.hypot(p.x - self.x, p.y - self.y) > config.FAR_REACH:
+            return None
+        if self.kind == 'slum' and self._lob_clear(config.SLUM_TOSS_TIME):
+            return 'toss'
+        if self.kind == 'guard' and self._quake_spot() is not None:
+            return 'quake'
+        if self.kind == 'thrower' and abs(p.y - self.y) < config.LOB_REACH_DY and self._lob_clear():   # 첫 공격 전이라도 (곧게 던질 자리가 없으니)
+            return 'lob'
+        return None
+
+    def _quake_spot(self):
+        """간수 울림 찍기의 충격파가 시작할 위층 바닥 (x, y): 주인공이 1~4줄 위, 가로 QUAKE_RANGE 안의 바닥에 서 있을 때.
+        간수 바로 위 바닥에서, 없으면 주인공 쪽으로 120px 앞, 그래도 없으면 주인공 발밑."""
+        import enemy_nav
+        p = self.player
+        foot = enemy_nav.hero_foot(self.room, p)
+        rise = foot - self.y
+        if not (config.TILE * 0.9 <= rise <= config.TILE * 4.2) or abs(p.x - self.x) > config.QUAKE_RANGE:
+            return None
+        side = 1 if p.x > self.x else -1
+        for x in (self.x, p.x - side * 120, p.x):
+            under = self.room.tile_at_world(x, foot - 4)
+            if under in (room_module.SOLID, room_module.ONEWAY) and self.room.tile_at_world(x, foot + 20) != room_module.SOLID:
+                return (x, foot)
+        return None
+
+    def _shot_spot(self, dt):
+        """투척병: 던질 길이 트인 갈 수 있는 자리 (x, 발 y). 1초마다 다시 찾는다. 없으면 None."""
+        self.shot_timer -= dt
+        if self.shot_timer > 0:
+            return self.shot_goal
+        self.shot_timer = 1.0
+        self.shot_goal = None
+        if self.nav is None or self.nav.graph is None:
+            return None
+        g = self.nav.graph
+        here = g.locate(self.x, self.y)
+        if here is None:
+            return None
+        s = self.stats
+        p = self.player
+        best, bd = None, 1e18
+        for n in g.reachable(here):
+            x, y = g.nodes[n]
+            dx = abs(x - p.x)
+            if not (s.get('keep_away', 0) < dx <= s['approach']) or abs(p.y - y) >= s['reach_dy']:
+                continue
+            hy = y + self.hb_h * 0.62
+            if self.room.line_blocked(x + (30 if p.x > x else -30), hy, p.x, hy):
+                continue
+            cost = math.hypot(x - self.x, y - self.y)
+            if cost < bd:
+                best, bd = (x, y), cost
+        self.shot_goal = best
+        return best
+
+    def _move_toss(self, after):
+        """슬럼 고철 던지기: 위층 주인공 자리로 느리고 약한 포물선 (예고가 길다)."""
+        self._lob_at(config.SLUM_TOSS_TIME, config.SLUM_TOSS_DAMAGE)
+
+    def _move_quake(self, after):
+        """간수 울림 찍기: 바닥을 크게 찍어 위층 바닥(quake_at)에서 양옆으로 달리는 충격파를 일으킨다."""
+        self.vx = 0.0
+        if self.struck:
+            return
+        self.struck = True
+        effects.add_trauma(0.4)
+        effects.spawn('quake-blast', self.x + self.face_dir * 40, self.y, duration=0.4)
+        at = self.quake_at or self._quake_spot()
+        if at is None:
+            return
+        x, y = at
+        effects.spawn('quake-blast', x, y, duration=0.4)
+        for d in (-1, 1):
+            game_world.add_object(
+                projectile.Shockwave(x + d * 30, y, d, 430.0, self.stats.get('wave_damage', 8), self._hit_gauge(), self.room, self.player,
+                                     life=config.QUAKE_WAVE_LIFE, owner=self), game_world.LAYER_EFFECT)
+
+    def _has_shot(self, d):
+        """던지는 적: 지금 자리에서 곧게 던지거나 포물선으로 던져 맞힐 길이 있는가 (첫 공격은 곧게 던지기뿐)."""
+        if self.attacks == 0:
+            return self._throw_clear()
+        return self._throw_clear() or (d > MOVES['lob']['gap'] and self._lob_clear())
+
+    def _hand(self):
+        d = 1 if self.player.x >= self.x else -1
+        return self.x + d * 30, self.y + self.hb_h * 0.62
+
+    def _throw_clear(self):
+        """곧게 던진 고철이 벽에 막히지 않고 주인공 x까지 가는가 (고철은 가로로 난다)."""
+        sx, sy = self._hand()
+        return not self.room.line_blocked(sx, sy, self.player.x, sy)
+
+    def _lob_clear(self, t=None):
+        """포물선으로 던진 고철이 벽에 닿지 않고 주인공 자리에 떨어지는가 (_lob_at과 같은 궤적을 짚어 본다)."""
+        sx, sy = self.x + (1 if self.player.x >= self.x else -1) * 30, self.y + self.hb_h * 0.8
+        px, py = self.player.center
+        t, g = t or projectile.LOB_TIME, projectile.LOB_GRAVITY
+        vx, vy = (px - sx) / t, (py - sy + 0.5 * g * t * t) / t
+        n = 24
+        for i in range(1, n):
+            tt = t * i / n
+            if self.room.tile_at_world(sx + vx * tt, sy + vy * tt - 0.5 * g * tt * tt) == room_module.SOLID:
+                return False
+        return True
+
+    def _chase_old(self, dt):
+        """E1 전의 쫓기 (보스가 쓴다: 보스는 자기 패턴과 지형이 따로 있다)."""
         s = self.stats
         if not self._player_alive():
             self.vx = 0.0
@@ -443,6 +964,15 @@ class Enemy(TileBody):
             m = MOVES[name]
             reach = s['attack_range'] if m['range'] is None else m['range']
             if m['gap'] < d <= reach or (m['gap'] == 0 and d <= reach):
+                if not getattr(self, 'BOSS', False):        # E1: 벽 너머로 곧게 던지지 않는다 (포물선이 넘어가면 그것만)
+                    if name in ('lunge', 'bash') and self._ally_near(1 if self.player.x >= self.x else -1) is not None:
+                        continue                            # 붙어 선 동료 쪽으로는 내딛지 않는다
+                    if name == 'pounce' and self._landing_x() is None:
+                        continue                            # 주인공 양옆 내릴 자리에 동료가 다 있다
+                    if name in ('throw', 'volley') and not self._throw_clear():
+                        continue
+                    if name == 'lob' and not self._lob_clear():
+                        continue
                 ok.append((name, weight))
         if self.attacks == 0:                             # 첫 공격은 기본기만: 처음 보는 적도 읽을 수 있다
             ok = [(n, w) for n, w in ok if n == moves[0][0]]
@@ -471,6 +1001,12 @@ class Enemy(TileBody):
 
     def _standing(self):
         return self.on_ground and self.state in ('IDLE', 'CHASE', 'ATTACK', 'OPEN') and abs(self.vx) < 1.0
+
+    def _busy_ally(self, direction):
+        """direction 쪽에 바로 붙은 동료가 공격 중이거나 빈틈·경직이라 비키지 않는가 (서성이다 그 몸에 걸어 들어가지 않는다).
+        기다리며 서성이는 동료끼리는 서로 밀려나므로(_spread) 돌아서지 않는다 (무리 속에서 갇혀 멈추지 않게)."""
+        o = self._ally_near(direction)
+        return o is not None and o.state in ('ATTACK', 'OPEN', 'HIT')
 
     def _ally_near(self, direction):
         """direction 쪽(1 오른쪽, -1 왼쪽)에 바로 붙어 선 동료 (없으면 None)."""
@@ -592,7 +1128,10 @@ class Enemy(TileBody):
         if not far:
             return self._floor_ahead(-self.face_dir)
         x = self.x - self.face_dir * (self.hb_w / 2 + 100)
-        return (self.room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
+        d = -self.face_dir
+        open_way = all(self.room.tile_at_world(self.x + d * k, self.y + h) != room_module.SOLID   # E1: 사이에 벽·기둥이 없다
+                       for k in range(int(self.hb_w / 2) + 4, int(self.hb_w / 2) + 104, 20) for h in (30, self.hb_h * 0.6))
+        return (open_way and self.room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
                 and self.room.tile_at_world(x, self.y + 30) != room_module.SOLID
                 and self._path_safe(self.x, x))                    # W-E: 뛰어 넘어가는 길·떨어지는 자리에 함정이 없다
 
@@ -607,8 +1146,11 @@ class Enemy(TileBody):
         self.vx = 0.0
         if self.player.x != self.x:
             self.face_dir = 1 if self.player.x > self.x else -1
+        if self.move == 'quake':
+            self.quake_at = self._quake_spot()
 
     def on_attack_end(self):
+        self.pounce_land = None
         self.attacks += 1
         self.retreat_left = self.stats.get('retreat', 0.0)
 
@@ -674,7 +1216,8 @@ class Enemy(TileBody):
     def _move_lunge(self, after):
         """달려들며 치기: 한 걸음 크게 내딛고 그 끝에서 친다."""
         if after < 0.18:
-            self.vx = self.face_dir * self.stats.get('lunge_speed', 520.0) if self._floor_ahead() else 0.0   # W-E: 함정 앞에서는 내딛지 않는다
+            ok = self._floor_ahead() and (getattr(self, 'BOSS', False) or self._ally_near(self.face_dir) is None)
+            self.vx = self.face_dir * self.stats.get('lunge_speed', 520.0) if ok else 0.0   # 함정·붙은 동료 앞에서는 내딛지 않는다
         else:
             self.vx *= 0.8
             if not self.struck:
@@ -686,6 +1229,13 @@ class Enemy(TileBody):
         if not self.struck:
             self.struck = True
             dx = self.player.x - self.x
+            if not getattr(self, 'BOSS', False):
+                land = self._landing_x()                    # E1 3부: 주인공 옆의 빈자리에 내린다 (동료 위에 겹쳐 내리지 않는다)
+                if land is not None:
+                    dx = land - self.x
+                    self.pounce_land = (land, self.y)
+                else:
+                    dx = 0.0                                # 그새 양옆이 찼다: 제자리에서 뛴다
             self.vy = POUNCE_VY
             air = 2 * POUNCE_VY / config.GRAVITY               # 같은 높이에 떨어질 때까지의 체공 시간
             self.vx = max(-POUNCE_MAX_VX, min(POUNCE_MAX_VX, dx / air))
@@ -708,7 +1258,7 @@ class Enemy(TileBody):
             effects.spawn('quake-blast', self.x + self.face_dir * 60, self.y, duration=0.4)
             for d in (-1, 1):
                 game_world.add_object(
-                    projectile.Shockwave(self.x + d * 50, self.y, d, 430.0, self.stats.get('wave_damage', 8), 0,
+                    projectile.Shockwave(self.x + d * 50, self.y, d, 430.0, self.stats.get('wave_damage', 8), self._hit_gauge(),
                                          self.room, self.player, life=0.55, owner=self), game_world.LAYER_EFFECT)
 
     def _move_bash(self, after):
@@ -737,6 +1287,10 @@ class Enemy(TileBody):
 
     def _move_lob(self, after):
         """포물선으로 던지기: 플레이어가 서 있는 자리에 떨어지도록 높이 던진다 (낮은 엄폐물 너머로 넘어온다)."""
+        self._lob_at(projectile.LOB_TIME, self.stats['damage'])
+
+    def _lob_at(self, t, damage):
+        """주인공 몸 가운데에 t초 뒤 떨어지는 포물선 고철을 던진다."""
         self.vx = 0.0
         if self.struck:
             return
@@ -744,10 +1298,9 @@ class Enemy(TileBody):
         assets.play_sound('throw')
         sx, sy = self.x + self.face_dir * 30, self.y + self.hb_h * 0.8
         px, py = self.player.center
-        t = projectile.LOB_TIME
         g = projectile.LOB_GRAVITY
         game_world.add_object(projectile.Lob(sx, sy, (px - sx) / t, (py - sy + 0.5 * g * t * t) / t,
-                                             self.stats['damage'], self.room, self.player), game_world.LAYER_EFFECT)
+                                             damage, self.room, self.player), game_world.LAYER_EFFECT)
 
     def _throw_scrap(self):
         s = self.stats
@@ -766,7 +1319,14 @@ class Enemy(TileBody):
         effects.spawn('hit-normal', (reach_x0 + reach_x1) / 2, self.y + self.hb_h * 0.55,
                       flip=self.face_dir < 0, duration=0.2)
         if self._player_alive() and projectile.overlap(box, self.player.rect()):
-            self.player.take_hit(s['damage'], gauge_delta=s['gain_on_hit'], source=self)
+            self.player.take_hit(s['damage'], gauge_delta=self._hit_gauge(), source=self)
+
+    def _hit_gauge(self):
+        """맞힐 때 take_hit에 넘길 게이지 변화. 사냥개·간수는 최종 변화(ENEMY_NET_GAUGE)에서 피격 기본 손실을 뺀 값 (E1 4부)."""
+        net = config.ENEMY_NET_GAUGE.get(self.kind) if config.ENEMY_NET_GAUGE_ON and not getattr(self, 'BOSS', False) else None
+        if net is None:
+            return self.stats['gain_on_hit']
+        return projectile._gauge_delta(net)
 
     def _contact(self, damage):
         """몸통 박치기: 이번 기술에서 한 번만 맞힌다."""
@@ -774,7 +1334,7 @@ class Enemy(TileBody):
             return
         if projectile.overlap(self.rect(), self.player.rect()):
             self.contact_hit = True
-            self.player.take_hit(damage, gauge_delta=self.stats['gain_on_hit'], source=self)
+            self.player.take_hit(damage, gauge_delta=self._hit_gauge(), source=self)
 
     def _strike(self):
         """기본 타격 (보스의 휘두르기도 이것을 쓴다)."""
@@ -819,10 +1379,10 @@ class Enemy(TileBody):
             name = frames['hurt']
             return name, 1 if self.hit_left > 0.09 or sprites.count(name) < 2 else 2
         if self.state == 'ATTACK' and 'attack' in frames:
-            name = frames.get(self.move, frames['attack'])     # 기술 전용 그림이 있으면 그것 (간수 내려찍기·방패 돌진, 사냥개 덮치기)
+            name = frames.get(MOVE_ART.get(self.move, self.move), frames['attack'])     # 기술 전용 그림 (간수 내려찍기·방패 돌진, 사냥개 덮치기)
             return name, min(self._attack_frame(), sprites.count(name))
         if self.state == 'OPEN' and 'attack' in frames:          # 빈틈: 회수 자세(3)를 붙든다. 두 장짜리는 웅크림(1)
-            name = frames.get(self.move, frames['attack'])
+            name = frames.get(MOVE_ART.get(self.move, self.move), frames['attack'])
             return name, 3 if sprites.count(name) >= 3 else 1
         moving = self.state in ('CHASE', 'IDLE') and self.on_ground and self.vx != 0
         if moving and 'back' in frames and self.vx * self.face_dir < 0:    # 본 쪽과 반대로 움직이면 뒷걸음 그림 (투척병)
@@ -833,24 +1393,22 @@ class Enemy(TileBody):
         return None, 0
 
     def _draw_telegraph(self):
-        """강한 기술 예고: 머리 위에 깜빡이는 '!', 돌진 기술은 바닥에 가는 방향으로 점선."""
+        """강한 기술 예고: 머리 위에 깜빡이는 '!', 돌진 기술은 바닥에 가는 방향으로 흐르는 띠 (E1: 구운 시트, src/enemy_fx.py)."""
         move = self.telegraph()
         if move is None:
             return
-        blink = int(self.attack_time * 12) % 2 == 0
-        top = self.y + self.hb_h + 34
-        color = (255, 90, 70) if blink else (255, 220, 120)
-        assets.draw_rect_color(int(self.x - 5), int(top + 14), 10, 30, (20, 10, 16))     # '!' (테두리 + 몸)
-        assets.draw_rect_color(int(self.x - 3), int(top + 16), 6, 26, color)
-        assets.draw_rect_color(int(self.x - 5), int(top - 2), 10, 10, (20, 10, 16))
-        assets.draw_rect_color(int(self.x - 3), int(top), 6, 6, color)
+        import enemy_fx
+        big = getattr(self, 'BOSS', False) or self.hb_h >= 150
+        enemy_fx.draw_bang(self.x, self.y + self.hb_h + (40 if big else 34), self.attack_time, big)
         length = config.RUSH_MOVES.get(move)
         if length:
             k = min(1.0, self.attack_time / max(0.05, self._windup_time()))   # 예고가 끝날수록 길어진다
-            x0 = self.x + self.face_dir * self.hb_w / 2
-            for i in range(0, int(length * k), 22):
-                assets.draw_rect_color(int(x0 + self.face_dir * i - (14 if self.face_dir < 0 else 0)), int(self.y + 2), 14, 6,
-                                       (255, 90, 70))
+            enemy_fx.draw_rush(self.x + self.face_dir * self.hb_w / 2, self.y, length * k, self.face_dir, self.attack_time)
+        if move == 'quake' and self.quake_at is not None:               # 울림 찍기: 위층 바닥에 충격파가 달릴 길을 양쪽으로
+            k = min(1.0, self.attack_time / max(0.05, self._windup_time()))
+            qx, qy = self.quake_at
+            for d in (-1, 1):
+                enemy_fx.draw_rush(qx + d * 30, qy, 430.0 * config.QUAKE_WAVE_LIFE * k, d, self.attack_time)
 
     def _attack_frame(self):
         """공격 동작의 프레임 번호. 1 예고(당김), 2 타격, 3 회수. 두 장짜리(덮치기·돌진)는 1 웅크림, 2 뛰어듦."""

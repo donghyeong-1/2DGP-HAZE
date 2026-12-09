@@ -59,10 +59,17 @@ def test_drone_flies_without_gravity():
 
 
 def test_drone_goes_above_player():
+    """E1 3부: 쿨다운 중인 드론은 주인공 둘레 자리(옆 위)에서 기다리고, 쿨다운이 차면 머리 위로 내려온다."""
     room, p = tc.make_world(player_x=600.0)
     d = add('drone', 1000.0, FLOOR_Y + 300, room, p)
     d.cooldown = 99.0
     run(240)
+    assert abs(d.x - p.x) < 220 and d.y - p.y > 150                # 옆 위 자리에 떠 있다
+    d.cooldown = 0.0
+    for _ in range(240):
+        run(1)
+        if d.state == 'ATTACK':
+            break
     assert abs(d.x - p.x) < 90                                    # 머리 위로 와서
     assert d.y - p.y > 150                                        # 떠 있다
 

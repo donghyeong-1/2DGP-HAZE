@@ -1,0 +1,17 @@
+{
+ "id": "fx/warn-bang",
+ "frames": 6,
+ "frameSize": [
+  16,
+  32
+ ],
+ "columns": 6,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  8,
+  31
+ ],
+ "scale": 2,
+ "source": "tools/make_enemy_fx.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

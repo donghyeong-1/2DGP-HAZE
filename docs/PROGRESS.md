@@ -4,7 +4,6 @@
 
 ## 진행 중
 - [Claude Code] O3 최종 보스 N-00 원형 코드와 헤이즈 심장 없애기 (브랜치 donghyeong-1/o3-origin-boss): 새 보스 파일, src/stage.py, src/boss_intro.py, src/heart.py(삭제), src/effects.py, src/config.py(ORIGIN), tests/test_heart.py 등
-- [Claude Code] L2 움직이는 빛 (브랜치 donghyeong-1/l2-dynamic-light): src/light.py(새 파일), src/play_mode.py, src/player.py, src/effects.py의 호출 몇 줄, assets/light/
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -43,6 +42,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- (사용자) **L2 움직이는 빛 확인 (12/09)**: 주인공 둘레 빛 웅덩이(게이지 구간 색·크기)와 무거운 기술의 번쩍임이 맵을 밝힌다. 움직이며 볼 것: 빛 가장자리가 눈에 걸리는지, 일렁임 정도, 번쩍임이 피로한지, 강화 2·3의 큰 웅덩이 위쪽 끝이 반달처럼 보이는지. 끄려면 `config.DYN_LIGHT = False`. 비교판 `shots/review/L2_*.png`, 값 표와 약점은 `docs/opus/TASKS.md` 'L2'.
 - ~~(사용자) 최종 보스 시안 고르기 (12/09 O1)~~ -> 해결됨(12/09): 몸 가(페이즈마다 결정이 늘어 나처럼), 검 가 + 높은 페이즈에서 결정 덩어리, 동료 실험체 3~4명(성별 섞음). O2에서 그림을 만들었다.
 - **(사용자) O2 최종 보스·동료 그림 확인 (12/09)**: 비교판 `shots/review/O2_phases.png`, `O2_motions_p1~p3.png`, `O2_gestures_silhouette.png`, `O2_blades.png`, `O2_chunks.png`, `O2_allies.png`, `O2_scene.png`, `O2_portrait_card.png`. 정할 것은 셋이다.
   1. ~~P3의 손동작 point·raise·clench가 날개 때문에 실루엣이 비슷하다~~ -> 지휘 결정으로 다시 그렸다(O2-fix, 날개 접음·세움·감쌈, `shots/review/O2fix_p3_gestures.png`).
@@ -550,3 +550,4 @@
 2026-12-09 [Claude Code] E1 3부 닿을 수 없을 때·무리: 종류마다 원거리 행동(슬럼 고철 던지기·간수 울림 찍기·투척병 포물선·기사 순간이동), 겹치지 않는 기다리는 칸·줄 칸, 빈 쪽으로 가기·동료 뛰어넘기, 동시 공격 3, 드론 자리·칸 길찾기, 떨림 막기(닿은 자리 유지·서성임 들고 나는 거리), 조사 도구 jump_loop 같은 높이만 / src/(enemy, enemy_nav, enemy_kinds, config), tests/(test_e1_crowd 새, test_e1_nav, test_factory_enemies, test_enemy_polish), tools/ai_probe.py, docs/opus/TASKS.md
 2026-12-09 [Claude Code] E1 4부 게이지 규칙: 사냥개에게 맞으면 최종 -10, 간수에게 맞으면 최종 +15(지휘 쪽 판단, 사용자 확인 전, config.ENEMY_NET_GAUGE_ON으로 끔), 테스트 먼저, 밸런스 봇 전후 / src/(enemy, config), tests/test_e1_gauge.py(새), docs/(DECISIONS, changes_from_plan, opus/TASKS)
 2026-12-09 [Claude Code] E1 마무리: 투척병은 첫 공격 전이라도 닿을 수 없는 위층 주인공에게 포물선, 기다릴 자리로 가는 길에도 원거리, 사거리 안 차례 기다림은 26px 밀려도 다시 걷지 않음, 조사 도구 전·후(방 20개 다시 잼, 3부 중간 보고는 방 11개라 틀렸음), 보스 한 번, 성능, 실제 창 사진(E1_stuck·above·crowd·fx), 기록 / src/enemy.py, tests/(test_e1_crowd, test_e1_gauge), tools/ai_probe_after_e1.json(새), docs/(opus/TASKS, project/enemy_audit_1209, ASSETS, PROGRESS)
+2026-12-09 [Claude Code] L2 움직이는 빛: 주인공 빛 웅덩이(구간별 색·크기 5단계)와 무거운 기술 번쩍임(땅 강타·처치·폭발·오버로드·궁극기 마무리·보스 착탄, 최대 6개), 번쩍임 줄이기·DYN_LIGHT 끔 대응, 실제 창 비교판·프레임 시간 / src/light.py(새), src/play_mode.py, src/effects.py, src/config.py, tools/make_dyn_light.py(새), tools/l2_shots.py(새), assets/light/pool_*·flash_*, tests/test_dyn_light.py(새), docs/opus/TASKS.md, docs/DECISIONS.md, docs/ASSETS.md, docs/changes_from_plan.md

@@ -373,6 +373,7 @@ def test_boss_slam_makes_shockwaves_that_cost_gauge():
     p.x, p.y = boss.x - 600, boss.y
     boss.pattern = 'slam'
     boss.engage()
+    p.gauge.value = 60                                           # E2: 충격파는 게이지가 넉넉할 때(40% 이상)만 깎는다
     g0 = p.gauge.value
     for _ in range(60 * 4):
         game_world.update(DT)

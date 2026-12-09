@@ -27,16 +27,27 @@ class BossBrain:
 
     # ----- 상태 -----
     def brain_tick(self, dt):
-        if self.state == 'CHASE' and self.on_ground and abs(self.x - self._stall_x) < 2.0:
+        if (self.state == 'CHASE' and self.on_ground and abs(self.x - self._stall_x) < 2.0
+                and getattr(self, 'cooldown', 0.0) <= 0):         # 쿨다운을 기다리는 것은 막힘이 아니다
             self.stall_time += dt
         else:
             self.stall_time = 0.0
         self._stall_x = self.x
 
-    def note_end(self, name, whiff=False):
-        """패턴 하나가 끝났다. 헛돌았으면 다음에 그 패턴을 피한다."""
+    def on_attack_start(self):
+        """패턴을 시작할 때 기록한다 (끝나기 전에 끊겨도 연속 횟수에 든다)."""
+        super().on_attack_start()
+        name = self.pattern if hasattr(self, 'pattern') else self.move
         self.history.append(name)
         del self.history[:-8]
+        self._open = name
+
+    def note_end(self, name, whiff=False):
+        """패턴 하나가 끝났다. 헛돌았으면 다음에 그 패턴을 피한다. (시작 기록이 없으면 여기서 기록한다)"""
+        if getattr(self, '_open', None) != name:
+            self.history.append(name)
+            del self.history[:-8]
+        self._open = None
         self.whiffed = name if whiff else None
         self.stall_time = 0.0
 
@@ -111,26 +122,26 @@ class BossBrain:
         return True
 
 
-# ----- 자리 검사 -----
-def _fits_here(room, x, y, w, h):
-    """몸 상자 (x 가운데, y 발)가 벽(임시 벽 포함)·방 밖에 걸치지 않고 발밑에 바닥이 있는가."""
+# ----- 자리 정하기 (E1 body.fit_body 위에 '발 가운데가 바닥 위' 조건만 더한다) -----
+def footed(room, x, y, w):
+    """몸 가운데 쪽(가운데·양쪽 1/4 지점 중 하나)이 바닥 위인가. fit_body는 몸 끝이 2px만 걸쳐도 서는 자리로 보지만,
+    보스가 뛰어내리거나 증원이 나오는 자리는 발판 끝에 매달리지 않게 한다."""
     import room as room_module
-    if x - w / 2 < 0 or x + w / 2 > room.width or y < 0 or y + h > room.height:
-        return False
-    for c in range(room.col_of(x - w / 2 + 1), room.col_of(x + w / 2 - 1) + 1):
-        for r in range(room.row_of(y + h - 1), room.row_of(y + 1) + 1):
-            if room.tile_at(c, r) == room_module.SOLID:
-                return False
     return any(room.tile_at_world(x + k, y - 4) in (room_module.SOLID, room_module.ONEWAY) for k in (-w / 4, 0, w / 4))
 
 
-def find_spot(room, x, y, w, h, reach=240, step=20, prefer=0):
-    """(x, y) 근처에서 몸이 설 수 있는 자리 (같은 바닥 높이 y에서 좌우로 찾는다). 없으면 None.
-    prefer가 +1/-1이면 그쪽을 먼저 본다."""
+def stand_spot(room, x, y, w, h, reach=300, avoid=(), floor_y=None, step=30):
+    """(x, y) 근처에서 몸이 설 수 있고(fit_body) 발이 바닥 위인 자리. floor_y를 주면 그 높이의 바닥만. 없으면 None.
+    가까운 x부터 좌우로 본다."""
+    from body import fit_body
     order = [0]
     for k in range(step, int(reach) + 1, step):
-        order += [k * (prefer or 1), -k * (prefer or 1)]
+        order += [k, -k]
     for dx in order:
-        if _fits_here(room, x + dx, y, w, h):
-            return x + dx, y
+        spot = fit_body(room, x + dx, y, w, h, max_dist=max(60, step * 2), avoid=avoid)
+        if spot is None or not footed(room, spot[0], spot[1], w):
+            continue
+        if floor_y is not None and abs(spot[1] - floor_y) > 4:
+            continue
+        return spot
     return None

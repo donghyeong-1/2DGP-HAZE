@@ -15,14 +15,13 @@
 import random
 
 import assets
-import boss_brain
 import config
 import effects
 import game_world
 import projectile
 import room as room_module
 import sprites
-from boss_brain import ABOVE_DY, STALL_LIMIT, BossBrain
+from boss_brain import ABOVE_DY, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Enemy
 
 PATTERNS = ('smash', 'combo', 'slam', 'charge', 'leap', 'rubble', 'steam', 'toss')
@@ -49,6 +48,9 @@ CRASH_STUN = 1.1          # 벽에 부딪혀 비틀거리는 빈틈(초)
 CRASH_DEBRIS = (4, 5)     # 벽에 부딪히면 천장에서 떨어지는 고철 수 (1, 2페이즈)
 SLAM_GAP = 2              # 충격파(최종 게이지 -20)는 앞 두 패턴 안에 충격파가 있었으면 고르지 않는다 (게이지로 죽는 판, 조사 10번)
 LOW_GAUGE = 35            # 주인공 게이지가 이 아래면 증기 분출(+12) 가중치를 올린다 (게이지를 되찾을 길)
+OPEN_SLAM_GAUGE = 40      # 첫 패턴 충격파는 주인공 게이지가 이 이상일 때만 (시작 게이지 30에서 -20이면 9, E2 봇 2차)
+LETHAL_SLAM_GAUGE = 25    # 이 이하이면 충격파(최종 -20)를 고르지 않는다 (게이지로 죽는 판, 조사 10번)
+HIGH_GAUGE = 60           # 이 위면 증기 가중치를 절반으로 (오버로드로 몰지 않는다)
 STEAM_BOOST = 3.0
 LEAP_CLEAR = 150          # 높은 곳으로 뛸 때 착지 자리보다 이만큼 더 솟는다(px)
 LEAP_LEVEL_APEX = 288     # 같은 높이 도약의 꼭대기 (예전 체공 0.8초와 같다)
@@ -134,8 +136,12 @@ class Boss(BossBrain, Enemy):
                 opts['pump'] = 1
         if 'slam' in self.history[-SLAM_GAP:]:                   # 충격파를 잇달아 쓰지 않는다 (게이지 -20이 겹쳐 순식간에 0)
             opts.pop('slam', None)
+        if self.player.gauge.value <= LETHAL_SLAM_GAUGE:         # 충격파 한 번에 바닥나는 게이지: 충격파는 쉰다
+            opts.pop('slam', None)
         if self.player.gauge.value < LOW_GAUGE:                  # 게이지가 낮다: 증기(+12)를 자주 뿜는다 (되찾을 길)
             opts['steam'] = max(3.0, opts.get('steam', 0)) * STEAM_BOOST
+        elif self.player.gauge.value > HIGH_GAUGE and 'steam' in opts:   # 게이지가 높다: 증기는 드물게 (교란은 남긴다)
+            opts['steam'] *= 0.5
         return self._balanced(opts)
 
     def _reaches(self, name):
@@ -158,7 +164,9 @@ class Boss(BossBrain, Enemy):
                 return 'rubble'
             if self.sight_blocked():
                 return 'leap' if self.leap_landing() is not None else 'rubble'
-            return 'slam' if d >= self.stats['attack_range'] else 'smash'
+            if d >= self.stats['attack_range'] and self.player.gauge.value >= OPEN_SLAM_GAUGE:
+                return 'slam'
+            return 'smash' if d < self.stats['attack_range'] + 80 else 'rubble'   # 게이지가 낮으면 충격파로 열지 않는다
         return self._pick(self._options()) or 'rubble'
 
     # ----- 자리 정하기 -----
@@ -168,12 +176,14 @@ class Boss(BossBrain, Enemy):
         floor = projectile.floor_below(self.room, p.x, p.y + 30)
         if floor is None:
             return None
-        spot = boss_brain.find_spot(self.room, p.x, floor, self.hb_w, self.hb_h, reach=300,
-                                    prefer=1 if self.x > p.x else -1)
+        spot = stand_spot(self.room, p.x + (60 if self.x > p.x else -60), floor, self.hb_w, self.hb_h, reach=300, floor_y=floor)
         if spot is None:
             return None
         if abs(spot[0] - self.x) < 90 and abs(spot[1] - self.y) < 30:
-            return None
+            if self.stall_time < STALL_LIMIT:
+                return None                                  # 이미 그 자리: 도약은 헛돈다
+            side = 1 if self.x > p.x else -1                 # 막혀 서 있다: 주인공 너머로 뛰어 자리를 바꾼다
+            spot = stand_spot(self.room, p.x - side * 220, floor, self.hb_w, self.hb_h, reach=200, floor_y=floor)
         return spot
 
     def pillar_spots(self):
@@ -215,7 +225,8 @@ class Boss(BossBrain, Enemy):
         self.roar_left = max(0.0, self.roar_left - dt)
         super().update(dt)
         self.brain_tick(dt)
-        if self.alive and self.state == 'CHASE' and self.blocked_time > 0.12:
+        if self.alive and self.state == 'CHASE' and (self.blocked_time > 0.12 or (
+                abs(self.vx) < 1 and self.on_ground and self.distance_x() > self.stats['attack_range'])):
             self._break_pillar_ahead()                    # 고철 기둥이 길을 막으면 부수며 지나간다 (E2)
         self.anim_time += dt
         self.land_left = max(0.0, self.land_left - dt)
@@ -362,10 +373,12 @@ class Boss(BossBrain, Enemy):
 
     def _shockwaves(self, speed_mult=1.0):
         s = self.stats
+        # E2: 게이지 깎기는 게이지가 넉넉할 때만 (낮으면 피해만). 도약 착지 충격파 한 번에 0% 문턱까지 떨어지던 것을 막는다
+        drain = s['wave_gauge'] if self.player.gauge.value >= OPEN_SLAM_GAUGE else 0
         for d in (-1, 1):                  # 좌우로 바닥 충격파. 게이지를 깎는 충격파라 보라 그림 (E2, 간수·문지기의 불길과 다르다)
             game_world.add_object(
                 projectile.Shockwave(self.x + d * 70, self.y, d, s['wave_speed'] * speed_mult, s['wave_damage'],
-                                     s['wave_gauge'], self.room, self.player, owner=self, sheet='shockwave-drain',
+                                     drain, self.room, self.player, owner=self, sheet='shockwave-drain' if drain else 'shockwave',
                                      ledge_stop=True), game_world.LAYER_EFFECT)
 
     def _combo_step(self, after):
@@ -474,7 +487,7 @@ class Boss(BossBrain, Enemy):
         px, py = self.player.center
         cx, cy = self.center
         if self._player_alive() and abs(px - cx) <= config.BOSS_LAND_RADIUS and abs(py - cy) <= config.BOSS_LAND_RADIUS:
-            self.player.take_hit(config.BOSS_LAND_DAMAGE, gauge_delta=s['wave_gauge'], source=self)    # 바로 밑에 있으면 직격
+            self.player.take_hit(config.BOSS_LAND_DAMAGE, source=self)    # 바로 밑에 있으면 직격 (E2: 피해만, 게이지는 충격파 몫)
         self.land_left = config.BOSS_LAND_POSE_TIME
         tx = self.leap_target[0] if self.leap_target else self.x
         planned = abs(tx - self.leap_from)

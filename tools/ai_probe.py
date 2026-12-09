@@ -8,6 +8,8 @@
      in_wall        몸 가운데가 벽 칸 안 (감시 눈·망령 제외)           edge_in_wall  몸 옆 끝이 벽 깊이(8px 넘게) 들어감
      out_of_room    방 밖(왼·오른쪽 밖, 바닥 아래, 천장 위)            endless_fall  떨어지는 속도 그대로 1초 넘게
      stuck          쫓는 중(CHASE)인데 4초 동안 24px도 못 움직이고 공격도 안 함 (이유 칸: ledge/ally/wall/height/...)
+     waiting        stuck과 같은데 4초의 90% 넘게 적이 기다리는 까닭(wait_reason: token/queue/unreachable/support)을 냈다 (E1-fix에서 나눔.
+                    HAZE_PROBE_NO_WAIT=1이면 예전처럼 모두 stuck. 기준과 견줄 때는 stuck+waiting 합도 함께 본다)
      never_engaged  판 내내 주인공을 못 봄 (IDLE 그대로)               sees_through_wall  벽 너머의 주인공을 보고 쫓기 시작
      jitter         2초 안에 좌우가 5번 넘게 뒤집히며 80px 안에서 떤다  jump_loop  6초 안에 같은 자리(60px)에서 3번 넘게 뜀
      wall_push      벽·기둥에 막힌 채 1.5초 넘게 걷는다                under_player  주인공이 100px 넘게 위에 있고 가로 300px 안인데 6초 동안 공격 없음
@@ -56,10 +58,11 @@ KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'drone', 'cart', 
 GROUND_KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'cart', 'knight')
 BOSSES = {'gatekeeper': 'gate_arena', 'crasher': 'boss_arena', 'ark': 'boss_arena'}
 BOSS_PHASE_HP = {'gatekeeper': {1: 1.0, 2: 0.45}, 'crasher': {1: 1.0, 2: 0.45}, 'ark': {1: 1.0, 2: 0.6, 3: 0.3}}
+SPLIT_OFF = os.environ.get('HAZE_PROBE_NO_WAIT') == '1'        # 1이면 기다림을 나누지 않고 모두 stuck으로 센다 (예전 잣대)
 OLD_JUMP_LOOP = os.environ.get('HAZE_PROBE_OLD_JUMP') == '1'   # 1이면 예전 jump_loop 정의(높이를 보지 않음)로 센다 (기준과 같은 잣대로 비교할 때)
 SPOTS = ('entry', 'high', 'low', 'far', 'hide', 'kite')
 SHOT_TYPES = ('Scrap', 'Lob', 'HazeBullet')
-SEVERITY = {'in_wall': 3, 'out_of_room': 3, 'spawn_overlap': 2, 'endless_fall': 3, 'safe_spot': 3, 'stuck': 2, 'under_player': 2,
+SEVERITY = {'in_wall': 3, 'out_of_room': 3, 'spawn_overlap': 2, 'endless_fall': 3, 'safe_spot': 3, 'stuck': 2, 'waiting': 1, 'under_player': 2,
             'jitter': 2, 'jump_loop': 2, 'wall_push': 2, 'sees_through_wall': 2, 'never_engaged': 1, 'edge_in_wall': 1,
             'trap_death': 1, 'wasted_shot': 1, 'boss_repeat': 3}
 
@@ -285,7 +288,7 @@ class Watch:
             px, py = p.center
             if room.line_blocked(cx, cy, px, py) and not getattr(e, 'alarmed', False):   # E1: 전투 시작(방 잠김)에 깬 것은 본 것이 아니다
                 self.p.event('sees_through_wall', e, t, dx=int(px - cx), dy=int(py - cy))
-        self.hist.append((t, e.x, e.y, e.state, self.engages))
+        self.hist.append((t, e.x, e.y, e.state, self.engages, getattr(e, 'wait_reason', None)))
         while self.hist and self.hist[0][0] < t - 6.0:
             self.hist.pop(0)
         floats = getattr(e, 'FLOATS', False)
@@ -310,9 +313,16 @@ class Watch:
             still = span_ok and max(xs) - min(xs) < 24 and max(ys) - min(ys) < 24
             no_att = span_ok and win[0][4] == self.engages and all(h[3] in ('CHASE',) for h in win)
             on = bool(still and no_att and p.state != 'DEAD')
-            if on and 'stuck' not in self.open:
+            # E1-fix: 4초 내내 기다리는 까닭(공격 차례·동료 뒤 줄·닿을 수 없음)이 있었으면 막힘이 아니라 기다림으로 센다
+            waits = [h[5] for h in win] if on else []
+            waiting = bool(waits) and sum(1 for w in waits if w) >= 0.9 * len(waits) and not SPLIT_OFF   # 90% 넘게
+            waits = [w for w in waits if w]
+            if on and not waiting and 'stuck' not in self.open:
                 self.reason = self.p.stuck_reason(e)
-            self.cond('stuck', on, t, 0.0, x=int(e.x), y=int(e.y), why=getattr(self, 'reason', {}))
+            if waiting and 'waiting' not in self.open:
+                self.wait_why = max(set(waits), key=waits.count)
+            self.cond('stuck', on and not waiting, t, 0.0, x=int(e.x), y=int(e.y), why=getattr(self, 'reason', {}))
+            self.cond('waiting', waiting, t, 0.0, x=int(e.x), y=int(e.y), why=getattr(self, 'wait_why', None))
         # 3. 판 내내 못 봄 (끝에서 판정)
         # 4. 떨기: 좌우가 짧은 시간에 여러 번 뒤집힌다
         th = 60.0 if floats else 30.0          # 떠다니는 적의 둥실거림·순찰 끝의 돌아서기는 떨기로 치지 않는다

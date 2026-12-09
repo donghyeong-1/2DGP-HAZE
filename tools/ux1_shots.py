@@ -287,8 +287,66 @@ def boards(src):
         made.append(board(rows, os.path.join(REVIEW, 'UX1_crop_title_roofs_lamps.png')))
         storm = ['title_sel0', 'title_bolt1', 'title_flash1', 'title_dark', 'title_flash2', 'title_glow', 'title_flash3', 'title_reduce']
         made.append(board([(f'{n} · core', p(n, 'core')) for n in storm if have(n)], os.path.join(REVIEW, 'UX1_title_storm.png')))
+    made += _extra_boards(src, p, have)
     for m in made:
         print('비교판', m)
+    return made
+
+
+# HUD 글자 자리 (화면 px): 4배로 키워 전·후 글자 읽힘을 본다
+READ_BOXES = {'체력 숫자': (300, 30, 460, 70), '게이지 글자': (860, 66, 1060, 112), '오른쪽 표시': (1640, 180, 1900, 320),
+              '무기 이름·강화': (1670, 895, 1910, 945)}
+
+
+def _up(im, k):
+    return im.resize((im.width * k, im.height * k), Image.NEAREST)
+
+
+def flow(cells, path, width=2400):
+    """크기가 제각각인 그림을 왼쪽부터 채우고 넘치면 다음 줄로 (줄이지 않는다)."""
+    f = _font(18)
+    place, x, y, row_h = [], PAD, PAD, 0
+    for t, im in sorted(cells, key=lambda c: (-c[1].height, c[0])):
+        w = max(im.width, int(f.getlength(t)))
+        if x + w > width and x > PAD:
+            x, y, row_h = PAD, y + row_h + LABEL + PAD, 0
+        place.append((t, im, x, y))
+        x += w + PAD
+        row_h = max(row_h, im.height)
+    out = Image.new('RGB', (width, y + row_h + LABEL + PAD * 2), BG)
+    d = ImageDraw.Draw(out)
+    for t, im, x, y in place:
+        d.text((x, y + 4), t, fill=(230, 230, 230), font=f)
+        out.paste(im, (x, y + LABEL))
+    out.save(path)
+    return path
+
+
+def _extra_boards(src, p, have):
+    made = []
+    hn = 'hud_dark_normal'
+    if have(hn):
+        rows = [(f'{label} · {skin} ×4', _up(crop(p(hn, skin), box), 4)) for label, box in READ_BOXES.items()
+                for skin in ('mist', 'core')]
+        made.append(board(rows, os.path.join(REVIEW, 'UX1_readability.png')))
+    # 부품 모음: mist 짝과 나란히 4배
+    ui = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'ui')
+    parts = sorted(f[3:] for f in os.listdir(ui) if f.startswith('uk_') and f.endswith('.png'))
+    cells = []
+    for f in parts:
+        a, b = Image.open(os.path.join(ui, 'um_' + f)).convert('RGBA'), Image.open(os.path.join(ui, 'uk_' + f)).convert('RGBA')
+        k = 4 if max(a.size) <= 40 else 2 if max(a.size) <= 120 else 1
+        cell = Image.new('RGB', (a.width * k * 2 + 12, a.height * k), BG)
+        for i, im in enumerate((a, b)):
+            cell.paste(_up(im, k), (i * (a.width * k + 12), 0), _up(im, k))
+        cells.append((f'{f[:-4]} ×{k} (mist | core)', cell))
+    made.append(flow(cells, os.path.join(REVIEW, 'UX1_set.png')))
+    # pixelcore 보기: 칠한 색 / 빛 / 최종 (타이틀 평소)
+    out = os.path.join(src, '..', 'px', 'ui_title', 'out')
+    views = [(v, os.path.join(out, f)) for v, f in (('albedo (칠한 색)', 'night_albedo.png'), ('light (빛)', 'night_light.png'),
+                                                      ('final (최종)', 'night.png')) if os.path.exists(os.path.join(out, f))]
+    if views:
+        made.append(board(views, os.path.join(REVIEW, 'UX1_views.png'), cols=1))
     return made
 
 

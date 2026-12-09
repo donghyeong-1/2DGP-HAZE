@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code] UX1 pixelcore UI 세 화면 (타이틀·HUD·증강 카드, 새 스킨 `UI_SKIN='core'`): src/hud_kit.py, src/title_mode.py, src/weapon_panel.py, src/mutation_mode.py, src/ui.py, src/room.py, src/tutorial.py, tools/bake_ui.py, tools/pixelcore/ui_*, tools/ux1_shots.py, tests/test_ui_core.py, assets/ui/uk_*, assets/backgrounds/title_core*
+(없음)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -40,6 +40,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- (사용자) **pixelcore UI 세 화면을 보고 나머지로 넓힐지** (UX1, 12/09): 타이틀·플레이 중 HUD·증강 선택 카드만 새 스킨 `config.UI_SKIN = 'core'`로 다시 구웠다(기본값은 mist 그대로, 자리·크기·글자·조작은 같음). 비교판 `shots/review/UX1_*.png`, 좋아진 점·나빠진 점과 넓힐 때의 견적은 `docs/opus/TASKS.md` 'UX1'. 보려면 `src/config.py`의 `UI_SKIN = 'core'`.
 - (사용자) **pixelcore 방 그림을 전체로 넓힐지** (PC1, 12/09): 슬럼 전투방 하나(pillars_08)만 구워 `config.ROOM_ART = 'baked'`일 때 붙였다(기본값은 지금 타일 그대로). 전·후 비교판 `shots/review/PC1_*.png`, 결과와 넓힐 때의 견적은 `docs/opus/TASKS.md` 'PC1'. 넓힌다면 (가) 방마다 굽기(조합 67개, 약 30MB) 또는 (나) pixelcore 재질로 타일 세트만 다시 굽기 중 고른다.
 - (사용자) **사냥개 -10·간수 +15 게이지 규칙이 게임에 없다**(B0, 12/9): `config.ENEMY_STATS`의 `gain_on_hit`가 둘 다 0(커밋 18ab82a4부터). 이 숫자가 `gain_on_hit` 값인지(문지기는 15 -> 맞으면 최종 +10) 맞았을 때 최종 변화인지(아크 수치는 최종 변화) 문서끼리 다르다. 정해 주면 테스트 먼저 쓰고 고친다.
 - (사용자) K3 궁극기 개편(12/9): 철파이프 '안개 난무'의 새 마무리(솟구쳐 거대한 파이프로 내려찍기 → 헤이즈 기둥 물결)와 건틀릿 '천 개의 주먹'(제자리 난타 'N 연타' → 거대한 주먹 → 충격파)을 직접 써 보고 손맛·박자(난타 약 1.3초, 정적 0.3초, 전체 철파이프 약 1.7초·건틀릿 약 2.7초)를 정할 것. 되돌림 값 `PIPE_ULT_FINALE = 'cut'`, `ULT_GAUNTLET_STYLE = 'meteor'`. 비교판 `shots/review/K3_*.png`, `docs/reference/K3_ults.md`(새로 있으면 좋은 소리 8가지), `docs/opus/TASKS.md` 'K3'.
@@ -530,3 +531,4 @@
 2026-12-09 [Claude Code] K3 궁극기 개편: 철파이프 '안개 난무' 마무리를 베인 자국 → 솟구쳐 거대한 헤이즈 파이프 내려찍기 → 헤이즈 기둥 물결(자국 폭발)로, 건틀릿 궁극기를 '유성 돌진'에서 '천 개의 주먹'(제자리 난타 + 'N 연타' → 거대한 주먹 → 바닥 충격파)으로, 두 궁극기만 시전 0.2초 정지 + 어둠. 피해 합·보스 상한·각성 그대로, 되돌림 값 둘, 이펙트 12종(code-drawn), 시험 29개, 실제 창 비교판 K3_* / src/(weapon, config, effects, ui, weapon_panel, player).py, tools/(make_fx_k3, k3_shots).py, assets/effects/k3-*, assets/light/glow_k3-*, tests/(test_k3_ults 새로, test_ultimate, test_pipe_k1, test_enhance_levels, test_sfx_k2, test_f1_weapon_state, test_gauntlet_x4, test_gauntlet_v9).py, docs/(reference/K3_ults, opus/TASKS, DECISIONS, changes_from_plan, ASSETS, PROGRESS).md
 2026-12-09 [Claude Code] UX1 1부 타이틀: 'core' 스킨(`config.UI_SKIN='core'`, 기본값 mist 그대로)과 세 화면 범위(`hud_kit.core_parts`·`um()`), pixelcore 타이틀 장면(비 오는 밤 슬럼·감시탑 탐조등·위 들보 등)을 빛 상태별로 구워(평소·번쩍 셋·줄기 셋·잔광·등 깜빡임 8) 붙임, 실창 촬영 도구 / src/(hud_kit, title_mode, ui, tutorial, room, mutation_mode, weapon_panel), tools/(bake_ui.py, ux1_shots.py, pixelcore/ui_title/), tests/test_ui_core.py, assets/backgrounds/title_core*.png, docs/*
 2026-12-09 [Claude Code] UX1 2부 HUD: pixelcore 부품 장면(`tools/pixelcore/ui_parts/`)으로 HUD 부품 81개를 다시 구움(9칸 판 테두리 위 밝게·아래 어둡게·안쪽 그늘 한 줄, 유리관 막대 속, 빛나는 헤이즈 게이지 속), 자리·크기·글자는 mist와 같은 그리기 기록, 테스트 추가 / tools/(bake_ui.py, pixelcore/ui_parts/), tests/test_ui_core.py, assets/ui/uk_*(HUD), docs/(ASSETS, PROGRESS)
+2026-12-09 [Claude Code] UX1 3부 증강 카드: 카드 테두리(등급 색 그대로 위 밝게·아래 어둡게), 고른 카드 아래 청록 계단 띠, 불규칙한 안개 웅덩이, 구분선·단계 점 15개를 구움, 비교판 `shots/review/UX1_*`(전·후, 잘라 보기, 부품 모음, 보기, 글자 4배), 문서 정리 / tools/(bake_ui.py, ux1_shots.py, pixelcore/ui_parts/), tests/test_ui_core.py, assets/ui/uk_*(카드), docs/(ASSETS, DECISIONS, PROGRESS, SKILLS, opus/TASKS)

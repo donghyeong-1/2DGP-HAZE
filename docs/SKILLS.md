@@ -21,7 +21,7 @@
 | input-systems | 게임 개발 지침 | 설치 | 설치 | 점프 버퍼, 입력 처리 점검 |
 | physics-tuning | 게임 개발 지침 | 설치 | 설치 | 대시·충돌 처리 점검 |
 | pygame-core | 게임 개발 지침 | 설치 | 설치 | 참고만 (이 프로젝트는 pico2d를 쓴다) |
-| pixelcore (12/09 추가, 9절) | 에셋 제작 (코드로 그림, 빛 계산) | 설치 | 없음 | PC1 시험: 슬럼 전투방 pillars_08의 구운 방 그림·빛 지도·새 원경·중경 (`tools/bake_room.py`, `config.ROOM_ART = 'baked'`일 때만) |
+| pixelcore (12/09 추가, 9절) | 에셋 제작 (코드로 그림, 빛 계산) | 설치 | 없음 | PC1 시험: 슬럼 전투방 pillars_08의 구운 방 그림·빛 지도·새 원경·중경 (`tools/bake_room.py`, `config.ROOM_ART = 'baked'`일 때만). UX1 시험: 타이틀 배경·HUD·증강 카드 부품 (`tools/bake_ui.py`, `config.UI_SKIN = 'core'`일 때만) |
 
 - 합계 14개. 두 도구에 **같은 14개**가 설치돼 있다.
 - 상태 값: "쓰지 않음"은 설치만 되어 있다는 뜻이다. 설치 자체는 문제없다.
@@ -136,7 +136,7 @@
 | 스킬 | 출처 (받은 커밋) | 라이선스 | 하는 일 | 이 프로젝트에 쓸 곳 |
 |---|---|---|---|---|
 | lumina-sfx | github.com/LuminaBench/lumina-sfx (`81939e5`) | 코드 MIT / 소리 Lumina Open Game Audio License 1.0 (게임에 넣어 배포 가능, 출처 표기 의무 없음, 소리 묶음으로 재배포 금지) / 원본 녹음 443개는 CC0 (freesound.org 442, bigsoundbank.com 1, `sources/recordings.json`에 주소) | 오프라인 효과음 작업실: 소리 2,882종을 찾아 WAV로 굽고 겹친다. Node 22.12+ | **있다.** 효과음 다시 만들기(타격·총성·쇠사슬·발소리·폭발·메뉴). 못 구한 BigSoundBank 소리를 대신할 수 있다 |
-| pixelcore | github.com/xikhar/pixelcore (`d6ed15e`) | MIT | 브라우저(WebGL2)에서 코드로 조명 있는 픽셀 아트 장면·움직이는 그림을 만든다. 머리 없는 Chrome으로 찍는다 | 게임 안에서는 못 돈다(pico2d): 구운 PNG로 쓴다. **PC1(12/09)에서 실제로 씀**: 슬럼 전투방 하나의 방 그림·빛 지도·원경·중경(`tools/bake_room.py`, `tools/pixelcore/pillars_08/`). 이 PC에서는 `PX_GPU=vulkan`이어야 찍힌다(기본 ANGLE D3D11은 합성 셰이더 링크 실패), 스크립트는 스킬 폴더의 실제 경로(`~/.claude/skills/pixelcore`, 프로필 쪽은 연결)로 불러야 돈다. 영상 내보내기는 ffmpeg가 있어야 한다(이 PC에 없음) |
+| pixelcore | github.com/xikhar/pixelcore (`d6ed15e`) | MIT | 브라우저(WebGL2)에서 코드로 조명 있는 픽셀 아트 장면·움직이는 그림을 만든다. 머리 없는 Chrome으로 찍는다 | 게임 안에서는 못 돈다(pico2d): 구운 PNG로 쓴다. **PC1(12/09)에서 실제로 씀**: 슬럼 전투방 하나의 방 그림·빛 지도·원경·중경(`tools/bake_room.py`, `tools/pixelcore/pillars_08/`). **UX1(12/09)**: 'core' 스킨 타이틀 배경(`tools/pixelcore/ui_title/`)과 HUD·카드 부품(`tools/pixelcore/ui_parts/`, `tools/bake_ui.py`). 작업 폴더마다 `PX_PORT`를 달리 줘야 한다(shot.mjs는 같은 포트가 다른 폴더를 띄우고 있으면 멈춘다). UI 부품은 층 마무리(`finish:false`)를 꺼야 1칸 선이 남는다. 이 PC에서는 `PX_GPU=vulkan`이어야 찍힌다(기본 ANGLE D3D11은 합성 셰이더 링크 실패), 스크립트는 스킬 폴더의 실제 경로(`~/.claude/skills/pixelcore`, 프로필 쪽은 연결)로 불러야 돈다. 영상 내보내기는 ffmpeg가 있어야 한다(이 PC에 없음) |
 | unprompted (+ `-a11y` `-code` `-copywriting` `-direction` `-mobile` `-telegram` `-ui`, 모두 8개) | github.com/mocasus/unprompted (`f95fbbe`) | MIT | 웹 UI의 'AI 티'를 막는 점검 67개와 방향 선언 | 거의 없다. 웹 화면용이다. 발표 페이지나 HTML 문서를 만들 때 정도 |
 | sculta | github.com/wrong-nebula/forma (`61123a3`), `SKILL.md`만 | GPL-3.0-or-later | 3D 모델링 엔진(`npx sculta-3d`) | 없다 (2D 게임) |
 | blueprint | github.com/Nyxera0x/blueprint (`2d3463e`) | MIT | 평면도·스케치로 Blender 3D 집과 영상을 만든다 | 없다 (Blender 필요) |

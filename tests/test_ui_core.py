@@ -97,6 +97,15 @@ def test_core_hud_keeps_every_place_and_uses_new_parts():
     assert _to_mist(t._hint_log('core')) == t._hint_log('mist').log
 
 
+# ----- 증강 카드 -----
+def test_core_cards_keep_every_place_and_use_new_parts():
+    mist, core = t._other_logs('mist'), t._other_logs('core')
+    for k in ('cards_augment', 'cards_form', 'cards_curse'):
+        assert _to_mist(core[k]) == mist[k].log, k
+        used = [p for p in core[k].paths() if os.path.basename(p).startswith(CORE)]
+        assert any('card_' in p for p in used), (k, used)
+
+
 # ----- 타이틀 -----
 def _title_paths(phase, sel=0):
     return t._title_log('core', sel, phase).paths()

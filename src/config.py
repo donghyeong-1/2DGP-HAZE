@@ -1180,7 +1180,7 @@ ORIGIN = dict(
     # 게이지 처형 막기 (E2 규칙): 게이지를 더 깎는 공격(*_net < -5)은 주인공 게이지가 drain_floor 이상일 때만 깎는다
     drain_floor=40, low_gauge=25,
     # 동료 실험체 (2페이즈 시작): 그동안 N-00은 위에서 지휘한다
-    command_height=640, command_mult=0.2, command_every=4.2,
+    command_height=560, command_mult=0.2, command_every=4.2,
     # 동료는 2+2로 나온다 (넷이 한꺼번에면 검 여섯·보스와 겹쳐 화면이 읽히지 않고, 봇이 2페이즈를 넘지 못했다): 앞 무리가 흡수되면 wave_gap초 뒤 다음 무리
     ally_waves=(('a', 'b'), ('c', 'd')), wave_gap=1.0,
     absorb_delay=0.8, absorb_time=1.1, absorb_gain=10,

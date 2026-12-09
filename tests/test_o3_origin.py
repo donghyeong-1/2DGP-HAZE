@@ -448,6 +448,22 @@ def test_phase2_summons_allies_in_two_waves_in_free_spots():
     assert not b.commanding and b.command_done
 
 
+def test_command_spot_is_on_screen_above_the_floor():
+    """지휘 자리는 바닥에 선 주인공의 화면 안: 몸과 위로 도는 검까지 화면 위 끝에 잘리지 않는다 (처음에는 천장에 붙어 잘렸다)."""
+    room, p, b = make()
+    x, y = b.command_spot()
+    floor = origin_floor(room, x)
+    assert y - floor >= 400                                          # 위에서 지휘한다
+    top = y + O['orbit_cy'] + O['orbit_r'] + 40                      # 위로 도는 검 끝
+    assert top <= floor + config.SCREEN_H - 120, (y, top)
+    assert fits(room, x, y, b.hb_w, b.hb_h)
+
+
+def origin_floor(room, x):
+    import origin
+    return origin.floor_at(room, x, 2 * T + 4)
+
+
 def test_commanding_boss_takes_little_damage_and_cannot_skip_phase():
     room, p, b = _to_phase2()
     run(60)

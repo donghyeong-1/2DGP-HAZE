@@ -569,9 +569,10 @@ class Origin(BossBrain, Enemy):
         return None
 
     def command_spot(self):
-        """지휘 자리: 방 가운데 위 (가운데 발판 위). 몸이 들어가는 가장 가까운 곳."""
+        """지휘 자리: 방 가운데, 방 아래 바닥에서 command_height 위. 몸이 들어가는 가장 가까운 곳.
+        (처음에는 위에서 처음 만나는 바닥(가운데 높은 발판) 기준이라 천장에 붙어 화면 위 끝에 잘렸다)"""
         x = self.room.width / 2
-        y = floor_at(self.room, x, self.room.height - T) + O['command_height']
+        y = floor_at(self.room, x, 2 * T + 4) + O['command_height']
         return fit_body(self.room, x, y, self.hb_w, self.hb_h, grounded=False, max_dist=600) or (self.x, self.y)
 
     # ----- 패턴 실행 -----

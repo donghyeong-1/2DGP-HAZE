@@ -1,0 +1,35 @@
+{
+ "settings": {
+  "rooms": [
+   "boss_arena",
+   "gate_arena"
+  ],
+  "kinds": [
+   "crasher",
+   "gatekeeper",
+   "ark"
+  ],
+  "spots": [
+   "entry",
+   "high",
+   "low",
+   "far",
+   "hide",
+   "kite"
+  ],
+  "seeds": 2,
+  "time": 30.0,
+  "boss_time": 30.0
+ },
+ "counts": {
+  "stuck|slum": 243,
+  "jitter|slum": 32,
+  "jump_loop|slum": 31,
+  "jitter|gatekeeper": 17,
+  "sees_through_wall|ark": 12,
+  "sees_through_wall|crasher": 6,
+  "jitter|hound": 5,
+  "under_player|slum": 4,
+  "wasted_shot|ark": 22
+ }
+}

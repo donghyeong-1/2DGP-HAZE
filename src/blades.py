@@ -409,7 +409,7 @@ class Blades(Pipe):
     def _hit(self, enemy, damage, gain, fx, big=False, color=None, shake=1.0, stop=1.0, blast=False, extra=True):
         killed = super()._hit(enemy, damage, gain, fx, big=big, color=color or COLOR, shake=shake, stop=stop, blast=blast,
                               extra=extra)
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_blade_hit', 'hit_crystal')     # S5 N-00 전용 소리 (없으면 예전에 빌리던 소리)
         return killed
 
     # ----- HUD (ui.py·weapon_panel.py가 부른다) -----
@@ -473,7 +473,7 @@ class Blades(Pipe):
         gain = config.PIPE_FINISHER_GAIN if finisher else config.GAIN_HIT
         ang = _deg(ax, ay)
         if self.combo == 1:
-            assets.play_sound('throw_critical')
+            assets.play_new('origin_blade_fly', 'throw_critical')
             struck = self._targets(lambda e: self._seg(e, cx, cy, ax, ay, reach, HALF[0] * self._reach()))
             b, = self.rig.take(1)
             tx, ty = cx + ax * (reach - TIP), cy + ay * (reach - TIP)
@@ -481,7 +481,7 @@ class Blades(Pipe):
                     ('call', lambda: self._shard(tx + ax * TIP, ty + ay * TIP, ang) if struck else None),
                     ('wait', 0.07), ('home',))
         elif self.combo == 2:
-            assets.play_sound('chain_throw')
+            assets.play_new('origin_blade_fly', 'chain_throw')
             nx, ny = -ay, ax
             struck = self._targets(lambda e: self._seg(e, cx, cy, ax, ay, reach, HALF[1] * self._reach()))
             for b, s in zip(self.rig.take(2), (1, -1)):
@@ -493,7 +493,7 @@ class Blades(Pipe):
                 ex, ey = e.center
                 self._shard(ex, ey, ang)
         else:
-            assets.play_sound('swing_critical')
+            assets.play_new('origin_fan', 'swing_critical')
             side = 1 if ax >= 0 else -1
             half = FAN_DEG + 8
             struck = self._targets(lambda e: self._in_fan(e, cx, cy, ax, ay, reach, FAN_DEG))
@@ -537,7 +537,7 @@ class Blades(Pipe):
             tx, ty = min(foes, key=lambda e: math.hypot(e.center[0] - cx, e.center[1] - cy)).center
         else:
             tx, ty = cx + ax * reach * 0.7, cy + ay * reach * 0.7
-        assets.play_sound('swing_enh3' if level >= 2 else 'swing_critical')
+        assets.play_new('origin_volley_out', 'swing_enh3' if level >= 2 else 'swing_critical')
         radius = 150 if level == 1 else 190
         struck = [e for e in self._targets(lambda e: self._within(e, tx, ty, radius))]
         total = self._enh('damage')
@@ -586,7 +586,7 @@ class Blades(Pipe):
         fx = self._fx(False)
         self.hit_kind = 'finisher'
         ang = _deg(ax, ay)
-        assets.play_sound('throw_critical')
+        assets.play_new('origin_volley_out', 'throw_critical')
         assets.play_new('charge_pipe_smash', 'swing_critical')
         nx, ny = -ay, ax
         for k, b in enumerate(self.rig.blades):
@@ -610,7 +610,7 @@ class Blades(Pipe):
         def back():
             if p.state == 'DEAD' or p.weapon is not self:
                 return
-            assets.play_sound('chain_latch')
+            assets.play_new('origin_volley_back', 'chain_latch')
             sweep(CHARGE['back'], config.GAIN_HIT, True)
         self.followup = (CHARGE['back_delay'], back)
 
@@ -621,7 +621,7 @@ class Blades(Pipe):
         cx, cy = p.center
         fx = self._fx(enhanced)
         self.hit_kind = 'air'
-        assets.play_sound('swing_enh3' if enhanced else 'chain_throw')
+        assets.play_new('origin_rain_fall', 'swing_enh3' if enhanced else 'chain_throw')
         p.vy = max(p.vy, config.AIR_HOP)
         k = (self._enh('reach') if enhanced else 1.0) * self._reach()
         w, top, length = RAIN['width'] * k, RAIN['top'], RAIN['length'] * k
@@ -667,7 +667,7 @@ class Blades(Pipe):
         cx, cy = p.center
         fx = self._fx(enhanced)
         self.hit_kind = 'plunge'
-        assets.play_sound('swing_enh3' if enhanced else 'throw_critical')
+        assets.play_new('origin_blade_fly', 'swing_enh3' if enhanced else 'throw_critical')
         k = (self._enh('plunge') if enhanced else 1.0) * self._reach()
         length, half = PLUNGE['length'] * k, PLUNGE['half'] * k
         damage = self._damage(self._enh('damage') if enhanced else self._special(PLUNGE['mult']))
@@ -722,7 +722,7 @@ class Blades(Pipe):
         effects.spawn_bloom(x, cy, COLOR, big=True, life=0.2, strength=0.8)
         effects.add_trauma(config.SHAKE_FINISHER)
         assets.play_new('charge_land', 'swing_critical')
-        assets.play_sound('impact_pipe_plunge')
+        assets.play_new('origin_blade_stick', 'impact_pipe_plunge')
         return hit
 
     def _ground_y(self, x, y):
@@ -741,7 +741,7 @@ class Blades(Pipe):
         p = self.owner
         self.cooldown = config.ENHANCE_STRIKE_COOLDOWN if enhanced else config.DASH_STRIKE_COOLDOWN
         self.hit_kind = 'dash'
-        assets.play_sound('swing_enh3' if enhanced else 'throw_critical')
+        assets.play_new('origin_blade_fly', 'swing_enh3' if enhanced else 'throw_critical')
         self.enh2_blurred = False
         self.pass_hit = set()
         self._dash_blades()
@@ -819,8 +819,8 @@ class BladesExecution(DashExecution):
         for (a, sx, sy), b in zip(self.spots, self.weapon.rig.blades):
             b.order(('to', ex + math.cos(math.radians(a)) * 22, ey + math.sin(math.radians(a)) * 22, a + 180, 0.05, 'out'),
                     ('wait', 0.12), ('home',))
-        assets.play_sound('chain_latch_heavy')
-        assets.play_sound('hit_crystal')
+        assets.play_new('origin_blade_stick', 'chain_latch_heavy')
+        assets.play_new('origin_blade_hit', 'hit_crystal')
 
 
 # =====================================================================================================
@@ -843,7 +843,7 @@ class BladesUlt(Ultimate):
         self._cast_stop(p)
 
     def _start(self):
-        assets.play_sound('swing_enh3')
+        assets.play_new('origin_prison', 'swing_enh3')
         found = self._in_reach(config.ULT_PRISON_RADIUS)
         self.targets = found[:6]
         if self.targets:
@@ -893,11 +893,11 @@ class BladesUlt(Ultimate):
                     self._deal(e, STAB_SHARE, knock=0.0)
                     ex, ey = e.center
                     effects.spawn('blades-shard', int(ex), int(ey), duration=0.36, variant=(self.stabs * 5) % 16)
-            assets.play_sound('hit_crystal')
+            assets.play_new('origin_blade_hit', 'hit_crystal')
             effects.add_trauma(0.25)
         if t >= GREAT_FALL[0] and self.great_y is None:
             self.great_y = self.floor + GREAT_HEIGHT
-            assets.play_sound('throw_critical')
+            assets.play_new('origin_great_fall', 'throw_critical')
         if self.great_y is not None and not self.fell:
             u = min(1.0, (t - GREAT_FALL[0]) / (GREAT_FALL[1] - GREAT_FALL[0]))
             self.great_y = self.floor + GREAT_HEIGHT * (1.0 - u * u)
@@ -926,7 +926,7 @@ class BladesUlt(Ultimate):
         game_world.add_object(wp.FinisherCut(cx, cy, DEEP, self.weapon.owner, start=wp.FinisherCut.T1, slow=(0.36, 0.2),
                                              victims=list(self.struck.values()), ghosts=False, lines=False, speed_lines=False),
                               game_world.LAYER_EFFECT)
-        assets.play_sound('impact_pipe_heavy')          # N-00 대검이 꽂히는 소리와 같은 두 겹
+        assets.play_new('origin_great_impact', 'impact_pipe_heavy')    # N-00 대검이 꽂히는 소리
         assets.play_sound('hit_boss_crystal')
 
     def draw(self):
@@ -954,7 +954,7 @@ def _strike(p, w):
         ex, ey = e.center
         return math.hypot(ex - cx, ey - cy) <= SWAP['range'] * boost
     found = w._targets(reach)
-    assets.play_sound('throw_critical')
+    assets.play_new('origin_volley_out', 'throw_critical')
     if not found:
         ax, ay = w._aim()
         for j, b in enumerate(w.rig.blades):

@@ -1,0 +1,18 @@
+{
+ "id": "fx/crasher-land",
+ "frames": 30,
+ "frameSize": [
+  340,
+  190
+ ],
+ "columns": 30,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  170,
+  172
+ ],
+ "scale": 2,
+ "duration": 1.0,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

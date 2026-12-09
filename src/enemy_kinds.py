@@ -115,10 +115,12 @@ def make_pack(kind, x, y, room, player):
     return out
 
 
-def blast(x, y, radius, player, player_damage, enemy_damage, source, skip=None, gauge_delta=0):
-    """반경 안의 플레이어(벽 너머 제외)와 적에게 피해. 맞힌 적 수를 돌려준다."""
-    effects.spawn('haze-blast', x, y, duration=0.45)
-    effects.add_trauma(0.45)
+def blast(x, y, radius, player, player_damage, enemy_damage, source, skip=None, gauge_delta=0, floor_y=None, sheet='cart-blast'):
+    """반경 안의 플레이어(벽 너머 제외)와 적에게 피해. 맞힌 적 수를 돌려준다.
+    E3: 그림은 수레 전용 폭발(오므라듦 -> 흰 덩어리 -> 찢긴 불덩이 -> 검은 연기, 반경 170px에 맞춤) + 바닥 그을음 + 짧은 블러.
+    흔들림은 예전과 같다(0.45, blast_fx 안)."""
+    import enemy_fx
+    enemy_fx.blast_fx(sheet, x, y, floor_y)
     assets.play_sound('overload')
     room = getattr(player, 'room', None)
     px, py = player.center
@@ -481,7 +483,7 @@ class Cart(Enemy):
         self.die()
         x, y = self.center
         blast(x, y, self.stats['blast_r'], self.player, player_damage, enemy_damage, self,
-              gauge_delta=self.stats['gain_on_hit'])
+              gauge_delta=self.stats['gain_on_hit'], floor_y=self.y if self.on_ground else None)
         game_world.add_object(Corpse('enemy_cart_wreck', self.x, self.y, self.face_dir, self.vx * 0.2),
                               game_world.LAYER_EFFECT)
         game_world.remove_object(self)
@@ -490,8 +492,8 @@ class Cart(Enemy):
         was_alive = self.alive
         killed = super().take_damage(damage, from_x, knock)
         if killed and was_alive:                        # 부쉈다: 잠깐 뒤 터진다 (가까이서 부수면 휘말린다)
-            game_world.add_object(CartBlast(self.x, self.y + self.hb_h / 2, self.player, self.stats),
-                                  game_world.LAYER_EFFECT)
+            game_world.add_object(CartBlast(self.x, self.y + self.hb_h / 2, self.player, self.stats,
+                                            floor_y=self.y if self.on_ground else None), game_world.LAYER_EFFECT)
             game_world.add_object(Corpse('enemy_cart_wreck', self.x, self.y, self.face_dir, self.vx * 0.3),
                                   game_world.LAYER_EFFECT)
         elif not killed and from_x is not None:         # 받아쳤다: 맞은 쪽 반대로 되밀려 굴러간다
@@ -542,26 +544,25 @@ class Cart(Enemy):
 
 
 class CartBlast:
-    """부서진 수레가 남긴 폭발: 예고 고리가 조여 든 뒤 터진다 (EliteBurst와 같은 모양, 수레 반경)."""
+    """부서진 수레가 남긴 폭발: 예고 고리가 조여 든 뒤 터진다 (EliteBurst와 같은 모양, 수레 반경).
+    E3: 예고는 구운 시트 blast-warn-cart (점 16개 고리 대신 굵기·길이가 제각각인 호가 같은 반경으로 조여 든다, 같은 시간)."""
 
-    def __init__(self, x, y, player, stats):
+    def __init__(self, x, y, player, stats, floor_y=None):
         self.x, self.y, self.player, self.stats = x, y, player, stats
+        self.floor_y = floor_y
         self.time = 0.0
         assets.play_sound('windup_cart')
+        effects.spawn('blast-warn-cart', int(x) // 2 * 2, int(y) // 2 * 2, duration=CART_DEATH_DELAY)
 
     def update(self, dt):
         self.time += dt
         if self.time >= CART_DEATH_DELAY:
             blast(self.x, self.y, self.stats['blast_r'], self.player, self.stats['damage'], self.stats['blast_enemy'], self,
-                  gauge_delta=self.stats['gain_on_hit'])
+                  gauge_delta=self.stats['gain_on_hit'], floor_y=self.floor_y)
             game_world.remove_object(self)
 
     def draw(self):
-        k = self.time / CART_DEATH_DELAY
-        r = int(self.stats['blast_r'] * (1.0 - 0.7 * k))
-        for i in range(16):
-            a = i / 16 * math.tau + k * 2
-            effects.draw_dot(self.x + math.cos(a) * r, self.y + math.sin(a) * r, (255, 110, 60), 1, 0.5 + 0.5 * k)
+        pass                                          # 예고 고리는 blast-warn-cart 시트가 그린다 (E3)
 
 
 # ----- 감시 눈 (탑) -----

@@ -19,6 +19,7 @@ import assets
 import config
 import effects
 import enemy
+import enemy_fx
 import game_world
 import projectile
 import room as room_module
@@ -26,6 +27,9 @@ import sprites
 from body import body_rect
 from boss_brain import ABOVE_DY, LAND_LOOKAHEAD, LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Corpse, Enemy
+
+IRON = (255, 190, 120)         # E3: 문지기 땅 강타의 빛 (방패 쇠 불꽃·흙먼지)
+CHARGE_DUST_GAP = 0.07         # E3: 돌진 중 흙먼지 시트 간격(초)
 
 # 기술 표 등록 (enemy.MOVES의 형식: range/gap은 고르는 거리, windup은 예고 배율, active는 예고 뒤 시간)
 enemy.MOVES.setdefault('slam', dict(range=None, gap=0, windup=1.35, active=0.45))
@@ -240,7 +244,7 @@ class Gatekeeper(BossBrain, Enemy):
         self.cooldown = min(self.cooldown, 0.6)
         assets.play_sound('overload')
         effects.add_trauma(0.6)
-        effects.ground_slam(self.x, self.y, power=1.2)
+        enemy_fx.boss_slam('gk-slam', self.x, self.y, power=1.2, color=IRON)             # E3: 일반 가시 별 대신 방패·흙먼지 강타
         effects.float_text(self.x, self.y + self.hb_h + 80, '비상', (255, 110, 90), big=True, life=1.0)
         import boss_intro
         boss_intro.bark(self, 'phase2')
@@ -302,8 +306,8 @@ class Gatekeeper(BossBrain, Enemy):
             self._melee(extra=self.stats['slam_reach'])
             assets.play_sound('overload')
             effects.add_trauma(0.55)
-            effects.spawn('quake-blast', self.x + self.face_dir * 70, self.y, duration=0.45)
-            effects.ground_slam(self.x + self.face_dir * 70, self.y, power=1.2)
+            enemy_fx.boss_slam('gk-slam', self.x + self.face_dir * 70, self.y, power=1.2, color=IRON,
+                               flip=self.face_dir < 0)                            # E3: 방패 모서리가 바닥을 찍는다 (앞으로 쇠 불티·흙먼지 벽)
             self._shockwaves()
         elif self.phase == 2 and not self.wave2 and after >= SLAM_SECOND:
             self.wave2 = True
@@ -350,7 +354,7 @@ class Gatekeeper(BossBrain, Enemy):
             self.vx = self.vault_vx
             self.on_ground = False
             assets.play_sound('dash')
-            effects.spawn('puff', self.x, self.y + 10, duration=0.35)
+            effects.spawn('gk-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)    # E3: 박차는 흙먼지·돌 부스러기
             return
         if not self.on_ground:
             self.air_seen = True
@@ -416,6 +420,7 @@ class Gatekeeper(BossBrain, Enemy):
         effects.add_trauma(0.6 + config.SHAKE_SLAM * 1.3)
         effects.spawn('gk-vault-land', int(self.x) // 2 * 2, self.y, duration=0.6)    # E2-fx: 전용 착지 (흙먼지 벽·돌조각·균열). 번쩍임은 light.SHEET_FLASH
         effects.spawn_bloom(self.x, self.y + 20, (255, 200, 140), big=True, life=0.22, strength=0.7)   # ground_slam의 빛 번짐 (그 안의 quake-blast는 겹쳐 보여 뺀다)
+        enemy_fx.heavy_blur(self.x, self.y + 60, IRON, strength=0.55)                 # E3
         self._shockwaves(ledge_stop=True)
         px, py = self.player.center
         cx, cy = self.center
@@ -432,18 +437,25 @@ class Gatekeeper(BossBrain, Enemy):
         if not self.struck:
             self.struck = True
             self.contact_hit = False
+            self.charge_dust = 0.0
             assets.play_sound('dash')
+            effects.spawn('gk-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)    # E3: 출발
         wall = self._wall_ahead()
         if wall or not self._floor_ahead():
             self.vx = 0.0
             if wall and self.stunned_left <= 0:
                 self.stunned_left = s['wall_stun']
                 effects.add_trauma(0.45)
-                effects.spawn('puff', self.x + self.face_dir * self.hb_w / 2, self.y + 60, duration=0.4)
+                effects.spawn('gk-wall', int(self.x + self.face_dir * self.hb_w / 2) // 2 * 2, int(self.y + 60) // 2 * 2,
+                              flip=self.face_dir < 0, duration=0.45)                    # E3: 방패가 벽을 들이받는다 (쇠 불꽃·벽 금·돌 부스러기)
                 assets.play_sound('chain_clash')
             self.attack_time = max(self.attack_time, self._windup_time() + self._active_time())
             return
         self.vx = self.face_dir * s['charge_speed']
+        if self.on_ground and after >= getattr(self, 'charge_dust', 0.0):   # E3: 달리는 발밑 흙먼지 (예전엔 아무것도 없었다)
+            self.charge_dust = after + CHARGE_DUST_GAP
+            effects.spawn('gk-charge-dust', int(self.x - self.face_dir * self.hb_w * 0.4) // 2 * 2, self.y, flip=self.face_dir < 0,
+                          duration=0.34)
         if not self.contact_hit and self._player_alive() and projectile.overlap(self.rect(), self.player.rect()):
             self.contact_hit = True
             self.player.take_hit(s['charge_damage'], source=self)

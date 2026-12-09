@@ -17,12 +17,15 @@ import random
 import assets
 import config
 import effects
+import enemy_fx
 import game_world
 import projectile
 import room as room_module
 import sprites
 from boss_brain import ABOVE_DY, LAND_LOOKAHEAD, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Enemy
+
+MOLTEN = (255, 150, 70)        # E3: 크래셔 땅 강타의 빛 (녹은 쇳물)
 
 PATTERNS = ('smash', 'combo', 'slam', 'charge', 'leap', 'rubble', 'steam', 'toss')
 # 같은 높이일 때 거리별 후보와 가중치 (E2: 위·아래·벽 뒤는 _options가 따로 고른다)
@@ -240,8 +243,7 @@ class Boss(BossBrain, Enemy):
         self.cooldown = max(self.cooldown, 1.0)
         assets.play_sound('overload')
         effects.add_trauma(0.8)
-        effects.spawn('quake-blast', self.x, self.y, duration=0.6)
-        effects.ground_slam(self.x, self.y, power=1.6)                    # v7 보스 땅 강타
+        enemy_fx.boss_slam('crasher-stomp', self.x, self.y, power=1.6, color=MOLTEN)   # E3: 일반 가시 별 대신 쇳물 강타 (블러·번쩍임)
         effects.float_text(self.x, self.y + self.hb_h + 80, '분노', (255, 110, 90), big=True, life=1.0)
         import boss_intro
         boss_intro.bark(self, 'phase2')                                   # v8 6일 차: 페이즈 전환 한 줄
@@ -330,15 +332,16 @@ class Boss(BossBrain, Enemy):
     def _begin_active(self):
         s = self.stats
         if self.pattern == 'smash':
+            effects.spawn('crasher-swing', int(self.x) // 2 * 2, self.y, flip=self.face_dir < 0, duration=0.32)   # E3: 쇠망치 호 스미어
             self._melee()                      # 앞쪽 휘두르기 (일반 적과 같은 판정)
+            enemy_fx.heavy_blur(self.x + self.face_dir * 130, self.y + 60, MOLTEN, strength=0.3, life=0.16, reach=200)
         elif self.pattern == 'combo':
             self.hits_done = 0
         elif self.pattern == 'slam':
             self.hits_done = 1
             assets.play_sound('overload')
             effects.add_trauma(0.7)
-            effects.spawn('quake-blast', self.x, self.y, duration=0.5)
-            effects.ground_slam(self.x, self.y, power=1.6)                    # v7 보스 땅 강타
+            enemy_fx.boss_slam('crasher-stomp', self.x, self.y, power=1.6, color=MOLTEN)   # E3
             self._shockwaves()
         elif self.pattern == 'rubble':
             self._stomp_rubble()
@@ -389,9 +392,14 @@ class Boss(BossBrain, Enemy):
             self.vx = self.face_dir * COMBO_STEP_SPEED if local < 0.1 and self._floor_ahead() else 0.0
             if local >= 0.1:
                 self.hits_done = k + 1
-                self._melee(extra=20 if k == COMBO_HITS - 1 else 0, fx=None)
-                hx = self.x + self.face_dir * (self.stats['attack_range'] * 0.7)
+                extra = 20 if k == COMBO_HITS - 1 else 0
+                self._melee(extra=extra, fx=None)
+                # E3: 판정 상자 가운데에 (예전엔 몸에서 attack_range x 0.7 자리라 바닥 불길이 상자 밖으로 35px쯤 나갔다)
+                hx = self.x + self.face_dir * (self.hb_w / 2 + (self.stats['attack_range'] - self.hb_w / 2 + 25 + extra) / 2)
+                effects.spawn('crasher-swing-s', int(self.x) // 2 * 2, self.y, flip=self.face_dir < 0, duration=0.28)   # E3: 망치 호
                 effects.spawn(f'crasher-slam-{k + 1}', int(hx) // 2 * 2, self.y, flip=self.face_dir < 0)   # 한 방마다 커진다, 마지막은 바닥 균열
+                if k == COMBO_HITS - 1:
+                    enemy_fx.heavy_blur(hx, self.y + 60, MOLTEN, strength=0.45, life=0.2, reach=240)
                 effects.add_trauma(0.25 + 0.15 * k)
                 assets.play_sound('hit' if k < COMBO_HITS - 1 else 'hit_boss_metal')
                 if k == COMBO_HITS - 1:
@@ -403,8 +411,7 @@ class Boss(BossBrain, Enemy):
         """발 구르기: 플레이어가 선 자리와 그 양옆에 고철이 차례로 떨어진다. 바닥에 표시가 먼저 깜빡인다."""
         assets.play_sound('overload')
         effects.add_trauma(0.5)
-        effects.spawn('quake-blast', self.x, self.y, duration=0.4)
-        effects.ground_slam(self.x, self.y, power=1.6)                    # v7 보스 땅 강타
+        enemy_fx.boss_slam('crasher-stomp', self.x, self.y, power=1.6, color=MOLTEN, blur=0.35)   # E3: 발 구르기
         count = RUBBLE_COUNT[self.phase - 1]
         px = self.player.x
         offsets = [0]
@@ -464,6 +471,7 @@ class Boss(BossBrain, Enemy):
             self.leap_vx = max(-LEAP_SPEED_CAP, min(LEAP_SPEED_CAP, (target[0] - self.x) / flight))
             self.vx = self.leap_vx
             assets.play_sound('dash')
+            effects.spawn('crasher-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)    # E3: 박차고 뛰어오르는 흙먼지·쇳물 불티
             return
         if not self.on_ground:
             self.air_seen = True
@@ -483,8 +491,7 @@ class Boss(BossBrain, Enemy):
         self.leaping = False
         assets.play_sound('overload')
         effects.add_trauma(0.8)
-        effects.spawn('quake-blast', self.x, self.y, duration=0.5)
-        effects.ground_slam(self.x, self.y, power=1.6)                    # v7 보스 땅 강타
+        enemy_fx.boss_slam('crasher-land', self.x, self.y, power=1.6, color=MOLTEN, blur=0.6)   # E3: 직격 반경까지 흙먼지 벽
         self._shockwaves()
         px, py = self.player.center
         cx, cy = self.center
@@ -504,6 +511,7 @@ class Boss(BossBrain, Enemy):
         if self.charges_left == 0:
             self.charges_left = 2 if self.phase == 2 else 1
         assets.play_sound('dash')
+        effects.spawn('crasher-takeoff', int(self.x) // 2 * 2, self.y, duration=0.5)        # E3: 출발
 
     def _charge_step(self, dt):
         s = self.stats
@@ -536,6 +544,7 @@ class Boss(BossBrain, Enemy):
         wx = self.x + self.face_dir * (self.hb_w / 2 + 6)
         effects.spawn('crasher-crash', int(wx) // 2 * 2, int(self.y + self.hb_h * 0.45), flip=self.face_dir < 0)
         effects.add_trauma(0.8)
+        enemy_fx.heavy_blur(wx, self.y + self.hb_h * 0.45, MOLTEN, strength=0.55)             # E3
         assets.play_sound('hit_boss_metal')
         assets.play_sound('overload')
         n = CRASH_DEBRIS[self.phase - 1]
@@ -573,6 +582,7 @@ class Boss(BossBrain, Enemy):
     def _toss_scrap(self):
         """고철을 집어 주인공에게 높이 던진다 (포물선, 발판 위까지 닿는다). 2페이즈는 세 개."""
         assets.play_sound('throw')
+        effects.spawn('crasher-heave', int(self.x) // 2 * 2, self.y, flip=self.face_dir < 0, duration=0.3)   # E3: 퍼 올려 던지는 호
         sx, sy = self.x + self.face_dir * 30, self.y + self.hb_h + 10
         px, py = self.player.center
         t, g = projectile.LOB_TIME, projectile.LOB_GRAVITY

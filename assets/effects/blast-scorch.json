@@ -1,0 +1,18 @@
+{
+ "id": "fx/blast-scorch",
+ "frames": 45,
+ "frameSize": [
+  180,
+  40
+ ],
+ "columns": 45,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  90,
+  30
+ ],
+ "scale": 2,
+ "duration": 1.5,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

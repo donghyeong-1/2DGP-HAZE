@@ -1,0 +1,18 @@
+{
+ "id": "fx/blast-warn-cart",
+ "frames": 14,
+ "frameSize": [
+  200,
+  200
+ ],
+ "columns": 14,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  100,
+  100
+ ],
+ "scale": 2,
+ "duration": 0.45,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

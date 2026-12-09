@@ -1,0 +1,18 @@
+{
+ "id": "fx/crasher-stomp",
+ "frames": 28,
+ "frameSize": [
+  300,
+  170
+ ],
+ "columns": 28,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  150,
+  152
+ ],
+ "scale": 2,
+ "duration": 0.95,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

@@ -234,7 +234,8 @@ class Enemy(TileBody):
             effects.spawn_absorb(*self.center, self.player, got,          # v7 흡수 연출 (조각 수치는 이미 올랐다)
                                  gauge_orbs=0 if getattr(self.player.gauge, 'orb_spawner', None) else 3)   # W-E: 게이지는 진짜 구슬이 대신 날아온다
             if self.elite == 'volatile':                  # 폭발 정예: 예고 고리 뒤에 터진다
-                game_world.add_object(EliteBurst(self.x, self.y + self.hb_h / 2, self.player), game_world.LAYER_EFFECT)
+                game_world.add_object(EliteBurst(self.x, self.y + self.hb_h / 2, self.player, floor_y=self.y if self.on_ground else None),
+                                      game_world.LAYER_EFFECT)
             drama.kill_streak()                           # v7: 이어 잡을수록 처치 소리가 단계별로 좋아진다
             death = f'enemy_{self.kind}_death'
             if death in sprites.FRAMES or death in sprites.SKIN:   # 쓰러지는 그림이 있으면 (v6 새 그림만 있는 적도) 시체가 쓰러진 뒤 흩어진다 (Codex T25)
@@ -1578,17 +1579,19 @@ class EliteBurst:
     """폭발 정예가 남긴 헤이즈 덩어리: 예고 고리가 ELITE_BURST_DELAY 동안 조여 든 뒤 터진다.
     반지름 안의 플레이어는 피해와 함께 게이지가 오른다(헤이즈가 스며든다). 벽 너머는 닿지 않는다."""
 
-    def __init__(self, x, y, player):
+    def __init__(self, x, y, player, floor_y=None):
         self.x, self.y, self.player = x, y, player
+        self.floor_y = floor_y                                         # E3: 서 있던 바닥 (그을음 자리). 떠 있던 적이면 None
         self.time = 0.0
         assets.play_sound('warn_high')
+        effects.spawn('blast-warn-volatile', int(x) // 2 * 2, int(y) // 2 * 2, duration=config.ELITE_BURST_DELAY)   # E3: 구운 예고
 
     def update(self, dt):
         self.time += dt
         if self.time < config.ELITE_BURST_DELAY:
             return
-        effects.spawn('haze-blast', self.x, self.y, duration=0.45)
-        effects.add_trauma(0.45)
+        import enemy_fx
+        enemy_fx.blast_fx('volatile-blast', self.x, self.y, self.floor_y, color=config.ELITE_MODS['volatile']['color'])   # E3: 주황 + 헤이즈 청록
         assets.play_sound('overload')
         p = self.player
         px, py = p.center
@@ -1599,10 +1602,4 @@ class EliteBurst:
         game_world.remove_object(self)
 
     def draw(self):
-        k = self.time / config.ELITE_BURST_DELAY
-        r = int(config.ELITE_BURST_RADIUS * (1.0 - 0.75 * k))         # 반지름에서 안으로 조여 든다
-        color = config.ELITE_MODS['volatile']['color']
-        for i in range(16):                                            # 점 16개로 그린 고리 (정수 좌표의 작은 사각형)
-            a = i / 16 * math.tau + k * 2
-            effects.draw_dot(self.x + math.cos(a) * r, self.y + math.sin(a) * r, color, 1, 0.5 + 0.5 * k)
-        effects.draw_dot(self.x, self.y, (255, 230, 180), 3, 0.4 + 0.6 * k)
+        pass                                                           # 예고 고리는 blast-warn-volatile 시트가 그린다 (E3, 같은 반경·시간)

@@ -275,6 +275,20 @@ def test_core_text_wells_keep_contrast():
             assert contrast(hud_kit.FAINT, px).min() >= 4.5, f
 
 
+# ----- UX1-2: 최종 보스 N-00 결전 방 원경 (아직 게임에 쓰이지 않는다) -----
+def test_origin_arena_far_is_cold_dark_and_on_the_grid():
+    """far_origin_core.png: 화면 크기, 도트 2px, 빨강 없음(진홍은 보스의 색), 가운데 싸움 띠(화면 y 600~940)가 어둡고 위가 더 밝다."""
+    a = _png(os.path.join(BG, 'far_origin_core.png'))[:, :, :3].astype(int)
+    assert a.shape[:2] == (1080, 1920)
+    assert (a[0::2, 0::2] == a[1::2, 1::2]).all() and (a[0::2, 0::2] == a[0::2, 1::2]).all() and (a[0::2, 0::2] == a[1::2, 0::2]).all()
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    assert not ((r > g + 24) & (r > b + 24)).any()
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    assert np.percentile(lum[600:940], 95) < 40, np.percentile(lum[600:940], 95)
+    assert lum[0:500].mean() > lum[600:940].mean() * 1.3
+    assert len(np.unique(a.reshape(-1, 3), axis=0)) <= 256
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     failed = 0

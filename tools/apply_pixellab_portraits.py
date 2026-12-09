@@ -25,7 +25,8 @@ RAW = os.path.join(ROOT, 'assets', 'sprites', 'pixellab', 'portraits_v6', 'raw_g
 DST = os.path.join(ROOT, 'assets', 'portraits')
 SCALE = 2
 # 얼굴 영역 (x0, y0, x1, y1), 100x100 기준: 눈썹·눈·입이 들어가는 사각형. 머리카락·옷은 건드리지 않는다
-FACE = {'n09': (44, 28, 74, 62), 'mechanic': (17, 24, 50, 60), 'keeper': (14, 20, 48, 66), 'archivist': (20, 24, 54, 64)}
+FACE = {'n09': (44, 28, 74, 62), 'mechanic': (17, 24, 50, 60), 'keeper': (14, 20, 48, 66), 'archivist': (20, 24, 54, 64),
+        'origin': (14, 28, 47, 61)}   # 최종 보스 N-00 원형 (2026-12-09 O2, 원본은 origin_v6/raw_o2/portrait_1·2.png)
 
 
 def load(name):

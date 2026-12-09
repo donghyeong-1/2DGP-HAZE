@@ -1,0 +1,19 @@
+{
+ "id": "fx/k4-slash",
+ "frames": 54,
+ "frameSize": [
+  190,
+  190
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  95,
+  95
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 6
+}

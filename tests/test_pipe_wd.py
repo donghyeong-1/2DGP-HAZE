@@ -201,15 +201,21 @@ def test_stage2_blur_only_for_pipe():
 
 # ----- 3. 철파이프 궁극기: 경로를 파란 선 하나로 잇고, 잔상·속도선(DashStreak)은 없다 -----
 def _pipe_ult(gaps=(220, -380, 900)):
-    room, p, foes, u = tu.cast('pipe', list(gaps))
-    w = Watch()
-    ghosts = []
-    w()
-    tu.run_out_ultimate(each=lambda: (w(), ghosts.append(len(p.afterimages))))
-    for _ in range(90):
-        effects.hit_stop_left = 0.0
-        tc.step(1)
+    # K4 (12/10): 빛 경로·잔상 없음은 예전 마무리('cut')의 규칙이다. 내려찍기('slam')는 tests/test_k4_ults.py
+    old = config.PIPE_ULT_FINALE
+    config.PIPE_ULT_FINALE = 'cut'
+    try:
+        room, p, foes, u = tu.cast('pipe', list(gaps))
+        w = Watch()
+        ghosts = []
         w()
+        tu.run_out_ultimate(each=lambda: (w(), ghosts.append(len(p.afterimages))))
+        for _ in range(90):
+            effects.hit_stop_left = 0.0
+            tc.step(1)
+            w()
+    finally:
+        config.PIPE_ULT_FINALE = old
     return p, foes, u, w, ghosts
 
 

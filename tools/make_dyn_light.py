@@ -133,6 +133,10 @@ def look(backs, out=None):
                 _add(base, fl, (255, 150, 60), light.FLASH_ALPHA, int(fx) + 160 - 700, int(fy) - 30 - 700)
             elif g is not None:
                 sp = light.pool_spec(g)
+                if sp is None:                                 # K4: 오라가 없는 구간(보통)은 웅덩이도 없다
+                    sheet.paste(_label(Image.fromarray(src[:ch, :cw].astype(np.uint8)), f'{name} (웅덩이 없음)'),
+                                ((i % 3) * (cw + 10), row * (ch + 10) + (i // 3) * (ch + 10)))
+                    continue
                 a = pools[sp.step]
                 _add(base, a, sp.color, sp.alpha * gain, int(fx) - light.POOL_SIZES[sp.step] // 2,
                      int(fy) + light.POOL_FOOT[sp.step] - a.shape[0] * 2)

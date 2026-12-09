@@ -81,6 +81,16 @@ def test_other_weapon_execution_keeps_its_lines():
 
 # ----- 2. 궁극기: 처음 자리부터 모든 순간이동 자리를 파란 빛으로 잇는다 -----
 def _pipe_ult(gaps=(220, -380, 460)):
+    # K4 (12/10): 이 빛 경로는 예전 마무리('cut')에만 남는다. 내려찍기('slam')에는 없다 (tests/test_k4_ults.py)
+    old = config.PIPE_ULT_FINALE
+    config.PIPE_ULT_FINALE = 'cut'
+    try:
+        return _pipe_ult_cut(gaps)
+    finally:
+        config.PIPE_ULT_FINALE = old
+
+
+def _pipe_ult_cut(gaps):
     room, p, foes, u = tu.cast('pipe', list(gaps))
     start = p.center
     blinks = []

@@ -36,8 +36,9 @@ def _current():
     return None
 
 
-def trigger(player, enemy, from_x=None, snap=None):
-    """임팩트 프레임을 띄우거나, 이미 떠 있으면 맞은 적을 더한다. 띄우지 않았으면 None."""
+def trigger(player, enemy, from_x=None, snap=None, slash=True):
+    """임팩트 프레임을 띄우거나, 이미 떠 있으면 맞은 적을 더한다. 띄우지 않았으면 None.
+    slash=False면 흰 베기 선 없이 실루엣만 (K4 철파이프·건틀릿 궁극기 마무리: 내려찍는 일격에 가로 선이 코드로 그은 줄처럼 보였다)."""
     if options.reduce_flash or _finisher_running():
         return None
     import weapon
@@ -49,6 +50,8 @@ def trigger(player, enemy, from_x=None, snap=None):
         at = max([i + 1 for i, o in enumerate(ui) if type(o).__name__ == 'Atmosphere'] + [0])
         ui.insert(at, f)                                            # 세계 이펙트·구간 색(안개·비네트) 위, HUD 아래
     f.add(enemy, snap)
+    if not slash:
+        f.slash = False
     return f
 
 
@@ -60,6 +63,7 @@ class ImpactFrame:
         self.centers = []          # 맞은 적의 가운데 (베기 선이 지나는 자리)
         self.ids = set()
         self.drawn = 0
+        self.slash = True          # 맞은 자리를 가로지르는 흰 베기 선을 그리는가
 
     def add(self, enemy, snap):
         if id(enemy) in self.ids or len(self.victims) >= MAX_VICTIMS:
@@ -96,7 +100,8 @@ class ImpactFrame:
         p = self.player
         if p is not None:
             sprites.draw_silhouette(*p._body_frame(), p.x, p.y, p.draw_face(), WHITE, 1.0)
-        self._slash()
+        if self.slash:
+            self._slash()
 
     def _slash(self):
         """맞은 자리를 가로지르는 흰 베기 선: 가운데가 두껍고 양끝이 가늘다 (높이가 비슷한 적끼리는 한 줄)."""

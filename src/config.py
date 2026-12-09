@@ -1185,6 +1185,17 @@ ULT_FISTS_WAVE_SPEED = 2600.0     # 바닥 충격파가 좌우로 퍼지는 속�
 ULT_FISTS_WAVE_MAX = 2200.0       # 충격파가 가는 최대 거리(px, 한쪽). 벽에 닿으면 멈춘다
 ULT_FISTS_LAUNCH = 820.0          # 충격파에 맞은 적이 튕겨 오르는 속도(px/s, 보스는 뜨지 않는다)
 ULT_FISTS_CRACK = 1.0             # 바닥 균열이 남는 시간(초)
+# ----- K4 철파이프·건틀릿 궁극기 이펙트 다시 (2026-12-10 사용자 "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임", docs/opus/TASKS.md 'K4') -----
+# 피해 시각·몫·판정은 K3 그대로. 그림만: 실행 중에 두 점을 잇는 선·띠 대신 구운 시트(tools/make_fx_k4.py)와 주인공 잔상
+PIPE_ULT_SLAM_PATH = False        # 내려찍기 마무리('slam')에서도 순간이동 자리를 잇는 빛 경로(PipeUltPath)를 그리는가. 'cut'은 PIPE_ULT_PATH를 따른다
+PIPE_ULT_SLAM_GHOST = (0.55, 0.22)   # 'slam' 순간이동한 자리에 남는 주인공 잔상 (처음 불투명도, 수명 초). 궁극기 색 실루엣
+PIPE_ULT_STREAK_MAX = 150         # 'slam' 순간이동마다 도착 자리 쪽에만 남는 짧은 궤적(DashStreak) 길이 상한(px). 출발점까지 잇지 않는다
+PIPE_ULT_STREAK = (0.2, 12)       # 그 궤적의 (수명 초, 굵기 px)
+PIPE_ULT_ERUPT_SPAN = 480         # 바닥 분출 시트(k4-pipe-erupt)가 덮는 반폭(px). 그 밖의 기둥 자리에는 작은 바닥 균열만 남긴다
+ULT_FINALE_BLUR = (0.3, 420)      # 마무리 일격의 방향 블러 (쌍권총 기탄포 총구 블러와 같은 BlurSmear along: 수명 초, 길이 px). 번쩍임 줄이기면 없다
+# 건틀릿 평타: 주먹마다 앞에서 터지는 압력(k4-punch, 두 겹 시트). 색은 구간 색 ZONE_GLOW (철파이프 평타처럼 구간을 따른다)
+GAUNTLET_PUNCH_BURST = True       # 끄면 예전처럼 빛 번짐(bloom)만
+GAUNTLET_PUNCH_BURST_AT = 70      # 주먹 자리: 몸 가운데에서 조준 방향으로 이만큼(px, 주먹 크기 배율을 곱한다)
 
 # ----- O3 최종 보스 '실험체 N-00 원형' (2026-12-09, src/origin.py · origin_hazards.py · origin_allies.py) -----
 # 사용자: "최종 보스 헤이즈 심장? 이거 없애고 좀 강력한 보스를 구상하자", 무기 "떠다니는 결정 검", 검·이펙트는 빨강.

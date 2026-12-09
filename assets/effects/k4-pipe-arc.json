@@ -1,0 +1,18 @@
+{
+ "id": "fx/k4-pipe-arc",
+ "frames": 16,
+ "frameSize": [
+  390,
+  450
+ ],
+ "columns": 16,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  325,
+  440
+ ],
+ "scale": 2,
+ "duration": 0.5333333333333333,
+ "source": "tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

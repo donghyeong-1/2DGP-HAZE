@@ -1156,9 +1156,8 @@ class Player(TileBody):
             alpha = steps[min(int(age * len(steps)), len(steps) - 1)]
             sprites.draw_silhouette(name, n, gx, gy, gdir, config.AFTERIMAGE_COLOR, alpha)   # v7: 어두운 옷도 청록 잔상으로
         stunned = self.stunned and self.state != 'DEAD'
-        if self.state != 'DEAD':   # 게이지 구간·강화·기절에 따른 몸 주위 오라 (캐릭터 뒤에 깔린다)
-            for name in effects.aura_names(self.gauge.zone, self.gauge.enhanced, stunned, self.gauge.enhance_level):
-                effects.draw_loop(name, self.x, self.y, self.aura_time, flip=self.draw_face() < 0)   # 몸 실루엣과 같은 쪽을 보게
+        for name in self.aura_names():   # 게이지 구간·강화·기절에 따른 몸 주위 오라 (캐릭터 뒤에 깔린다)
+            effects.draw_loop(name, self.x, self.y, self.aura_time, flip=self.draw_face() < 0)   # 몸 실루엣과 같은 쪽을 보게
         blink = (self.invuln_left > 0 and self.steady_left <= 0 and self.state not in ('DASH', 'DEAD')
                  and int(self.invuln_left * 20) % 2 == 0)
         if not blink:                                   # 피격 무적 중에는 깜빡인다
@@ -1175,12 +1174,16 @@ class Player(TileBody):
         if config.DEBUG:
             self._draw_debug()
 
+    def aura_names(self):
+        """지금 몸 둘레에 그릴 오라 시트들 (죽었으면 없음). draw·draw_glow와 맵의 빛 웅덩이(light.pool_spec, 같은 effects.aura_names)가
+        이 규칙 하나를 따른다 (K4: 오라가 없으면 둘레 빛도 없다)."""
+        if self.state == 'DEAD':
+            return []
+        return effects.aura_names(self.gauge.zone, self.gauge.enhanced, self.stunned, self.gauge.enhance_level)
+
     def draw_glow(self):
         """PC1 구운 빛 지도 다음에 부른다: 오라를 더하기로 한 번 더 그려 어두운 구석에서도 헤이즈 빛이 보이게."""
-        if self.state == 'DEAD':
-            return
-        stunned = self.stunned
-        for name in effects.aura_names(self.gauge.zone, self.gauge.enhanced, stunned, self.gauge.enhance_level):
+        for name in self.aura_names():
             effects.draw_loop_added(name, self.x, self.y, self.aura_time, flip=self.draw_face() < 0, alpha=GLOW_AFTER_LIGHT)
 
     def _draw_debug(self):

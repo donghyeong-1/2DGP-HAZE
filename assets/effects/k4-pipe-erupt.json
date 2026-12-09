@@ -1,0 +1,18 @@
+{
+ "id": "fx/k4-pipe-erupt",
+ "frames": 24,
+ "frameSize": [
+  520,
+  340
+ ],
+ "columns": 24,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  260,
+  328
+ ],
+ "scale": 2,
+ "duration": 0.8,
+ "source": "tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

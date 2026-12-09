@@ -131,7 +131,7 @@ def sheet_info(name):
 
 
 # 번쩍임 줄이기를 켜면 처음의 하얀 섬광 부분을 건너뛰는 큰 이펙트들 (전체 길이에서 건너뛸 비율)
-FLASHY = ('haze-blast', 'ult-nova-pipe', 'ult-nova-knife', 'ult-nova-pistol', 'ult-nova-gauntlet', 'ult-nova-chain', 'quake-blast', 'overload-burst', 'death-burst', 'hit-critical', 'hit-enhanced', 'crasher-crash', 'crasher-slam-3', 'boss-hit', 'summon-burst', 'origin-burst', 'origin-great-impact', 'origin-phase', 'origin-death')
+FLASHY = ('haze-blast', 'ult-nova-pipe', 'ult-nova-knife', 'ult-nova-pistol', 'ult-nova-gauntlet', 'ult-nova-chain', 'quake-blast', 'overload-burst', 'death-burst', 'hit-critical', 'hit-enhanced', 'crasher-crash', 'crasher-slam-3', 'boss-hit', 'summon-burst', 'origin-burst', 'origin-great-impact', 'origin-phase', 'origin-death', 'k4-pipe-erupt')
 FLASHY_SKIP = 0.25
 
 
@@ -660,8 +660,9 @@ class KillSlash:
 class TintFx:
     """두 겹 시트 하나를 색을 입혀 한 번 재생한다 (별 섬광 등). scale은 정수 배율(기본 시트 값)."""
 
-    def __init__(self, name, x, y, color, life=None, scale=None):
+    def __init__(self, name, x, y, color, life=None, scale=None, variant=0):
         self.name, self.x, self.y, self.color, self.scale = name, x, y, color, scale
+        self.variant = variant                     # K4: 방향·단계 변형 줄 (k4-punch)
         self.life = life or sheet_info(name).get('duration', 0.3)
         self.time = 0.0
 
@@ -671,7 +672,7 @@ class TintFx:
             game_world.remove_object(self)
 
     def draw(self):
-        draw_tint_sheet(self.name, self.x, self.y, self.time / self.life, self.color, 0, self.scale)
+        draw_tint_sheet(self.name, self.x, self.y, self.time / self.life, self.color, self.variant, self.scale)
 
 
 class ScreenLine:

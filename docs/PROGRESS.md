@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code] O3 최종 보스 N-00 원형 코드 (브랜치 donghyeong-1/o3-origin-boss): src/origin*.py(새), src/stage.py, src/config.py(ORIGIN 묶음), src/ui.py(보스 막대 한 줄), src/boss_intro.py, src/heart.py(지움), data/, tests/, tools/fx_o3_origin.py(새), tools/ai_probe.py
 - [Claude Code] E1 일반 적 AI 개편 (브랜치 donghyeong-1/e1-enemy-ai): src/body.py, src/enemy.py, src/enemy_kinds.py, src/enemy_nav.py(새), src/stage.py, src/projectile.py, src/config.py, tests/, tools/ai_probe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
@@ -11,7 +10,7 @@
 - **구역**: 판마다 시드로 새로 만든다(`src/mapgen.py`). 구역 1·2는 갈림길(짧은 길·긴 길), 물결 전투, 두 화면짜리 큰 방 6종, 이벤트 방(헤이즈 샘·떠돌이 죄수), 도전방, 구역별 장치(상자·증기 분출구·감시 레이저), 황금방·정비방·균열방.
 - **전투**: 무기 4종(철파이프·쌍권총·건틀릿·사슬) 중 아무 둘. 각인 → 격발, 교체기, 무기 형태 4종, E 강화 1~3단계(3단계는 무기별 궁극기), 대시 공격과 표식 처형, 띄우기·공중 연타, 저스트 대시, 임팩트 프레임.
 - **성장**: 방 보상(증강·조각·회복·결정·형태). 증강은 기본 → 진화 → 합성(8종), 게이지 계열 4. 은신처의 영구 강화와 보관인.
-- **적·보스**: 일반 적 11종(구역마다 다르다), 정예, 공격 뒤 빈틈과 줄 서기. 보스 넷(문지기·크래셔·아크·헤이즈 심장)과 등장씬·대사. 은신처 NPC는 직전 판 결과에 따라 다른 말을 한다.
+- **적·보스**: 일반 적 11종(구역마다 다르다), 정예, 공격 뒤 빈틈과 줄 서기. 보스 넷(문지기·크래셔·아크·최종 보스 실험체 N-00 원형, 12/09 헤이즈 심장 대신)과 등장씬·대사. 은신처 NPC는 직전 판 결과에 따라 다른 말을 한다.
 - **편의**: 설정(해상도·소리·흔들림·번쩍임 줄이기·초보자 모드·테스트 모드·키 설정), 게임패드, 실행 파일(`python tools/build_exe.py`), 저장 손상 대비.
 - **검증**: 자동 테스트 790개, 밸런스 봇(`tools/balance_sim.py`, 기준 11/25 다시 저장), 무작위 입력 봇(`tools/fuzz_play.py`). **사람 손으로 한 판을 끝까지 해 본 확인은 아직 없다**(손맛·소리·난이도).
 - 에셋 출처는 `docs/ASSETS.md`, 결정은 `docs/DECISIONS.md`(맨 위 요약이 우선), 처음 기획과 달라진 것은 `docs/changes_from_plan.md`, 스킬·도구는 `docs/SKILLS.md`, 새 컴퓨터 준비는 `docs/SETUP.md`.
@@ -36,7 +35,7 @@
 11. [ ] **(사용자) 배경음악 v3 듣기 (11/29 S5)**: 8곡을 코드로 새로 작곡·합성했다. 귀로 들은 사람이 아직 없다. 순서와 되돌리는 법은 `docs/opus/TASKS.md` S5 절(별로면 `config.MUSIC_SET = 'v2'`). 비교판 `shots/review/S5_*.png`.
 12. [x] **무기별 주인공 그림 (11/29 G1 -> G3)**: 사용자 결정 "있는 그림 + PixelLab으로 새로". G3에서 쌍권총·건틀릿·사슬의 대기 숨쉬기·달리기(건틀릿·사슬)·점프·대시·피격·죽음을 PixelLab으로 새로 그려 연결(40.1회, 남은 494.6). 출발·멈춤·방향 전환은 자기 달리기·선 자세로 대신(새로 안 그림). **(사용자) 확인할 것**: 실제로 움직여 보며 숨쉬기·달리기가 어색하지 않은지, 쌍권총이 서 있을 때도 겨누는 것이 괜찮은지. 비교판 `shots/review/G3_weapon_art_a~d.png`, 자세한 것은 `docs/opus/TASKS.md` G3. **G4(11/29)**: 남은 흠 셋(쌍권총 피격의 안 보이던 총, 건틀릿 점프 상승의 검은 점, 쌍권총 낙하의 목도리 조각)을 고침, 비교판 `shots/review/G4_fix_1x.png`·`G4_fix_zoom.png`.
 13. [ ] **(사용자 결정 -> Claude Code) 적·보스 개편 (12/9 B0 조사 끝)**: `docs/project/enemy_audit_1209.md` 맨 위 '가장 급한 열 가지'와 8절 제안(싼 순서: 크래셔 도약 교착 -> 게이지 수치 -> 몸 밀어내기 -> 벽 검사 -> 가시 거르기 -> 길찾기)을 보고 순서를 정한다. 이펙트 11개 다시 만들기, 헤이즈 심장 없애기(7절 목록)도 여기서. 고친 뒤 `python tools/ai_probe.py --compare tools/ai_probe_base.json`으로 비교. **12/9 E2: 보스 셋은 고쳤다**(main에 합침, `docs/opus/TASKS.md` E2 절).
-14. [ ] **(Claude Code, 사용자 확인 뒤) 최종 보스 N-00 원형 코드 (12/9 O2 그림 끝)**: 그림 이름·기준점·장수는 `assets/sprites/pixellab/origin_v6/FRAMES.md`, 코드 쪽에 남긴 말은 `docs/opus/TASKS.md` 'O2 (12/09)'. 할 일은 패턴, 페이즈, 동료 등장, 칼·결정 이펙트, 결전 방 배경, 헤이즈 심장 없애기다.
+14. [x] **최종 보스 N-00 원형 코드 (12/9 O3, 브랜치 `donghyeong-1/o3-origin-boss`, 합치기 전)**: 패턴 열·3페이즈·자기 게이지·동료 2+2·이펙트 25종·결전 원경, 헤이즈 심장 없앰. 자세히 `docs/opus/TASKS.md` 'O3 (12/09)'. 예전 줄: 그림 이름·기준점·장수는 `assets/sprites/pixellab/origin_v6/FRAMES.md`, 코드 쪽에 남긴 말은 `docs/opus/TASKS.md` 'O2 (12/09)'. 할 일은 패턴, 페이즈, 동료 등장, 칼·결정 이펙트, 결전 방 배경, 헤이즈 심장 없애기다.
 15. [ ] **(사용자) E2 보스 손맛 확인**: 문지기(체력 960, 발판 내려찍기·밀쳐내기·증원 표시), 크래셔(막히면 자리 바꿈·기둥 부숨·게이지 낮으면 충격파가 덜 아픔), 아크(순간이동·결정 벽) 한 판씩. 볼 것: 문지기가 너무 길거나 아픈지(봇 처치 14~19초, 안 피하는 봇은 쌍권총·사슬로 짐), 아크가 결정 벽 안쪽으로 순간이동해 벽을 못 깨는 장면이 거슬리는지. 새 몸짓·소리 목록은 TASKS E2 절.
 
 **완료 (11/20~11/25):** 퀄리티 계획 2단계(정예·안내·게임패드·키 바꾸기·실행 파일·저장 손상 대비), v5(증강 3택·방 보상·새 적 7종·헤이즈 심장·저스트 대시), v7(절차 생성·대시 공격 v2·건틀릿 돌진), v8 1~7일 차(두 칸 자유·각인/격발·교체기, 무기 형태, 띄우기·임팩트 프레임·효과음 방, 갈림길·물결 전투, 큰 방·이벤트 방·장치, 보스 등장씬·문지기·NPC 대사·적 다듬기, 합성 증강·초보자 모드·밸런스 기준). Codex T24~T48 적용.
@@ -73,6 +72,7 @@
 - (사용자) H5 기탄포 일자 빔(11/29): 수평 스냅 10도가 맞는지('가로 일자'만을 뜻했으면 각도를 키움), 한 번에 꿰뚫어 궁극기가 약 0.4초 짧아진 것, 위아래 블러 세기. 비교판 `shots/review/H5_pistol_ult_lance*.png`, `docs/opus/TASKS.md` H5.
 - (사용자) F1 코드 검토 반영(11/29): 쌍권총 차징 한 발·점프 차징이 탄 한 발을 쓰고 장전 중·0발이면 차징이 차지 않게 했다(W-C 정할 것 3의 기본값). 건틀릿 궁극기가 적을 날리는 동안(최대 3초)도 공격·교체가 막힌다. 철파이프 궁극기 마무리 번쩍임(그리기 6천 회)은 그림이 바뀌어 줄이지 않았다. 자세히 `docs/opus/TASKS.md` F1.
 
+- (사용자) **O3 최종 보스 N-00 원형 확인 (12/09)**: 사진 `shots/review/O3_*.png`(커밋 안 함). 정할 것: 1) E 강화를 쓰지 않으면 봇이 0%다(싸움이 90초를 넘어 때릴수록 오르는 게이지가 오버로드에 닿는다). 게이지 관리를 이 싸움의 일부로 둘지, 보스 타격 게이지를 이 싸움에서만 낮출지. 2) 동료를 2+2로 나눈 것(설계는 넷, 넷이면 화면이 읽히지 않았다)과 이름 N-03·N-05·N-07·N-08. 3) 사슬이 가장 약하다(피하는 봇 1/4). 4) 대사 초안은 글 검토(제미나이) 전이다. 5) 소리는 있는 소리를 빌려 쓴다(필요한 소리 목록은 TASKS O3 절).
 ## 작업 로그
 - 2026-11-01 [Claude] 로그라이크로 용어 통일, 한 줄 소개 갱신, 기획서·PPT·결정 문서 불일치 수정, 최종 재생성 / AGENTS.md, docs/*, tools/*
 - 2026-11-01 [Claude] 페이드 사망 기준을 0%로 확정(1~19%는 약화 구간), E 강화 30% 이상, 건틀릿 5% 하한
@@ -541,3 +541,4 @@
 2026-12-09 [Claude Code] E1 1부 기반: 몸이 벽을 뚫지 않게(_resolve_x 앞쪽 벽만·지나온 길 전체, 박힌 몸 _unstick), body.fit_body·fits, 스폰·무리·기사 순간이동·구출에 적용, 오래 멈춘 적 옮기기(stage.rescue_stalled), 테스트 18개 / src/(body, enemy, enemy_kinds, stage, config), tests/(test_e1_body, test_combat), docs/(PROGRESS, opus/TASKS)
 2026-12-09 [Claude Code] E2 보스 개편: 보스 두뇌(boss_brain: 2연속 상한·헛침 회피·3초 막힘·높이·stand_spot), 문지기(발판 도약 내려찍기·방패 밀쳐내기·증원 표시와 자리·2페이즈 증원, 체력 960·피해 18/16), 크래셔(도약 착지 자리·기둥 부수기·게이지 처형 막기), 아크(순간이동·결정 벽 자리 검사, 베기가 벽을 깸), 이펙트 22종 구움, 조사 도구·봇·밸런스 전후 / src/(boss_brain, boss, gatekeeper, ark, boss_terrain, projectile, effects, config).py, tools/(fx_e2_boss, make_fx2, e2_shots).py, tools/ai_probe_after_e2.json, assets/effects·light 22종, tests/(test_e2_bosses, test_ark, test_combat, test_gatekeeper).py, docs/*
 2026-12-09 [Claude Code] O2-fix N-00 원형 그림 손질(PixelLab 11회, 잔액 279.6 -> 268.6). 다시 그린 것: 세 페이즈 피격(그려진 충격 별·베는 선 없앰), P1·P2 변신 6~8장(긴 머리 그대로 몸을 펴며 다음 페이즈 모습으로), P1 휘두르기(오른쪽을 본 채, 4 -> 5장), P3 point·raise·clench(날개 접음·세움·감쌈). 픽셀 수정: P2 휘두르기 궤적 선, P3 피격 반짝이, 동료 B 피격 손끝·C 피격 팔·C 대기·공격의 흰 점. 비교판 `shots/review/O2fix_*` / tools/(apply_pixellab_origin, o2fix_boards).py, assets/sprites/unified/(v6_origin_* 바뀐 장, skin_origin.json), assets/sprites/pixellab/origin_v6/(raw_o2/, FRAMES.md, GENERATION_LOG.md), docs/(opus/TASKS, image_prompts, PROGRESS).md
+2026-12-09 [Claude Code] O3 최종 보스 실험체 N-00 원형 코드(패턴 열·손동작 예고·3페이즈·자기 게이지와 과적 폭발·무릎·동료 2+2와 자리 옮기기·흡수·되살리기, 이펙트 25종, 결전 원경), 헤이즈 심장 없앰(43개 파일, 옛 저장은 origin으로), 수치 조정(봇 E 씀 피함 철파이프 4/4·쌍권총 3/4·건틀릿 3/4·사슬 1/4, 64~118초), AI 조사 사건 452 -> 4 / src/origin.py·origin_allies.py·origin_hazards.py(새), src/(config, stage, ui, boss_intro, cut_in, ending_mode, meta, talk, killers 외), data/, tests/test_o3_origin.py·test_o3_heart_removal.py(새), tools/(fx_o3_origin, make_far_origin, balance_sim, ai_probe), assets/effects/origin-*, assets/backgrounds/far_origin.png, docs/*

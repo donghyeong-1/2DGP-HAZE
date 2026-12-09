@@ -4,8 +4,8 @@ pixelcore(github.com/xikhar/pixelcore d6ed15e, MIT)는 브라우저(WebGL2)에�
 엔진은 저장소에 넣지 않고 Claude Code 스킬 폴더(~/.claude/skills/pixelcore)의 것을 쓴다. 저장소에는 장면 코드
 (tools/pixelcore/ui_<화면>/main.js)와 계획(DECISIONS.md)만 둔다. 굽는 순서는 tools/bake_room.py(PC1)와 같다.
 
-  python tools/bake_ui.py setup  <작업 폴더> <화면>   pixelcore 프로젝트를 만들고 main.js를 넣는다 (화면: title, hud, cards)
-  python tools/bake_ui.py shoot  <작업 폴더> <화면>   빛 상태·부품마다 찍는다 -> <작업 폴더>/out/
+  python tools/bake_ui.py setup  <작업 폴더> <화면>   pixelcore 프로젝트를 만들고 main.js를 넣는다 (화면: title, hud, cards, arena)
+  python tools/bake_ui.py shoot  <작업 폴더> <화면> [이름,...]   빛 상태·부품마다 찍는다 -> <작업 폴더>/out/ (이름을 주면 그것만)
   python tools/bake_ui.py finish <작업 폴더> <화면>   찍은 그림 -> assets/ (알파, 자르기, 최근접 2배, 검사)
   python tools/bake_ui.py check                         게임 파일 검사만
 
@@ -25,6 +25,9 @@ HUD·증강 카드 부품 (assets/ui/uk_<이름>.png, 같은 이름의 mist 부�
   pixelcore가 역할마다 형태(테두리 = 가장자리 기울기, 막대 속 = 누운 원통)·재질(램프·결)로 칠한다. finish는 그 자리를 잘라
   mist와 같은 알파로 2배. 테두리 안쪽 한 줄(위·왼쪽 어둡게, 아래·오른쪽 조금 밝게)을 더해 판이 살짝 들어가 보이게 한다.
   고른 카드는 아래 안개 빛이 카드 아래쪽과 테두리 아래 변을 비춘다(계단식 띠).
+
+결전 방 원경 (UX1-2, assets/backgrounds/far_origin_core.png, 1920x1080 RGB): 최종 보스 N-00의 결전 방에서 원경을 바꿀 그림
+  (room.set_far, 화면에 고정, 중경 없이 한 장). 장면 코드 tools/pixelcore/arena_origin/main.js. 아직 게임에 쓰이지 않는다.
 """
 import os
 import shutil
@@ -50,11 +53,12 @@ SHOTS = {
     + [('glow', '?light=glow', 'final')]
     + [(f'flick{k}', f'?light=night&flick={k}', 'final') for k in range(FLICK_FRAMES)],
 }
-SIZES = {'title': TITLE_SIZE}
+SHOTS['arena'] = [('arena', '', 'final,depth,albedo,light')]
+SIZES = {'title': TITLE_SIZE, 'arena': TITLE_SIZE}
 PART_SHOT = [('parts', '', 'albedo,depth')]     # 빛을 받지 않는 UI 부품: 톤 매핑 전 칠한 색 그대로
 SHOTS['hud'] = PART_SHOT
 SHOTS['cards'] = PART_SHOT
-SCENE_DIR = {'title': 'ui_title', 'hud': 'ui_parts', 'cards': 'ui_parts'}
+SCENE_DIR = {'title': 'ui_title', 'hud': 'ui_parts', 'cards': 'ui_parts', 'arena': 'arena_origin'}
 
 
 def _node():
@@ -84,7 +88,7 @@ def setup(work, screen):
     print('setup ok', work)
 
 
-PORTS = {'title': '8091', 'hud': '8092', 'cards': '8093'}   # 작업 폴더마다 다른 포트 (shot.mjs는 포트가 다른 폴더를 띄우고 있으면 멈춘다)
+PORTS = {'title': '8091', 'hud': '8092', 'cards': '8093', 'arena': '8094'}   # 작업 폴더마다 다른 포트 (shot.mjs는 포트가 다른 폴더를 띄우고 있으면 멈춘다)
 
 
 def _env(screen='title'):
@@ -97,10 +101,13 @@ def _env(screen='title'):
     return env
 
 
-def shoot(work, screen):
+def shoot(work, screen, only=None):
+    """only: 이름 몇 개만 다시 찍는다 (고치는 동안 평소 판만 볼 때)"""
     out = os.path.join(work, 'out')
     os.makedirs(out, exist_ok=True)
     for name, query, views in SHOTS[screen]:
+        if only and name not in only:
+            continue
         subprocess.check_call([_node(), _skill_script('shot.mjs'), 'index.html' + query, '--out', os.path.join('out', name + '.png'),
                                '--view', views, '--scale', '1', '--t', '0', '--strict'], cwd=work, env=_env(screen))
     print('shoot ok', out)
@@ -112,6 +119,33 @@ def _rgb(path):
 
 def _up2(a):
     return a.repeat(2, 0).repeat(2, 1)
+
+
+# ----- 결전 방 원경 (UX1-2) -----
+ARENA = 'far_origin_core.png'
+
+
+def finish_arena(work):
+    a = _up2(_rgb(os.path.join(work, 'out', 'arena.png')))
+    Image.fromarray(a, 'RGB').save(os.path.join(BG, ARENA), optimize=True)
+    check_arena()
+    print('저장', 'backgrounds/' + ARENA, os.path.getsize(os.path.join(BG, ARENA)) // 1024, 'KB')
+
+
+def check_arena():
+    """원경 검사: 1920x1080, 2px 격자, 빨강 없음(빨강은 보스의 색), 가운데 싸움 띠(화면 y 600~940)가 어둡다."""
+    path = os.path.join(BG, ARENA)
+    if not os.path.exists(path):
+        return
+    a = np.asarray(Image.open(path).convert('RGB')).astype(int)
+    assert a.shape[:2] == (1080, 1920)
+    assert (a[0::2, 0::2] == a[1::2, 1::2]).all() and (a[0::2, 0::2] == a[0::2, 1::2]).all() and (a[0::2, 0::2] == a[1::2, 0::2]).all()
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    assert not ((r > g + 24) & (r > b + 24)).any(), '빨간 px'
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    band = lum[600:940]
+    assert np.percentile(band, 95) < 60, np.percentile(band, 95)
+    print('check ok arena', '띠 밝기 95%', round(float(np.percentile(band, 95)), 1), '평균', round(float(band.mean()), 1))
 
 
 # ----- 타이틀 -----
@@ -442,15 +476,18 @@ def main(argv):
     cmd = argv[0]
     if cmd == 'check':
         check_title()
+        check_arena()
         return 0
     work, screen = argv[1], argv[2]
     if cmd == 'setup':
         setup(work, screen)
     elif cmd == 'shoot':
-        shoot(work, screen)
+        shoot(work, screen, argv[3].split(',') if len(argv) > 3 else None)
     elif cmd == 'finish':
         if screen == 'title':
             finish_title(work)
+        elif screen == 'arena':
+            finish_arena(work)
         else:
             finish_parts(work, screen)
     return 0

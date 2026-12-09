@@ -868,6 +868,18 @@ SFX_V6_LEVEL = 1.4                       # v6 파일 전체 배율 (v5와 같다
 SFX_VARIANTS_NEW = ('punch_1', 'punch_2', 'chain_swing_1', 'chain_swing_2', 'pistol_shell', 'orb_absorb',
                     'gauntlet_burst', 'ult_gauntlet_crash',   # v5 새 소리 가운데 변주 셋을 돌려 쓰는 것 (자주 난다)
                     'chain_crack', 'pipe_ult_blink', 'pistol_dive_shot', 'ult_ki_seed', 'ult_ki_burst')   # K2 (11/29) 새 동작
+# S5 (2026-12-10, 사용자 "최종보스 스킬 효과음 제작하기"): 최종 보스 N-00 원형 전용 소리 origin_* (assets/sfx_v6, tools/make_sfx_s5.py).
+# v6에만 있다: 다른 묶음에서는 assets.play_new가 예전에 빌려 쓰던 소리(주인공·아크의 것)를 그대로 낸다.
+SFX_VARIANTS_S5 = ('origin_blade_fly', 'origin_blade_hit', 'origin_blade_stick', 'origin_guard_block', 'origin_pillar_break',
+                   'origin_chunk_throw', 'origin_chunk_land', 'origin_meteor', 'origin_ally_throw', 'origin_bolt_pop',
+                   'origin_roar')    # 변주 셋을 차례로 돌린다 (SFX_VARIANTS와 같은 방식)
+# 같은 소리가 한꺼번에 여러 번 날 때(검 여섯 자루, 0.09초 간격 검 비, 0.16초 간격 낙하) 겹쳐 깨지지 않게 거른다 (assets.play_sound):
+# 이름 -> (최소 간격 초, 창 안 최대 수, 창 초). 직전 것과 간격보다 가깝거나 창 안에 이미 최대 수만큼 났으면 이번 것은 내지 않는다
+SFX_LIMIT = {'origin_blade_fly': (0.06, 3, 0.3), 'origin_blade_hit': (0.05, 3, 0.25), 'origin_blade_stick': (0.07, 3, 0.36),
+             'origin_guard_block': (0.08, 2, 0.25), 'origin_pillar_break': (0.05, 3, 0.3), 'origin_chunk_land': (0.06, 3, 0.3),
+             'origin_meteor': (0.1, 3, 0.55), 'origin_ally_throw': (0.05, 3, 0.3), 'origin_bolt_pop': (0.05, 3, 0.25),
+             'origin_blink': (0.1, 2, 0.4), 'origin_summon': (0.15, 2, 0.6), 'origin_absorb_stream': (0.2, 2, 1.1),
+             'origin_absorb': (0.15, 2, 0.7), 'origin_ally_fall': (0.1, 2, 0.5), 'origin_ally_windup': (0.08, 2, 0.4)}
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

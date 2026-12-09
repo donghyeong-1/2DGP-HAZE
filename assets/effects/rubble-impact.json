@@ -1,0 +1,18 @@
+{
+ "id": "fx/rubble-impact",
+ "frames": 18,
+ "frameSize": [
+  150,
+  110
+ ],
+ "columns": 18,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  75,
+  96
+ ],
+ "scale": 2,
+ "duration": 0.6,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

@@ -55,7 +55,8 @@ def test_other_v6_files_are_byte_identical_to_e3():
     man = _man()
     changed = {f for n in E.NAMES for f in man[n]['files']}
     have = sorted(f[:-4] for f in os.listdir(V6) if f.endswith('.wav'))
-    assert sorted(set(have) - changed) == sorted(want)
+    added = {f for s in man.values() if s['origin'] == 's5_synth' for f in s['files']}   # S5: N-00 전용 소리는 새로 더한 파일
+    assert sorted(set(have) - changed - added) == sorted(want)
     for f, h in want.items():
         with open(os.path.join(V6, f + '.wav'), 'rb') as w:
             assert hashlib.sha256(w.read()).hexdigest() == h, f

@@ -13,7 +13,8 @@ ZONES = ('stage1', 'stage2', 'stage3')
 EARLY_ROOMS = 1          # 슬럼에서 이만큼 이하의 방만 깨고 쓰러지면 'early'
 STREAK = 3               # 같은 구역에서 이만큼 이어 쓰러지면 'streak'
 MANY_KILLS = 40          # 한 판에 이만큼 쓰러뜨리면 'many_kills'
-BOSS_WORDS = (('헤이즈 심장', 'heart'), ('아크', 'ark'), ('크래셔', 'crasher'))   # 사망 원인 글 -> 보스 (심장이 먼저: '심장의 손')
+# 사망 원인 글 -> 보스. '실험체 N-0'은 N-00 원형과 그 동료(N-03·05·07·08). '헤이즈 심장'은 O3 전 저장 기록 (새 최종 보스로 읽는다)
+BOSS_WORDS = (('실험체 N-0', 'origin'), ('헤이즈 심장', 'origin'), ('아크', 'ark'), ('크래셔', 'crasher'))
 HAZARDS = ('가시', '증기 분출구', '감시 레이저')
 
 _data = None

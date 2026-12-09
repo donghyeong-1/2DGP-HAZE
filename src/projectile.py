@@ -49,7 +49,7 @@ class Shockwave:
     def __init__(self, x, y, direction, speed, damage, gauge_delta, room, player, life=1.5, owner=None, sheet='shockwave',
                  ledge_stop=False):
         self.x, self.y = x, y              # y는 바닥 윗면
-        self.owner = owner                 # 쏜 적(크래셔·간수·문지기·헤이즈 심장). 사망 원인 이름에 쓴다 (U1, killers.describe)
+        self.owner = owner                 # 쏜 적(크래셔·간수·문지기). 사망 원인 이름에 쓴다 (U1, killers.describe)
         self.sheet = sheet                 # 그림: 불길(shockwave) / 게이지를 깎는 보라 물결(shockwave-drain, 크래셔, E2)
         self.ledge_stop = ledge_stop       # 바닥이 끝나면 사라진다 (발판 위에서 낸 충격파가 허공을 달리지 않게, E2)
         self.dir = direction

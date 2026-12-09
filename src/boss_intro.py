@@ -10,7 +10,7 @@
 - 같은 보스를 두 번째 만나면(게임을 켠 뒤, 판이 바뀌어도 기억한다: seen) 짧게: 다시 만난 대사 한 줄, 이동·이름 띠도 짧게.
 - 최종 보스 N-00 원형은 다 내려온 뒤(intro_left <= 0) 시작한다. 그림이 없는 보스 카드는 건너뛰고 카메라만 돌아온다.
 - config.BOSS_INTRO가 False면 아무것도 하지 않는다(zone_card가 예전처럼 이름 띠를 바로 띄운다).
-- 음악 정적(O2-1, 2026-11-26): 보스방에 들어서는 순간부터(등장씬이 시작되기 전 프레임, 심장이 내려오는 동안 포함)
+- 음악 정적(O2-1, 2026-11-26): 보스방에 들어서는 순간부터(등장씬이 시작되기 전 프레임, N-00이 내려오는 동안 포함)
   wait·pan·lines 동안은 곡을 틀지 않고(music_held, play_mode.music_for가 None을 고른다), 이름 띠(card)가 열리면 보스 곡.
   넘겨도 정적은 MIN_SILENCE초는 된다. 등장씬이 끝나면 보스 체력바가 FILL_TIME초에 걸쳐 0에서 차오른다(bar_fill, ui가 쓴다).
 - 크래셔 착지 등장(O2-2): 처음 만난 크래셔(FULL)만 pan 뒤에 drop(DROP 합 약 1.1초): 바닥 그림자가 커지고 -> 위에서 떨어져
@@ -113,7 +113,7 @@ def reset_all():
 
 
 def music_held(stage=None):
-    """보스 등장씬이 음악을 붙잡고 있는가 (play_mode.music_for): 들어서는 순간·심장이 내려오는 동안·wait·pan·lines,
+    """보스 등장씬이 음악을 붙잡고 있는가 (play_mode.music_for): 들어서는 순간·N-00이 내려오는 동안·wait·pan·lines,
     그리고 등장씬이 시작되고 MIN_SILENCE초 안. config.BOSS_INTRO가 False면 늘 False."""
     it = _active[0]
     if it is None or not getattr(config, 'BOSS_INTRO', False) or (stage is not None and it.stage is not stage):

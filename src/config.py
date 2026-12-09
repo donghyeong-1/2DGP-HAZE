@@ -529,25 +529,6 @@ ARK_FIELD_W = (300, 340, 400)  # 페이즈별 장판 폭(px)
 ARK_FIELD_TIME = (5.0, 6.0, 7.0)   # 장판이 남는 시간(초)
 ARK_PHASES = (0.66, 0.33)     # 체력 비율이 이 아래로 내려가면 2페이즈, 3페이즈
 ARK_DEATH_FALL = 0.6          # 쓰러질 때 무릎 꿇은 자세(사망 1)를 보여 주는 시간(초), 그 뒤 엎어짐(사망 2)
-# 최종 거대 보스 헤이즈 심장 (11/22 v5 계획 2-2, src/heart.py). 높이는 바닥 윗면에서 잰 px
-HEART = dict(
-    hp=1000, hand_hp=170, closed_mult=0.25, open_mult=1.5, open_time=5.0, hand_stun=6.0, phases=(0.66, 0.33),
-    intro=2.5, core_height=520, low_height=330, open_height=150, platform_height=360, descend_speed=160.0,
-    hand_dx=330, hand_dy=110, hand_speed=1100.0,
-    slam_aim=0.9, slam_from=380, slam_speed=2000.0, slam_rest=1.2, slam_damage=22, slam_wave=12, wave_speed=620.0,
-    laser_height=300, laser_warn=0.9, laser_speed=640.0, laser_w=44, laser_damage=16,
-    rain_count=7, rain_damage=12,
-    pulse_rate=12.0, pulse_period=3.0, pulse_time=6.0,
-    cooldown={1: 2.0, 2: 1.6, 3: 1.2},
-    patterns={1: {'slam': 3, 'laser': 2, 'rain': 2, 'pulse': 1},
-              2: {'slam': 3, 'laser': 2, 'rain': 2, 'pulse': 2},
-              3: {'slam': 3, 'laser': 3, 'rain': 2, 'pulse': 2}},
-    shards=30)
-_PART = dict(speed=0.0, sight=0, sight_dy=0, attack_range=0, reach_dy=0, damage=0, windup=1.0, attack_time=0.1,
-             cooldown=1.0, gain_on_hit=0, sprite='boss_ark_idle', leap=0.0,
-             code_drawn=True)   # 정지 그림(<이름>.png) 없이 부위별 동작 그림만 쓴다 (heart.py가 직접 고른다)
-ENEMY_STATS['heart'] = dict(_PART, hp=HEART['hp'], hb=(360, 300))
-ENEMY_STATS['heart_hand'] = dict(_PART, hp=HEART['hand_hp'], hb=(150, 110))
 SHARDS_PER_KILL = {'slum': 1, 'thrower': 2, 'hound': 1, 'guard': 3, 'drone': 2, 'cart': 2, 'eye': 2, 'knight': 4, 'wraith': 3, 'rat': 1, 'shaman': 3, 'crasher': 10, 'ark': 20}
 # 정예 적 (11/21 퀄리티 계획 2-4): 일반 적에 수식어. 색 테두리와 이름으로 표시, 조각 2배
 ELITE_MODS = {
@@ -757,7 +738,7 @@ RUSH_MOVES = {'lunge': 300, 'pounce': 340, 'bash': 380}     # 기술 -> 바닥 �
 # v7 효과음 v3 (2026-11-24): 적이 맞을 때의 재질 소리 (assets/sfx/hit_<재질>.wav). 무기 소리(공격 종류)와 겹쳐 난다
 HIT_MATERIAL = {'slum': 'flesh', 'thrower': 'flesh', 'shaman': 'flesh', 'hound': 'beast', 'rat': 'small',
                 'guard': 'armor', 'knight': 'armor_crystal', 'drone': 'mech', 'cart': 'mech', 'eye': 'crystal',
-                'wraith': 'ethereal', 'crasher': 'boss_metal', 'ark': 'boss_crystal', 'heart': 'organic', 'heart_hand': 'organic'}
+                'wraith': 'ethereal', 'crasher': 'boss_metal', 'ark': 'boss_crystal'}
 SFX_VARIANTS = ('swing', 'swing_fade', 'swing_awake', 'swing_critical', 'enemy_hit', 'impact_pipe', 'impact_knife', 'impact_gauntlet', 'hit', 'dash', 'jump', 'land', 'throw', 'shot', 'impact_pistol',
                 'swing_1', 'swing_2', 'swing_3', 'swing_air', 'swing_dash', 'impact_pipe_dash', 'impact_pipe_air',   # v7 효과음 v3
                 'hit_flesh', 'hit_beast', 'hit_small', 'hit_armor', 'hit_mech')

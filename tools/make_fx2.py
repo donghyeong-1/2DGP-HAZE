@@ -1981,25 +1981,20 @@ def _gauge_orb_draw(p, ph, R, o):
 
 
 # 반복 시트: 이름 -> (meta, create). period = duration (한 주기). json은 loop로 쓴다
+# O3 2026-12-09: 헤이즈 심장 전용이던 beam-haze·beam-haze-base(심장 광선)·crystal-fall(결정 비)은 심장과 함께 지웠다 (_crystal_draw는 남김)
 PLAIN_LOOPS = {
     'orb-haze': (dict(size=[30, 30], origin=[15, 15], duration=0.4, fps=30, options=dict(ramp='haze', seed=21, period=0.4)), _periodic(_orb_draw)),
     'gauge-orb': (dict(size=[22, 22], origin=[11, 11], duration=0.4, fps=30, options=dict(ramp='haze', seed=31, period=0.4)), _periodic(_gauge_orb_draw)),
     'beam-flame': (dict(size=[48, 64], origin=[24, 0], duration=0.4, fps=30, options=dict(ramp='ember', seed=22, period=0.4, half=14, tile=64)),
                    _periodic(_beam_draw)),
-    'beam-haze': (dict(size=[40, 64], origin=[20, 0], duration=0.4, fps=30, options=dict(ramp='haze', seed=23, period=0.4, half=11, tile=64)),
-                  _periodic(_beam_draw)),
     'beam-flame-base': (dict(size=[100, 52], origin=[50, 46], duration=0.4, fps=30, options=dict(ramp='ember', seed=24, period=0.4, half=14)),
                         _periodic(_beam_base_draw)),
-    'beam-haze-base': (dict(size=[100, 52], origin=[50, 46], duration=0.4, fps=30, options=dict(ramp='haze', seed=25, period=0.4, half=11)),
-                       _periodic(_beam_base_draw)),
     'wave-absorb': (dict(size=[60, 56], origin=[32, 52], duration=0.4, fps=30, options=dict(ramp='violet', seed=26, period=0.4, height=42, half=13)),
                     _periodic(_wave_draw)),
     'wave-overcharge': (dict(size=[60, 56], origin=[32, 52], duration=0.4, fps=30, options=dict(ramp='haze', seed=27, period=0.4, height=42, half=13)),
                         _periodic(_wave_draw)),
     'pollution': (dict(size=[40, 30], origin=[0, 28], duration=0.8, fps=30, options=dict(ramp='toxic', seed=28, period=0.8, tile=40)),
                   _periodic(_pollution_draw)),
-    'crystal-fall': (dict(size=[28, 60], origin=[14, 54], duration=0.4, fps=30, options=dict(ramp='haze', seed=29, period=0.4)),
-                     _periodic(_crystal_draw)),
     'shockwave': (dict(size=[72, 56], origin=[44, 52], duration=0.4, fps=30, options=dict(ramp='blaze', seed=30, period=0.4, height=44)),
                   _periodic(_shock_draw)),
     # X3 (2026-11-29) 쌍권총 궁극기: 난사의 기 탄이 적에 박혀 남는 기운 씨앗 (마지막에 한꺼번에 터진다). 헤이즈 탄환 그림을 민트로

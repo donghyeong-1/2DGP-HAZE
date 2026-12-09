@@ -117,8 +117,9 @@ def test_effects_within_palette_limit():
 def test_loop_and_tile_effect_sheets_exist():
     """게임이 이름으로 부르는 반복·타일 이펙트 시트(2026-11-26, 사각형 이펙트 교체)가 모두 있고, 타일은 이어 붙는 길이를 적어 두었다."""
     import json
-    loops = ['orb-haze', 'wave-absorb', 'wave-overcharge', 'crystal-fall', 'beam-flame-base', 'beam-haze-base']
-    tiles = {'beam-flame': 1, 'beam-haze': 1, 'pollution': 0}            # 이름: 타일 길이가 프레임의 어느 쪽인가 (0 가로, 1 세로)
+    loops = ['orb-haze', 'wave-absorb', 'wave-overcharge', 'beam-flame-base', 'origin-gather', 'origin-mark', 'origin-absorb',
+             'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low']      # O3: 심장 광선·결정 비 대신 N-00의 반복 시트
+    tiles = {'beam-flame': 1, 'pollution': 0, 'origin-column': 1}       # 이름: 타일 길이가 프레임의 어느 쪽인가 (0 가로, 1 세로)
     for name in loops + list(tiles) + ['bolt-pillar', 'steam-jet-haze', 'dots']:
         base = os.path.join(ROOT, 'assets', 'effects', name)
         assert os.path.exists(base + '.png') and os.path.exists(base + '.json'), name

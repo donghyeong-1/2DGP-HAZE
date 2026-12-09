@@ -3,7 +3,7 @@
 화면을 한 가지 색으로 덮고 그 위에 검은 실루엣만 움직이는 0.7초 연출. 새 그림 없이 지금 있는 자세 그림의 실루엣과
 구운 원반 한 장(assets/effects/cutin-disc, tools/make_fx2.py, 색은 게임이 입힌다)으로 만든다.
 - play(color, actors, word): actors = [(그림 세트, 번호, 보는 쪽, (화면 x, 화면 y = 발), 정수 배율 또는 None)].
-  None이면 그림 높이에 맞춰 1~3배를 고른다(보통 3배, 헤이즈 심장처럼 큰 것은 1배). 한 번에 하나만(도는 중이면 무시).
+  None이면 그림 높이에 맞춰 1~3배를 고른다(보통 3배, 큰 것은 1배). 한 번에 하나만(도는 중이면 무시).
 - 시간표: 0~0.08 들어옴(첫 프레임 흰 섬광, 번쩍임 줄이기면 없이) / 0.08~0.5 단색 바탕 + 원반 + 실루엣이 SLIDE만큼
   미끄러짐(빠르게 시작해 느려진다) + 화면을 가로지르는 가는 선 셋 / 0.5~0.7 위아래에서 닫히며 빠진다.
 - 도는 동안 게임이 멈춘다: play_mode.update가 cut_in.update(실제 시간)만 하고 돌아간다(세계·적·피해 모두 멈춤).
@@ -83,7 +83,7 @@ def update(dt):
 
 def boss_scale(body_h, screen_h=None):
     """보스 실루엣 배율: 몸 높이 x 배율이 화면 높이의 BOSS_FILL 안에 드는 정수 (여럿이면 0.52에 가까운 것,
-    없으면 범위에 가장 가까운 것). 크래셔·문지기 2배, 아크 3배, 헤이즈 심장 1배(44%, 2배면 88%)."""
+    없으면 범위에 가장 가까운 것). 크래셔·문지기 2배, 아크 3배."""
     screen_h = screen_h or config.SCREEN_H
     lo, hi = BOSS_FILL
     mid = (lo + hi) / 2
@@ -100,14 +100,11 @@ def boss_phase(boss, phase, word, color_key=None):
     if phase in done:
         return False
     done.add(phase)
-    if hasattr(boss, '_core_frame'):                       # 헤이즈 심장: 본체 그림
-        name, n = boss._core_frame()
-    else:
-        import weapon
-        frame = weapon.enemy_frame(boss)
-        if frame is None:
-            return False
-        name, n = frame
+    import weapon
+    frame = weapon.enemy_frame(boss)
+    if frame is None:
+        return False
+    name, n = frame
     color = BOSS_COLORS.get(color_key or boss.kind, BOSS_COLORS['crasher'])
     import sprites
     rn, rk = sprites.resolve(name, n)

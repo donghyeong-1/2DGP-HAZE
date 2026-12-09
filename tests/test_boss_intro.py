@@ -1,10 +1,10 @@
 """보스 등장씬·대사 테스트 (창 없이). 실행: python tests/test_boss_intro.py
 
 v8 6일 차 (docs/plan_v8.md 6절, 스레드 v8/day6-boss):
-- 보스방에 들어서면 카메라가 보스 쪽으로 이동 -> 대사 2~3줄 -> 이름 띠(zone_card 보스 카드). 크래셔·아크·헤이즈 심장.
+- 보스방에 들어서면 카메라가 보스 쪽으로 이동 -> 대사 2~3줄 -> 이름 띠(zone_card 보스 카드). 크래셔·아크·N-00 원형.
 - 등장씬 동안 게임이 멈춘다(입력과 피해가 막힌다). Enter·Space로 넘긴다.
 - 같은 보스를 두 번째 만나면 짧게(다시 만난 대사 한 줄, 카메라 이동·이름 띠도 짧게).
-- 헤이즈 심장은 다 내려온 뒤에 등장씬을 시작한다.
+- N-00 원형은 다 내려온 뒤에 등장씬을 시작한다.
 - 페이즈가 바뀔 때와 쓰러질 때 보스가 한 줄씩 말한다(게임은 멈추지 않는다). 플레이어가 쓰러지면 한 줄.
 """
 import os
@@ -24,7 +24,7 @@ import zone_card  # noqa: E402
 from player import Player  # noqa: E402
 
 DT = 1 / 60
-KINDS = ('crasher', 'ark', 'heart')
+KINDS = ('crasher', 'ark', 'origin')
 
 
 def fresh():
@@ -108,7 +108,7 @@ def test_every_boss_has_intro_again_phase_and_death_lines():
             assert 0 < len(text) <= bi.MAX_CHARS, (kind, text)      # 한 줄에 들어간다
     assert bi.LINES['crasher']['phase2']
     assert bi.LINES['ark']['phase2'] and bi.LINES['ark']['phase3']
-    assert bi.LINES['heart']['phase2'] and bi.LINES['heart']['phase3']
+    assert bi.LINES['origin']['phase2'] and bi.LINES['origin']['phase3']
     assert set(KINDS) <= set(ui.BOSS_EPITHET)
 
 
@@ -218,16 +218,16 @@ def test_no_card_image_still_returns_camera():
     assert abs(camera.x - px) < 4
 
 
-def test_heart_waits_until_it_has_descended():
+def test_origin_waits_until_it_has_descended():
     st, p, card, intro = make(name='stage3')
-    heart = FakeBoss('heart', 1920, 600, '헤이즈 심장')
-    heart.intro_left = 1.0
-    st.boss = heart
+    boss = FakeBoss('origin', 1920, 600, '실험체 N-00 원형')
+    boss.intro_left = 1.0
+    st.boss = boss
     tick(intro, card, 0.5)
     assert intro.step is None and not bi.freezing                  # 내려오는 동안은 기다린다
-    heart.intro_left = 0.0
+    boss.intro_left = 0.0
     intro.update(DT)
-    assert intro.step == 'wait' and intro.lines == bi.LINES['heart']['intro']
+    assert intro.step == 'wait' and intro.lines == bi.LINES['origin']['intro']
 
 
 def test_switch_off_keeps_old_card_only():
@@ -329,31 +329,37 @@ def test_ark_barks_on_each_phase_and_death():
     assert bi.current_bark()[1] == bi.LINES['ark']['death']
 
 
-def test_heart_barks_on_each_phase_and_death_and_no_float_name_at_landing():
-    import heart as hm
+def test_origin_barks_on_each_phase_and_death_and_no_float_name_at_landing():
+    import origin
     from room import Room
     fresh()
     room = Room.load('boss_arena', ('L',))
+    room.locked = True
     p = Player(12 * config.TILE, 2 * config.TILE + 5, room)
     game_world.add_object(p, game_world.LAYER_PLAYER)
     step(20)
     p.hp = p.max_hp = 10 ** 6
-    core = hm.spawn(room, p)
-    core.cooldown = 99.0
-    before = len(game_world.world[game_world.LAYER_EFFECT])
-    step(int(config.HEART['intro'] * 60) + 3)
-    names = [o for o in game_world.world[game_world.LAYER_EFFECT] if getattr(o, 'text', None) == '헤이즈 심장']
-    assert not names, before                                       # 이름은 등장씬의 이름 띠가 보여 준다
-    a, b = config.HEART['phases']
-    core.hp = core.max_hp * a - 1
-    step()
-    assert core.phase == 2 and bi.current_bark()[1] == bi.LINES['heart']['phase2']
-    core.hp = core.max_hp * b - 1
-    step()
-    assert core.phase == 3 and bi.current_bark()[1] == bi.LINES['heart']['phase3']
-    core.open_left = 5.0
-    core.take_damage(10 ** 7)
-    assert not core.alive and bi.current_bark()[1] == bi.LINES['heart']['death']
+    b = origin.spawn(room, p)
+    b.cooldown = 99.0
+    step(int(config.ORIGIN['intro'] * 60) + 3)
+    names = [o for o in game_world.world[game_world.LAYER_EFFECT] if getattr(o, 'text', None) == b.title]
+    assert not names                                               # 이름은 등장씬의 이름 띠가 보여 준다
+    b.cooldown = 99.0
+    b.take_damage(b.max_hp, from_x=b.x)                            # 페이즈 경계에서 멈춘다
+    step(int(1.2 * 60))
+    assert b.phase == 2 and bi.current_bark()[1] == bi.LINES['origin']['phase2']
+    step(60)                                                       # 동료가 다 내려선 뒤
+    for a in sorted(b.allies, key=lambda a: a.letter != 'd'):      # 등불부터: 되살리기 없이 바로 흡수                                       # 동료를 모두 눕히면 흡수 뒤 내려온다
+        if a.alive:
+            a.take_damage(10 ** 5, from_x=p.x)
+    O = config.ORIGIN
+    step(int((O['absorb_delay'] + O['absorb_time'] + 1.5) * 60))
+    b.cooldown = 99.0
+    b.take_damage(10 ** 6, from_x=b.x)
+    step(int(2.5 * 60))
+    assert b.phase == 3 and bi.current_bark()[1] == bi.LINES['origin']['phase3']
+    b.take_damage(10 ** 7, from_x=b.x)
+    assert not b.alive and bi.current_bark()[1] == bi.LINES['origin']['death']
 
 
 def test_boss_taunts_once_when_player_falls():
@@ -455,14 +461,14 @@ def test_second_meeting_keeps_at_least_half_a_second_of_silence():
     assert _music(st) == 'boss'
 
 
-def test_heart_is_silent_while_descending():
+def test_origin_is_silent_while_descending():
     st, p, card, intro = make(name='stage3')
-    heart = FakeBoss('heart', 1920, 600, '헤이즈 심장')
-    heart.intro_left = 1.0
-    st.boss = heart
+    boss = FakeBoss('origin', 1920, 600, '실험체 N-00 원형')
+    boss.intro_left = 1.0
+    st.boss = boss
     tick(intro, card, 0.5)
     assert intro.step is None and _music(st) is None               # 내려오는 동안이 정적
-    heart.intro_left = 0.0
+    boss.intro_left = 0.0
     intro.update(DT)
     assert intro.step == 'wait' and _music(st) is None
     while intro.step in bi.SILENT:
@@ -611,7 +617,7 @@ def test_drop_only_for_the_first_crasher_meeting():
     st.boss = FakeBoss()                                           # 다시 만났다: 지금처럼 서 있다
     intro.update(DT)
     assert 'drop' not in _steps_until_free(intro, card)
-    for kind in ('ark', 'heart', 'gatekeeper'):
+    for kind in ('ark', 'origin', 'gatekeeper'):
         st, p, card, intro = make(name='stage3')
         st.boss = FakeBoss(kind, 1920, 128, kind)
         intro.update(DT)

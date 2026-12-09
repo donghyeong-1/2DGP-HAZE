@@ -5,14 +5,15 @@ take_hit(..., source=무엇)으로 넘어온 것을 사람이 읽는 이름으�
 """
 ENEMY_NAMES = {'slum': '슬럼 폐인', 'thrower': '고철 투척병', 'hound': '사냥개', 'guard': '간수',
                'drone': '용접 드론', 'cart': '자폭 수레', 'eye': '감시 눈', 'knight': '결정 기사',
-               'wraith': '헤이즈 망령', 'rat': '헤이즈 쥐', 'shaman': '누더기 무당', 'heart': '헤이즈 심장', 'heart_hand': '헤이즈 심장의 손',
+               'wraith': '헤이즈 망령', 'rat': '헤이즈 쥐', 'shaman': '누더기 무당', 'origin': '실험체 N-00 원형', 'origin_a': '실험체 N-03',
+               'origin_b': '실험체 N-05', 'origin_c': '실험체 N-07', 'origin_d': '실험체 N-08',
                'crasher': '크래셔', 'ark': '총감시관 아크', 'gatekeeper': '문지기'}
 PROJECTILE_NAMES = {'Scrap': '투척병의 고철', 'Lob': '투척병의 포물선 고철', 'Shockwave': '충격파',
                     'Debris': '떨어지는 고철', 'SteamVent': '크래셔의 증기', 'HazeBullet': '아크의 헤이즈 탄',
                     'GaugeWave': '아크의 게이지 파동', 'PollutionField': '아크의 오염 지대', 'EliteBurst': '폭발 정예의 자폭',
-                    'CartBlast': '자폭 수레의 폭발', 'CrystalShard': '헤이즈 심장의 결정 비',
+                    'CartBlast': '자폭 수레의 폭발', 'Bolt': '실험체의 결정 조각',
                     'ScrapPillar': '무너지는 고철 기둥'}
-# 쏜 주체가 따로 있는 것(owner): '<주체 이름>의 <이름>'. 충격파는 크래셔·간수·문지기·헤이즈 심장이 모두 쓴다 (U1 2026-11-27,
+# 쏜 주체가 따로 있는 것(owner): '<주체 이름>의 <이름>'. 충격파는 크래셔·간수·문지기가 모두 쓴다 (U1 2026-11-27,
 # 전에는 늘 '크래셔의 충격파'로 적혀 간수에게 쓰러져도 은신처에서 크래셔 대사가 나왔다)
 OWNED = ('Shockwave',)
 OTHER = {'spike': '가시', 'debug': '시험 피해'}

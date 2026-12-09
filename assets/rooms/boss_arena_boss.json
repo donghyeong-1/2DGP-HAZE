@@ -1,0 +1,12 @@
+{
+ "template": "boss_arena",
+ "theme": "boss",
+ "grid_hash": "79a5b88d80448f95",
+ "seed": 1568029807,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_boss_pc.png",
+ "mid": "backgrounds/mid_boss_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_boss/main.js, code-drawn",
+ "lamps": []
+}

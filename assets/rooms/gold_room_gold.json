@@ -1,0 +1,12 @@
+{
+ "template": "gold_room",
+ "theme": "gold",
+ "grid_hash": "071092e42c8f8523",
+ "seed": 3777755028,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_gold_pc.png",
+ "mid": "backgrounds/mid_gold_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_gold/main.js, code-drawn",
+ "lamps": []
+}

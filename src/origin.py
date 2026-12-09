@@ -13,7 +13,7 @@
    실행 중 회전 금지라 16방향 그림(sprites.origin_blade)을 고른다.
 페이즈: 1(100~70%) 검 / 2(70~40%) 검 + 결정 덩어리, 시작할 때 동료 넷(origin_allies)을 2+2로 부르고 위에서 지휘 /
         3(40% 아래) + 대검·결정 낙하. 전환은 phase 동작(0.8초) 뒤 그림 접두가 바뀐다.
-자기 게이지(self_gauge): 패턴을 시작할 때·방벽 동안 오른다. 100%면 과적 폭발(burst) 뒤 무릎(KNEEL, 받는 피해 증가), 그 뒤 0%.
+자기 게이지(self_gauge): 패턴을 시작할 때·방벽 동안 오른다. 100%면 오버로드 폭발(burst) 뒤 무릎(KNEEL, 받는 피해 증가), 그 뒤 0%.
 패턴 고르기: boss_brain.BossBrain(2연속 상한, 헛친 패턴 피하기, 3초 막힘이면 순간이동 베기, 닿는 패턴 우선).
 예고는 적 공격 예고색 노랑(config.FALL_WARN_COLOR, 구운 시트·점), 보스 쪽 빛·궤적·폭발만 진홍.
 """
@@ -34,6 +34,8 @@ from enemy import Enemy
 O = config.ORIGIN
 T = config.TILE
 WARN = config.FALL_WARN_COLOR          # 적 공격 예고 노랑
+GAUGE_NAME = '헤이즈 게이지'          # 보스 체력 막대 아래 자기 게이지 이름 (O4 사용자 "헤이즈 게이지로 하자")
+BURST_WORD = '오버로드'               # 100%에서 터질 때 뜨는 글: 주인공의 100%와 같은 말 (N-00도 같은 실험체, O4 지휘 쪽 판단)
 DEATH_SCENE = 5.0                      # 쓰러지는 장면(마지막 말·결정이 깨짐·몸이 사라짐) 길이. 끝나야 안내와 엔딩 (O3-fix, stage.final_scene_left)
 LIGHT_COLOR = (255, 42, 90)            # 움직이는 빛(L2) 번쩍임 색: 진홍 띠의 밝은 붉음 (tools/fx_o3_origin.py ruby #ff2a5a)
 AIM_DIRS, AIM_LEVELS = 32, 4             # 줄 예고 조각 시트 origin-aim (tools/fx_o3_origin.py): 32방향 x (밝기 4단계 + 잠김 4단계)
@@ -56,13 +58,14 @@ PATTERNS = {
     'chunk':      dict(gesture='point',  phase=2, blades=0, name='조각 던지기'),
     'greatblade': dict(gesture='spread', phase=3, blades=0, name='대검'),
     'meteor':     dict(gesture='raise',  phase=3, blades=0, name='결정 낙하'),
-    'burst':      dict(gesture='cross',  phase=1, blades=0, name='과적 폭발'),
+    'burst':      dict(gesture='cross',  phase=1, blades=0, name='오버로드 폭발'),
 }
 WEIGHTS = {1: dict(thrust=3, rain=2, fan=2, guard=1, prison=2, volley=2),
            2: dict(thrust=2, rain=2, fan=2, guard=1, prison=2, volley=2, pillar=3, chunk=3),
            3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3)}
 DRAINS = ('fan', 'greatblade')         # 게이지를 더 깎는 패턴 (주인공 게이지가 낮으면 덜 고른다)
-FX = ('origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
+FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin-wake', 'origin-shard-hit', 'origin-blade-dock',
+      'origin-great-ghost', 'origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
       'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
       'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
       'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column',
@@ -81,12 +84,107 @@ def floor_at(room, x, y):
     return f if f is not None else T
 
 
-def spawn(room, player):
-    """N-00을 world에 넣고 돌려준다 (stage가 보스로 삼는다). 원경을 어둡고 차가운 결전 방으로 천천히 바꾼다."""
+def spawn(room, player, prev=None):
+    """N-00을 world에 넣고 돌려준다 (stage가 보스로 삼는다). 원경을 어둡고 차가운 결전 방으로 천천히 바꾼다.
+    prev: 같은 방에서 먼저 쓰러진 보스(아크). N-00이 내려오는 동안 그 몸을 거둔다 (O4, PrevRemains)."""
     b = Origin(room, player)
+    b.prev = prev
     room.set_far(FAR)
     game_world.add_object(b, game_world.LAYER_ENEMY)
     return b
+
+
+PREV_CLEAR_AT = 1.0      # O4: 내려오기 시작하고 이만큼 뒤 아크의 몸을 거둔다 (아크가 쓰러지는 그림 0.6초를 다 본 뒤)
+
+
+class PrevRemains:
+    """O4 (2026-12-09 사용자 "최종보스 죽고 나면 이전 보스 시체가 나옴"): 앞 보스(아크)의 쓰러진 몸.
+    예전에는 아크가 world에 쓰러진 채 남아 N-00 싸움 내내 그려졌고, N-00이 사라진 뒤 그 몸만 보였다.
+    이제 N-00이 내려오는 동안 서리처럼 흩어지며(ark-vanish) 진홍 줄기(origin-absorb)로 N-00에게 빨려 들어가고 사라진다.
+    아크 자신은 이때 world에서 빠진다."""
+    TIME = 1.1
+
+    def __init__(self, body, owner):
+        name, n = body._body_frame()
+        self.name, self.n = name or 'boss_ark_death', n or 2
+        self.x, self.y, self.face = body.x, body.y, body.face_dir
+        self.top = body.y + getattr(body, 'hb_h', 150) * 0.5
+        self.owner = owner
+        self.time = 0.0
+        effects.spawn('ark-vanish', self.x, self.y, flip=self.face < 0, duration=0.4)
+        effects.spawn('origin-phase', self.x, self.top, duration=0.6)
+
+    def update(self, dt):
+        self.time += dt
+        if self.time >= self.TIME:
+            game_world.remove_object(self)
+
+    def draw(self):
+        k = self.time / self.TIME
+        alpha = max(0.0, 1.0 - k / 0.45)
+        if alpha > 0:
+            sprites.draw(self.name, self.n, int(self.x), int(self.y), self.face, alpha=alpha)
+        cx, cy = self.owner.body_center()
+        x0, y0 = self.x, self.top
+        for i in range(9):                               # 몸에서 N-00 가슴까지 휘는 길 위로 진홍 알갱이 (동료 흡수와 같은 줄기)
+            u = k * 1.5 - i * 0.07
+            if not 0.0 <= u <= 1.0:
+                continue
+            e = u * u * (3 - 2 * u)
+            lift = math.sin(u * math.pi) * (90 + 16 * i)
+            x = x0 + (cx - x0) * e + math.sin(u * 6 + i) * 12
+            y = y0 + (cy - y0) * e + lift
+            effects.draw_loop('origin-absorb', int(x) // 2 * 2, int(y) // 2 * 2, self.time + i * 0.05)
+
+
+# ----- O4 (2026-12-09) 검 날리기 연출: 사용자 "검 날리는거 빨간색 반투명한 잔상이 남는, 블러효과, 이펙트 등으로 조금더 화려하게" -----
+# 검의 실제 움직임(앞 프레임과의 거리)으로 정한다: 날기(fly)·패턴이 쥔 채 휘두름(held: 부채·관통)·돌아옴(return).
+# 잔상·빛줄기·출발 터짐은 늘 검이 이미 지나간 자리(검 꼬리 뒤)에만 놓는다: 예고와 판정은 전과 같고, 살아 있는 검은 불투명·밝은 원래 그림,
+# 잔상은 진홍 반투명이라 밝기로 갈린다. 시트는 tools/fx_o3_origin.py(O4 절), 그리기는 구운 그림 + 그릴 때의 불투명도만(회전·확대 없음).
+BLADE_FX = True                    # 끄면 예전 그대로 (origin-trail 토막만). 비교판·프레임 시간 비교용
+GHOST_EVERY = 0.022                # 잔상을 남기는 간격(초)
+GHOST_LIFE = 0.3                   # 잔상이 사라지는 데까지 (가까운 것은 진하고 먼 것은 옅고 가늘다)
+GHOST_ALPHA = (0.55, 0.34)         # 잔상의 처음 불투명도: 한두 자루가 날 때 / 셋 이상이 함께 날 때 (여섯이 붉은 덩어리가 되지 않게)
+GHOST_V = 900.0                    # 이 빠르기(px/s) 넘게 움직일 때 잔상
+SMEAR_V = 1500.0                   # 멈춰 있던 검이 이 빠르기를 넘으면 출발: 터짐 + 스미어 프레임
+SMEAR_TIME = 0.09                  # 출발 직후 검 대신 늘어난 스미어 그림을 그리는 시간
+WAKE_V = 1100.0                    # 이 빠르기 넘게 움직이면 지나간 길에 빛줄기 토막
+WAKE_GAP = (58.0, 104.0)           # 빛줄기 토막 사이 거리(px): 고르지 않게
+WARP_STEP = 160.0                  # 한 프레임에 이보다 멀리 옮겨지면 순간 자리 옮김(패턴이 자리를 정함): 연출 없음
+BURSTS_PER_FRAME = 3               # 한 프레임에 출발 터짐은 이만큼만 (여섯이 한꺼번에 날 때)
+WAKE_STRAIGHT = 0.985             # 빛줄기는 거의 곧게 날 때만 (지난 프레임 방향과의 cos, 약 10도 안쪽)
+CROWD_SPARSE = 2.2                # 셋 이상이 함께 빠를 때 잔상·빛줄기 간격을 이만큼 넓힌다
+
+
+def v16(angle_deg):
+    return int(round(angle_deg / 22.5)) % 16
+
+
+def draw_fx_alpha(name, x, y, frame, variant, alpha, glow=0.6):
+    """구운 시트의 한 장(variant 줄, frame 번째)을 불투명도 alpha로 그린다 (잔상). 빛 시트는 alpha x glow로 더한다."""
+    if alpha <= 0.01:
+        return
+    import options
+    info = effects.sheet_info(name)
+    fw, fh = info['frameSize']
+    cols, (px, py) = info['columns'], info['pivot']
+    sc = info.get('scale', 2)
+    i = variant * cols + frame
+    img = assets.image(f'effects/{name}.png')
+    left, bottom = (i % cols) * fw, img.h - (i // cols + 1) * fh
+    dx = int(x - px * sc) // 2 * 2
+    dy = int(y - (fh - py) * sc) // 2 * 2
+    g = effects.glow_of(name) if glow > 0 else None
+    if g is not None:
+        gi = assets.image(g)
+        k = max(1, img.w // gi.w)
+        assets.draw_clip_added(gi, left // k, bottom // k, fw // k, fh // k, dx, dy, '', sc * k,
+                               effects.GLOW_ALPHA * glow * alpha * (0.5 if options.reduce_flash else 1.0))
+    img.opacify(alpha)
+    try:
+        assets.draw_clip(img, left, bottom, fw, fh, dx, dy, '', sc)
+    finally:
+        img.opacify(1.0)
 
 
 FAR = 'backgrounds/far_origin_core.png'   # 결전 방 원경: 깨진 봉인실 (UX1-2 pixelcore). 그 전 임시 그림은 far_origin.png
@@ -111,6 +209,15 @@ class Blade:
         self.trail = 0.0
         self.wait = 0.0
         self.on_stop = None
+        self.ghosts = []                   # O4: [x, y, 각도, 나이] 지나간 자리의 잔상
+        self.ghost_t = 0.0
+        self.speed_now = 0.0               # 지난 프레임에 실제로 움직인 빠르기 (px/s)
+        self.smear = 0.0                   # 출발 직후 스미어 그림이 남은 시간
+        self.wake_d = 0.0
+        self.fx_rng = random.Random(97 + i)
+        self.wake_gap = self.fx_rng.uniform(*WAKE_GAP)
+        self.mv = (1.0, 0.0)               # 지난 프레임의 움직인 방향
+        self.last = (self.x, self.y)       # O4: 지난 갱신이 끝난 자리
 
     @property
     def home(self):
@@ -146,6 +253,12 @@ class Blade:
 
     # ----- 갱신 -----
     def update(self, dt):
+        px, py = self.last                 # 지난 갱신 뒤의 자리: 패턴이 place()로 옮긴 것(일제 관통·부채 베기)까지 움직임으로 친다
+        self._move(dt)
+        self._fx(dt, px, py)
+        self.last = (self.x, self.y)
+
+    def _move(self, dt):
         o = self.o
         if self.mode == 'orbit':
             hx, hy = o.orbit_pos(self.i)
@@ -163,6 +276,8 @@ class Blade:
             self.angle = math.degrees(math.atan2(hy - self.y, hx - self.x)) + 180.0
             if self._toward(hx, hy, O['blade_return'] * dt):
                 self.mode = 'orbit'
+                if BLADE_FX:
+                    effects.spawn('origin-blade-dock', self.x, self.y, duration=0.2)     # O4: 몸 둘레 자리에 꽂히는 반짝임
             self._trail(dt, O['blade_return'])
         elif self.mode == 'fly':
             step = math.hypot(self.vx, self.vy) * dt
@@ -181,7 +296,7 @@ class Blade:
             if o._player_alive() and p.hit_test(self.box(), o):
                 self.hit_done = True
                 o.hit_player(self.hurt['damage'], self.hurt.get('net', config.LOSS_DAMAGED), self.hurt.get('tag'))
-                effects.spawn('origin-blade-hit', *self.tip(), duration=0.3)
+                self.hit_fx(*self.tip())
 
     def _stop(self, tx, ty):
         self.vx = self.vy = 0.0
@@ -190,7 +305,7 @@ class Blade:
             cb, self.on_stop = self.on_stop, None
             cb(self, tx, ty)
             return
-        effects.spawn('origin-blade-hit', tx, ty, duration=0.3)
+        self.hit_fx(tx, ty)
         assets.play_sound('hit_crystal')
         self.back(0.12)
 
@@ -204,7 +319,94 @@ class Blade:
         self.y += dy / d * step
         return False
 
+    def hit_fx(self, x, y):
+        """닿는 순간: O4는 날던 반대쪽으로 튀는 결정 파편(방향 시트), 예전은 X 반짝임."""
+        if BLADE_FX:
+            effects.spawn('origin-shard-hit', x, y, duration=0.4, variant=v16(math.degrees(math.atan2(self.mv[1], self.mv[0]))))
+        else:
+            effects.spawn('origin-blade-hit', x, y, duration=0.3)
+
+    def _fx(self, dt, px, py):
+        """O4: 실제로 움직인 만큼 잔상·출발 터짐·스미어·지나간 길 빛줄기를 남긴다."""
+        for g in self.ghosts:
+            g[3] += dt
+        if self.ghosts and self.ghosts[0][3] >= GHOST_LIFE:
+            self.ghosts = [g for g in self.ghosts if g[3] < GHOST_LIFE]
+        self.smear = max(0.0, self.smear - dt)
+        if dt <= 0:
+            return
+        mx, my = self.x - px, self.y - py
+        step = math.hypot(mx, my)
+        was, self.speed_now = self.speed_now, step / dt
+        if not BLADE_FX or self.mode not in ('fly', 'held', 'return') or step > WARP_STEP:
+            self.ghost_t = 0.0
+            if step > WARP_STEP:
+                self.speed_now = 0.0
+            return
+        bend = 1.0
+        if step > 1e-6:
+            nx, ny = mx / step, my / step
+            bend = nx * self.mv[0] + ny * self.mv[1]       # 지난 프레임 방향과의 cos (휘는 궤적이면 작다)
+            self.mv = (nx, ny)
+        v = self.speed_now
+        if v >= SMEAR_V and was < SMEAR_V * 0.45 and self.mode != 'return':
+            self._launch(px, py)
+        crowded = self.ghost_alpha() < GHOST_ALPHA[0]          # 셋 이상이 함께 빠르면 잔상·빛줄기를 성기게 (붉은 덩어리가 되지 않게)
+        every = GHOST_EVERY * (CROWD_SPARSE if crowded else 1.0)
+        if v >= GHOST_V:
+            self.ghost_t += dt
+            n = 0
+            while self.ghost_t >= every and n < 3:
+                self.ghost_t -= every
+                n += 1
+                f = 1.0 - (n - 1) * 0.5                     # 이 프레임 안에서 지나온 자리
+                self.ghosts.append([px + mx * f * 0.5, py + my * f * 0.5, self.angle, 0.0])
+        if v >= WAKE_V and bend < WAKE_STRAIGHT:
+            self.wake_d = 0.0                              # 휘며 도는 검(부채 베기)은 곧은 빛줄기 대신 잔상만
+        elif v >= WAKE_V:
+            self.wake_d += step
+            if self.wake_d >= self.wake_gap:
+                self.wake_d = 0.0
+                self.wake_gap = self.fx_rng.uniform(*WAKE_GAP) * (CROWD_SPARSE if crowded else 1.0)
+                ux, uy = self.mv
+                side = self.fx_rng.uniform(-7, 7)
+                x = self.x - ux * 34 - uy * side                # 검 꼬리 뒤 (지나간 자리)에서 뒤로 뻗는다
+                y = self.y - uy * 34 + ux * side
+                shape = self.fx_rng.randrange(3)
+                effects.spawn('origin-wake', x, y, duration=self.fx_rng.uniform(0.22, 0.34),
+                              variant=v16(math.degrees(math.atan2(uy, ux))) * 3 + shape)
+
+    def _launch(self, px, py):
+        """출발: 검 꼬리에서 터짐(한 프레임에 BURSTS_PER_FRAME개까지) + 스미어 프레임. 찌르기는 지나온 쪽으로 번지는 블러도."""
+        o = self.o
+        self.smear = SMEAR_TIME
+        if getattr(o, '_burst_frame', None) != o.time:
+            o._burst_frame, o._burst_n = o.time, 0
+        if o._burst_n >= BURSTS_PER_FRAME:
+            return
+        o._burst_n += 1
+        ux, uy = self.mv
+        tx, ty = px - ux * 30, py - uy * 30
+        effects.spawn('origin-blade-launch', tx, ty, duration=0.3, variant=v16(math.degrees(math.atan2(uy, ux))))
+        if self.mode == 'fly' and (self.hurt or {}).get('tag') == 'thrust':
+            game_world.add_object(effects.BlurSmear(tx, ty, CRIMSON, None, life=0.2, reach=180, lines=False, along=(-ux, -uy)),
+                                  game_world.LAYER_EFFECT)
+
+    def ghost_alpha(self):
+        fast = sum(1 for b in self.o.blades if b.speed_now >= GHOST_V)
+        return GHOST_ALPHA[0] if fast <= 2 else GHOST_ALPHA[1]
+
+    def draw_ghosts(self):
+        if not self.ghosts:
+            return
+        base = self.ghost_alpha()
+        for x, y, ang, age in self.ghosts:
+            k = age / GHOST_LIFE
+            draw_fx_alpha('origin-blade-ghost', x, y, 0 if k < 0.34 else 1 if k < 0.67 else 2, v16(ang), base * (1.0 - k) ** 1.2)
+
     def _trail(self, dt, speed):
+        if BLADE_FX:
+            return                                         # O4: 같은 토막을 같은 간격으로 놓던 궤적 대신 _fx의 빛줄기
         if speed < 700:
             return
         self.trail += speed * dt
@@ -216,6 +418,10 @@ class Blade:
     def draw(self):
         if self.mode in ('stuck', 'gone'):
             return
+        if self.smear > 0 and BLADE_FX:                    # O4: 출발 직후는 진행 반대쪽으로 늘어난 스미어 그림
+            k = 0.25 if self.smear > SMEAR_TIME * 0.5 else 0.75
+            effects.draw_sheet_frame('origin-blade-smear', int(self.x) // 2 * 2, int(self.y) // 2 * 2, k, variant=v16(self.angle))
+            # 검 그림은 그 위에 그대로: 여럿이 한꺼번에 날아도 살아 있는 검은 파란 윤곽으로 늘 가장 또렷하다
         sprites.draw(sprites.origin_blade(self.angle), 1, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1)
 
 
@@ -257,6 +463,7 @@ class Origin(BossBrain, Enemy):
         self.blades = [Blade(self, i) for i in range(6)]
         self.pillars = []                  # 서 있는 결정 기둥 (origin_hazards.Pillar)
         self.warmed = 0
+        self.prev = None                   # O4: 거둘 앞 보스의 몸 (spawn이 넣는다)
         self.brain_init()
 
     # ----- 조회 -----
@@ -378,6 +585,8 @@ class Origin(BossBrain, Enemy):
         self.room.step_far(dt)
         if self.intro_left > 0:
             self.intro_left = max(0.0, self.intro_left - dt)
+            if self.prev is not None and O['intro'] - self.intro_left >= PREV_CLEAR_AT:
+                self._clear_prev()
             k = self.intro_left / O['intro']
             self.y = self.floor_y + O['hover'] + O['intro_drop'] * k * k
             for b in self.blades:
@@ -392,8 +601,17 @@ class Origin(BossBrain, Enemy):
             b.update(dt)
         self._tick_allies(dt)
 
+    def _clear_prev(self):
+        """앞 보스의 몸을 거둔다: world에서 빼고 흩어져 빨려 드는 자리(PrevRemains)를 둔다."""
+        prev, self.prev = self.prev, None
+        if prev in game_world.world[game_world.LAYER_ENEMY]:
+            game_world.remove_object(prev)
+            game_world.add_object(PrevRemains(prev, self), game_world.LAYER_EFFECT)
+
     def finish_intro(self):
         """테스트·촬영용: 내려오기를 바로 끝낸다."""
+        if self.prev is not None:
+            self._clear_prev()
         self.intro_left = 0.0
         self.y = self.floor_y + O['hover']
         for bl in self.blades:
@@ -736,6 +954,8 @@ class Origin(BossBrain, Enemy):
         land = floor_at(self.room, blade.x, ty + 20)
         blade.mode = 'stuck'
         effects.spawn('origin-rain-impact', blade.x, land, duration=0.4)
+        if BLADE_FX:                                                 # O4: 꽂히는 자리에서 결정 파편이 위로 튄다
+            blade.hit_fx(blade.x, land)
         effects.add_trauma(0.18)
         assets.play_sound('hit_crystal')
         game_world.add_object(hz.StuckBlade(self, blade, blade.x, land, O['rain_stay'][self.phase - 1]), game_world.LAYER_EFFECT)
@@ -935,7 +1155,7 @@ class Origin(BossBrain, Enemy):
                 if self._player_alive() and self.player.hit_test(b.box(), self):
                     pd['hit_' + stage] = True
                     self.hit_player(O['volley_damage'], config.LOSS_DAMAGED, 'volley')
-                    effects.spawn('origin-blade-hit', *b.tip(), duration=0.3)
+                    b.hit_fx(*b.tip())
         if stage == 'out' and not pd.get('snd_out'):
             pd['snd_out'] = True
             assets.play_sound('swing_critical')
@@ -1068,11 +1288,11 @@ class Origin(BossBrain, Enemy):
     def _run_meteor(self, t, dt):
         return t >= O['meteor_warn'] * self._wm() + self.pd['n'] * O['meteor_gap'] + 0.5
 
-    # 과적 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
+    # 오버로드 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
     def _start_burst(self):
         self.pd = dict(done=False)
         assets.play_sound('ark_field')
-        effects.float_text(self.x, self.y + self.hb_h + 90, '과적', CRIMSON, big=True, life=1.2)
+        effects.float_text(self.x, self.y + self.hb_h + 90, BURST_WORD, CRIMSON, big=True, life=1.2)
 
     def _run_burst(self, t, dt):
         pd = self.pd
@@ -1095,7 +1315,7 @@ class Origin(BossBrain, Enemy):
                 pd['whiff'] = True
         return pd['done'] and t >= O['burst_warn'] + 0.35
 
-    # ----- 무릎 (과적 뒤 빈틈) -----
+    # ----- 무릎 (오버로드 뒤 빈틈) -----
     def _begin_kneel(self):
         self.to_KNEEL()
         self.state_time = 0.0
@@ -1218,6 +1438,13 @@ class Origin(BossBrain, Enemy):
         p.shards += O['shards']
         import origin_hazards as hz
         hz.clear(self)
+        if self.prev is not None:
+            self._clear_prev()
+        for a in self.allies:                         # O4: 남은 동료는 결정으로 흩어진다 (N-00이 쓰러지면 N-00의 몸만 남는다)
+            if a.alive:
+                a.alive = False
+                effects.spawn('death-burst', a.x, a.y + 30, duration=0.45)
+                game_world.remove_object(a)
         for b in self.blades:
             if b.mode != 'gone':
                 effects.spawn('origin-blade-hit', b.x, b.y, duration=0.3)
@@ -1303,6 +1530,8 @@ class Origin(BossBrain, Enemy):
         if not self.hidden and (self.alive or self.dead_time < 0.62):
             effects.draw_loop(self.aura_name(), x, y, self.time, flip=self.face_dir < 0)
         for b in self.blades:
+            b.draw_ghosts()                                # O4: 잔상은 몸·살아 있는 검보다 뒤
+        for b in self.blades:
             if b.home:
                 b.draw()
         if not self.hidden:
@@ -1318,7 +1547,7 @@ class Origin(BossBrain, Enemy):
 
     def _draw_telegraphs(self):
         """노란 예고 (O3-fix: 구운 결정 그림. 길이·방향·자리만 실행 중에 정한다).
-        줄(찌르기·관통) = origin-aim 조각을 줄 따라 늘어놓아 검 -> 과녁 쪽으로 흘린다. 고리(감옥·과적)·부채 호 = 진행 단계 시트 한 장."""
+        줄(찌르기·관통) = origin-aim 조각을 줄 따라 늘어놓아 검 -> 과녁 쪽으로 흘린다. 고리(감옥·오버로드)·부채 호 = 진행 단계 시트 한 장."""
         t = self.attack_time
         for b, ang, locked in self.thrust_aims():
             self._aim_line(b.x, b.y, ang, 900, locked)
@@ -1368,7 +1597,7 @@ class Origin(BossBrain, Enemy):
         pass
 
     def draw_bar_extra(self, x, y, w):
-        """보스 체력 막대 아래: 자기 게이지(과적). ui._draw_boss_bar가 부른다."""
+        """보스 체력 막대 아래: 자기 게이지(헤이즈 게이지). ui._draw_boss_bar가 부른다."""
         import hud_kit as kit
         gy = y - 20
         kit.hud_fill('empty', x, gy, w, 8)
@@ -1378,4 +1607,4 @@ class Origin(BossBrain, Enemy):
         if self.state == 'KNEEL':
             kit.text(x, gy - 28, '빈틈 · 받는 피해 증가', (255, 230, 140), small=True)
         else:
-            kit.text(x, gy - 28, '과적', (255, 140, 150), small=True)
+            kit.text(x, gy - 28, GAUGE_NAME, (255, 140, 150), small=True)

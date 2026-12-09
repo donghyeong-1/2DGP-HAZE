@@ -13,6 +13,7 @@
 """
 import math
 import os
+import random
 
 M = None          # make_fx2 모듈 (register에서 받는다)
 
@@ -93,6 +94,7 @@ def register(mod):
     for name in LOOPS:
         BUILDERS[name] = _build_aura
     _register_states()
+    register_o4(mod)
 
 
 def _K():
@@ -416,7 +418,7 @@ def _prison_draw(p, u, R, o, x):
         _spikes(p, 0, 0, 8, 4 + 20 * w, 30 + 60 * _oe(w), 11 * (1 - 0.4 * w), R, w, seed=3.0)
 
 
-# ----- 과적 모으기 (반복, 기준점 = 몸 가운데): 진홍 알갱이가 세 갈래 소용돌이로 가운데로 빨려들고, 가운데 결정이 숨 쉰다 -----
+# ----- 오버로드 모으기 (반복, 기준점 = 몸 가운데): 진홍 알갱이가 세 갈래 소용돌이로 가운데로 빨려들고, 가운데 결정이 숨 쉰다 -----
 def _gather_draw(p, ph, R, o):
     n = 30
     for i in range(n):
@@ -435,7 +437,7 @@ def _gather_draw(p, ph, R, o):
     p.glow(0, 0, 26 + 8 * pulse, R[2], 90 + 50 * pulse)
 
 
-# ----- 과적 폭발 (기준점 = 몸 가운데, 반지름 ~200): 흰 덩이 -> 진홍 불덩이 무더기가 사방으로 밀려나며 몸통을 이루고, 결정 가시 열여섯이
+# ----- 오버로드 폭발 (기준점 = 몸 가운데, 반지름 ~200): 흰 덩이 -> 진홍 불덩이 무더기가 사방으로 밀려나며 몸통을 이루고, 결정 가시 열여섯이
 #       뻗었다 부러지고, 끊어진 굵은 고리가 퍼지며, 석류 조각이 떨어진다 -----
 def _burst_setup(ps, lights, rng, R, o):
     k = _K()
@@ -845,7 +847,7 @@ def _build_aura(name, look):
 # 색은 적 공격 예고 노랑(warn) 그대로, 진홍은 실제 공격(판정)의 색이다. 상태(밝기 단계·잠김·진행)마다 한 장씩 굽고 게임이 고른다:
 #   origin-aim         줄 예고 조각 (32방향 x [보통 밝기 4단계 + 잠김 4단계]). 게임이 줄 따라 늘어놓고 검 -> 과녁 쪽으로 흘린다
 #   origin-prison-ring 감옥 고리 (진행 12장: 검이 선 자리 230px에서 판정 경계 190px로 조여 든다, 결정 가시는 안쪽을 겨눈다)
-#   origin-burst-ring  과적 고리 (진행 12장: 닿는 거리 400px 고리가 처음부터 흐리게 보이고, 위에서 시계 방향으로 밝게 차오른다)
+#   origin-burst-ring  오버로드 고리 (진행 12장: 닿는 거리 400px 고리가 처음부터 흐리게 보이고, 위에서 시계 방향으로 밝게 차오른다)
 #   origin-fan-warn    부채 호 (진행 8장: 몸 앞 반원 220px, 결정 가시가 바깥을 겨눈다. 왼쪽은 게임이 뒤집는다)
 STATES = {}       # 이름 -> (meta, 상태 목록(줄마다), draw(p, R, **상태))
 AIM_DIRS = 32
@@ -939,7 +941,7 @@ def _prison_ring(p, R, k):
 
 
 def _burst_ring(p, R, k):
-    """과적: 닿는 거리 200(게임 400px) 고리. 처음부터 흐린 고리 전체가 보이고, 위에서 시계 방향으로 밝은 결정 고리가 차오른다.
+    """오버로드 폭발: 닿는 거리 200(게임 400px) 고리. 처음부터 흐린 고리 전체가 보이고, 위에서 시계 방향으로 밝은 결정 고리가 차오른다.
     다 차면(끝 20%) 고리 전체가 밝아지고 가시 끝이 하얗다. 가시는 바깥(밀려 나가는 폭발)을 겨눈다."""
     top = -math.pi / 2
     _crystal_arc(p, R, 0, 0, 200, top, top + TAU, 1.8, R[1], R[0], 23.0, 26, 7, 1, R[1], None)
@@ -998,3 +1000,380 @@ def _build_states(name, look):
         return
     info = fx.export(name, dict(meta), variants)
     print('구움', name, info['frames'], '프레임')
+
+
+# ================================================================================================================
+# O4 (2026-12-09) 검 날리기를 화려하게: 사용자 "최종 보스 검 날리는거 빨간색 반투명한 잔상이 남는, 블러효과, 이펙트 등으로 조금더 화려하게".
+#   origin-blade-ghost  검 잔상 (검 그림 16방향을 진홍으로 다시 칠한 것, 가까움 -> 멂 3단계. 게임이 그릴 때 불투명도를 준다)
+#   origin-blade-smear  출발 직후의 스미어 프레임 (검이 진행 반대쪽으로 늘어난 그림 2장, 16방향)
+#   origin-blade-launch 출발 터짐 (검 꼬리에서 결정 가루가 뒤로 뿜고 진행 방향에 수직인 붉은 고리 조각이 퍼진다, 16방향)
+#   origin-wake         지나간 길의 진홍 빛줄기 한 토막 (16방향 x 모양 3가지. 뒤로 가늘어지고 고르지 않게 끊긴다)
+#   origin-shard-hit    벽·바닥·주인공에 닿는 순간의 결정 파편 (진행 반대쪽 부채꼴로 튄다, 16방향)
+#   origin-blade-dock   돌아온 검이 몸 둘레 자리에 꽂힐 때의 짧은 반짝임
+#   origin-great-ghost  대검 잔상 (칼날 양옆의 끊어진 진홍 테두리와 세로 속도선, 2단계: 축을 따라 떨어져 뒤쪽 잔상은 칼몸에 가린다)
+# 같은 굵기의 곧은 선·같은 모양을 같은 간격으로 늘어놓기를 피한다 (사용자: "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임").
+O4_NAMES = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin-wake', 'origin-shard-hit',
+            'origin-blade-dock', 'origin-great-ghost')
+WAKE_SHAPES = 3
+
+
+def _blade_px(k, scale=2):
+    """검 그림 k(0~15, 0 = 오른쪽 반시계 22.5도)를 시트 크기(게임의 반)로: (RGBA 배열 64x64)."""
+    fx = M.fx
+    path = os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', f'origin_blade_{k:02d}_1.png')
+    im = fx.Image.open(path).convert('RGBA')
+    im = im.resize((im.width // scale, im.height // scale), fx.Image.NEAREST)
+    return fx.np.asarray(im).copy()
+
+
+def _recolor(arr, ramp, shift=0):
+    """그림의 밝기를 색 띠로 바꾼다: 밝은 칸은 밝은 단, 어두운 칸은 어두운 단. 가장자리 칸은 한 단 밝게(윤곽이 남게).
+    shift가 크면 전체를 어둡게(먼 잔상)."""
+    np = M.fx.np
+    a = arr[..., 3] > 0
+    lum = arr[..., :3].astype(np.float32) @ np.array([0.3, 0.55, 0.15], np.float32)
+    idx = np.where(lum > 190, 3, np.where(lum > 120, 2, np.where(lum > 60, 2, 1)))
+    pad = np.pad(a, 1)
+    inner = pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+    edge = a & ~inner
+    idx = np.where(edge, np.maximum(idx, 2), idx)
+    idx = np.clip(idx - shift, 0, 4)
+    out = np.zeros(arr.shape[:2] + (3,), np.uint8)
+    for i in range(5):
+        out[idx == i] = ramp[i]
+    return out, a, edge
+
+
+def _erode(a):
+    np = M.fx.np
+    pad = np.pad(a, 1)
+    return a & pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:]
+
+
+def _blade_axis(k):
+    a = math.radians(k * 22.5)
+    return math.cos(a), -math.sin(a)                         # 그림 좌표 (y 아래)
+
+
+def _ghost_frame(meta, k, level):
+    """잔상 한 장: 가까운 것(0)은 장밋빛 몸 + 밝은 윤곽, 먼 것(2)은 한 칸 깎여 가늘고 어둡다. 빛은 칼날 축을 따라 약하게."""
+    fx = M.fx
+    R, G = M.RAMPS['ruby'], _G()
+    arr = _blade_px(k)
+    ramp = [G[0], G[1], R[1], R[2], R[3]]
+    rgb, a, edge = _recolor(arr, ramp, shift=(0, 1, 1)[level])
+    if level == 2:
+        a = _erode(a)
+    w, h = meta['size']
+    ox, oy = meta['origin']
+    p = fx.Painter(w, h, ox, oy, seed=640 + k)
+    p.rgb[a] = rgb[a]
+    p.on |= a
+    dx, dy = _blade_axis(k)
+    p.glow_line(dx * 18, dy * 18, -dx * 16, -dy * 16, 7, R[2], (46, 30, 18)[level])
+    return p.images()
+
+
+def _smear_frame(meta, k, step):
+    """스미어 한 장: 검의 칸마다 진행 반대쪽으로 꼬리를 끈다. 꼬리 길이는 칼 가운데 줄이 가장 길고 가장자리로 갈수록 짧다
+    (+ 칸마다 조금씩 다르게) -> 끝이 뾰족하고 고르지 않은 번짐. 검 자체는 그 위에 밝게. step 1은 꼬리가 짧고 어둡다."""
+    fx = M.fx
+    np = fx.np
+    R = M.RAMPS['ruby']
+    arr = _blade_px(k)
+    w, h = meta['size']
+    ox, oy = meta['origin']
+    p = fx.Painter(w, h, ox, oy, seed=650 + k)
+    dx, dy = _blade_axis(k)
+    nx, ny = -dy, dx
+    bw, bh = arr.shape[1], arr.shape[0]
+    ys, xs = np.nonzero(arr[..., 3] > 0)
+    rng = random.Random(660 + k * 7 + step)
+    tail = (40.0, 22.0)[step]
+    pts = []
+    for y, x in zip(ys, xs):
+        cx, cy = x - bw / 2 + 0.5, y - bh / 2 + 0.5
+        side = cx * nx + cy * ny                             # 칼 가운데 줄에서 떨어진 거리
+        along = cx * dx + cy * dy                            # 칼끝 쪽이 +
+        ln = tail * max(0.2, 1.0 - abs(side) / 9.0) * (0.75 + 0.5 * rng.random()) * (0.7 + 0.3 * (along + 21) / 42)
+        pts.append((cx, cy, ln))
+    for cx, cy, ln in sorted(pts, key=lambda t: -t[2]):     # 긴 꼬리부터 (짧은 것이 위에)
+        n = int(ln)
+        for s in range(n, 0, -1):
+            u = s / max(ln, 1)
+            c = R[3] if u < 0.18 else R[2] if u < 0.45 else R[1] if u < 0.8 else _G()[1]
+            if step == 1:
+                c = R[2] if u < 0.25 else R[1] if u < 0.6 else _G()[1]
+            p.px(cx - dx * s, cy - dy * s, c)
+    rgb, a, edge = _recolor(arr, [R[1], R[2], R[3], R[4], R[4]], shift=0 if step == 0 else 1)
+    y0, x0 = oy - bh // 2, ox - bw // 2
+    for back, col in ((14, _G()[2]), (7, R[1])) if step == 0 else ((7, _G()[2]),):   # 검 모양이 뒤로 두 겹 늘어진다
+        sx, sy = int(round(-dx * back)), int(round(-dy * back))
+        ys2, xs2 = np.nonzero(a)
+        for yy, xx in zip(ys2, xs2):
+            p.px(xx - bw / 2 + 0.5 + sx, yy - bh / 2 + 0.5 + sy, col)
+    a0 = np.zeros((h, w), bool)
+    a0[y0:y0 + bh, x0:x0 + bw] = a
+    p.rgb[y0:y0 + bh, x0:x0 + bw][a] = rgb[a]
+    p.on |= a0
+    p.glow_line(dx * 16, dy * 16, -dx * (tail + 8), -dy * (tail + 8), 9, R[2], (110, 60)[step])
+    p.glow(dx * 10, dy * 10, 10, R[3], (90, 40)[step])
+    return p.images()
+
+
+def _great_ghost_frame(meta, level):
+    """대검 잔상: 대검은 칼날 축을 따라 떨어지므로 지나온 자리가 칼몸 뒤에 가린다. 그래서 칼날 바깥 양옆에 속도선을 남긴다.
+    칼날 둘레의 끊어진 진홍 테두리 + 양옆으로 길이·간격·굵기가 다른 세로 줄기(가장자리에서 멀수록 어둡고 짧다).
+    level 1(먼 것)은 줄기가 줄고 짧아진다. 가운데(칼몸 자리)는 비워 둔다: 게임이 칼 그림 뒤에 그린다."""
+    fx = M.fx
+    np = fx.np
+    R, G = M.RAMPS['ruby'], _G()
+    path = os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', 'origin_greatblade_1.png')
+    im = fx.Image.open(path).convert('RGBA')
+    im = im.resize((im.width // 2, im.height // 2), fx.Image.NEAREST)
+    src = np.asarray(im)[..., 3] > 0
+    w, h = meta['size']
+    pad = (w - src.shape[1]) // 2
+    a = np.zeros((h, w), bool)
+    a[:src.shape[0], pad:pad + src.shape[1]] = src[:h]
+    p = fx.Painter(w, h, *meta['origin'], seed=670 + level)
+    import random as _r
+    rnd = _r.Random(670 + level)
+    rows = [r for r in range(int(h * 0.35), int(h * 0.9)) if a[r].any()]
+    left = int(np.median([np.where(a[r])[0].min() for r in rows]))       # 칼몸 폭 (코등이는 빼고)
+    right = int(np.median([np.where(a[r])[0].max() for r in rows]))
+    grow = a.copy()                                           # 테두리: 두 칸 바깥 (끊어진다)
+    for _ in range(2):
+        g = np.pad(grow, 1)
+        grow = grow | g[:-2, 1:-1] | g[2:, 1:-1] | g[1:-1, :-2] | g[1:-1, 2:]
+    rim = grow & ~a
+    y = 0
+    while y < h:                                              # 끊는 자리: 길이가 다른 토막
+        seg, gap = rnd.randint(14, 50), rnd.randint(8, 24) + level * 14
+        rim[y + seg:y + seg + gap] = False
+        y += seg + gap
+    p.rgb[rim] = R[2 - level]
+    p.on |= rim
+    n = (5, 3)[level]
+    for side in (-1, 1):
+        for k in range(n):
+            far = k / max(1, n - 1)
+            x = (left - 4 - k * 3 - rnd.randint(0, 1)) if side < 0 else (right + 4 + k * 3 + rnd.randint(0, 1))
+            y = rnd.randint(0, 60)
+            while y < h:
+                seg = int(rnd.randint(24, 120) * (1.0 - 0.55 * far) * (1.0 - 0.3 * level))
+                y0, y1 = y, min(h, y + max(8, seg))
+                L = y1 - y0
+                for yy in range(y0, y1):                      # 아래(떨어지는 쪽) 끝이 밝고 굵다 -> 위로 어둡고 가늘어진다
+                    u = (yy - y0) / max(1, L - 1)
+                    if a[yy, x] or grow[yy, x]:
+                        continue
+                    lv = 3 - level if u > 0.8 else (2 if u > 0.35 else 1)
+                    lv = max(0, lv - (1 if far > 0.6 else 0))
+                    p.rgb[yy, x] = R[lv]
+                    p.on[yy, x] = True
+                    if u > 0.55 and far < 0.5:
+                        xx = x - side
+                        if not (a[yy, xx] or grow[yy, xx]):
+                            p.rgb[yy, xx] = R[max(0, lv - 1)]
+                            p.on[yy, xx] = True
+                y = y1 + rnd.randint(14, 60) + int(far * 50)
+    ox = meta['origin'][0]
+    p.glow_line(left - ox - 6, -h * 0.05, left - ox - 6, -h * 0.95, 10, R[2], (36, 20)[level])
+    p.glow_line(right - ox + 6, -h * 0.05, right - ox + 6, -h * 0.95, 10, R[2], (36, 20)[level])
+    return p.images()
+
+
+# ----- 출발 터짐 (기준점 = 검 꼬리): 흰 점 -> 진행에 수직인 끊어진 고리 조각이 퍼지며 가늘어지고, 꼬리 뒤로 결정 가루·덩어리가 뿜는다 -----
+def _launch_setup(ps, lights, rng, R, o):
+    k = _K()
+    a = math.radians(o.get('dir', 0.0))
+    dx, dy = math.cos(a), -math.sin(a)
+    nx, ny = -dy, dx
+    for i in range(14):                                       # 뒤쪽 부채꼴 (가운데가 빠르고 옆이 느리다)
+        s = rng.range(-1, 1)
+        sp = rng.range(70, 220) * (1 - 0.5 * abs(s))
+        ps.spawn(k['MOTE'], -dx * 2, -dy * 2, (-dx + nx * s * 0.9) * sp, (-dy + ny * s * 0.9) * sp, rng.range(0.14, 0.28),
+                 rng.range(1.0, 1.8))
+    for i in range(5):
+        s = rng.range(-1, 1)
+        sp = rng.range(60, 150)
+        ps.spawn(k['CHUNK'], 0, 0, (-dx + nx * s) * sp, (-dy + ny * s) * sp, rng.range(0.18, 0.3), rng.range(0.6, 1.0), ramp=_G())
+    lights.add(0, 0, 20, R[2], 110, 0.16)
+    arcs = []
+    for j in range(5):                                        # 고리 조각: 각도는 고르게 나눈 뒤 흔들고, 길이를 다르게
+        c = (j + rng.range(-0.3, 0.3)) / 5 * TAU
+        arcs.append((c, rng.range(0.35, 0.8), rng.range(0.0, 0.06)))
+    return dict(d=(dx, dy), n=(nx, ny), arcs=arcs)
+
+
+def _launch_draw(p, u, R, o, x):
+    dx, dy = x['d']
+    nx, ny = x['n']
+    if u < 0.07:
+        p.glow(0, 0, 10, WHITE, 150)
+        _glint(p, 0, 0, 7, WHITE, 1.2)
+    r = 4 + 15 * _oe(u / 0.26)
+    for c, span, delay in x['arcs']:                          # 진행 방향으로 납작한 고리 (옆에서 본 원판)
+        v = (u - delay) / 0.26
+        if not 0 <= v < 1:
+            continue
+        pts = []
+        for i in range(7):
+            t = c + (i / 6 - 0.5) * span
+            ex, ey = math.cos(t) * r * 0.32, math.sin(t) * r
+            pts.append((-dx * (3 + 4 * v) + dx * ex + nx * ey, -dy * (3 + 4 * v) + dy * ex + ny * ey))
+        col = R[3] if v < 0.3 else R[2] if v < 0.65 else R[1]
+        for j, ((x0, y0), (x1, y1)) in enumerate(zip(pts, pts[1:])):
+            mid = 1.0 - abs((j + 0.5) / 6 - 0.5) * 2          # 가운데가 굵고 양끝이 가늘다 (같은 굵기 선 금지)
+            wid = (2.6 * (1 - v) + 0.5) * (0.35 + 0.65 * mid)
+            p.line(x0, y0, x1, y1, col, wid, a=1.0 - max(0.0, v - 0.6) / 0.4)
+        p.glow(*pts[3], 6, R[2], 50 * (1 - v))
+
+
+# ----- 지나간 길의 빛줄기 한 토막 (기준점 = 머리, 뒤로 뻗는다): 머리가 굵고 꼬리로 가늘어지며 한두 군데 끊긴다. 시간이 지나면
+#        꼬리부터 사라지고 가늘어지며 식는다 -----
+def _wake_paint(meta, k, shape, u):
+    fx = M.fx
+    R = M.RAMPS['ruby']
+    w, h = meta['size']
+    ox, oy = meta['origin']
+    p = fx.Painter(w, h, ox, oy, seed=680 + k * 5 + shape)
+    rng = random.Random(690 + shape * 13)                      # 모양은 방향과 무관하게 같은 모양 (방향만 돌린다)
+    a = math.radians(k * 22.5)
+    dx, dy = math.cos(a), -math.sin(a)
+    nx, ny = -dy, dx
+    ln = (40.0, 52.0, 30.0)[shape]
+    w0 = (5.2, 4.4, 5.8)[shape]
+    cuts = sorted(rng.uniform(0.3, 0.85) for _ in range((1, 2, 1)[shape]))
+    wob = [rng.uniform(-1.2, 1.2) for _ in range(6)]
+    keep = 1.0 - 0.8 * u ** 1.6                               # 꼬리부터 천천히 사라진다
+    thin = (1.0 - u) ** 0.9
+    n = 14
+    prev = None
+    for i in range(n + 1):
+        s = i / n
+        if s > keep:
+            break
+        off = wob[min(5, int(s * 5))] * s * (1 - s) * 3
+        pt = (-dx * ln * s + nx * off, -dy * ln * s + ny * off)
+        cut = any(abs(s - c) < 0.045 for c in cuts) or (u > 0.45 and any(abs(s - c - 0.12) < 0.05 for c in cuts))
+        if prev is not None and not cut:
+            head = min(1.0, s / 0.12)                         # 머리는 뾰족하게 시작해 굵어졌다가 꼬리로 가늘어진다
+            wid = max(0.6, w0 * (0.35 + 0.65 * head) * (1 - s) ** 0.8 * thin * (0.75 + 0.25 * math.sin(s * 9 + shape)))
+            col = R[3] if (s < 0.14 and u < 0.3) else R[2] if s < 0.55 and u < 0.65 else R[1]
+            p.line(prev[0], prev[1], pt[0], pt[1], col, wid)
+        prev = pt
+    if u < 0.6:
+        p.glow_line(0, 0, -dx * ln * keep * 0.8, -dy * ln * keep * 0.8, 8, R[2], 80 * (1 - u / 0.6))
+    return p.images()
+
+
+# ----- 닿는 순간의 결정 파편 (기준점 = 칼끝, dir = 검이 날던 방향): 흰 X -> 진행 반대쪽 부채꼴로 결정 조각·덩어리가 튀고 떨어진다 -----
+def _shit_setup(ps, lights, rng, R, o):
+    k = _K()
+    a = math.radians(o.get('dir', 0.0))
+    dx, dy = math.cos(a), -math.sin(a)
+    back = math.atan2(-dy, -dx)
+    for i in range(12):
+        t = back + (i / 11 - 0.5) * math.radians(150) + rng.range(-0.12, 0.12)
+        sp = rng.range(140, 330)
+        ps.spawn(k['SHARD'], 0, 0, math.cos(t) * sp, math.sin(t) * sp - 40, rng.range(0.22, 0.38), rng.range(0.7, 1.3), ramp=_G())
+    for i in range(5):
+        t = back + rng.range(-1.1, 1.1)
+        sp = rng.range(80, 200)
+        ps.spawn(k['CHUNK'], 0, 0, math.cos(t) * sp, math.sin(t) * sp - 60, rng.range(0.28, 0.4), rng.range(0.7, 1.1), ramp=_G())
+    ps.burst(k['FLAME'], 0, 0, 7, (30, 120), (0.07, 0.14), size=(1.4, 2.4), ramp=_hot(R))
+    ps.burst(k['SPARK'], 0, 0, 8, (160, 380), (0.1, 0.22))
+    lights.add(0, 0, 30, R[2], 130, 0.2)
+    return {}
+
+
+def _shit_draw(p, u, R, o, x):
+    if u < 0.1:
+        arm = 13 * (1 - u / 0.1) + 4
+        _glint(p, 0, 0, arm, WHITE if u < 0.05 else R[3], 1.6)
+        p.glow(0, 0, 16, R[3], 110 * (1 - u / 0.1))
+
+
+# ----- 돌아온 검이 자리에 꽂힘: 작은 비스듬한 반짝임 + 알갱이 셋 -----
+def _dock_setup(ps, lights, rng, R, o):
+    k = _K()
+    ps.burst(k['MOTE'], 0, 0, 4, (20, 60), (0.1, 0.18))
+    lights.add(0, 0, 12, R[3], 90, 0.12)
+    return {}
+
+
+def _dock_draw(p, u, R, o, x):
+    if u < 0.55:
+        v = u / 0.55
+        _glint(p, 0, 0, 7 * (1 - v) + 2, WHITE if v < 0.3 else R[3], 1.0)
+
+
+O4_SIMPLE = {}
+O4_STATES = {}
+
+
+def register_o4(mod):
+    """register()가 부른다: O4 시트를 BUILDERS에 넣는다."""
+    _simple = mod._simple
+    O4_SIMPLE['origin-blade-launch'] = (dict(size=[80, 80], origin=[40, 40], duration=0.3, fps=30, options=dict(ramp='ruby', seed=641)),
+                                        _simple(_launch_setup, _launch_draw))
+    O4_SIMPLE['origin-shard-hit'] = (dict(size=[120, 110], origin=[60, 55], duration=0.4, fps=30, options=dict(ramp='ruby', seed=642, ground=40)),
+                                     _simple(_shit_setup, _shit_draw))
+    mod.EFFECTS['origin-blade-dock'] = (dict(size=[28, 28], origin=[14, 14], duration=0.2, fps=30, options=dict(ramp='ruby', seed=643)),
+                                        _simple(_dock_setup, _dock_draw))
+    O4_STATES['origin-blade-ghost'] = dict(size=[64, 64], origin=[32, 32], duration=3 / 30, fps=30, glow=True)
+    O4_STATES['origin-blade-smear'] = dict(size=[112, 112], origin=[56, 56], duration=2 / 30, fps=30, glow=True)
+    O4_STATES['origin-wake'] = dict(size=[128, 128], origin=[64, 64], duration=0.3, fps=30, glow=True)
+    O4_STATES['origin-great-ghost'] = dict(size=[100, 267], origin=[50, 267], duration=2 / 30, fps=30, glow=True)
+    for name in O4_SIMPLE:
+        BUILDERS[name] = _build_o4_dir
+    for name in O4_STATES:
+        BUILDERS[name] = _build_o4_states
+
+
+def _build_o4_dir(name, look):
+    fx = M.fx
+    meta, create = O4_SIMPLE[name]
+    variants = [fx.render(meta, create, dir=v * 22.5) for v in range(16)]
+    show = [f for v in (0, 2, 4, 6, 8, 12) for f in variants[v][::2]]
+    path = fx.contact(show, os.path.join(fx.ROOT, 'shots', 'fx', name + '.png'), zoom=3, cols=len(variants[0][::2]),
+                      origin=meta['origin'], label=f"{name}  {meta['size'][0]}x{meta['size'][1]}  {len(variants[0])}f x 16 dirs")
+    if look:
+        print('본다', path)
+        return
+    info = fx.export(name, dict(meta), variants)
+    print('구움', name, info['frames'], '프레임 16방향')
+
+
+def _build_o4_states(name, look):
+    fx = M.fx
+    meta = O4_STATES[name]
+    if name == 'origin-blade-ghost':
+        variants = [[_ghost_frame(meta, k, lv) for lv in range(3)] for k in range(16)]
+        show = [f for k in (0, 2, 4, 6, 8, 12) for f in variants[k]]
+        zoom, cols = 4, 6
+    elif name == 'origin-blade-smear':
+        variants = [[_smear_frame(meta, k, s) for s in range(2)] for k in range(16)]
+        show = [f for k in (0, 2, 4, 6, 8, 12) for f in variants[k]]
+        zoom, cols = 3, 6
+    elif name == 'origin-great-ghost':
+        variants = [[_great_ghost_frame(meta, lv) for lv in range(2)]]
+        show = variants[0]
+        zoom, cols = 2, 2
+    else:
+        n = int(round(meta['duration'] * meta['fps']))
+        variants = [[_wake_paint(meta, k, s, i / max(1, n - 1)) for i in range(n)] for k in range(16) for s in range(WAKE_SHAPES)]
+        show = [f for v in (0, 1, 2, 6, 13, 25) for f in variants[v][::2]]
+        zoom, cols = 3, len(variants[0][::2])
+    path = fx.contact(show, os.path.join(fx.ROOT, 'shots', 'fx', name + '.png'), zoom=zoom, cols=cols, origin=meta['origin'],
+                      label=f"{name}  {meta['size'][0]}x{meta['size'][1]}  {len(variants[0])}f x {len(variants)}")
+    if look:
+        print('본다', path)
+        return
+    info = fx.export(name, dict(meta, options={}), variants)
+    print('구움', name, info['frames'], '프레임')
+
+
+O3_NAMES = O3_NAMES + O4_NAMES     # --o3 으로 함께 굽는다

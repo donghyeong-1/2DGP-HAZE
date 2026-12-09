@@ -215,6 +215,9 @@ class Chunk:
         sprites.draw('origin_chunk', n, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1 if self.vx >= 0 else -1)
 
 
+GREAT_GHOST_LIFE = 0.22     # O4: 대검 잔상이 사라지는 데까지
+
+
 class GreatBlade:
     """대검: 화면 위에서 표시된 세로 줄에 내리꽂힌다. 떨어지는 동안 칼날에 닿으면 맞는다 (가장 큰 한 방).
     꽂힌 뒤 잠시 서 있다가 깨진다."""
@@ -227,6 +230,8 @@ class GreatBlade:
         self.tip = self.floor + 1250
         self.stage, self.time = 'fall', 0.0
         self.hit = False
+        self.ghosts = []                   # O4: 떨어지며 남는 진홍 잔상 [칼끝 높이, 나이]
+        self.ghost_t = 0.0
         assets.play_sound('ult_cast')
 
     def rect(self):
@@ -236,7 +241,16 @@ class GreatBlade:
     def update(self, dt):
         self.time += dt
         o = self.owner
+        for g in self.ghosts:
+            g[1] += dt
+        self.ghosts = [g for g in self.ghosts if g[1] < GREAT_GHOST_LIFE]
         if self.stage == 'fall':
+            import origin
+            if origin.BLADE_FX:
+                self.ghost_t += dt
+                if self.ghost_t >= 0.03:
+                    self.ghost_t = 0.0
+                    self.ghosts.append([self.tip, 0.0])
             self.tip = max(self.floor - 30, self.tip - O['great_speed'] * dt)
             if not self.hit and _owner_alive(o) and o._player_alive() and o.player.hit_test(self.rect(), o):
                 self.hit = True
@@ -261,6 +275,11 @@ class GreatBlade:
     def draw(self):
         if self.stage == 'break':
             return
+        import origin
+        for tip, age in self.ghosts:                       # O4: 위쪽(지나온 자리)에 남는 잔상, 꽂힌 뒤 금방 사라진다
+            k = age / GREAT_GHOST_LIFE
+            origin.draw_fx_alpha('origin-great-ghost', int(self.x) // 2 * 2, int(tip) // 2 * 2, 0 if k < 0.5 else 1, 0,
+                                 0.45 * (1.0 - k) ** 1.3)
         sprites.draw('origin_greatblade', 1, int(self.x) // 2 * 2, int(self.tip) // 2 * 2, 1)
 
 

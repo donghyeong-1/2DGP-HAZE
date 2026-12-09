@@ -64,7 +64,8 @@ SHEET_FLASH = {
     'crasher-slam-3': (550, 0.2, (255, 106, 46)),        # 크래셔 연타의 마지막 (바닥 균열)
     'gk-vault-land': (550, 0.2, (255, 170, 90)),         # E2-fx 문지기 뛰어올라 내려찍기 착지
     # O3-fix 최종 보스 N-00 원형의 무거운 기술: 진홍(origin.LIGHT_COLOR). 검 비·조각 착지는 여러 발이 잇달아 깜빡거려 넣지 않는다
-    'origin-burst': (700, 0.24, ORIGIN_RED),             # 과적 폭발
+    'origin-shard-hit': (260, 0.08, ORIGIN_RED),         # O4: 날던 검이 벽·주인공에 닿는 순간 (작게: 바닥 전체를 물들이지 않게)
+    'origin-burst': (700, 0.24, ORIGIN_RED),             # 오버로드 폭발
     'origin-great-impact': (700, 0.22, ORIGIN_RED),      # 대검 착지
     'origin-meteor-impact': (400, 0.16, ORIGIN_RED),     # 결정 낙하 착지 (다섯 발: 작게·짧게)
     'origin-phase': (550, 0.2, ORIGIN_RED),              # 페이즈 전환·동료 흡수

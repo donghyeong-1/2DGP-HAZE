@@ -936,7 +936,7 @@ class Stage:
                 or self.layout[self.coord].get('final') != 'origin' or self.coord in self.cleared):
             return
         import origin
-        self.boss = origin.spawn(self.room, self.player)
+        self.boss = origin.spawn(self.room, self.player, prev=b)      # O4: 아크의 몸은 N-00이 내려오는 동안 거둔다
 
     def _exit_direction(self):
         """플레이어가 지금 열린 출입구를 지나고 있다면 그 방향."""

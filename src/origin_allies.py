@@ -369,6 +369,9 @@ class Ally(Enemy):
         super()._draw_hp_bar()
 
 
+FADE_TIME = 0.5          # O4: N-00이 쓰러진 뒤 누워 있던 결정 더미가 흩어지는 시간
+
+
 class AllyPile:
     """쓰러진 동료의 결정 더미: 쓰러지는 그림(death 7장) -> 마지막 장에 머문다 -> 흡수(줄기가 N-00에게) 또는 되살아남."""
 
@@ -409,10 +412,15 @@ class AllyPile:
             if self.time >= 0.7:
                 self.stage, self.time = 'lie', 0.0
             return
-        if self.stage == 'lie':
-            if not o.alive:
+        if self.stage == 'fade':                        # O4: N-00이 쓰러졌다 -> 흩어지며 사라진다
+            if self.time >= FADE_TIME:
                 self.stage = 'done'
                 game_world.remove_object(self)
+            return
+        if self.stage == 'lie':
+            if not o.alive:
+                self.stage, self.time = 'fade', 0.0
+                effects.spawn('death-burst', self.x, self.y + 20, duration=0.45)
                 return
             free = o.revive_used or not lantern_alive(o)
             if free:
@@ -449,6 +457,8 @@ class AllyPile:
         alpha = 1.0
         if self.stage == 'absorb':
             alpha = max(0.0, 1.0 - self.time / (O['absorb_time'] * 0.6))
+        elif self.stage == 'fade':
+            alpha = max(0.0, 1.0 - self.time / FADE_TIME)
         if alpha > 0:
             sprites.draw(self.name, n, int(self.x), int(self.y), self.face, alpha=alpha)
         if self.stage == 'absorb':

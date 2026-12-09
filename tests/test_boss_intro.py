@@ -163,8 +163,11 @@ def test_typing_and_advance_with_enter_or_space():
     intro.advance()
     assert intro.step == 'wait'                                    # 들어서자마자 누른 것은 무시 (점프하며 들어오던 Space)
     tick(intro, card, bi.ADVANCE_GUARD)
-    intro.advance()                                                # 카메라 이동 중 누르면 바로 대사로
-    assert intro.step == 'lines' and intro.line_index == 0
+    intro.advance()                                                # 카메라 이동 중 누르면: 떨어지는 크래셔는 낙하부터 (O4)
+    assert intro.step == 'drop' and not intro.landed               # 예전에는 하늘에 둔 채 대사로 건너뛰었다 (사용자: 대사할 때 안 보임)
+    tick(intro, card, bi.ADVANCE_GUARD)
+    intro.advance()                                                # 떨어지는 중에 누르면 바로 착지한 채 대사로
+    assert intro.step == 'lines' and intro.line_index == 0 and intro.landed
     tick(intro, card, 0.1)
     assert 0 < intro.typed() < len(intro.line())                    # 글자가 차례로 찍힌다
     intro.advance()

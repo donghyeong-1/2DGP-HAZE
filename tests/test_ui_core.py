@@ -60,6 +60,20 @@ def test_core_is_a_mist_variant_and_default_stays_mist():
     assert t._with_skin('mist', hud_kit.is_core) is False
 
 
+def test_core_art_only_inside_the_three_screens():
+    """범위 밖에서는 mist 이름, 범위 안에서는 uk_ 그림이 있으면 uk_."""
+    def go():
+        out = [hud_kit.um('hud_frame_line.png')]
+        with hud_kit.core_parts():
+            out.append(hud_kit.um('hud_frame_line.png'))
+            out.append(hud_kit.um('no_such_part.png'))
+        out.append(hud_kit.um('hud_frame_line.png'))
+        return out
+    assert t._with_skin('core', go) == ['ui/um_hud_frame_line.png', 'ui/uk_hud_frame_line.png', 'ui/um_no_such_part.png',
+                                        'ui/um_hud_frame_line.png']
+    assert t._with_skin('mist', go)[1] == 'ui/um_hud_frame_line.png'
+
+
 # ----- 다른 화면은 mist 그대로 -----
 def test_other_screens_draw_exactly_like_mist():
     mist = {k: v.digest() for k, v in t._menu_logs('mist').items()}
@@ -69,6 +83,18 @@ def test_other_screens_draw_exactly_like_mist():
     core = {k: v.digest() for k, v in t._other_logs('core').items() if not k.startswith('cards_')}
     assert core == mist, [k for k in mist if core.get(k) != mist[k]]
     assert t._kit_log('core').digest() == t._kit_log('mist').digest()
+
+
+# ----- HUD -----
+def test_core_hud_keeps_every_place_and_uses_new_parts():
+    """HUD 다섯 장면 + 문 위 보상 판 + 처음 안내 카드: uk_ -> um_로 바꾸면 mist 기록과 같다 (자리·크기·글자·조작 그대로).
+    그리고 새 부품(uk_)을 실제로 부른다."""
+    for name, st in t._hud_states():
+        mist, core = t._hud_log('mist', st), t._hud_log('core', st)
+        assert _to_mist(core) == mist.log, name
+        assert any(os.path.basename(p).startswith(CORE) for p in core.paths()), name
+    assert _to_mist(t._room_reward_log('core')) == t._room_reward_log('mist').log
+    assert _to_mist(t._hint_log('core')) == t._hint_log('mist').log
 
 
 # ----- 타이틀 -----
@@ -185,6 +211,59 @@ def test_core_title_text_contrast():
             bright = np.percentile(_lum(fl[y0:y1, x0:x1]), 95)
             c = (max(_lum(tm.PH_MENU), bright) + 0.05) / (min(_lum(tm.PH_MENU), bright) + 0.05)
             assert c >= 4.5, (n, name, round(float(c), 2))
+
+
+# ----- 새 부품 규칙 -----
+def _core_parts():
+    return sorted(f for f in os.listdir(UI) if f.startswith(CORE) and f.endswith('.png'))
+
+
+def test_core_parts_follow_pixel_rules_and_match_mist_sizes():
+    parts = _core_parts()
+    assert parts, '새 부품이 없다'
+    for f in parts:
+        a = _png(os.path.join(UI, f))
+        assert set(np.unique(a[:, :, 3])) <= {0, 255}, f
+        assert a.shape[0] % 2 == 0 and a.shape[1] % 2 == 0, f
+        assert (a[0::2, 0::2] == a[1::2, 1::2]).all() and (a[0::2, 0::2] == a[0::2, 1::2]).all() \
+            and (a[0::2, 0::2] == a[1::2, 0::2]).all(), f
+        twin = os.path.join(UI, 'um_' + f[len(CORE):])
+        assert os.path.exists(twin), f
+        assert Image.open(twin).size == Image.open(os.path.join(UI, f)).size, f
+        colors = len(np.unique(a[a[:, :, 3] > 0][:, :3], axis=0))
+        assert colors <= CORE_COLOR_LIMIT, (f, colors)
+
+
+# 부품 하나의 색 수 한도: mist 부품은 한두 색의 가는 선이었다. pixelcore 부품은 재질·빛의 단계(밝은 가장자리·어두운 가장자리·결)가
+# 있어 한 부품 안에 여러 색이 든다. 화면 전체 팔레트(pixelcore 'ui' 팔레트 256색 안)에서 한 부품이 쓰는 색을 48로 묶는다.
+CORE_COLOR_LIMIT = 48
+
+
+def test_core_hud_frames_keep_the_nine_slice_shape():
+    """9칸 판: 크기 16x16(모서리 HUD_EDGE=4 + 변 8), 가운데(4..11)는 투명 (바탕은 부르는 쪽이 HUD_WELL로 칠한다),
+    변 조각은 이어 붙여도 이음매가 없게 가로(위·아래 변)·세로(왼·오른 변)로 같은 무늬가 반복된다."""
+    c = hud_kit.HUD_EDGE
+    for f in _core_parts():
+        if not f.startswith(CORE + 'hud_frame_'):
+            continue
+        a = _png(os.path.join(UI, f))
+        assert a.shape[:2] == (16, 16), f
+        assert (a[c + 2:16 - c - 2, c + 2:16 - c - 2, 3] == 0).all(), f
+        top, bottom = a[:c, c:16 - c], a[16 - c:, c:16 - c]
+        assert (top[:, :2] == top[:, -2:]).all() or (top == top[:, :1]).all(), f
+
+
+def test_core_text_wells_keep_contrast():
+    """HUD 글자는 판 바탕(HUD_WELL을 0.94로) 위에 쓴다. 새 판 테두리 안쪽 2px(글자가 닿을 수 있는 곳)의 가장 밝은 색도
+    흰 글자·흐린 글자(FAINT)와 4.5 이상."""
+    for f in _core_parts():
+        if not f.startswith(CORE + 'hud_frame_'):
+            continue
+        a = _png(os.path.join(UI, f))
+        inner = a[4:12, 4:12]
+        px = inner[inner[:, :, 3] > 0][:, :3]
+        if len(px):
+            assert contrast(hud_kit.FAINT, px).min() >= 4.5, f
 
 
 if __name__ == '__main__':

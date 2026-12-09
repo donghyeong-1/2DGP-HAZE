@@ -26,6 +26,7 @@ PILLAR_DAMAGE = 16
 PUMP_TIME = 10.0
 VALVE_REACH = (90, 140)
 BAND_W, BAND_SPEED, BAND_RATE, BANDS_LIFE = 240, 110.0, 6.0, 9.0
+BAND_TILE = 120                 # 띠 시트 한 칸의 높이(px, 60도트 x 2)
 CRYSTAL_RISE, CRYSTAL_LIFE, CRYSTAL_ROWS, CRYSTAL_ABSORB = 0.35, 6.0, 3, 8
 
 
@@ -96,7 +97,18 @@ class ScrapPillar(_Solid):
         self._claim()
         effects.add_trauma(0.5)
         effects.spawn('quake-blast', self.x, self.floor_y, duration=0.35)
+        effects.spawn('pillar-impact', self.x, self.floor_y, duration=0.46)     # E2: 흙먼지·쇳조각이 양옆으로
         assets.play_sound('overload')
+
+    def shatter(self):
+        """E2: 크래셔가 돌진하다·걸어가다 부딪혀 부순다 (기둥이 보스 자신을 가두지 않는다). 칸은 바로 풀고 무너지는 그림만 잠깐."""
+        if self.state == 'crumble':
+            return
+        self._release()
+        self.state, self.time = 'crumble', 0.0
+        effects.spawn('pillar-impact', self.x, self.floor_y + 2 * T, duration=0.4)
+        effects.add_trauma(0.35)
+        assets.play_sound('hit_boss_metal')
 
     def draw(self):
         x0 = int(self.x - T)
@@ -179,12 +191,15 @@ class HazeBands:
             game_world.remove_object(self)
 
     def draw(self):
+        """E2: 구운 세로 타일(band-dense 초록 안개가 피어오른다 / band-clear 보라 반짝임이 내려앉는다)을 띠 폭으로 이어 붙인다.
+        띠는 빛 층(더하기)이라 지형을 가리지 않는다. 나타날 때·사라질 때 0.4초 동안 옅어진다."""
         k = min(1.0, self.time / 0.4, self.left / 0.4)
         start = self.origin - ((self.origin // (2 * BAND_W)) + 1) * 2 * BAND_W
         x = start
         while x < self.room.width + 2 * BAND_W:
-            assets.draw_rect_color(int(x), 0, BAND_W, self.room.height, (60, 220, 200), 0.16 * k)      # 짙은 띠
-            assets.draw_rect_color(int(x + BAND_W), 0, BAND_W, self.room.height, (230, 240, 255), 0.06 * k)  # 맑은 띠
+            for y in range(BAND_TILE, int(self.room.height) + BAND_TILE, BAND_TILE):
+                effects.draw_loop_added('band-dense', int(x) // 2 * 2, y, self.time, alpha=0.9 * k)
+                effects.draw_loop_added('band-clear', int(x + BAND_W) // 2 * 2, y, self.time, alpha=0.9 * k)
             x += 2 * BAND_W
 
 
@@ -197,10 +212,25 @@ class CrystalWall(_Solid):
         self.x = (col + 0.5) * T
         self.floor_y = room.height - (base + 1) * T
         self.time, self.state = 0.0, 'rise'
+        self.rise_fx = False
+
+    def shatter(self, absorb=False):
+        """깨진다 (대시로 깼거나 아크의 베기가 벽을 가르며 지나갔다). absorb면 주인공이 헤이즈를 흡수한다."""
+        if absorb:
+            self.player.gauge.add(CRYSTAL_ABSORB, 'absorb')
+            effects.float_text(self.x, self.floor_y + 220, f'+{CRYSTAL_ABSORB}%', (130, 235, 225))
+        self._release()
+        effects.spawn('hit-enhanced', self.x, self.floor_y + 90, duration=0.35)
+        assets.play_sound('chain_clash')
+        game_world.add_object(_Shatter(self.x, self.floor_y), game_world.LAYER_EFFECT)
+        game_world.remove_object(self)
 
     def update(self, dt):
         self.time += dt
         p = self.player
+        if not self.rise_fx:                                                    # E2: 바닥에서 서리 결정이 솟는다
+            self.rise_fx = True
+            effects.spawn('crystal-rise', self.x, self.floor_y, duration=0.42)
         if self.state == 'rise' and self.time >= CRYSTAL_RISE:
             self.state, self.time = 'stand', 0.0
             self._claim()
@@ -209,14 +239,7 @@ class CrystalWall(_Solid):
             x0, y0, x1, y1 = self.rect()
             touching = _overlap((x0 - 24, y0, x1 + 24, y1), p.rect())
             if (p.state == 'DASH' and touching) or self.time >= CRYSTAL_LIFE:
-                if p.state == 'DASH' and touching:                              # 대시로 깼다: 헤이즈를 흡수
-                    p.gauge.add(CRYSTAL_ABSORB, 'absorb')
-                    effects.float_text(self.x, self.floor_y + 220, f'+{CRYSTAL_ABSORB}%', (130, 235, 225))
-                self._release()
-                effects.spawn('hit-enhanced', self.x, self.floor_y + 90, duration=0.35)
-                assets.play_sound('chain_clash')
-                game_world.add_object(_Shatter(self.x, self.floor_y), game_world.LAYER_EFFECT)
-                game_world.remove_object(self)
+                self.shatter(absorb=p.state == 'DASH' and touching)              # 대시로 깼다: 헤이즈를 흡수
 
     def draw(self):
         n = 2 if self.state == 'stand' else 1                                          # 솟음 -> 직립 (Codex T43)

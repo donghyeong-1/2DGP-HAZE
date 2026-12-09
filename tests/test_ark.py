@@ -201,7 +201,8 @@ def test_pattern_tables_by_phase_and_gauge_waves_alternate():
     picks = []
     for _ in range(300):
         name = a._choose_pattern()
-        assert name != a.last_pattern                                     # 같은 패턴을 연달아 쓰지 않는다
+        assert a.history[-2:] != [name, name]                             # E2: 같은 패턴은 연달아 2번까지 (전에는 1번)
+        a.note_end(name)
         a.last_pattern = name
         if name in ('absorb', 'overcharge'):
             a.last_wave = name

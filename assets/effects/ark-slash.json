@@ -2,14 +2,14 @@
  "id": "fx/ark-slash",
  "frames": 10,
  "frameSize": [
-  230,
+  130,
   110
  ],
  "columns": 10,
  "fps": 30,
  "loop": false,
  "pivot": [
-  20,
+  16,
   64
  ],
  "scale": 2,

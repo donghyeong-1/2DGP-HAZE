@@ -64,7 +64,7 @@ def register(mod):
                        _simple(_vanish_setup, _vanish_draw))
     E['ark-appear'] = (dict(size=[100, 160], origin=[50, 154], duration=0.36, fps=30, options=dict(ramp='frost', seed=351)),
                        _simple(_appear_setup, _appear_draw))
-    E['ark-slash'] = (dict(size=[230, 110], origin=[20, 64], duration=0.34, fps=30, options=dict(ramp='frost', seed=352)),
+    E['ark-slash'] = (dict(size=[130, 110], origin=[16, 64], duration=0.34, fps=30, options=dict(ramp='frost', seed=352)),
                       _simple(_slash_setup, _slash_draw))
     E['pillar-impact'] = (dict(size=[170, 90], origin=[85, 84], duration=0.46, fps=30, options=dict(ramp='ember', seed=360, ground=0)),
                           _simple(_pillar_setup, _pillar_draw))
@@ -476,20 +476,20 @@ def _appear_draw(p, u, R, o, x):
             p.ring(0, -4, 8 + 36 * _oe(v / 0.3), 2.0, WHITE, sy=0.22, gaps=4)
 
 
-# ----- 아크 순간이동 베기 (기준점 = 손, 오른쪽을 벤다, 앞 190px = 논리 95): 손에서 앞으로 길게 뻗는 얇은 손날 자국.
+# ----- 아크 순간이동 베기 (기준점 = 손, 오른쪽을 벤다, 앞 190px = 도트 95): 손에서 앞으로 길게 뻗는 얇은 손날 자국.
 #       흰 심 -> 서리색 면이 앞으로 가늘어지는 긴 쐐기, 위아래 가장자리에서 서리 조각이 흩어지고 뒤로 끊어진 잔줄이 남는다 -----
 def _slash_setup(ps, lights, rng, R, o):
     k = _K()
     for _ in range(22):
-        xx = rng.range(10, 190)
+        xx = rng.range(6, 92)
         ps.spawn(k['SHARD'], xx, rng.range(-6, 6), rng.range(40, 160), rng.range(-120, 120), rng.range(0.16, 0.3), rng.range(0.8, 1.6),
-                 delay=xx / 190 * 0.05)
-    ps.burst(k['SPARK'], 190, 0, 10, (160, 420), (0.12, 0.24), spread=1.4, aim=0.0)
-    lights.add(100, 0, 90, R[2], 120, 0.22)
+                 delay=xx / 92 * 0.05)
+    ps.burst(k['SPARK'], 92, 0, 10, (160, 420), (0.12, 0.24), spread=1.4, aim=0.0)
+    lights.add(50, 0, 60, R[2], 120, 0.22)
 
 
 def _slash_draw(p, u, R, o, x):
-    L = 200
+    L = 96                                                     # 판정 190px(ARK_SLASH_RANGE) = 95도트에 맞춘다
     grow = _oe(u / 0.06)
     fade = 1.0 if u < 0.12 else max(0.0, 1 - (u - 0.12) / 0.2)
     if fade <= 0:
@@ -499,8 +499,8 @@ def _slash_draw(p, u, R, o, x):
     def fn(X, Y):
         np = _fx().np
         s = np.clip(X / max(head, 1), 0, 1)
-        half = (15.0 * np.sin(np.pi * np.clip(s * 0.9 + 0.1, 0, 1)) ** 0.7 + 0.8) * fade
-        curve = 26 * (s - 0.45) ** 2 - 5                          # 휜 날 (가운데가 위로 솟는 초승달)
+        half = (11.0 * np.sin(np.pi * np.clip(s * 0.9 + 0.1, 0, 1)) ** 0.7 + 0.8) * fade
+        curve = 16 * (s - 0.45) ** 2 - 3                          # 휜 날 (가운데가 위로 솟는 초승달)
         d = np.abs(Y - curve) / np.maximum(half, 0.3)
         idx = np.full(X.shape, -1)
         ok = (X >= 0) & (X <= head)
@@ -513,8 +513,8 @@ def _slash_draw(p, u, R, o, x):
         p.shade(0, -24, head + 2, 22, fn, R)
     if u > 0.08:                                                   # 뒤로 끊어진 잔줄
         for yy, off in ((-7, 0.3), (6, 0.6)):
-            x0 = 20 + 60 * off
-            p.line(x0, yy, x0 + 60 * fade, yy + 1, R[2], 1.0, a=fade)
+            x0 = 10 + 30 * off
+            p.line(x0, yy, x0 + 30 * fade, yy + 1, R[2], 1.0, a=fade)
     p.glow_line(0, 2, head, 0, 18 * fade + 4, R[2], 120 * fade)
 
 

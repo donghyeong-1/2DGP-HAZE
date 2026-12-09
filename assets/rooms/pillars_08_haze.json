@@ -1,0 +1,19 @@
+{
+ "template": "pillars_08",
+ "theme": "haze",
+ "grid_hash": "e24fe580d029dca3",
+ "seed": 2277887670,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_crystal",
+   "x": 795,
+   "top": 410,
+   "bottom": 484
+  }
+ ]
+}

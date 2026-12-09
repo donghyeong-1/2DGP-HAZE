@@ -54,6 +54,10 @@ def rooms(out, art='baked', templates=None):
     options.PATH = os.path.join(tempfile.mkdtemp(), 'opt.json')
     art, _, bg = art.partition(':')                  # 'baked:old' 처럼 구운 방 뒤 배경(config.ROOM_ART_BG)을 고른다
     config.ROOM_ART = art
+    theme = os.environ.get('M2_THEME', 'cell')      # M3: 다른 테마는 M2_THEME=<테마> (그 테마를 켜기 전에도 구운 그림으로 찍는다)
+    zone = {'cell': 'stage1', 'foundry': 'stage2', 'haze': 'stage3'}.get(theme, 'stage1')
+    if theme not in config.ROOM_ART_THEMES:
+        config.ROOM_ART_THEMES = tuple(config.ROOM_ART_THEMES) + (theme,)
     if bg:
         config.ROOM_ART_BG = bg
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, b'0')
@@ -75,7 +79,7 @@ def rooms(out, art='baked', templates=None):
     config.BOSS_INTRO = False
     buf = (ctypes.c_ubyte * (W * H * 4))()
     if not templates:
-        templates = [t for (t, th) in bake_room.baked_list('cell')]
+        templates = [t for (t, th) in bake_room.baked_list(theme)]
 
     def grab(name):
         play_mode.draw()
@@ -105,7 +109,7 @@ def rooms(out, art='baked', templates=None):
         effects.reset()
         game_framework.stack[:] = [play_mode]
         play_mode.enter()
-        play_mode._test_jump('stage1')
+        play_mode._test_jump(zone)
         st = play_mode.stage
         coord = next((c for c in sorted(st.layout) if st.templates[c] == tpl), None)
         if coord is None:                              # 이번 판에 없으면 문이 맞는 전투방 자리에 놓는다
@@ -115,6 +119,8 @@ def rooms(out, art='baked', templates=None):
             st.templates[coord] = tpl
         st.layout[coord].pop('high_haze', None)
         st.layout[coord].pop('theme', None)
+        if theme not in ('cell', 'foundry', 'haze'):
+            st.layout[coord]['theme'] = theme
         links = st.links_of(coord)
         side = 'L' if 'L' in links else sorted(links)[0]
         if os.environ.get('M2_PRELOAD'):               # M2-fix: 이웃 방에 먼저 들어가 몇 프레임 지낸 뒤(미리 읽기가 도는 동안) 이 방으로 온다

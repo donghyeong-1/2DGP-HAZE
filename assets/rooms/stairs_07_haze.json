@@ -1,0 +1,19 @@
+{
+ "template": "stairs_07",
+ "theme": "haze",
+ "grid_hash": "599926733fca6058",
+ "seed": 4286852027,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_searchlight",
+   "x": 225,
+   "top": 26,
+   "bottom": 96
+  }
+ ]
+}

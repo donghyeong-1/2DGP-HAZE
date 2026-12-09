@@ -12,7 +12,7 @@ ROOM_ROWS = SCREEN_H // TILE  # 18
 #   (assets/rooms/<템플릿>_<테마>.png, tools/bake_room.py, tools/pixelcore/README.md) / 'tiles' 모든 방을 예전 타일 세트로 (되돌리기)
 #   테마를 켜기 전에 그 테마의 조합을 전부 굽는다 (tests/test_baked_room.py가 빠진 방이 없는지 본다)
 ROOM_ART = 'baked'
-ROOM_ART_THEMES = ('cell', 'foundry', 'gold', 'shop', 'boss')   # M3a (2026-12-10): 구역 2 공장 22개, 황금방·정비방·보스방 하나씩
+ROOM_ART_THEMES = ('cell', 'foundry', 'haze', 'gold', 'shop', 'boss')   # M3a·M3b (2026-12-10): 구역 2 공장 22개, haze 22개, 황금방·정비방·보스방 하나씩. 모든 테마가 구운 그림
 # M2-fix (2026-12-10): 구운 방 뒤에 깔 배경. 'old' 예전 그림(backgrounds/far_<테마>, mid_<테마>) 그대로 /
 #   'old_veil' 예전 그림 위에 옅은 남색 안개 한 겹(ROOM_BG_VEIL: 구운 벽·발판이 배경에서 떠 보이게) / 'pc' pixelcore로 구운 새 배경(_pc)
 ROOM_ART_BG = 'old_veil'

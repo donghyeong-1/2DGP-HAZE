@@ -1,0 +1,25 @@
+{
+ "template": "causeway_12",
+ "theme": "haze",
+ "grid_hash": "453eec42ef3bdd4e",
+ "seed": 282717725,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_crystal",
+   "x": 165,
+   "top": 410,
+   "bottom": 484
+  },
+  {
+   "name": "haze_searchlight",
+   "x": 345,
+   "top": 26,
+   "bottom": 96
+  }
+ ]
+}

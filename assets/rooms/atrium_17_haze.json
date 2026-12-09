@@ -1,0 +1,31 @@
+{
+ "template": "atrium_17",
+ "theme": "haze",
+ "grid_hash": "8b2a0d0bac0aef3f",
+ "seed": 813239010,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_crystal",
+   "x": 1245,
+   "top": 770,
+   "bottom": 844
+  },
+  {
+   "name": "haze_searchlight",
+   "x": 585,
+   "top": 26,
+   "bottom": 96
+  },
+  {
+   "name": "haze_crystal",
+   "x": 195,
+   "top": 770,
+   "bottom": 844
+  }
+ ]
+}

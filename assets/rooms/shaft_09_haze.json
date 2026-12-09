@@ -1,0 +1,31 @@
+{
+ "template": "shaft_09",
+ "theme": "haze",
+ "grid_hash": "ecb0b20136ec9ad0",
+ "seed": 696317239,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_searchlight",
+   "x": 315,
+   "top": 26,
+   "bottom": 96
+  },
+  {
+   "name": "haze_crystal",
+   "x": 1215,
+   "top": 530,
+   "bottom": 604
+  },
+  {
+   "name": "haze_searchlight",
+   "x": 1305,
+   "top": 86,
+   "bottom": 156
+  }
+ ]
+}

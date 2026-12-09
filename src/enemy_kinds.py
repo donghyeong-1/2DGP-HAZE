@@ -143,7 +143,7 @@ class Drone(Enemy):
         self.move = 'torch'
         self.time = self.rng.uniform(0, 3)
         self.side = self.rng.choice((-1, 1))      # 머리 위에서 조금 비켜 서는 쪽 (여럿이 한 점에 겹치지 않게)
-        self.slot = None                          # E1 3부: 기다리는 자리 번호 (config.DRONE_SLOTS)
+        self.slot = None                          # E1 3부: 기다리는 자리 번호 (config.DRONE_SLOTS, 그 뒤는 DRONE_SLOTS_OUTER)
         self.diving = False                       # 불꽃을 뿜으러 머리 위로 내려가는 중
 
     def update(self, dt):
@@ -258,24 +258,33 @@ class Drone(Enemy):
             y -= 30
         return None
 
+    @staticmethod
+    def _slots():
+        return config.DRONE_SLOTS + config.DRONE_SLOTS_OUTER
+
     def _slot_pos(self, i):
-        sx, sy = config.DRONE_SLOTS[i]
+        sx, sy = self._slots()[i]
         p = self.player
         return self._place(p.x + sx, p.y + self.stats['hover'] + sy)
 
     def _pick_slot(self, others):
         """비어 있는 기다리는 자리 중 가장 가까운 것 (다른 드론이 쓰는 자리, 들어갈 수 없는 자리는 건너뛴다). 지금 자리가 괜찮으면 그대로."""
         used = {o.slot for o in others if not o.diving and o.slot is not None}
-        pos = {i: self._slot_pos(i) for i in range(len(config.DRONE_SLOTS))}
+        pos = {i: self._slot_pos(i) for i in range(len(self._slots()))}
         if self.slot is not None and self.slot not in used and pos[self.slot] is not None:
             return self.slot
         best, bd = None, 1e18
-        for i, xy in pos.items():
-            if i in used or xy is None:
-                continue
-            d = math.hypot(xy[0] - self.x, xy[1] - self.y)
-            if d < bd:
-                best, bd = i, d
+        inner = len(config.DRONE_SLOTS)
+        for ring in (range(inner), range(inner, len(pos))):  # E1-fix: 기본 자리를 먼저, 다 막히거나 찼으면 바깥 자리
+            for i in ring:
+                xy = pos[i]
+                if i in used or xy is None:
+                    continue
+                d = math.hypot(xy[0] - self.x, xy[1] - self.y)
+                if d < bd:
+                    best, bd = i, d
+            if best is not None:
+                break
         if best is None:                                # 빈 자리가 없다: 들어갈 수 있는 자리를 함께 쓴다, 그것도 없으면 첫 자리
             ok = [i for i, xy in pos.items() if xy is not None]
             best = min(ok, key=lambda i: math.hypot(pos[i][0] - self.x, pos[i][1] - self.y)) if ok else 0
@@ -312,7 +321,7 @@ class Drone(Enemy):
             tx, ty = self._place(tx, ty) or (tx, ty)
         else:
             self.slot = self._pick_slot(others)
-            sx, sy = config.DRONE_SLOTS[self.slot]
+            sx, sy = self._slots()[self.slot]
             tx, ty = self._slot_pos(self.slot) or (p.x + sx, p.y + self.stats['hover'] + sy)
             tx += math.sin(self.time * 0.9 + id(self) % 7) * 28     # 자리에서 천천히 흔들린다
         tx, ty = self._fly_to(tx, ty, dt)

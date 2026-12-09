@@ -425,6 +425,32 @@ def test_five_waiting_drones_do_not_overlap_while_swaying():
         game_world.clear()
 
 
+
+def test_six_drones_next_to_a_wall_do_not_share_one_slot():
+    """주인공이 왼쪽 벽에 붙어 서면 벽 쪽 기다리는 자리는 못 쓴다 (bridge_06 드론 6마리 사례: 셋이 한 자리를 함께 써 겹쳤다).
+    기본 자리가 막히거나 차면 바깥 자리를 써서 몸이 서로 겹치지 않는다."""
+    options.test_mode = True
+    try:
+        room, p = _world(FLAT, 2 * T + 30, 11)
+        ds = [_add('drone', (6 + 3 * i) * T, room, p, 6) for i in range(6)]
+        for d in ds:
+            d.see()
+            d.cooldown = 99.0
+        hit = 0.0
+        for i in range(10 * 60):
+            game_world.update(DT)
+            p.x, p.vx = 2 * T + 30, 0.0
+            if i < 5 * 60:
+                continue
+            for a in ds:
+                for b in ds:
+                    if a is not b and abs(a.x - b.x) < (a.hb_w + b.hb_w) / 2 and abs(a.y - b.y) < (a.hb_h + b.hb_h) / 2:
+                        hit += DT / 2
+        assert hit < 0.05, (hit, [d.slot for d in ds])
+    finally:
+        options.test_mode = False
+        game_world.clear()
+
 # ----- 4. 기다리는 까닭 -----
 def test_enemy_reports_why_it_waits():
     """공격 수(ATTACK_TOKENS)가 꽉 차 사거리 안에서 기다리는 적은 wait_reason 'token', 쫓아가는 중이면 None."""

@@ -1,0 +1,17 @@
+{
+ "id": "fx/shockwave-drain",
+ "frames": 12,
+ "frameSize": [
+  80,
+  62
+ ],
+ "columns": 12,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  48,
+  58
+ ],
+ "scale": 2,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

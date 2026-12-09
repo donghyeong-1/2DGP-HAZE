@@ -901,14 +901,16 @@ BOSS_INTRO = True
 # 관문 방(gate)에서 정예 전투 대신 문지기와 싸운다. False면 예전 관문 정예 전투(간수·사냥개).
 GATEKEEPER = True
 # 그림은 PixelLab v6(키 208px = 104도트, 간수를 화풍 기준으로 만든 것, tools/apply_pixellab_char.py gatekeeper). Codex T50 그림은 도트 크기가 달라 쓰지 않는다. 패턴: 방패 돌진(charge) / 내려찍기(slam) / 증원 호출(call).
-# gain_on_hit 15: 맞으면 게이지 +15 (간수 규칙). 수치는 플레이 없이 정한 첫 값이다(크래셔 체력 700의 약 2/3)
+# gain_on_hit 15: 맞으면 게이지 +15 (간수 규칙). hp 480 -> 960 (E2 2026-12-09: 봇 기준 6.6~10.7초에 죽어 2페이즈를 거의 못 봤다, 15~25초를 노린다).
+# E2에서 발판까지 닿게 되어 한 방 피해를 줄였다: damage 24 -> 18, charge_damage 20 -> 16
 ENEMY_STATS['gatekeeper'] = dict(
-    hp=480, hb=(96, 196), speed=140.0, sight=2400, sight_dy=700, attack_range=170, reach_dy=260, damage=24,
+    hp=960, hb=(96, 196), speed=140.0, sight=2400, sight_dy=700, attack_range=170, reach_dy=260, damage=18,
     windup=0.75, attack_time=0.3, cooldown=1.2, gain_on_hit=15, sprite='boss_gatekeeper_idle', leap=0.0,
     moves=[('slam', 3), ('charge', 3), ('call', 1)], walk_px=40.0,
-    charge_speed=860.0, charge_damage=20, wave_speed=480.0, wave_damage=10, slam_reach=70, wall_stun=0.9,
+    charge_speed=860.0, charge_damage=16, wave_speed=480.0, wave_damage=10, slam_reach=70, wall_stun=0.9,
     frames=dict(walk='boss_gatekeeper_walk', attack='boss_gatekeeper_heavy', slam='boss_gatekeeper_heavy',
-                charge='boss_gatekeeper_bash', call='boss_gatekeeper_call', hurt='boss_gatekeeper_hurt'))
+                charge='boss_gatekeeper_bash', shove='boss_gatekeeper_bash', call='boss_gatekeeper_call',
+                hurt='boss_gatekeeper_hurt'))
 GATEKEEPER_CALL = dict(kinds=('slum', 'hound'), count=2, max_adds=3, every=8.0)   # 증원: 한 번에 count, 살아 있는 증원 최대 max_adds, 다시 부르기까지 every초
 SHARDS_PER_KILL['gatekeeper'] = 6
 HIT_MATERIAL['gatekeeper'] = 'armor'
@@ -1092,6 +1094,10 @@ Y3_PISTOL_DIVE_SHOT = 0.045       # 쌍권총 찍기: 떨어지는 동안 아래
 Y3_PISTOL_DIVE_VOLLEY = 6         # 쌍권총 찍기: 떨어지기 시작하는 순간 아래로 쏘는 탄 줄기 수 (낙하가 0.05~0.2초로 짧아 한 묶음을 먼저)
 # ----- Y1 (2026-11-29) '남은 적 N인데 화면에 적이 없다' 안전장치 (src/stage.py _rescue_lost, src/offscreen.py) -----
 LOST_RESCUE_TIME = 1.5            # 잠긴 방에서 적(보스 제외)이 방 밖·벽 속에 이만큼(초) 넘게 있으면 가까운 스폰 자리로 옮긴다
+# E1 (2026-12-09) 끼임 구조: 쫓는 중인데 이만큼(초) STALL_MOVE px도 못 움직이고 공격도 못 했으면 길을 다시 구하고,
+# 그 두 배가 되면 연기와 함께 설 수 있는 자리로 옮긴다 (보스는 옮기지 않는다)
+STALL_REPATH_TIME = 3.0
+STALL_MOVE = 24.0
 
 # ----- H1 대시 3타(표식 처형) 바로잡기 (2026-11-29 사용자 "내가 삭제하라는 건 긴 파랑 줄이 아니라 ... 흰색 줄 여러개랑 주인공 잔상들임",
 # docs/opus/TASKS.md 'H1') -----

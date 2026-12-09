@@ -46,9 +46,12 @@ class Scrap:
 class Shockwave:
     """보스의 바닥 충격파. 바닥을 따라 퍼져 가고 점프나 대시로 피한다. 맞으면 게이지가 크게 내려간다(기획 3.2)."""
 
-    def __init__(self, x, y, direction, speed, damage, gauge_delta, room, player, life=1.5, owner=None):
+    def __init__(self, x, y, direction, speed, damage, gauge_delta, room, player, life=1.5, owner=None, sheet='shockwave',
+                 ledge_stop=False):
         self.x, self.y = x, y              # y는 바닥 윗면
         self.owner = owner                 # 쏜 적(크래셔·간수·문지기·헤이즈 심장). 사망 원인 이름에 쓴다 (U1, killers.describe)
+        self.sheet = sheet                 # 그림: 불길(shockwave) / 게이지를 깎는 보라 물결(shockwave-drain, 크래셔, E2)
+        self.ledge_stop = ledge_stop       # 바닥이 끝나면 사라진다 (발판 위에서 낸 충격파가 허공을 달리지 않게, E2)
         self.dir = direction
         self.speed = speed
         self.damage = damage
@@ -65,7 +68,8 @@ class Shockwave:
         self.x += self.dir * self.speed * dt
         self.life -= dt
         self.time += dt
-        if self.life <= 0 or self.room.tile_at_world(self.x + self.dir * 36, self.y + 20) == room_module.SOLID:
+        off_floor = self.ledge_stop and self.room.tile_at_world(self.x, self.y - 4) not in (room_module.SOLID, room_module.ONEWAY)
+        if self.life <= 0 or off_floor or self.room.tile_at_world(self.x + self.dir * 36, self.y + 20) == room_module.SOLID:
             game_world.remove_object(self)
             return
         p = self.player
@@ -74,7 +78,7 @@ class Shockwave:
             game_world.remove_object(self)
 
     def draw(self):
-        effects.draw_loop('shockwave', self.x, self.y, self.time, flip=self.dir < 0)   # 바닥을 달리는 불기둥 물결
+        effects.draw_loop(self.sheet, self.x, self.y, self.time, flip=self.dir < 0)   # 바닥을 달리는 물결
 
 
 LOB_TIME = 0.85          # 포물선 고철이 플레이어 자리에 닿기까지 걸리는 시간(초)
@@ -173,13 +177,11 @@ class Debris:
     def draw(self):
         if self.wait > 0:
             return
-        if not self.falling:                                # 떨어질 자리 표시: 점점 빨리 깜빡인다
-            rate = 8 if self.warn > self.WARN / 2 else 16
-            # 노란 표시: 붉은 테마 바닥에서도 보이게. 떨어질 길도 옅은 기둥으로 보여 준다
-            assets.draw_rect_color(int(self.x) - 1, int(self.floor_y), 2, self.FALL_FROM - 60, self.WARN_COLOR, 0.3)
-            if int(self.time * rate) % 2 == 0:
-                effects.draw_warn(self.x - 36, self.floor_y, 72, self.WARN_COLOR)
-                effects.draw_dot(self.x, self.floor_y + 16, (255, 255, 255), 1)
+        if not self.falling:                                # 떨어질 자리 표시 (E2: 구운 시트, 실행 중 사각형 없음)
+            # 바닥에 노란 낙하 표시가 조여 들고, 천장에서 가루가 흘러내린다 (어디로 떨어지는지 위아래 두 곳에서 읽힌다)
+            t = self.WARN - self.warn
+            effects.draw_loop('rubble-mark', int(self.x) // 2 * 2, int(self.floor_y), t)
+            effects.draw_loop('dust-fall', int(self.x) // 2 * 2, int(self.floor_y + self.FALL_FROM), t)
             return
         img = assets.image('sprites/unified/proj_scrap.png')
         for ox, oy in ((-14, 0), (12, 16), (0, 30)):        # 고철 세 조각이 뭉쳐 떨어진다
@@ -241,8 +243,7 @@ class SteamVent:
         assets.draw_image(assets.image(f'props/boss/furnace_vent_{n}.png'), x, y)
         if not self.erupting:                                # 솟을 자리 표시: 점점 빨리 깜빡인다 (고철의 노란 표시와 구분되는 청록)
             rate = 8 if self.warn > self.WARN / 2 else 16
-            assets.draw_rect_color(x - 1, y, 2, self.H, (110, 235, 230), 0.3)                 # 솟을 높이를 보여 주는 가는 줄
-            if int(self.time * rate) % 2 == 0:
+            if int(self.time * rate) % 2 == 0:               # E2: 솟을 높이를 보여 주던 실행 중 가는 줄은 뺐다 (배기구 그림과 바닥 띠로 충분)
                 effects.draw_warn(x - 40, y, 80, (140, 255, 245))
             return                                           # 솟는 기둥은 구운 시트(steam-jet-haze)가 그린다 (update에서 이어 띄운다)
 
@@ -255,7 +256,7 @@ def _gauge_delta(net):
 
 class HazeBullet:
     """헤이즈 탄막의 탄환 한 발. 맞으면 게이지가 오른다(최종 +5%). 벽에 닿으면 사라진다."""
-    R = 7                # 판정 반지름(px)
+    R = 12               # 판정 반지름(px). E2: 7 -> 12 (탄이 화면에서 점처럼 작았다, 그림 orb-ark와 맞춘다)
 
     def __init__(self, x, y, dx, dy, room, player):
         n = max((dx * dx + dy * dy) ** 0.5, 1e-6)
@@ -282,7 +283,8 @@ class HazeBullet:
             game_world.remove_object(self)
 
     def draw(self):
-        effects.draw_loop('orb-haze', int(self.x) // 2 * 2, int(self.y) // 2 * 2, self.time)   # 흰 심을 감싼 청록 덩이 (구운 반복 시트)
+        v = effects.dir_variant(self.vx, self.vy)                 # 나는 방향으로 꼬리가 끌리는 큰 탄 (E2, 구운 32방향 시트)
+        effects.draw_loop('orb-ark', int(self.x) // 2 * 2, int(self.y) // 2 * 2, self.time, variant=v)
 
 
 WAVE_COLORS = {'absorb': ((120, 80, 210), (200, 170, 255)),       # 흡수: 어두운 보라 (게이지를 빨아들인다)
@@ -321,8 +323,8 @@ class GaugeWave:
             game_world.remove_object(self)
 
     def draw(self):
-        # 바닥을 달리는 불길 벽 (구운 반복 시트): 나아가는 쪽으로 기운다. 흡수는 보라, 과충전은 청록
-        effects.draw_loop('wave-' + self.kind, int(self.x) // 2 * 2, int(self.y), self.time, flip=self.dir < 0)
+        # 바닥을 달리는 벽 (구운 반복 시트, E2). 흡수 = 보라, 안으로 빨려 드는 꺾쇠 / 과충전 = 노란 흰빛, 밖으로 터지는 가시
+        effects.draw_loop('wave-' + self.kind + '-2', int(self.x) // 2 * 2, int(self.y), self.time, flip=self.dir < 0)
 
 
 class PollutionField:

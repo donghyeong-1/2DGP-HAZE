@@ -1,0 +1,18 @@
+{
+ "id": "fx/summon-burst",
+ "frames": 13,
+ "frameSize": [
+  100,
+  140
+ ],
+ "columns": 13,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  50,
+  134
+ ],
+ "scale": 2,
+ "duration": 0.42,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

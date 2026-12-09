@@ -242,6 +242,8 @@ class Enemy(TileBody):
         x0 = self.x
         self.x += dx
         self._resolve_x(dx)
+        self._unstick()                                       # E1: 끌려와 벽에 박히지 않는다
+        self._keep_in_room()
         return self.x - x0
 
     # ----- 갱신 -----
@@ -268,6 +270,7 @@ class Enemy(TileBody):
         if (self.launched and not self.on_ground and not self.wall_bounced
                 and abs(flying_vx) >= config.WALL_BOUNCE_SPEED and abs(self.vx) < 1.0):
             self._wall_bounce(flying_vx)                             # 날아가다 벽에 막혔다
+        self._keep_in_room()                                         # E1: 띄워지거나 밀려도 방 밖으로 나가지 않는다
         self._check_spikes(dt)                                       # W-E: 적도 가시에 찔린다
         if self.launched and self.on_ground and self.vy <= 0:        # v8 띄우기: 떨어져 땅에 닿았다
             self.launched, self.air_hits = False, 0
@@ -280,6 +283,59 @@ class Enemy(TileBody):
             self.blocked_time += dt
         else:
             self.blocked_time = 0.0
+        self.note_stall(dt)
+
+    # ----- E1 끼임 감시: 쫓는 중인데 STALL_REPATH_TIME 동안 거의 못 움직이고 공격도 못 했다 -----
+    stall_time = 0.0
+    stall_anchor = None
+    repaths = 0
+
+    def note_stall(self, dt, moved=None):
+        """멈춘 시간을 잰다. STALL_REPATH_TIME이 되면 길을 다시 구하고(repath), 그 두 배가 되면 stage가 옮긴다(stage.rescue_stalled).
+        moved: 테스트용 (주면 그만큼 움직인 것으로 본다)."""
+        if self.state != 'CHASE' or not self.alive:
+            self.stall_time, self.stall_anchor = 0.0, None
+            return
+        if self.stall_anchor is None:
+            self.stall_anchor = (self.x, self.y)
+        ax, ay = self.stall_anchor
+        far = moved > config.STALL_MOVE if moved is not None else abs(self.x - ax) > config.STALL_MOVE or abs(self.y - ay) > config.STALL_MOVE
+        if far:
+            self.stall_time, self.stall_anchor = 0.0, (self.x, self.y)
+            return
+        before = self.stall_time
+        self.stall_time += dt
+        if before < config.STALL_REPATH_TIME <= self.stall_time:
+            self.repath()
+
+    def repath(self):
+        """길을 다시 구한다 (길찾기가 붙으면 그쪽이 덮어쓴다)."""
+        self.repaths += 1
+
+    def stall_spot(self):
+        """오래 멈춘 적을 옮길 자리 (x, y) 또는 None. 기본: 지금 자리에서 가장 가까운 다른 스폰 자리 근처의 설 수 있는 곳."""
+        from body import fit_body
+        px, py = self.player.x, self.player.y
+        spots = [s for s in self.room.enemy_spawns if abs(s[0] - self.x) > config.STALL_MOVE * 2 or abs(s[1] - self.y) > 30]
+        if not spots:                                          # 스폰 자리가 없는 방: 주인공 옆 (붙지 않게 조금 떨어져)
+            side = 1 if self.x >= px else -1
+            spots = [(px + side * 180, py, None), (px - side * 180, py, None)]
+        x, y, _k = min(spots, key=lambda s: (s[0] - px) ** 2 + (s[1] - py) ** 2)
+        return fit_body(self.room, x, y, self.hb_w, self.hb_h, grounded=not self.FLOATS)
+
+    def _keep_in_room(self):
+        """방 위 끝·옆 끝 밖으로 나가지 않는다 (잠긴 방의 문은 벽이고, 방 위쪽 바깥은 빈 칸이라 띄우면 나갈 수 있었다)."""
+        room = self.room
+        if room is None or getattr(self, 'IGNORES_WALLS', False):
+            return
+        top = room.height - self.hb_h
+        if self.y > top and not room.door_open('U'):
+            self.y = top
+            self.vy = min(self.vy, 0.0)
+        hw = self.hb_w / 2
+        if self.x < hw or self.x > room.width - hw:
+            self.x = min(max(self.x, hw), room.width - hw)
+            self.vx = 0.0
 
     def _settle_float_launch(self):
         """떠다니는 적(FLOATS)은 땅에 닿는 일이 없어 띄우기가 영영 풀리지 않았다: 경직이 끝나면 풀고 제 높이로 돌아간다."""

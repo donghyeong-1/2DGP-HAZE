@@ -11,6 +11,9 @@
 페이즈: 1(체력 100~66%) 탄막·베기·장판 / 2(66~33%) 파동 추가 / 3(33% 아래) 예고 x0.8, 탄 더 많이, 베기 두 번, 과충전 두 겹, 장판 둘.
 페이즈가 바뀌면 주먹을 들고 멈춰 선다(페이즈 자세). 패턴 사이에는 중간 거리를 유지하며 천천히 걷는다.
 그림은 Codex T20(`boss_ark_*`), 탄환·파동·장판·손 빛은 projectile.py와 이 파일에서 코드로 그린다.
+E2 (2026-12-09): 패턴 고르기는 boss_brain.BossBrain(연속 2번까지, 헛돈 패턴 다음엔 다른 것, 3초 막히면 순간이동 베기,
+주인공 자리에 닿는 패턴 우선). 순간이동은 몸이 들어가는 자리(teleport_spot)에만, 없으면 다른 패턴. 결정 벽은 아크·주인공 몸 위에
+세우지 않고 둘을 함께 가두지 않는다. 결정 벽이 서 있으면 베기(벽을 가르며 깬다)와 장판(벽 너머 발밑)이 늘어난다.
 """
 import math
 import random
@@ -20,6 +23,8 @@ import config
 import effects
 import game_world
 import projectile
+from body import body_rect
+from boss_brain import LEVEL_DY, STALL_LIMIT, BossBrain, stand_spot
 from enemy import Enemy
 
 WINDUP = {'barrage': 0.6, 'absorb': 0.9, 'overcharge': 0.9, 'field': 0.7, 'bands': 0.8, 'crystals': 0.7}   # 베기는 사라짐 + 나타남 시간
@@ -38,7 +43,7 @@ POSE = {'bands': 'field', 'crystals': 'overcharge'}
 KEEP_FAR, KEEP_NEAR = 480, 220   # 패턴 사이 이 거리 사이를 유지한다(px)
 
 
-class Ark(Enemy):
+class Ark(BossBrain, Enemy):
     BOSS, SPREAD = True, False      # 보스 표시 (weapon.py가 조각 처치·날려 보내기·처형 배율에서 거른다), 비켜 서지 않는다
     title = '총감시관 아크'
     pullable = False               # 사슬에 맞아도 끌려오지 않는다
@@ -58,6 +63,7 @@ class Ark(Enemy):
         self.slashes_left = 0        # 3페이즈: 베기를 한 번 더
         self.stare_left = 0.0
         self.rng = random.Random(11)
+        self.brain_init()
 
     # ----- 패턴 고르기 -----
     def _wave_turn(self):
@@ -68,25 +74,79 @@ class Ark(Enemy):
             return 'absorb'
         return 'overcharge' if self.player.gauge.value >= 50 else 'absorb'
 
+    def _walls(self):
+        import boss_terrain
+        return [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, boss_terrain.CrystalWall)]
+
+    def _options(self):
+        if self.stall_time >= STALL_LIMIT and self.teleport_spot() is not None:
+            return {'slash': 1}                              # 3초 넘게 아무 일도 못 했다: 순간이동해 자리를 바꾼다
+        opts = {}
+        for name, weight in TABLES[self.phase].items():
+            opts[self._wave_turn() if name == 'wave' else name] = weight
+        if self.sight_blocked():                             # 벽 뒤에 숨었다: 순간이동 베기, 발밑 장판
+            opts.pop('barrage', None)
+            opts['slash'] = opts.get('slash', 0) + 3
+        if self._walls():                                    # 결정 벽이 서 있다: 벽을 가르며 베고, 벽 너머 발밑에 장판
+            opts['slash'] = opts.get('slash', 0) + 2
+            opts['field'] = opts.get('field', 0) + 1
+            opts.pop('crystals', None)
+        if self.teleport_spot() is None:
+            opts.pop('slash', None)
+        return self._balanced(opts)
+
+    def _reaches(self, name):
+        d, dy = self.rel()
+        if name == 'barrage':
+            return not self.sight_blocked()
+        if name == 'slash':
+            return self.teleport_spot() is not None
+        if name in ('absorb', 'overcharge'):
+            return abs(dy) < LEVEL_DY                        # 바닥을 따라 달린다 (같은 높이)
+        return name in ('field', 'bands')                    # 장판은 발밑, 띠는 방 전체. 결정 벽은 길만 막는다
+
     def _choose_pattern(self):
         if self.count == 0:                              # 첫 패턴은 탄막: 무엇을 하는 보스인지 먼저 보여 준다
             return 'barrage'
-        cx, cy = self.center
-        px, py = self.player.center
-        if self.room.line_blocked(cx, cy, px, py):      # 벽 뒤에 숨었다: 순간이동해서 벤다
-            return 'slash'
-        options = {}
-        for name, weight in TABLES[self.phase].items():
-            name = self._wave_turn() if name == 'wave' else name
-            if name != self.last_pattern:
-                options[name] = weight
-        total = sum(options.values())
-        r = self.rng.uniform(0, total)
-        for name, weight in options.items():
-            r -= weight
-            if r <= 0:
-                return name
-        return name
+        return self._pick(self._options()) or 'field'
+
+    # ----- 자리 정하기 -----
+    def teleport_spot(self):
+        """순간이동 베기 자리: 주인공 등 뒤(없으면 앞) ARK_TELEPORT_GAP, 주인공이 선 바닥 위에 몸이 들어가고(결정 벽·벽 밖)
+        주인공 사이에 벽이 없는 곳. 없으면 None (그때는 베기를 고르지 않는다)."""
+        p = self.player
+        floor = projectile.floor_below(self.room, p.x, p.y + 40)
+        if floor is None:
+            return None
+        avoid = [body_rect(p)]
+        for side in (-p.face_dir or -1, p.face_dir or 1):
+            x = p.x + side * config.ARK_TELEPORT_GAP
+            if not (config.TILE * 1.5 <= x <= self.room.width - config.TILE * 1.5):
+                continue
+            spot = stand_spot(self.room, x, floor, self.hb_w, self.hb_h, reach=60, avoid=avoid, floor_y=floor)
+            if spot is None:
+                continue
+            cy = spot[1] + self.hb_h * 0.5
+            if self.room.line_blocked(spot[0], cy, p.x, p.y + 54):
+                continue
+            return spot
+        return None
+
+    def crystal_spots(self):
+        """결정 벽 자리 (x): 주인공 양옆 3칸. 아크·주인공 몸 위가 아니고, 아크와 주인공을 한 우리에 함께 가두지 않는다."""
+        import boss_terrain
+        out = []
+        for ox in (-3 * config.TILE, 3 * config.TILE):
+            x = self.player.x + ox
+            if not (2 * config.TILE <= x <= self.room.width - 2 * config.TILE):
+                continue
+            r = boss_terrain.CrystalWall(x, self.room, self.player).rect()
+            if boss_terrain._overlap(r, self.rect()) or boss_terrain._overlap(r, self.player.rect()):
+                continue
+            out.append(x)
+        if len(out) == 2 and min(out) < self.x < max(out):     # 둘 다 세우면 아크도 갇힌다: 아크 반대쪽 벽 하나만
+            out = [x for x in out if (x - self.player.x) * (self.x - self.player.x) < 0]
+        return out
 
     def _mult(self):
         return 0.8 if self.phase == 3 else 1.0
@@ -112,6 +172,7 @@ class Ark(Enemy):
     # ----- 상태 -----
     def update(self, dt):
         self.roar_left = max(0.0, self.roar_left - dt)
+        self.brain_tick(dt)
         super().update(dt)
         self.anim_time += dt
         if not self.alive:
@@ -139,6 +200,7 @@ class Ark(Enemy):
     def on_attack_start(self):
         super().on_attack_start()
         self.teleported = False
+        self.tp_failed = False
         if self.pattern == 'slash':
             self.slashes_left = 1 if self.phase == 3 else 0
         if self.pattern != 'slash':
@@ -196,6 +258,8 @@ class Ark(Enemy):
             self.last_pattern = self.pattern
             if self.pattern in ('absorb', 'overcharge'):
                 self.last_wave = self.pattern
+            whiff = self.pattern == 'slash' and getattr(self, 'tp_failed', False)
+            self.note_end(self.pattern, whiff or not self._reaches(self.pattern))
             self.cooldown = self.stats['cooldown'] * {1: 1.0, 2: 0.85, 3: 0.7}[self.phase]
             self.recover()
 
@@ -231,12 +295,11 @@ class Ark(Enemy):
         assets.play_sound('ark_field')
 
     def _raise_crystals(self):
-        """결정 벽: 플레이어 양옆에 벽이 솟아 길을 막는다. 대시로 부딪쳐 깨면 헤이즈를 흡수한다."""
+        """결정 벽: 플레이어 양옆에 벽이 솟아 길을 막는다. 대시로 부딪쳐 깨면 헤이즈를 흡수한다.
+        E2: 아크·주인공 몸 위에는 세우지 않고, 둘을 함께 가두지 않는다(crystal_spots)."""
         import boss_terrain
-        for ox in (-3 * config.TILE, 3 * config.TILE):
-            x = self.player.x + ox
-            if 2 * config.TILE <= x <= self.room.width - 2 * config.TILE:
-                game_world.add_object(boss_terrain.CrystalWall(x, self.room, self.player), game_world.LAYER_EFFECT)
+        for x in self.crystal_spots():
+            game_world.add_object(boss_terrain.CrystalWall(x, self.room, self.player), game_world.LAYER_EFFECT)
         assets.play_sound('ark_absorb')
 
     def _fire_barrage(self):
@@ -250,23 +313,21 @@ class Ark(Enemy):
             game_world.add_object(projectile.HazeBullet(hx, hy, math.cos(a), math.sin(a), self.room, self.player),
                                   game_world.LAYER_EFFECT)
         assets.play_sound('ark_bullet')
+        effects.spawn('ark-hand', hx, hy, duration=0.24)               # E2: 손에서 터지는 초록 가시
         effects.add_trauma(0.2)
 
     def _teleport_beside_player(self):
-        """플레이어 등 뒤(바라보는 반대쪽)에 나타난다. 그쪽에 바닥이 없으면 앞쪽."""
+        """플레이어 등 뒤(바라보는 반대쪽)에 나타난다 (E2: 몸이 들어가는 자리만, teleport_spot). 자리가 없으면 그 자리에 남는다(헛돔)."""
         self.teleported = True
-        effects.spawn('puff', self.x, self.y + 40, duration=0.35)        # 흩어진 자리
+        spot = self.teleport_spot()
+        self.tp_failed = spot is None
+        if spot is None:
+            return
+        effects.spawn('ark-vanish', self.x, self.y, duration=0.36)       # 흩어진 자리: 서리 조각이 흩어지고 세로 틈이 닫힌다
+        self.x, self.y, self.vy = spot[0], spot[1], 0.0
         p = self.player
-        for side in (-p.face_dir, p.face_dir):
-            x = p.x + side * config.ARK_TELEPORT_GAP
-            if not (config.TILE * 1.5 <= x <= self.room.width - config.TILE * 1.5):
-                continue
-            floor = projectile.floor_below(self.room, x, p.y + 40)
-            if floor is not None:
-                self.x, self.y, self.vy = x, floor, 0.0
-                break
         self.face_dir = 1 if p.x > self.x else -1
-        effects.spawn('puff', self.x, self.y + 40, duration=0.35)        # 나타난 자리 (큰 폭발은 플레이어와 아크를 가린다)
+        effects.spawn('ark-appear', self.x, self.y, duration=0.36)       # 나타난 자리: 줄기가 빨려 들고 틈이 열린다
         assets.play_sound('ark_teleport')
 
     def _slash(self):
@@ -274,10 +335,13 @@ class Ark(Enemy):
         x0 = self.x - self.hb_w / 2 if self.face_dir < 0 else self.x
         box = (min(x0, x0 + self.face_dir * reach), self.y, max(x0 + self.hb_w / 2, x0 + self.face_dir * reach),
                self.y + self.hb_h)
-        effects.spawn('hit-normal', self.x + self.face_dir * reach * 0.6, self.y + self.hb_h * 0.55,
-                      flip=self.face_dir < 0, duration=0.25)
+        hx = self.x + self.face_dir * 40
+        effects.spawn('ark-slash', hx, self.y + self.hb_h * 0.55, flip=self.face_dir < 0, duration=0.34)   # E2: 서리 손날 자국
         effects.add_trauma(0.35)
         assets.play_sound('swing')
+        for w in self._walls():                                             # 결정 벽을 가르며 지나간다 (흡수 없음)
+            if w.state == 'stand' and projectile.overlap(box, w.rect()):
+                w.shatter(absorb=False)
         if self._player_alive() and projectile.overlap(box, self.player.rect()):
             self.player.take_hit(self.stats['damage'], gauge_delta=projectile._gauge_delta(config.ARK_SLASH_NET), source=self)
 

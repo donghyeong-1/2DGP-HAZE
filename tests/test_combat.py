@@ -288,12 +288,12 @@ def test_dash_through_spikes_is_safe():
 
 
 def test_slum_leaps_up_to_chase_player_on_higher_ground():
-    room, p = make_world_in('hall_01', 14 * config.TILE + 30)    # 입구 홀의 낮은 단(14~15줄) 위로 올라간다
-    p.y = 1080 - 14 * config.TILE                                  # 단 윗면
+    room, p = make_world_in('hall_01', 12 * config.TILE)         # 입구 홀의 낮은 단(13~15줄, 14~19열) 위로 올라간다
+    p.x, p.y = 16 * config.TILE + 30, 1080 - 13 * config.TILE      # 단 윗면 (E1: 예전에는 단 속 한 줄 아래에 세워 몸이 단에 박혀 있었다)
     step(30)
     e = Enemy('slum', 10 * config.TILE + 30, FLOOR_Y, room, p)
     game_world.add_object(e, game_world.LAYER_ENEMY)
-    top = 1080 - 14 * config.TILE
+    top = 1080 - 13 * config.TILE
     for _ in range(60 * 6):
         step(1)
         if e.y >= top - 1:
@@ -669,6 +669,7 @@ def test_boss_leaps_over_cover_when_player_hides():
     game_world.add_object(boss, game_world.LAYER_ENEMY)
     step(20)
     room.line_blocked = lambda *a, **k: True                                # 플레이어가 벽 뒤에 숨은 상황
+    boss.count = 0                                                          # E2: 첫 패턴은 정해져 있다 (그 뒤는 고철·던지기·도약 중 가중치)
     assert boss._choose_pattern() == 'leap'
     boss.pattern = 'leap'
     boss.engage()
@@ -1279,10 +1280,11 @@ def test_boss_uses_many_patterns_without_repeating():
         p.x = boss.x - d
         boss.count = 1
         name = boss._choose_pattern()
-        assert name != boss.last_pattern
+        assert boss.history[-2:] != [name, name]                            # E2: 같은 패턴은 연달아 2번까지 (전에는 1번)
+        boss.note_end(name)
         boss.last_pattern = name
         seen.append(name)
-    assert {'smash', 'combo', 'slam', 'charge', 'rubble', 'steam'} <= set(seen), seen
+    assert {'smash', 'combo', 'slam', 'rubble', 'steam'} <= set(seen), seen   # E2: 돌진은 같은 높이에 길이 트였을 때만 (test_e2_bosses)
 
 
 def test_boss_enters_phase_two_at_half_health():

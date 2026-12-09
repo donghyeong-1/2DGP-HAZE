@@ -1,0 +1,18 @@
+{
+ "id": "fx/ark-hand",
+ "frames": 7,
+ "frameSize": [
+  70,
+  70
+ ],
+ "columns": 7,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  35,
+  35
+ ],
+ "scale": 2,
+ "duration": 0.24,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

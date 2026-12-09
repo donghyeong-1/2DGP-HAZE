@@ -2629,6 +2629,12 @@ class Gauntlet(Pipe):
         size = min(1.25, self._size(False))
         fist_x, fist_y = cx + ax * 60 * size, cy + ay * 60 * size
         effects.spawn_bloom(fist_x, fist_y, fx['damage_color'], life=0.1, strength=0.5 if third else 0.3)
+        if config.GAUNTLET_PUNCH_BURST:                                 # K4 (12/10 사용자 "건틀릿 평타 이펙트 추가"): 주먹 앞에서 터지는 압력
+            d = config.GAUNTLET_PUNCH_BURST_AT * size                   # 단계 = 연타 단계(3타가 가장 크다), 색 = 구간 색 (철파이프 평타처럼)
+            color = config.ZONE_GLOW.get(p.gauge.zone, config.ZONE_GLOW['NORMAL'])
+            game_world.add_object(effects.TintFx('k4-punch', cx + ax * d, cy + ay * d, color,
+                                                 variant=(self.combo - 1) * PUNCH_DIRS + effects.dir_variant(ax, ay, PUNCH_DIRS)),
+                                  game_world.LAYER_EFFECT)
         damage = self._damage(config.GAUNTLET_PUNCH_MULT[self.combo - 1])
         scale = config.GAUNTLET_PUNCH_REACH * size * self._reach()
         for e in self._targets(lambda e: self._in_arc(e, cx, cy, ax, ay, scale=scale)):
@@ -4997,6 +5003,7 @@ def ult_name(wid):
     if wid == 'gauntlet' and config.ULT_GAUNTLET_STYLE == 'meteor':
         return ULT_NAME_METEOR
     return ULT_NAMES[wid]
+PUNCH_DIRS = 16                  # K4 k4-punch 시트의 방향 수 (줄 = 단계 x 16 + 방향, tools/make_fx_k4.py)
 ULT_COLORS = {'pipe': (150, 235, 255), 'pistol': (180, 250, 240), 'gauntlet': (255, 176, 110), 'chain': (200, 160, 255)}   # 11/25 색 정리: 건틀릿은 주황 (각인 빛·폭발 시트와 같은 계열. 전에는 청록이었다)
 ULT_DEEP = {'pipe': (40, 190, 255), 'pistol': (40, 235, 180), 'gauntlet': (255, 130, 40), 'chain': (160, 90, 255)}   # 마무리 연출의 진한 면 색
 
@@ -5460,8 +5467,8 @@ class Ultimate:
         effects.spawn_blur(cx, cy, self.color, p if self._ghosts() else None, lines=self._lines())   # 예전 시전 블러도 남긴다
         self._nova(cx, cy, duration=0.45)
 
-    K3_SHEETS = {'pipe': ('k3-cut-mark', 'k3-cut-burst', 'k3-pipe-giant', 'k3-pipe-slam', 'k3-pillar', 'k3-crack'),
-                 'gauntlet': ('k3-fist', 'k3-fist-hit', 'k3-fist-arms', 'k3-giant-fist', 'k3-giant-impact', 'k3-ground-wave', 'k3-crack')}
+    K3_SHEETS = {'pipe': ('k4-slash', 'k4-cut-mark', 'k3-cut-burst', 'k4-pipe-arc', 'k4-pipe-erupt', 'k3-crack'),   # K4: 구운 시트
+                 'gauntlet': ('k4-fist', 'k4-punch', 'k4-giant-fist', 'k3-giant-impact', 'k3-ground-wave', 'k3-crack')}
 
     def _warm_sheets(self):
         """K3 궁극기가 쓸 색 시트·빛 시트를 미리 읽는다 (assets.preload는 effects만 읽고 light는 처음 쓸 때 읽는다).
@@ -5584,6 +5591,17 @@ class Ultimate:
         pass
 
 
+def _finale_blur(x, y, color, along):
+    """K4 마무리 일격의 방향 블러: 쌍권총 기탄포 총구 블러(BlurSmear along)와 같은 방법. along은 y 위쪽 단위 벡터
+    (일격이 온 쪽으로 빛 띠가 뻗었다 옅어진다). 번쩍임 줄이기면 없다."""
+    import options
+    if options.reduce_flash:
+        return
+    life, reach = config.ULT_FINALE_BLUR
+    game_world.add_object(effects.BlurSmear(x, y, color, None, life=life, reach=reach, lines=False, along=along),
+                          game_world.LAYER_EFFECT)
+
+
 class PipeUlt(Ultimate):
     """철파이프 '안개 난무': 둘레 적들 사이를 순간이동하며 벤다. 한 번 벨 때마다 걸린 적 모두에게 베기가 들어간다.
     X1 (11/29 사용자 "원래 있던 위치로부터 적들 위치로 이동할 때 경로를 파랑색 빛으로 다 연결해서 더 화려하게",
@@ -5628,10 +5646,11 @@ class PipeUlt(Ultimate):
         self.targets = self._in_reach(config.ULT_FLURRY_RADIUS)[:config.ULT_FLURRY_TARGETS]
         self.home = (p.x, p.y)
         self.prev = p.center
-        if config.PIPE_ULT_PATH:                  # 시전 자리에서 시작 (W-D 선 -> X1 빛줄기)
+        if config.PIPE_ULT_PATH and (not self.slam or config.PIPE_ULT_SLAM_PATH):   # 시전 자리에서 시작 (W-D 선 -> X1 빛줄기). K4: 'slam'에는 없다
             self.path = PipeUltPath(p.center)
             # 이펙트 층 맨 아래: 마무리의 어둠(타일 층)에 덮이지 않고, 불꽃·폭발은 그 위에 그린다
             game_world.world[game_world.LAYER_EFFECT].insert(0, self.path)
+        self.slash_prev, self.slash_n = -1, 0    # K4: 바로 앞에 띄운 베기 시트 변형 (같은 그림이 잇달아 나오지 않게)
         self.marks = {}                           # K3: {적 id: CutMarks}
         self.bursts = {}                          # K3: {적 id: 터진 자국 수}
         self.pillars = []                         # K3: [(x, 쪽, 솟은 시각)]
@@ -5682,7 +5701,9 @@ class PipeUlt(Ultimate):
     def _return_home(self):
         p = self.weapon.owner
         sx, sy = p.center
+        old = (p._body_frame(), p.x, p.y, p.face_dir)
         p.x, p.y = self.home                                           # 제자리로
+        self._blink_trail(old, (sx, sy))
         if config.PIPE_ULT_STREAKS:
             game_world.add_object(DashStreak((sx, sy, *p.center), life=0.35, width=14, color=self.color),
                                   game_world.LAYER_EFFECT)
@@ -5821,15 +5842,18 @@ class PipeUlt(Ultimate):
         self.phase = 'slam'                                      # 찍는 한 순간 (끝에서 'wave'로 넘어간다)
         effects.request_hit_stop(config.PIPE_ULT_SLAM_STOP)
         for e in list(self.marked_alive())[:impact_frame.MAX_VICTIMS]:
-            impact_frame.trigger(p, e, from_x=p.x)
+            impact_frame.trigger(p, e, from_x=p.x, slash=False)          # K4: 흰 가로 베기 선 없이 (내려찍는 일격)
         self._victim_blur(x, y + 80, list(self.marked_alive()))
         effects.add_trauma(1.0)
         effects.add_kick(0, -1, config.KICK_BIG * 1.5)
         postfx.pulse(*camera.to_screen(x, y + 40), strength=0.9, life=0.5)
         if self.path is not None:
             self.path.finish(surge=0.05, fade=0.3)                     # 빛 경로가 내려찍는 순간 한꺼번에 끊어진다
+        else:
+            assets.play_new('pipe_ult_surge')                          # K4: 경로가 없어도 소리는 그대로 (효과음은 바꾸지 않는다)
         self._nova(x, y + 40, duration=0.5)
-        effects.spawn('k3-pipe-slam', x, y, duration=0.55)
+        effects.spawn('k4-pipe-erupt', x, y)                         # K4: 한 장의 바닥 분출 (가운데가 가장 크고 바깥으로 작아진다)
+        _finale_blur(x, y + 40, self.color, (-self.side * math.cos(math.radians(self.SWING_END)), math.sin(math.radians(self.SWING_END))))
         game_world.add_object(FloorCrack(x, y, ULT_DEEP['pipe'], wide=True), game_world.LAYER_EFFECT)
         assets.play_sound('ult_final_pipe')
         assets.play_sound('impact_pipe_plunge')
@@ -5878,8 +5902,7 @@ class PipeUlt(Ultimate):
             px, side, when, size = self.schedule[self.wave_i]
             self.wave_i += 1
             self.pillars.append((px, side, when))
-            effects.spawn('k3-pillar', px, self.floor_y, duration=0.5, variant=size)
-            if side:
+            if side and abs(px - self.slam_at[0]) > config.PIPE_ULT_ERUPT_SPAN:   # K4: 분출 시트 밖에서만 작은 균열 (기둥 시트를 줄지어 띄우지 않는다)
                 game_world.add_object(FloorCrack(px, self.floor_y, ULT_DEEP['pipe']), game_world.LAYER_EFFECT)
             if self.wave_i % 3 == 1:
                 assets.play_new('chain_crack_ground')
@@ -5940,6 +5963,34 @@ class PipeUlt(Ultimate):
                         return tx, ty
         return None
 
+    SLASH_VARIANTS = 6
+
+    def _next_slash(self):
+        """K4 베기 시트 변형: 바로 앞과 다르게, 고르게 돌며 섞는다."""
+        n = self.SLASH_VARIANTS
+        step = 1 + (self.slash_n * 3 + self.slash_n // 2) % (n - 1)
+        v = self.slash_n % n if self.slash_prev < 0 else (self.slash_prev + step) % n
+        self.slash_prev, self.slash_n = v, self.slash_n + 1
+        return v
+
+    def _blink_trail(self, old, prev):
+        """K4 'slam': 순간이동한 자리에 남는 것. 떠난 자리에 주인공 잔상(궁극기 색 실루엣이 옅어진다) + 도착한 자리 쪽에만 짧은 궤적.
+        출발점까지 잇는 선은 긋지 않는다 (12/10 사용자 "파이썬 코드로 쭈욱 이은듯한 이펙트 너무 별로")."""
+        if not self.slam:
+            return
+        p = self.weapon.owner
+        frame, ox, oy, face = old
+        alpha, life = config.PIPE_ULT_SLAM_GHOST
+        game_world.add_object(effects.BodyGhost(frame, ox, oy, face, self.color, alpha, life=life), game_world.LAYER_EFFECT)
+        cx, cy = p.center
+        px, py = prev
+        d = math.hypot(cx - px, cy - py)
+        if d > 24:
+            k = min(1.0, config.PIPE_ULT_STREAK_MAX / d)
+            life, width = config.PIPE_ULT_STREAK
+            game_world.add_object(DashStreak((cx - (cx - px) * k, cy - (cy - py) * k, cx, cy), life=life, width=width,
+                                             color=self.color), game_world.LAYER_EFFECT)
+
     def _blink(self):
         p = self.weapon.owner
         i = self.hits_done
@@ -5952,7 +6003,9 @@ class PipeUlt(Ultimate):
             if spot is not None:
                 if self._ghosts():
                     p.afterimages.append([p.x, p.y, p.face_dir, config.AFTERIMAGE_LIFE, p._body_frame()])
+                old = (p._body_frame(), p.x, p.y, p.face_dir)
                 p.x, p.y = spot
+                self._blink_trail(old, self.prev)
             cx, cy = p.center
             if config.PIPE_ULT_STREAKS:                                # 파란 짧은 궤적: W-D에서 뺐다 (DashStreak 모양은 그대로)
                 game_world.add_object(DashStreak((*self.prev, cx, cy), life=0.4, width=18, color=self.color),
@@ -5969,6 +6022,8 @@ class PipeUlt(Ultimate):
             ex, ey = e.center
             self._deal(e, share, last and not self.slam)
             effects.spawn_slash_marks(ex, ey, random.uniform(-1, 1), random.uniform(-0.6, 0.6), (255, 255, 255), big=True)
+            if self.slam:                                              # K4: 벨 때마다 구운 큰 초승달 베기 (변형 여섯, 잇달아 같은 것 없음)
+                effects.spawn('k4-slash', ex, ey, variant=self._next_slash())
             if self.slam and e.alive:                                  # K3: 베인 자국이 한 겹 쌓인다
                 m = self.marks.get(id(e))
                 if m is None:
@@ -6173,8 +6228,7 @@ class CutMarks:
     def burst(self):
         """자국이 한꺼번에 터진다: 겹 수만큼 큰 폭발 (k3-cut-burst) + 별빛, 그리고 사라진다."""
         ex, ey = self.at
-        effects.spawn('k3-cut-burst', ex, ey, duration=0.45)
-        effects.spawn_flare(ex, ey, ULT_DEEP['pipe'], big=self.count >= 3)
+        effects.spawn('k3-cut-burst', ex, ey, duration=0.45)       # K4: 별 섬광(flare)의 긴 가로 빛살은 뺐다 (줄 그은 듯 보였다)
         game_world.remove_object(self)
 
     def update(self, dt):
@@ -6197,7 +6251,7 @@ class CutMarks:
             glow = 1.0 if self.gone is None else max(0.0, 1.0 - (self.t - self.gone) / 0.15)
             if glow <= 0:
                 continue
-            effects.draw_sheet_frame('k3-cut-mark', ex + dx, ey + dy, tt, variant=v, glow=glow)
+            effects.draw_sheet_frame('k4-cut-mark', ex + dx, ey + dy, tt, variant=v, glow=glow)   # K4: 앞 절반 그어짐, 뒤 절반 남아 일렁임
 
 
 class GiantPipe:
@@ -6205,6 +6259,8 @@ class GiantPipe:
     -> 앞 아래로 내려찍어(swing, 마지막 각도 PipeUlt.SWING_END) -> 찍힌 뒤 헤이즈로 흩어진다(hit 뒤 0.32초).
     손(주인공 발 + PipeUlt.HAND)에 붙어 그린다. 왼쪽이면 좌우로 뒤집는다. 시간은 실제 시간."""
     AFTER = 0.32
+    SHEET = 'k4-pipe-arc'        # K4: 16장. 0~2 쳐든 끝의 반짝임 / 3~5 휘두름 / 6 찍힘 / 7~15 꼬리가 따라와 식는다. 기준점 = 찍는 자리
+    FRAMES = 16
 
     def __init__(self, ult):
         self.ult = ult
@@ -6226,23 +6282,31 @@ class GiantPipe:
         if self.done or (self.t_hit is not None and self.rt - self.t_hit > self.AFTER):
             game_world.remove_object(self)
 
-    def frame_t(self):
+    def frame(self):
+        """K4: 지금 그릴 장 번호 (실수, 0~FRAMES)."""
         u = self.ult
         if self.t_hit is not None:
-            return 0.86 + 0.14 * min(1.0, (self.rt - self.t_hit) / self.AFTER)
+            return 6.0 + 9.99 * min(1.0, (self.rt - self.t_hit) / self.AFTER)
         if u.phase == 'rise':
-            return 0.42 * min(1.0, u.phase_t / config.PIPE_ULT_RISE_TIME)
+            return 1.99 * min(1.0, u.phase_t / config.PIPE_ULT_RISE_TIME)
         if u.phase == 'hang':
-            return 0.42 + 0.14 * min(1.0, u.phase_t / config.PIPE_ULT_HANG)
+            return 2.0
         if u.phase == 'swing':
-            return 0.56 + 0.30 * min(1.0, u.phase_t / config.PIPE_ULT_SWING)
-        return 0.86
+            return 3.0 + 2.99 * min(1.0, u.phase_t / config.PIPE_ULT_SWING)
+        return 6.0
+
+    def frame_t(self):
+        return min(0.999, self.frame() / self.FRAMES)
 
     def draw(self):
+        """손(주인공 발 + HAND)에서 시트의 손 자리만큼 떨어진 곳이 기준점(찍는 자리)이다. 시트의 손 = 기준점에서 뒤로 L cos, 위로 L sin."""
         p = self.ult.weapon.owner
         x, y = (self.anchor if self.t_hit is not None else (p.x, p.y))
         side = self.ult.side
-        effects.draw_sheet_frame('k3-pipe-giant', x + side * 6, y + PipeUlt.HAND, self.frame_t(), flip=side < 0)
+        ang = math.radians(PipeUlt.SWING_END)
+        L = config.PIPE_ULT_GIANT
+        hx, hy = x + side * 6, y + PipeUlt.HAND
+        effects.draw_sheet_frame(self.SHEET, hx + side * L * math.cos(ang), hy - L * math.sin(ang), self.frame_t(), flip=side < 0)
 
 
 class FloorCrack:
@@ -7102,6 +7166,11 @@ class FistsUlt(Ultimate):
                 travel = (ang + 180.0) % 360.0                          # 나아가는 방향
                 v = int(round(travel / 45.0)) % 8
                 self.fists.append([self.time + j * config.ULT_FISTS_STAGGER, sx, sy, e, v])
+        fx, fy = self.fist()                                            # K4: 주인공 주먹 앞에서 터지는 압력 (팔 줄기 대신)
+        lv = 2 if i % 4 == 3 else 1
+        game_world.add_object(effects.TintFx('k4-punch', fx, fy, self.color,
+                                             variant=lv * PUNCH_DIRS + effects.dir_variant(self.side, 0.0, PUNCH_DIRS)),
+                              game_world.LAYER_EFFECT)
         assets.play_new(('punch_1', 'punch_2', 'punch_3')[i % 3])    # 변주가 있는 짧은 주먹 소리 (v2·v3 중 무작위)
         if i % 4 == 3:
             assets.play_new('ult_gauntlet_crash', 'impact_gauntlet')    # 네 번에 한 번 묵직한 겹
@@ -7202,13 +7271,14 @@ class FistsUlt(Ultimate):
         x, y = self.slam_at
         effects.request_hit_stop(config.ULT_FISTS_SLAM_STOP)
         for e in [o for o in self.barraged.values() if o.alive][:impact_frame.MAX_VICTIMS]:
-            impact_frame.trigger(p, e, from_x=x)
+            impact_frame.trigger(p, e, from_x=x, slash=False)            # K4: 흰 가로 베기 선 없이 (위에서 떨어지는 일격)
         self._victim_blur(x, y + 80, list(self.barraged.values()))
         effects.add_trauma(1.0)
         effects.add_kick(0, -1, config.KICK_BIG * 2)
         postfx.pulse(*camera.to_screen(x, y + 60), strength=1.0, life=0.55)
         self._nova(x, y + 60, duration=0.55)
         effects.spawn('k3-giant-impact', x, y, duration=0.6)
+        _finale_blur(x, y + 60, self.color, (0.0, 1.0))                  # K4: 떨어져 온 위쪽으로 번지는 블러 (기탄포 총구 블러와 같은 방법)
         game_world.add_object(FloorCrack(x, y, ULT_DEEP['gauntlet'], wide=True), game_world.LAYER_EFFECT)
         assets.play_sound('ult_final_gauntlet')
         assets.play_new('ult_gauntlet_collapse', 'impact_pipe_heavy')
@@ -7256,26 +7326,28 @@ class FistsUlt(Ultimate):
             self.counter.finish()
         super()._end()
 
-    # ----- 그리기: 팔 잔상, 날아가는 주먹, 꽂힘, 거대한 주먹, 충격파 (모두 구운 시트) -----
+    # ----- 그리기: 날아드는 주먹, 꽂힘, 거대한 주먹, 충격파 (모두 구운 시트) -----
+    # K4 (12/10 사용자 "파이썬 코드로 쭈욱 이은듯한 이펙트 너무 별로"): 주인공에서 적으로 뻗던 팔 줄기(k3-fist-arms)와 화면을 가로질러
+    # 옮겨 그리던 주먹(k3-fist)을 뺐다. 주먹은 맞는 자리에 놓인 시트(k4-fist) 안에서만 날아든다: 0~3장 날아듦, 4~5장 꽂힌 뒤 풀림.
+    FIST_IN = 4 / 6
+
     def draw(self):
         if not self.started:
             return
-        p = self.weapon.owner
-        flip = self.side < 0
-        if self.phase == 'barrage':
-            t = (self.time * 9.0) % 1.0
-            effects.draw_sheet_frame('k3-fist-arms', p.x + self.side * 18, p.y + 72, t, flip=flip)
         for born, sx, sy, e, v in self.fists:
             if self.time < born:
                 continue
             k = min(1.0, (self.time - born) / config.ULT_FISTS_FLIGHT)
             ex, ey = e.center
-            effects.draw_sheet_frame('k3-fist', sx + (ex - sx) * k, sy + (ey - sy) * k, k * 0.999, variant=v)
+            effects.draw_sheet_frame('k4-fist', ex, ey, min(self.FIST_IN - 1e-3, k * self.FIST_IN), variant=v)
         for born, x, y, v in self.pops:
-            effects.draw_sheet_frame('k3-fist-hit', x, y, min(0.999, (self.time - born) / 0.2), variant=v)
+            age = min(1.0, (self.time - born) / 0.2)
+            effects.draw_sheet_frame('k4-fist', x, y, min(0.999, self.FIST_IN + age * (1 - self.FIST_IN)), variant=v)   # 흰 폭발(k3-fist-hit)은 주먹 모양을 덮어 뺐다
         if self.phase in ('fall', 'hush') and self.slam_at is not None:
             gy = self.giant_y()
-            effects.draw_sheet_frame('k3-giant-fist', self.slam_at[0], gy, (self.time * 8.0) % 1.0)
+            span = config.ULT_FISTS_HUSH + config.ULT_FISTS_FALL      # K4: 정적 + 내리꽂힘 동안 한 번 재생 (마지막 두 장에 마디가 달아오른다)
+            done = self.phase_t if self.phase == 'hush' else config.ULT_FISTS_HUSH + self.phase_t
+            effects.draw_sheet_frame('k4-giant-fist', self.slam_at[0], gy, min(0.999, done / span))
         if self.phase == 'wave':
             x, y = self.slam_at
             front = 120.0 + config.ULT_FISTS_WAVE_SPEED * self.phase_t

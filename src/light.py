@@ -5,6 +5,8 @@ pico2d에는 셰이더가 없어 그림자·방향 계산은 하지 않는다. �
 색을 곱해 더하기로 겹친다. 시트는 절반 크기로 구워 정수 2배로 그린다(실행 중 확대·축소·회전·흐림 계산 없음, 크기는 몇 단계 중에서 고른다).
 
 - 웅덩이: 게이지 구간을 따라 색·크기가 바뀐다. 색은 그 구간의 오라·휘두르기 시트 색(새 색을 만들지 않는다). 숨 쉬듯 아주 조금 일렁인다.
+  K4 (12/09 사용자 "주인공 오라가 안나올 때 주변에 광원 효과는 안나오도록 수정"): 주인공 오라가 그려질 때만 있다(보통 구간에는 없다).
+  있는가 없는가는 오라와 같은 함수 effects.aura_names가 정한다. 켜지고 꺼질 때 POOL_FADE초 동안 세기를 잇는다.
 - 번쩍임: 땅 강타·처치·폭발·오버로드·궁극기 마무리·보스 큰 착탄에서만 (effects.py의 공통 함수가 부른다). 기본 공격에는 없다.
   동시에 MAX_FLASHES개까지, 같은 자리에서 같은 순간에 겹치면 하나로 합친다. 번쩍임 줄이기면 켜지 않는다.
 - 층: 타일 방은 타일·전경 다음, 적·주인공 앞(캐릭터와 이펙트를 뿌옇게 덮지 않는다).
@@ -42,6 +44,7 @@ THEME_GAIN = {'cell': 1.0, 'haze': 1.0, 'boss': 0.9, 'foundry': 0.7, 'hideout': 
 BAKED_GAIN = 0.8             # 구운 방은 빛 지도로 어두워진 뒤에 더한다. 캐릭터 위에도 얹히므로 조금 낮게
 BREATH = 0.1                 # 일렁임 폭 (소품 빛 번짐 atmosphere._flicker의 ±15%와 같은 정도, 더 느리게)
 BREATH_CALM = 0.035          # 번쩍임 줄이기
+POOL_FADE = 0.18             # K4: 오라가 켜지고 꺼질 때 웅덩이 세기가 0과 제 세기 사이를 잇는 시간(초)
 
 PoolSpec = namedtuple('PoolSpec', 'step color alpha')
 
@@ -70,6 +73,7 @@ SHEET_FLASH = {
     'origin-meteor-impact': (400, 0.16, ORIGIN_RED),     # 결정 낙하 착지 (다섯 발: 작게·짧게)
     'origin-phase': (550, 0.2, ORIGIN_RED),              # 페이즈 전환·동료 흡수
     'origin-death': (700, 0.25, ORIGIN_RED),             # 쓰러짐 (결정이 깨진다)
+    'k4-pipe-erupt': (700, 0.22, (92, 220, 255)),        # K4 철파이프 궁극기 마무리의 바닥 분출
 }
 KILL_FLASH = (400, 0.14)
 OVERLOAD_FLASH = (700, 0.25)
@@ -77,6 +81,7 @@ OVERLOAD_FLASH = (700, 0.25)
 time = 0.0
 flashes = []
 _room_key = None
+_pool = dict(level=0.0, spec=None, at=None)    # K4: 웅덩이 세기(0~1, 오라를 따라 POOL_FADE초에 오르내림)·마지막 모양·마지막으로 잰 시각
 
 
 def pool_path(step):
@@ -88,9 +93,13 @@ def flash_path(radius):
 
 
 def pool_spec(gauge, stunned=False):
-    """게이지(zone·enhanced·enhance_level) -> PoolSpec(크기 단계, 색, 세기). 죽었으면 None."""
+    """게이지(zone·enhanced·enhance_level) -> PoolSpec(크기 단계, 색, 세기). 죽었거나 주인공 오라가 그려지지 않는 상태면 None.
+    오라가 있는가는 Player.draw와 같은 함수(effects.aura_names)로 정한다 (K4: 두 조건이 어긋나지 않게)."""
     zone = getattr(gauge, 'zone', None)
     if zone is None or zone == 'DEAD':
+        return None
+    import effects
+    if not effects.aura_names(zone, getattr(gauge, 'enhanced', False), stunned, getattr(gauge, 'enhance_level', 1)):
         return None
     if stunned or zone == 'OVERLOAD':
         return PoolSpec(ZONE_STEP['CRITICAL'], ZONE_COLOR['CRITICAL'], ZONE_ALPHA['CRITICAL'])
@@ -162,6 +171,7 @@ def on_overload(x, y):
 
 def clear():
     flashes.clear()
+    reset_pool()
 
 
 def note_room(key):
@@ -187,14 +197,38 @@ def _gain(room):
     return THEME_GAIN.get(getattr(room, 'theme', ''), 1.0)
 
 
+def reset_pool():
+    """웅덩이 잇기 상태를 처음으로 (새 판·시험)."""
+    _pool.update(level=0.0, spec=None, at=None)
+
+
+def _pool_level(spec):
+    """오라를 따라 웅덩이 세기 0~1을 POOL_FADE초에 걸쳐 올리고 내린다. 꺼지는 동안은 마지막 모양(spec)을 쓴다.
+    시간은 light.time(게임 시간)으로 잰다: 그리기가 몇 번 불리든 같은 프레임에서는 한 번만 움직인다."""
+    dt = 0.0 if _pool['at'] is None else max(0.0, min(0.1, time - _pool['at']))
+    _pool['at'] = time
+    step = dt / POOL_FADE
+    if spec is not None:
+        _pool['spec'] = spec
+        _pool['level'] = min(1.0, _pool['level'] + step)
+    else:
+        _pool['level'] = max(0.0, _pool['level'] - step)
+        if _pool['level'] <= 0.0:
+            _pool['spec'] = None
+    return _pool['level'], _pool['spec']
+
+
 def draw_pool(player, room):
-    spec = pool_spec(getattr(player, 'gauge', None), getattr(player, 'stunned', False) and player.state != 'DEAD')
-    if spec is None or getattr(player, 'state', '') == 'DEAD':
+    dead = getattr(player, 'state', '') == 'DEAD'
+    spec = None if dead else pool_spec(getattr(player, 'gauge', None), getattr(player, 'stunned', False))
+    level, spec = _pool_level(spec)
+    if spec is None or level <= 0.0 or dead:
         return
     img = assets.image(pool_path(spec.step))
     left = int(player.x) // 2 * 2 - POOL_SIZES[spec.step] // 2         # 2px 격자에 맞춘다 (시트 한 칸 = 화면 2px)
     bottom = int(player.y) // 2 * 2 - POOL_FOOT[spec.step]
-    alpha = min(1.0, spec.alpha * _gain(room) * breath(time))
+    k = level * level * (3 - 2 * level)                                  # 부드럽게 켜지고 꺼진다
+    alpha = min(1.0, spec.alpha * _gain(room) * breath(time) * k)
     assets.draw_clip_added(img, 0, 0, img.w, img.h, left, bottom, '', 2, alpha, spec.color)
 
 

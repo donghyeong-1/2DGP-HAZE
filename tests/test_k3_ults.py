@@ -265,18 +265,14 @@ def test_pipe_air_cast_slams_down_to_the_floor_below():
     assert abs((a.max_hp - a.hp) - tu.budget(p)) < 1e-3
 
 
-def test_pipe_light_path_is_cut_at_the_slam():
+def test_pipe_slam_has_no_light_path():
+    """K4 (12/10 사용자 "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임"): 내려찍기 마무리에서는 빛 경로를 만들지 않는다.
+    예전에는 내려찍는 순간 경로가 끊어졌다(K3). 예전 마무리 'cut'에는 그대로 있다 (tests/test_pipe_x1.py)."""
     room, p, (a,), u = tu.cast('pipe', [260], player_x=900.0)
-    tc.step(1)                                                                     # 빛 경로는 첫 갱신에 생긴다
-    finish_phase = []
-    real = u.path.finish
-
-    def spy(*args, **kw):
-        finish_phase.append(u.phase)
-        real(*args, **kw)
-    u.path.finish = spy
+    tc.step(1)
+    assert u.path is None
     _run_out()
-    assert finish_phase == ['slam'], finish_phase                                  # 돌아올 때가 아니라 내려찍는 순간
+    assert not _of('PipeUltPath')
 
 
 def test_pipe_old_finale_is_one_value_away():

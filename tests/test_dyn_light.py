@@ -45,23 +45,104 @@ def _sheet_colors(name):
 
 # ----- 1. 웅덩이: 구간별 색·크기 -----
 def test_pool_spec_follows_gauge_zone():
-    fade, normal, awake, crit = (light.pool_spec(G(z)) for z in ('FADE', 'NORMAL', 'AWAKE', 'CRITICAL'))
+    fade, awake, crit = (light.pool_spec(G(z)) for z in ('FADE', 'AWAKE', 'CRITICAL'))
     e1, e2, e3 = (light.pool_spec(G('NORMAL', True, k)) for k in (1, 2, 3))
     assert light.pool_spec(G('DEAD')) is None
-    # 크기 단계: 페이드가 가장 작고, 각성은 보통보다 크고, 강화는 단계마다 한 단계씩 커진다
-    assert fade.step < normal.step < awake.step
+    # 크기 단계: 페이드가 가장 작고, 각성은 더 크고, 강화는 단계마다 한 단계씩 커진다
+    assert fade.step < awake.step
     assert crit.step >= awake.step
-    assert e1.step < e2.step < e3.step and e1.step >= normal.step
+    assert e1.step < e2.step < e3.step and e1.step > fade.step
     assert e3.step == len(light.POOL_SIZES) - 1
     # 세기: 페이드는 흐릿하다
-    assert fade.alpha < normal.alpha <= awake.alpha
+    assert fade.alpha < awake.alpha
     # 구간마다 다른 색
-    assert len({fade.color, normal.color, awake.color, crit.color, e1.color, e2.color, e3.color}) == 7
+    assert len({fade.color, awake.color, crit.color, e1.color, e2.color, e3.color}) == 6
+
+
+# ----- K4 (12/09 사용자 "주인공 오라가 안나올 때 주변에 광원 효과는 안나오도록 수정") -----
+def test_no_aura_no_pool():
+    """오라가 그려지지 않는 상태(보통 구간, 기절 아닌 오버로드 순간)에서는 웅덩이도 없다."""
+    assert effects.aura_names('NORMAL') == []
+    assert light.pool_spec(G('NORMAL')) is None
+    assert light.pool_spec(G('OVERLOAD')) is None
+
+
+def test_aura_states_keep_the_l2_pool():
+    """오라가 있는 상태의 웅덩이는 L2 그대로 (크기 단계·색·세기)."""
+    S = light.PoolSpec
+    assert light.pool_spec(G('FADE')) == S(0, light.ZONE_COLOR['FADE'], light.ZONE_ALPHA['FADE'])
+    assert light.pool_spec(G('AWAKE')) == S(2, light.ZONE_COLOR['AWAKE'], light.ZONE_ALPHA['AWAKE'])
+    assert light.pool_spec(G('CRITICAL')) == S(2, light.ZONE_COLOR['CRITICAL'], light.ZONE_ALPHA['CRITICAL'])
+    for k in (1, 2, 3):
+        assert light.pool_spec(G('NORMAL', True, k)) == S(light.ENHANCED_STEP[k], light.ENHANCED_COLOR[k], light.ENHANCED_ALPHA[k])
+    assert light.pool_spec(G('OVERLOAD'), stunned=True) == S(2, light.ZONE_COLOR['CRITICAL'], light.ZONE_ALPHA['CRITICAL'])
+
+
+def test_pool_and_aura_come_from_one_rule():
+    """웅덩이가 있는가 = 오라가 그려지는가. 두 조건이 같은 함수(effects.aura_names)에서 나와 어긋나지 않는다."""
+    for zone in ('FADE', 'NORMAL', 'AWAKE', 'CRITICAL', 'OVERLOAD'):
+        for enh in (False, True):
+            for lv in (1, 2, 3):
+                for stunned in (False, True):
+                    aura = effects.aura_names(zone, enh, stunned, lv)
+                    assert (light.pool_spec(G(zone, enh, lv), stunned) is not None) == bool(aura), (zone, enh, lv, stunned)
+
+
+def test_player_aura_names_match_what_draw_uses():
+    """Player.aura_names()가 draw·draw_glow·웅덩이가 함께 쓰는 한 곳. 죽으면 없다."""
+    room, p = tc.make_world()
+    for value in (10, 30, 70, 95):
+        p.gauge.value = value
+        p.gauge.zone = p.gauge._zone_of(value)
+        assert p.aura_names() == effects.aura_names(p.gauge.zone, p.gauge.enhanced, p.stunned, p.gauge.enhance_level)
+    p.state = 'DEAD'
+    assert p.aura_names() == []
+
+
+def _pool_alpha_log(p, room, frames, dt=1 / 60):
+    """draw_pool을 frames번(사이에 light.update) 부르며 웅덩이를 그린 세기를 모은다 (그리지 않았으면 0)."""
+    import assets
+    got = []
+    old = assets.draw_clip_added, assets.image
+
+    class Img:
+        w, h = 100, 60
+    assets.image = lambda path: Img()
+    try:
+        for _ in range(frames):
+            seen = []
+            assets.draw_clip_added = lambda img, l, b, w, h, x, y, f, s, a=1.0, c=None: seen.append(a)
+            light.draw_pool(p, room)
+            got.append(seen[0] if seen else 0.0)
+            light.update(dt)
+    finally:
+        assets.draw_clip_added, assets.image = old
+    return got
+
+
+def test_pool_fades_in_and_out_with_the_aura():
+    """오라가 켜지고 꺼질 때 빛이 툭 끊기지 않는다: POOL_FADE초 동안 0과 제 세기 사이를 잇는다(그 사이 세기는 L2 값을 넘지 않는다)."""
+    room, p = tc.make_world()
+    light.reset_pool()
+    p.gauge.value = 70
+    p.gauge.zone = p.gauge._zone_of(70)                     # 각성: 오라 있음
+    n = int(light.POOL_FADE * 60) + 4
+    on = _pool_alpha_log(p, room, n)
+    full = light.ZONE_ALPHA['AWAKE'] * light._gain(room) * (1 + light.BREATH)
+    assert 0 < on[1] < on[-1] and max(on) <= full + 1e-6
+    assert all(b >= a - 0.02 for a, b in zip(on, on[1:]))  # 차오른다 (일렁임 폭 안에서)
+    p.gauge.value = 30
+    p.gauge.zone = p.gauge._zone_of(30)                     # 보통: 오라 없음 -> 남은 빛이 짧게 사그라든다
+    off = _pool_alpha_log(p, room, n)
+    assert off[0] > 0 and off[-1] == 0.0
+    assert all(b <= a + 0.02 for a, b in zip(off, off[1:]))
+    light.reset_pool()
+    assert _pool_alpha_log(p, room, 3) == [0.0, 0.0, 0.0]   # 처음부터 오라가 없으면 그리지 않는다
 
 
 def test_pool_colors_are_existing_zone_colors():
     """새 색을 만들지 않는다: 그 구간의 오라·휘두르기 시트에 있는 색이거나 config에 이미 있던 구간 색."""
-    sheets = {'FADE': ('aura-fade', 'pipe-slash-fade'), 'NORMAL': ('pipe-slash',), 'AWAKE': ('aura-awake', 'pipe-slash-awake'),
+    sheets = {'FADE': ('aura-fade', 'pipe-slash-fade'), 'AWAKE': ('aura-awake', 'pipe-slash-awake'),
               'CRITICAL': ('aura-critical', 'pipe-slash-critical')}
     for zone, names in sheets.items():
         allowed = set().union(*(_sheet_colors(n) for n in names)) | {config.ZONE_GLOW.get(zone)}
@@ -69,9 +150,6 @@ def test_pool_colors_are_existing_zone_colors():
     for k, name in ((1, 'aura-enhanced'), (2, 'aura-enhanced2'), (3, 'aura-enhanced3')):
         allowed = _sheet_colors(name) | {config.ENHANCE_LEVEL_COLOR[k]}
         assert light.pool_spec(G('NORMAL', True, k)).color in allowed, k
-    # 보통 구간은 옅은 청록
-    r, g, b = light.pool_spec(G('NORMAL')).color
-    assert g > 180 and b > 160 and r < 120
 
 
 def test_stunned_overload_uses_critical_color():
@@ -224,6 +302,9 @@ def _render_log(dyn, hook=True, baked=False):
         camera.x, camera.y = 0, 0
         light.clear()
         light.time = 0.0
+        p.gauge.value = 70                                   # K4: 웅덩이는 오라가 있을 때만 -> 각성 구간, 이미 켜져 있던 것으로
+        p.gauge.zone = p.gauge._zone_of(70)
+        light._pool.update(level=1.0, spec=None, at=None)
         light.flash(p.x, p.y, 550, (255, 200, 140), 0.2)
         play_mode.room, play_mode.player = r, p
         if not hook:

@@ -83,7 +83,7 @@ def spawn(room, player):
     return b
 
 
-FAR = 'backgrounds/far_origin.png'
+FAR = 'backgrounds/far_origin_core.png'   # 결전 방 원경: 깨진 봉인실 (UX1-2 pixelcore). 그 전 임시 그림은 far_origin.png
 
 
 # ----------------------------------------------------------------------------------------------------------------

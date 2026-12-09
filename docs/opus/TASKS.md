@@ -4219,6 +4219,87 @@ pico2d에는 셰이더가 없어 그림자·방향 계산은 못 한다. 미리 
 - 사진: `python tools/k4_shots.py grab --tag after --display 2` -> `python tools/k4_shots.py board`, 방법 비교 `python tools/k4_shots.py method --plab <PixelLab 시트>`
 - 테스트: `python tests/test_k4_ults.py`, `python tests/test_dyn_light.py`
 
+## M2 pixelcore 방 그림 넓히기 1차: 틀 + 구역 1 전부 (2026-12-10, Claude Code, 끝남)
+사용자: "**맵 전체적으로 pixelcore로 넓히자.**" / 처음 말: "지금 우리 맵 퀄리티가 너무 낮음 (파이썬으로 직선을 직직 그은 느낌)", "실제 스팀 게임 수준으로 올리는 것이 목표이다. ai티가 안나도록 잘 해줘" / 이펙트에 한 말: "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임."
+
+### 한 것
+- 틀: `tools/bake_room.py` 다시 짬(`combos`·`bake <테마> [템플릿…]`·`check`·`spec`), 테마 장면 하나 `tools/pixelcore/room_cell/`(pillars_08 전용 장면을 옮겨 `?room=`으로 방을 읽게), 사용법 `tools/pixelcore/README.md`(README만 보고 다른 테마를 굽게: 환경·명령·시간·규칙·테마 더하기·흔한 실패).
+- 게임: `config.ROOM_ART = 'baked'` 기본 + `ROOM_ART_THEMES = ('cell',)`(테마 단위로 켬, `'tiles'`로 되돌림). 빛 지도 코드·파일 뺌(`room.draw_lightmap`, `play_mode`의 곱하기 훅, `_lm`·`_light` 6파일).
+- 구운 방(cell 23, 판에서 나오는 조합 전부): start_hall, gate_arena, event_room, twin_11, terrace_10, shaft_09, foundry_14, ascent_15, causeway_12, atrium_17, descent_16, plaza_13, crossing, hub_cavern, bridge_06, pillars_08, stairs_07, well_room, cover_04, tower_03, pit_02, hall_01, arena_05(변형으로만 나올 수 있다, 300판에 0).
+- 테스트 `tests/test_baked_room.py` 11개(구운 방 전부 격자·픽셀·해시, **켠 테마에 빠진 방 없음**, 빛 지도 파일 없음, tiles 되돌리기 그대로, 켜지 않은 테마는 타일 그대로, 구운 방 그리기, 무너진 발판). `test_dyn_light`(구운 방도 적 층 앞에서 빛), `test_atmosphere`(타일 방 등 번짐은 tiles로) 고침.
+
+### PC1 약점을 어떻게 고쳤나 (pillars_08에서 먼저, 자세히 `tools/pixelcore/room_cell/DECISIONS.md`)
+1. 어둡고 대비가 낮다: 돌 램프 한 단 밝게, 채움빛 0.20→0.36, **밟는 윗면 전부 밝은 판석 4px + 밑 그늘**, 발판 앞 모서리 1px 밝게.
+2. 벽과 중경 아치가 헷갈린다: 중경은 한 단 어둡고 채도 낮게, 벽은 그보다 2~3단 밝고 세부(쌓은 돌·얼룩·쇠띠)가 있다.
+3. 코드 반복: 덩어리마다 단 높이 6~9px·어긋남이 다르고, 덧댄 벽돌·물 얼룩·관 이음매·밸브가 방 씨앗으로 바뀐다. 통로마다 같은 천 조각을 뺐다. 천장이 멀면(5칸 넘게) 매단 막대·쇠줄을 그리지 않는다(방을 가로지르는 가는 직선 금지).
+4. 방마다 다른 것: 무너진 구석·관 다발·방수포·매단 우리·벽 구멍 가운데 방 이름 씨앗으로 둘~셋.
+5. 납작한 달·작은 천·적은 배경 세부: 달을 공으로(빛·바다·구름 둑), 별·빛 받는 구름 덩이, 하늘 등고선 띠 없앰, 빨랫줄 천 크게(주름·해진 끝), 중경 창틀·창마다 다른 불빛·젖은 자국, 먼 지붕 윗모서리.
+6. 큰 방: 빛 지도를 빼서 '미리 밝힌 배경' 가정 자체가 없다. 실제 창에서 causeway_12·ascent_15를 카메라 셋으로 확인(`M2_big_room*.png`).
+
+### 숫자
+- 굽는 시간: 방 하나 10~16초, 원경·중경 5~6초, 23방 4~5분. 장면 고치기 한 바퀴(굽기 + 실제 창 23방 촬영 + 판) 약 10분. 실제 창 고치기 4바퀴(r1~r4).
+- 크기: 방 23벌 3.4MB(방 하나 평균 143KB, PC1 430KB에서 빛 지도를 빼서), 배경 2장 112KB.
+- 성능(실제 창, 모니터 2, 같은 시드): 방 옮김(enter_room + 첫 그리기) 타일 6~31ms → 구운 방 38~190ms(첫 PNG 읽기, 화면 전환 안), 전투 프레임(갱신+그리기 평균 90프레임) 타일 4.5~10.0ms → 구운 방 4.0~8.8ms(같거나 조금 빠름). 미리 읽기는 넣지 않았다.
+
+### 비교판 (`shots/review/`, 커밋 안 함)
+`M2_pillars08_before_after.png`(PC1 대 지금, 전체 + 원래 크기 부분), `M2_pillars08_before_after_fight.png`, `M2_rooms_cell_1~4.png`(23방 실제 게임 화면 여섯 장씩), `M2_before_after_<twin_11·terrace_10·shaft_09·start_hall>.png`(타일 대 구운 방), `M2_crop_<wall_corner·plank·lamp·floor>.png`(원래 크기), `M2_big_room.png`(causeway_12 카메라 셋), `M2_big_room_ascent_15.png`, `M2_combat.png`(이펙트·탄·예고).
+
+### 남은 약점 (솔직히)
+- 원경·중경이 23방 모두 같다. 방이 공중이 넓은 구조라 화면의 반 이상이 같은 배경이고, 방마다 다른 것(구석 더미·관·천)은 화면에 비해 작다.
+- **나아졌다고 말하기 어려운 방: start_hall** (그리고 같은 이유로 넓은 방들): 예전 Codex 중경 그림(판잣집·불빛이 가득)보다 새 중경의 세부가 적다. 벽·발판·바닥은 나아졌지만 배경만 보면 예전이 더 풍성하다.
+- 달이 중경 기둥에 거의 가려지는 카메라 자리에서는 흰 조각처럼 보인다(start_hall).
+- 세상 그림에 윤곽선이 없어 윤곽선 있는 캐릭터와 화풍이 조금 다르다(PC1과 같음).
+- 등 아래 덩어리·천장이 주황으로 넓게 밝혀져 방마다 비슷한 주황 판이 생긴다.
+- 방 옮길 때 첫 PNG 읽기로 40~190ms 걸린다(화면 전환 중). 끊김으로 보이면 이웃 방 미리 읽기가 필요하다.
+- 구역 1의 황금방·정비방·균열방·고농도 방은 테마가 달라 타일 그대로다.
+- `src/light.py` 13줄 주석(빛 지도 다음)은 낡았다(다른 작업 파일이라 안 고침). `player.draw_glow`, `effects.draw_loop_added`, `assets.draw_image_mod`는 이제 안 쓰인다(남겨 둠).
+
+### 2차 견적
+foundry 22방 + haze 22방(균열방 포함) + gold·shop·boss 1방씩 = 47조합. 테마마다 장면 고치기(재질·방마다 다른 것·배경) 1.5~2시간 + 굽기 5분 + 실제 창 고치기 세 바퀴 30~40분: foundry 약 2.5시간, haze 약 2.5시간, gold·shop·boss 합쳐 약 1.5시간, 모두 6~7시간. README: `tools/pixelcore/README.md`.
+
+### 다시 돌리는 법
+- 굽기 `python tools/bake_room.py bake cell`, 검사 `python tools/bake_room.py check cell`
+- 실제 창 `HAZE_DISPLAY=2 python tools/m2_shots.py rooms shots/m2/now baked` → `python tools/m2_shots.py sheet shots/m2/now shots/review/M2_rooms_cell`
+- 테스트 `python tests/test_baked_room.py`
+
+### M2-fix (2026-12-10, Claude Code, 끝남): 배경 고르기·또렷한 방 그림·방 옮김 멈춤
+지휘 에이전트가 본 약점 셋: 새 배경이 예전 Codex `far_cell`·`mid_cell`보다 못하다(달이 기둥 뒤 흰 덩어리), 방 그림이 흐리다(줄눈·얼룩 번짐, 실루엣이 배경과 안 갈림), 방 옮김 38~190ms.
+
+**배경 세 가지 비교** (실제 창, twin_11·terrace_10·shaft_09·start_hall·causeway_12, 판 `shots/review/M2fix_bg_<방>.png`)
+- (가) 새 배경 `_pc`: 하늘·먼 지붕·중경 아치뿐이라 화면의 반을 차지하는 공중이 비어 보인다. 예전 수준으로 올리려면 이번 범위를 넘는다.
+- (나) 예전 배경 그대로 + 구운 방: 판자촌 지붕·청록 불빛·전선·빨래로 훨씬 풍부하다. 다만 중경의 밝은 지붕 옆에서 구운 벽 가장자리가 조금 묻힌다.
+- (다) 예전 배경 + 옅은 남색 안개 한 겹(불투명 0.32) + 구운 방: (나)의 풍부함은 그대로이고 구운 벽·발판이 한 단 앞으로 뜬다. **(다)를 기본으로**(`ROOM_ART_BG = 'old_veil'`).
+- 등 빛 색: 주황 등(구운 빛)과 예전 배경의 청록 불빛이 같은 화면에 있지만 등은 방 안(가까운 층), 청록은 먼 판자촌이라 따뜻한 앞·찬 뒤로 갈려 어울린다. 바꾸지 않았다.
+- 달은 `_pc` 하늘에서 뺐다(기본에선 안 쓰지만 비교용 그림도 고침).
+
+**또렷한 방 그림** (pillars_08에서 다섯 바퀴 s1~s5, 판 `shots/review/M2fix_sharp_before_after.png` = M2 | 지금 | 예전 타일, 바닥·벽 모서리·발판·등 둘레 원래 크기)
+- `masonry()`를 다시 짬: 돌마다 1px(도트 2px) 줄눈, 밝은 윗모서리 한 줄·어두운 아랫모서리 한 줄, 돌 단위로 한 단 밝게·어둡게, 젖은 돌은 이웃끼리 무리 진 돌 단위(번진 물 자국 `stains` 뺌), 위 귀퉁이 깎인 돌, 셋 중 하나에만 2px 곰보.
+- 바퀴별: s1 작은 돌(6~9px)이 벽돌 벽처럼 바빴다 → s2 단 8~12px·폭 12~26px, 깎인 귀퉁이 → s3 줄눈·모서리 대비 한 단 더, 곰보가 주사위처럼 고르게 박혀 → s4 곰보를 돌 셋 중 하나로, 바탕 한 단 밝게 → s5 등에서 먼 벽이 예전 타일보다 어두워 채움빛 0.36→0.42.
+- 실루엣: 단단한 칸의 옆·아랫면에 짙은 남색 1px(`outlines`). 밟는 윗면은 지금처럼 밝은 판석 줄.
+- 밝기는 예전 타일 정도까지만. 캐릭터(밝은 윤곽)·탄·예고가 여전히 맨 앞으로 읽힌다(`M2fix_combat.png`, `M2fix_combat_crop.png` 원래 크기).
+
+**방 옮김 멈춤**: 방에 들어서면 문 너머 방의 구운 그림 셋(방·발판·문 막이)을 한 프레임에 한 장씩 읽고(새 방이 점묘로 드러나는 동안), 지금·이웃 방이 아닌 구운 그림은 놓는다(`room.plan_preload`·`preload_step`, `stage.enter_room`·`update`에서 한 줄씩).
+- 실제 창, 23방(enter_room + 첫 그리기): 미리 읽기 없이 34~162ms(첫 방 arena_05가 162, 나머지 34~114) → 이웃 방에서 12프레임 지낸 뒤 들어가면 **9.5~31ms**(첫 방 arena_05만 134ms: 판 시작 때 그 밖의 첫 읽기). 타일 방 6~31ms와 같은 수준. 측정 `M2_PRELOAD=1 python tools/m2_shots.py rooms …`.
+- 메모리: 구운 방 하나(텍스처 셋) 18.5~59MB, 가운데 40MB. 들고 있는 것은 지금 방 + 이웃(보통 2~3) = 대략 80~200MB. 예전처럼 다녀간 방을 다 들고 있으면 구역 1을 돌 때 최대 843MB까지 쌓였다(이번에 놓기를 넣어 막음).
+
+**판** (`shots/review/`, 커밋 안 함): `M2fix_bg_<5방>.png`, `M2fix_sharp_before_after.png`, `M2fix_rooms_cell_1~4.png`(23방), `M2fix_before_after_<twin_11·terrace_10·shaft_09·start_hall>.png`(예전 타일 대 최종), `M2fix_combat.png`, `M2fix_combat_crop.png`. 주인공 그림은 게임 기본(`hero6_*`) 그대로 찍었다.
+
+**예전 화면보다 확실히 나은가** (예전 타일 대 최종, 같은 배경)
+- twin_11: 예. 매단 덩이(쇠띠·덧댄 벽돌·등), 오른쪽 비계 발판, 판자 발판, 또렷한 돌. 배경은 같다.
+- start_hall: 예. M2 때 '나아졌다고 말하기 어렵다'던 이유(배경)가 없어졌다. 쇠줄로 매단 판자 발판·등·천장 덩이가 더해졌다.
+- terrace_10: 예, 다만 차이는 발판·등·매단 덩이에서 나온다. 바닥·벽 자체는 예전 타일과 비슷한 수준(또렷함은 같고 결은 더 고르다).
+- shaft_09: 조금 낫다. 공중이 넓은 방이라 방 그림이 화면에서 차지하는 몫이 작다. 발판이 판자로 바뀐 것이 가장 크다.
+- 나머지 19방(판 `M2fix_rooms_cell_1~4`): 벽이 많은 방(tower_03·event_room·hub_cavern·pit_02·cover_04·well_room·descent_16·crossing·foundry_14)은 확실히 낫고, 공중이 넓은 방(causeway_12·plaza_13·ascent_15·stairs_07)은 '조금 낫다'.
+**방이 캐릭터 옆에서 흐려 보이지 않는가**: 흐리지 않다. 줄눈·모서리가 도트 2px로 끊기고 번진 무늬가 없다. 캐릭터는 밝은 윤곽 덕에 방보다 앞에 있다(`M2fix_combat_crop.png`).
+
+**2차 견적이 어떻게 바뀌나**: 배경을 안 그리므로(모든 테마에 예전 배경이 있다) 테마마다 장면 고치기가 재질·방마다 다른 것만 남는다. foundry 약 2시간, haze 약 2시간, gold·shop·boss 합쳐 약 1시간, 모두 약 5시간(M2 견적 6~7시간에서 1.5~2시간 줄어듦). 굽기는 `bake <테마> --no-bg`.
+
+**남은 약점**
+- 큰 덩어리(crossing·foundry_14의 큰 단)는 같은 크기 돌이 넓게 되풀이돼 조용하지만 단조롭다. 금·떨어진 돌·덧댄 판 같은 큰 단위의 변화가 더 있으면 좋다.
+- 예전 타일보다 결(돌 표면의 잔무늬)이 적다. 또렷함을 위해 고른 쪽이다.
+- 등 아래가 주황으로 넓게 밝혀지는 판은 M2와 같다.
+- 판 시작 첫 방은 미리 읽을 앞 방이 없어 지금도 40~160ms(판 시작 화면 전환 안).
+- 실루엣 테두리는 어두운 배경 앞에서 거의 안 보인다(밝은 배경·등 빛 앞에서만 일을 한다).
 ## S5 (12/10) N-00 원형 효과음 (Orca 작업 에이전트 Claude Code, 브랜치 `donghyeong-1/s5-origin-sfx`)
 
 사용자 "최종보스 스킬 효과음 제작하기"(목표 "실제 스팀 게임 수준, AI 티가 안 나게"). N-00은 주인공·아크의 소리를 빌려 쓰고 있었다.

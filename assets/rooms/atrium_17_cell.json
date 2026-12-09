@@ -1,0 +1,31 @@
+{
+ "template": "atrium_17",
+ "theme": "cell",
+ "grid_hash": "8b2a0d0bac0aef3f",
+ "seed": 813239010,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_cell_pc.png",
+ "mid": "backgrounds/mid_cell_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_cell/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "cell_bulb",
+   "x": 1335,
+   "top": 86,
+   "bottom": 138
+  },
+  {
+   "name": "cell_bulb",
+   "x": 855,
+   "top": 26,
+   "bottom": 78
+  },
+  {
+   "name": "cell_bulb",
+   "x": 105,
+   "top": 86,
+   "bottom": 138
+  }
+ ]
+}

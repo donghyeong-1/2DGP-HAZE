@@ -381,10 +381,6 @@ def _apply_shake(layer):
         sx, sy = effects.shake_offset()
         cx, cy = camera.offset()
         assets.draw_offset = (cx + sx, cy + sy)
-        if layer == game_world.LAYER_EFFECT and room is not None and getattr(room, 'baked', None) is not None and config.ROOM_LIGHTMAP:
-            room.draw_lightmap()                   # PC1 구운 빛 지도: 방·적·주인공에 곱하고, 이펙트는 그 위에 (밝게 남는다)
-            if player is not None:
-                player.draw_glow()                 # 주인공 오라의 빛은 곱해진 어둠 위에 더해 다시 밝힌다
-        light.draw_world(layer, room, player)      # L2 움직이는 빛: 타일 방은 적 층 앞, 구운 방은 빛 지도 다음
+        light.draw_world(layer, room, player)      # L2 움직이는 빛 (적 층 앞)
     else:
         assets.draw_offset = (0, 0)

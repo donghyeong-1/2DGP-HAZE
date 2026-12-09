@@ -349,12 +349,14 @@ def test_pool_and_flash_draw_after_tiles_before_characters():
     assert [e for i, e in enumerate(log) if i not in set(rows)] == off
 
 
-def test_baked_room_adds_light_after_the_light_map():
+def test_baked_room_adds_light_like_tiles():
+    """M2(2026-12-10): 구운 방의 빛 지도(곱하기)를 뺐으므로 구운 방도 타일 방처럼 적 층 앞에서 더한다."""
     log = _render_log(True, baked=True)
     rows = _light_rows(log)
-    mods = [i for i, e in enumerate(log) if e[0] == 'draw_image_mod']
-    assert rows and mods and all(i > mods[-1] for i in rows)
-    assert all(i > log.index(('layer', game_world.LAYER_EFFECT)) for i in rows)
+    assert rows and not any(e[0] == 'draw_image_mod' for e in log)
+    enemy_at = log.index(('layer', game_world.LAYER_ENEMY))
+    player_at = log.index(('layer', game_world.LAYER_PLAYER))
+    assert all(enemy_at < i < player_at for i in rows)
 
 
 def test_hook_ignores_players_without_gauge():

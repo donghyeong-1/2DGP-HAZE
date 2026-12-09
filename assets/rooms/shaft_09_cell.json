@@ -1,0 +1,25 @@
+{
+ "template": "shaft_09",
+ "theme": "cell",
+ "grid_hash": "ecb0b20136ec9ad0",
+ "seed": 696317239,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_cell_pc.png",
+ "mid": "backgrounds/mid_cell_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_cell/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "cell_bulb",
+   "x": 915,
+   "top": 116,
+   "bottom": 168
+  },
+  {
+   "name": "cell_bulb",
+   "x": 1005,
+   "top": 26,
+   "bottom": 78
+  }
+ ]
+}

@@ -22,6 +22,7 @@ from boss import Boss
 from enemy import Enemy
 from pedestal import Pedestal
 from room import Room
+import room as room_mod
 
 OPPOSITE = {'L': 'R', 'R': 'L', 'U': 'D', 'D': 'U'}
 STEP = {'L': (-1, 0), 'R': (1, 0), 'U': (0, 1), 'D': (0, -1)}
@@ -399,6 +400,10 @@ class Stage:
         import transition
         transition.reveal()                              # 새 방은 검은 화면에서 점묘로 드러난다 (계획 4-3)
         self.room = Room.load(self.template_of(coord), self.links_of(coord), info.get('high_haze', False), self.theme_of(info))
+        # M2-fix: 문 너머 방의 구운 그림을 미리 읽어 둔다 (방을 옮길 때 멈추지 않게)
+        room_mod.plan_preload((self.room.name, self.room.theme),
+                              [(self.template_of(n), self.theme_of(self.layout[n])) for n in
+                               (self.neighbour(coord, d) for d in self.room.links) if n in self.layout])
         for d in self.room.links:      # 문 너머 방이 특별한 방이면 문에 표시한다
             if self.neighbour(coord, d) not in self.layout:      # 은신처 출발 문처럼 너머에 방이 없는 문
                 continue
@@ -794,6 +799,7 @@ class Stage:
     def update(self, dt=1 / 60):
         """클리어 판정, 출입구 이동, 진열대 상호작용. play_mode가 world 갱신 뒤에 부른다.
         dt는 세계와 같은 게임 시간(슬로 모션이 걸린 시간)이다 (F2 1-7: 예전에는 1/60 고정이라 주사율·슬로 모션과 어긋났다)."""
+        room_mod.preload_step()                          # M2-fix: 이웃 방 구운 그림을 한 프레임에 한 장씩
         p = self.player
         if p.interact_pressed:
             p.interact_pressed = False

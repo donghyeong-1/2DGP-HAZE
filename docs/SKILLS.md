@@ -21,7 +21,7 @@
 | input-systems | 게임 개발 지침 | 설치 | 설치 | 점프 버퍼, 입력 처리 점검 |
 | physics-tuning | 게임 개발 지침 | 설치 | 설치 | 대시·충돌 처리 점검 |
 | pygame-core | 게임 개발 지침 | 설치 | 설치 | 참고만 (이 프로젝트는 pico2d를 쓴다) |
-| pixelcore (12/09 추가, 9절) | 에셋 제작 (코드로 그림, 빛 계산) | 설치 | 없음 | PC1 시험: 슬럼 전투방 pillars_08의 구운 방 그림·빛 지도·새 원경·중경 (`tools/bake_room.py`, `config.ROOM_ART = 'baked'`일 때만). UX1 시험: 타이틀 배경·HUD·증강 카드 부품 (`tools/bake_ui.py`, `config.UI_SKIN = 'core'`일 때만) |
+| pixelcore (12/09 추가, 9절) | 에셋 제작 (코드로 그림, 빛 계산) | 설치 | 없음 | M2(12/10): 구역 1 슬럼(cell) 방 23개 전부의 구운 방 그림·원경·중경, 기본으로 켬 (`tools/bake_room.py`, `tools/pixelcore/README.md`, `config.ROOM_ART_THEMES`). UX1 시험: 타이틀 배경·HUD·증강 카드 부품 (`tools/bake_ui.py`, `config.UI_SKIN = 'core'`일 때만) |
 
 - 합계 14개. 두 도구에 **같은 14개**가 설치돼 있다.
 - 상태 값: "쓰지 않음"은 설치만 되어 있다는 뜻이다. 설치 자체는 문제없다.

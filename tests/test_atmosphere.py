@@ -83,8 +83,14 @@ def test_weather_follows_room_theme_and_moves():
 
 
 def test_light_sources_in_rooms_get_glow():
+    import config
     from room import Room
-    room = Room.load('hall_01', {'L', 'R'}, theme='cell')
+    old = config.ROOM_ART
+    config.ROOM_ART = 'tiles'                 # 타일 방의 등 빛 번짐 (구운 방은 빛이 그림 안에 있어 lights()가 비어 있다, M2)
+    try:
+        room = Room.load('hall_01', {'L', 'R'}, theme='cell')
+    finally:
+        config.ROOM_ART = old
     lights = room.lights()
     names = {p.name for p in room.anim_props + room.decor_props}
     if any('bulb' in n for n in names):

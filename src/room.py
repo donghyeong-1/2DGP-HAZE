@@ -76,6 +76,49 @@ def lamp_level(seed, t):
     return max(LAMP_MIN, min(1.0, v))
 
 
+
+# ----- M2-fix: 구운 방 그림 미리 읽기 -----
+# 구운 방 그림은 방 크기 그대로라(1980x1080 한 장 = 텍스처 약 8.5MB, 방마다 셋) 처음 읽을 때 40~190ms 멈춘다.
+# 방에 들어서면 문으로 이어진 이웃 방의 그림을 줄 세워 두고, 새 방이 점묘로 드러나는 동안 한 프레임에 한 장씩 읽는다.
+# 지금 방과 이웃 방이 아닌 구운 그림은 캐시에서 놓아 텍스처가 판 내내 쌓이지 않게 한다.
+BAKED_PARTS = ('', '_planks', '_plug')
+_preload = []
+
+
+def baked_files(name, theme):
+    """이 방·테마의 구운 그림 경로들 (assets/ 기준). 구운 그림을 쓰지 않으면 빈 목록."""
+    if config.ROOM_ART != 'baked' or not name or theme not in config.ROOM_ART_THEMES:
+        return []
+    key = f'{name}_{theme}'
+    if not os.path.exists(os.path.join(assets.ASSET_DIR, 'rooms', key + '.json')):
+        return []
+    return [f'rooms/{key}{part}.png' for part in BAKED_PARTS]
+
+
+def plan_preload(here, neighbours):
+    """here: 지금 방의 (이름, 테마), neighbours: 이웃 방들의 (이름, 테마). 이웃 그림을 줄 세우고 나머지 구운 그림은 놓는다."""
+    keep = set(baked_files(*here))
+    queue = []
+    for name, theme in neighbours:
+        for path in baked_files(name, theme):
+            if path not in keep:
+                keep.add(path)
+                queue.append(path)
+    for path in [p for p in assets._images if p.startswith('rooms/') and p not in keep]:
+        del assets._images[path]                     # pico2d Image가 지워지면 텍스처도 풀린다
+    _preload[:] = [p for p in queue if p not in assets._images]
+
+
+def preload_step():
+    """줄 선 구운 그림을 한 장 읽는다. stage.update가 프레임마다 부른다. 창이 없으면(테스트) 읽지 않는다."""
+    if not _preload:
+        return
+    from pico2d import pico2d as _p2d
+    if getattr(_p2d, 'renderer', None) is None:
+        _preload.clear()
+        return
+    assets.image(_preload.pop(0))
+
 class Room:
     def __init__(self, rows, links=None, high_haze=False, theme='cell', name=''):
         assert rows and all(len(r) == len(rows[0]) for r in rows), '방은 직사각형이어야 한다'
@@ -210,31 +253,27 @@ class Room:
         self.baked = self._load_baked()
 
     def _load_baked(self):
-        """PC1: config.ROOM_ART == 'baked'이고 이 방·테마의 구운 그림(tools/bake_room.py)이 있으면 그 정보 dict, 아니면 None.
-        구운 방은 벽·발판·등·벽 장식을 한 장으로 그리고, 빛 지도를 캐릭터 위에 곱한다 (draw_lightmap)."""
-        if config.ROOM_ART != 'baked' or not self.name:
+        """config.ROOM_ART == 'baked'이고 테마가 ROOM_ART_THEMES에 있고 이 방·테마의 구운 그림(tools/bake_room.py)이 있으면
+        그 정보 dict, 아니면 None(타일). 구운 방은 벽·발판·등·벽 장식을 한 장으로 그린다."""
+        if not baked_files(self.name, self.theme):
             return None
         key = f'{self.name}_{self.theme}'
         path = os.path.join(assets.ASSET_DIR, 'rooms', key + '.json')
-        if not os.path.exists(path):
-            return None
         import json
         with open(path, encoding='utf-8') as f:
             meta = json.load(f)
         meta['key'] = key
-        meta['light'] = f'rooms/{key}_light.png'
         return meta
 
     def baked_path(self, part=''):
-        """구운 방 그림 경로. part: '' 방, '_planks' 얇은 발판, '_plug' 문 막이. 빛 지도를 켜면 빛 지도로 미리 나눈 판(_lm)을 쓴다
-        (빛 지도가 방 위에도 곱해지므로: 곱하면 구운 색 그대로)."""
-        lm = '_lm' if config.ROOM_LIGHTMAP else ''
-        return f'rooms/{self.baked["key"]}{part}{lm}.png'
+        """구운 방 그림 경로. part: '' 방, '_planks' 얇은 발판, '_plug' 문 막이."""
+        return f'rooms/{self.baked["key"]}{part}.png'
 
     def baked_bg(self, which):
-        """구운 방과 짝인 새 원경·중경 ('far' | 'mid'). 빛 지도를 켜면 빛 지도에 어두워지는 만큼 미리 밝힌 판(_lm)."""
-        path = self.baked[which]
-        return path[:-4] + '_lm.png' if config.ROOM_LIGHTMAP else path
+        """구운 방 뒤의 원경·중경 ('far' | 'mid'). config.ROOM_ART_BG가 'pc'면 구운 새 배경, 아니면 예전 테마 그림."""
+        if config.ROOM_ART_BG == 'pc':
+            return self.baked[which]
+        return f'backgrounds/{which}_{self.theme}.png'
 
     @classmethod
     def load(cls, name, links=None, high_haze=False, theme='cell'):
@@ -377,6 +416,9 @@ class Room:
             self._draw_mid()
         if self.far_over is not None and self.far_mix > 0:
             assets.draw_image_tinted(assets.image(self.far_over), config.SCREEN_W // 2, 0, '', (255, 255, 255), self.far_mix)
+        if self.baked is not None and config.ROOM_ART_BG == 'old_veil':      # M2-fix: 예전 배경을 한 겹 가라앉혀 구운 방이 떠 보이게
+            color, alpha = config.ROOM_BG_VEIL
+            assets.draw_rect_color(0, 0, config.SCREEN_W, config.SCREEN_H, color, alpha)
         assets.draw_offset = screen_offset
 
     def _draw_mid(self):
@@ -451,11 +493,6 @@ class Room:
                         assets.draw_clip(assets.image(self.baked_path('_plug')), col * t, bottom, t, t, col * t, bottom)
                 elif ch == SPIKE:
                     self._cell(atlas, ATLAS_SPIKE + _hash(col, row) % 2, ROW_MISC, col, bottom)
-
-    def draw_lightmap(self):
-        """PC1 구운 빛 지도를 곱하기로 (play_mode가 캐릭터 뒤·이펙트 앞에서 부른다)."""
-        if self.baked is not None:
-            assets.draw_image_mod(assets.image(self.baked['light']), self.width // 2, 0)
 
     def _draw_tiles(self, atlas, c0, c1, r0, r1):
         t = config.TILE

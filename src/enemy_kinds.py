@@ -293,7 +293,9 @@ class Drone(Enemy):
             self.face_dir = 1 if dx > 0 else -1
         others = self._drones()
         divers = [o for o in others if o.diving or o.state == 'ATTACK']
-        if not self.diving and self.cooldown <= 0 and len(divers) < 2 and self._token_ok():
+        token = len(divers) < 2 and self._token_ok()
+        self.wait_reason = 'token' if (not self.diving and self.cooldown <= 0 and not token) else None   # E1-fix: 차례 기다림
+        if not self.diving and self.cooldown <= 0 and token:
             self.diving = True
             taken = {o.side for o in divers}
             if self.side in taken or self._place(p.x + self.side * config.DRONE_DIVE_SIDE, p.y + self.stats['hover']) is None:
@@ -1003,12 +1005,29 @@ class Shaman(Enemy):
                 self.engage()
                 return
         d = self.distance_x()
-        if d < s['keep_away'] and abs(self.player.y - self.y) < 200 and self.on_ground:     # 가까우면 물러난다
+        dy = self.player.y - self.y
+        self.wait_reason = None
+        if d < s['keep_away'] and abs(dy) < 200 and self.on_ground:     # 가까우면 물러난다
             self.vx = -self.face_dir * s['back_speed'] * self._speed() if self._floor_behind() else 0.0
-        elif d > s['approach'] and self.on_ground and self._floor_ahead():
-            self.vx = self.face_dir * self._speed()
+        elif d > s['approach'] or abs(dy) >= 100 or not self.on_ground:
+            self._stand_off_nav(dt)                     # E1-fix: 다른 층·먼 주인공에게 길을 따라 알맞은 거리로 간다
         else:
             self.vx = 0.0
+            self.wait_reason = 'support'                # E1-fix: 알맞은 거리에서 보호막 걸 동료·쿨다운을 기다린다 (막힘이 아니다)
+
+    def _stand_off_nav(self, dt):
+        """E1-fix: 주인공과 같은 바닥에서 알맞은 거리(approach의 0.8, 내 쪽)에 설 자리로 길찾기로 간다. 그 자리에 설 칸이
+        없으면 주인공 자리로 (닿을 수 없으면 기다릴 자리에서 서성인다). 예전에는 같은 바닥에서만 걸어서 다른 층의 주인공 앞에서
+        멈춰 섰다 (조사 도구 stuck: height·other)."""
+        import enemy_nav
+        p = self.player
+        foot = enemy_nav.hero_foot(self.room, p)
+        side = 1 if self.x >= p.x else -1
+        gx = p.x + side * self.stats['approach'] * 0.8
+        g = enemy_nav.graph_of(self)
+        if not g.goals_near(gx, foot):
+            gx = p.x
+        self._navigate(dt, (gx, foot))
 
     def _move_cast(self, after):
         self.vx = 0.0

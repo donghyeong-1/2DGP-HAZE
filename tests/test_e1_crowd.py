@@ -122,6 +122,22 @@ def test_guard_quake_sends_shockwave_along_the_upper_floor():
         game_world.clear()
 
 
+def test_fresh_thrower_lobs_at_unreachable_hero_above():
+    """곧게 던질 자리가 없는 위층 주인공: 첫 공격 전이라도 포물선을 던진다 (닿을 수 없을 때의 행동, 첫 기본기 규칙과 별개)."""
+    import projectile
+    options.test_mode = True
+    try:
+        room, p = _world(ROWS, 2 * T + 30, 5)
+        e = _add('thrower', 9 * T + 30, room, p)
+        assert e.attacks == 0
+        with _Spy() as spy:
+            _run(8, p, hold=2 * T + 30)
+        assert [o for o in spy.made if isinstance(o, projectile.Lob)], '투척병이 위층 주인공에게 아무것도 안 했다'
+    finally:
+        options.test_mode = False
+        game_world.clear()
+
+
 def test_knight_blinks_up_to_unreachable_hero():
     options.test_mode = True
     try:

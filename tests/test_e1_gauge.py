@@ -78,8 +78,9 @@ def test_rule_covers_only_hound_and_guard():
 
 
 if __name__ == '__main__':
-    for k, v in sorted(globals().items()):
-        if k.startswith('test_'):
-            v()
-            print('ok', k)
+    tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
+    for t in tests:
+        t()
+        print('통과', t.__name__)
     game_world.clear()
+    print(f'{len(tests)}개 통과')

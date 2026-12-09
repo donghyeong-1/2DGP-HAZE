@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code] E1 일반 적 AI 개편 (브랜치 donghyeong-1/e1-enemy-ai): src/body.py, src/enemy.py, src/enemy_kinds.py, src/enemy_nav.py(새), src/stage.py, src/projectile.py, src/config.py, tests/, tools/ai_probe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -34,14 +33,14 @@
 
 11. [ ] **(사용자) 배경음악 v3 듣기 (11/29 S5)**: 8곡을 코드로 새로 작곡·합성했다. 귀로 들은 사람이 아직 없다. 순서와 되돌리는 법은 `docs/opus/TASKS.md` S5 절(별로면 `config.MUSIC_SET = 'v2'`). 비교판 `shots/review/S5_*.png`.
 12. [x] **무기별 주인공 그림 (11/29 G1 -> G3)**: 사용자 결정 "있는 그림 + PixelLab으로 새로". G3에서 쌍권총·건틀릿·사슬의 대기 숨쉬기·달리기(건틀릿·사슬)·점프·대시·피격·죽음을 PixelLab으로 새로 그려 연결(40.1회, 남은 494.6). 출발·멈춤·방향 전환은 자기 달리기·선 자세로 대신(새로 안 그림). **(사용자) 확인할 것**: 실제로 움직여 보며 숨쉬기·달리기가 어색하지 않은지, 쌍권총이 서 있을 때도 겨누는 것이 괜찮은지. 비교판 `shots/review/G3_weapon_art_a~d.png`, 자세한 것은 `docs/opus/TASKS.md` G3. **G4(11/29)**: 남은 흠 셋(쌍권총 피격의 안 보이던 총, 건틀릿 점프 상승의 검은 점, 쌍권총 낙하의 목도리 조각)을 고침, 비교판 `shots/review/G4_fix_1x.png`·`G4_fix_zoom.png`.
-13. [ ] **(사용자 결정 -> Claude Code) 적·보스 개편 (12/9 B0 조사 끝)**: `docs/project/enemy_audit_1209.md` 맨 위 '가장 급한 열 가지'와 8절 제안(싼 순서: 크래셔 도약 교착 -> 게이지 수치 -> 몸 밀어내기 -> 벽 검사 -> 가시 거르기 -> 길찾기)을 보고 순서를 정한다. 이펙트 11개 다시 만들기, 헤이즈 심장 없애기(7절 목록)도 여기서. 고친 뒤 `python tools/ai_probe.py --compare tools/ai_probe_base.json`으로 비교.
+13. [ ] **(사용자 결정 -> Claude Code) 적·보스 개편 (12/9 B0 조사 끝)**: `docs/project/enemy_audit_1209.md` 맨 위 '가장 급한 열 가지'와 8절 제안(싼 순서: 크래셔 도약 교착 -> 게이지 수치 -> 몸 밀어내기 -> 벽 검사 -> 가시 거르기 -> 길찾기)을 보고 순서를 정한다. 이펙트 11개 다시 만들기, 헤이즈 심장 없애기(7절 목록)도 여기서. 고친 뒤 `python tools/ai_probe.py --compare tools/ai_probe_base.json`으로 비교. **12/9 E1(일반 적, 브랜치 `donghyeong-1/e1-enemy-ai`, 지휘 쪽이 합친다): 길찾기·벽 너머 발견 금지·전투 시작 깨우기·닿을 수 없을 때 종류별 원거리·동시 공격 3·드론 자리·사냥개/간수 게이지. 남은 것(`docs/opus/TASKS.md` E1 결과): 멈춤 1,965·떨림 438, 주인공 아래 898과 가시 사망 304는 기준보다 많다(주인공 아래의 86%는 조사 도구로는 길이 있어 길찾기가 놓치는 길을 다음에 본다). (사용자) 실제로 해 보고 적이 똑똑해졌는지·너무 세졌는지.**
 
 **완료 (11/20~11/25):** 퀄리티 계획 2단계(정예·안내·게임패드·키 바꾸기·실행 파일·저장 손상 대비), v5(증강 3택·방 보상·새 적 7종·헤이즈 심장·저스트 대시), v7(절차 생성·대시 공격 v2·건틀릿 돌진), v8 1~7일 차(두 칸 자유·각인/격발·교체기, 무기 형태, 띄우기·임팩트 프레임·효과음 방, 갈림길·물결 전투, 큰 방·이벤트 방·장치, 보스 등장씬·문지기·NPC 대사·적 다듬기, 합성 증강·초보자 모드·밸런스 기준). Codex T24~T48 적용.
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
 - (사용자) **pixelcore 방 그림을 전체로 넓힐지** (PC1, 12/09): 슬럼 전투방 하나(pillars_08)만 구워 `config.ROOM_ART = 'baked'`일 때 붙였다(기본값은 지금 타일 그대로). 전·후 비교판 `shots/review/PC1_*.png`, 결과와 넓힐 때의 견적은 `docs/opus/TASKS.md` 'PC1'. 넓힌다면 (가) 방마다 굽기(조합 67개, 약 30MB) 또는 (나) pixelcore 재질로 타일 세트만 다시 굽기 중 고른다.
-- (사용자) **사냥개 -10·간수 +15 게이지 규칙이 게임에 없다**(B0, 12/9): `config.ENEMY_STATS`의 `gain_on_hit`가 둘 다 0(커밋 18ab82a4부터). 이 숫자가 `gain_on_hit` 값인지(문지기는 15 -> 맞으면 최종 +10) 맞았을 때 최종 변화인지(아크 수치는 최종 변화) 문서끼리 다르다. 정해 주면 테스트 먼저 쓰고 고친다.
+- (사용자) **사냥개 -10·간수 +15 게이지 규칙이 게임에 없다**(B0, 12/9): `config.ENEMY_STATS`의 `gain_on_hit`가 둘 다 0(커밋 18ab82a4부터). 이 숫자가 `gain_on_hit` 값인지(문지기는 15 -> 맞으면 최종 +10) 맞았을 때 최종 변화인지(아크 수치는 최종 변화) 문서끼리 다르다. 정해 주면 테스트 먼저 쓰고 고친다. **12/9 E1 4부: 지휘 쪽이 '맞았을 때 최종 변화'로 정해 넣었다(사용자 확인 전, 끄려면 `config.ENEMY_NET_GAUGE_ON = False`).**
 - (사용자) A1 화면 일러스트(11/27) 확인: 비교판 `shots/review/A1_*.png`. **게임 밖에 옛 주인공이 남아 있다**: 실행 파일 아이콘(`tools/build_exe.py`의 `ICON_SOURCE`가 옛 `n09_idle_1.png`), 상점 그림 `assets/store/capsule_*`. exe를 다시 만들 때(발표 준비) 아이콘을 지금 주인공으로 바꿀지 정한다.
 - (사용자) I1 아이콘(11/27) 확인: 비교판 `shots/review/I1_*.png`, I1-fix `shots/review/I1fix_hud.png`·`I1fix_items.png`(무기 밝기를 예전 아이콘 이상의 칸 대비로, 공격력·균열의 분노·흡수·결핍 방지 손질).
 - (사용자) U1-2의 결정 셋은 N1에서 추천대로 반영(설정은 고른 줄 설명만, 패드 키 안내, 해상도 960x540 추가). 패드 물약 버튼은 십자 위로 정해 넣었다(S2-1, 11/27). **사용자가 확인할 것: 게임패드로 메뉴·플레이를 오가며 안내가 바뀌는지**(비교판 `shots/review/N1_pad.png`).
@@ -530,3 +529,4 @@
 2026-12-09 [Claude Code] E1 2부 방을 아는 움직임: 길찾기(잠긴 방 칸 그래프·거리장, 걷기·떨어지기·발판 아래로·뛰기), 벽 너머 발견 금지, 전투 시작에 모두 깨움(alert-ping), 돌아서기 떨림 막기, 막힌 곧은 던지기 금지 / src/enemy_nav.py(새), src/enemy.py, src/enemy_kinds.py, src/enemy_fx.py, src/config.py, tests/test_e1_nav.py(새), tools/e1_perf.py(새), tools/ai_probe.py, tools/make_enemy_fx.py, assets/effects/alert-ping
 2026-12-09 [Claude Code] E1 3부 닿을 수 없을 때·무리: 종류마다 원거리 행동(슬럼 고철 던지기·간수 울림 찍기·투척병 포물선·기사 순간이동), 겹치지 않는 기다리는 칸·줄 칸, 빈 쪽으로 가기·동료 뛰어넘기, 동시 공격 3, 드론 자리·칸 길찾기, 떨림 막기(닿은 자리 유지·서성임 들고 나는 거리), 조사 도구 jump_loop 같은 높이만 / src/(enemy, enemy_nav, enemy_kinds, config), tests/(test_e1_crowd 새, test_e1_nav, test_factory_enemies, test_enemy_polish), tools/ai_probe.py, docs/opus/TASKS.md
 2026-12-09 [Claude Code] E1 4부 게이지 규칙: 사냥개에게 맞으면 최종 -10, 간수에게 맞으면 최종 +15(지휘 쪽 판단, 사용자 확인 전, config.ENEMY_NET_GAUGE_ON으로 끔), 테스트 먼저, 밸런스 봇 전후 / src/(enemy, config), tests/test_e1_gauge.py(새), docs/(DECISIONS, changes_from_plan, opus/TASKS)
+2026-12-09 [Claude Code] E1 마무리: 투척병은 첫 공격 전이라도 닿을 수 없는 위층 주인공에게 포물선, 기다릴 자리로 가는 길에도 원거리, 사거리 안 차례 기다림은 26px 밀려도 다시 걷지 않음, 조사 도구 전·후(방 20개 다시 잼, 3부 중간 보고는 방 11개라 틀렸음), 보스 한 번, 성능, 실제 창 사진(E1_stuck·above·crowd·fx), 기록 / src/enemy.py, tests/(test_e1_crowd, test_e1_gauge), tools/ai_probe_after_e1.json(새), docs/(opus/TASKS, project/enemy_audit_1209, ASSETS, PROGRESS)

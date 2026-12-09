@@ -114,6 +114,7 @@ class Enemy(TileBody):
         self.prowl_dir = 0         # 서성이는 방향
         self.prowl_wait = 0.0
         self.prowl_x = None        # 서성이는 가운데
+        self.holding = False       # 사거리 안에서 공격 차례를 기다리는 중
         self.prowling = False      # 동료 뒤에서 기다리며 서성이는 중 (들어갈 때와 나올 때 거리가 달라 떨지 않는다)
         self.arrive_x = None       # 다가갈 자리에 닿았을 때의 목표 x (조금 밀려도 다시 걷지 않는다)
         self.queue_back = None     # 동료 뒤에서 기다리는 거리(주인공에서)
@@ -524,9 +525,12 @@ class Enemy(TileBody):
                 if goal is not None:
                     self._navigate(dt, goal)
                     return
-        elif d <= s['attack_range'] and abs(dy) < s['reach_dy'] and clear and self.on_ground and self._on_my_side():
+        elif (d <= s['attack_range'] + (config.ARRIVE_HOLD if self.holding else 0) and abs(dy) < s['reach_dy']
+              and clear and self.on_ground and self._on_my_side()):
+            self.holding = True                             # 사거리 안에서 기다리는 중: 조금 밀려나도 다시 걷지 않는다
             self._hold(dt, token)
             return
+        self.holding = False
         if s.get('stagger') and self.on_ground:
             if self.pause_left > 0:
                 self.pause_left -= dt
@@ -546,7 +550,7 @@ class Enemy(TileBody):
         else:
             if self.prowl_x is None:
                 self.prowl_x = self.x
-            self._prowl(dt, self.prowl_x)
+            self._prowl(dt, self.prowl_x, dist=14)         # 사거리 안: 조금만 (차례가 오면 바로 칠 수 있게)
 
     def _token_ok(self):
         """동시에 공격 중인 일반 적이 ATTACK_TOKENS보다 적은가 (보스·멀리 있는 적은 세지 않는다)."""
@@ -682,7 +686,7 @@ class Enemy(TileBody):
             return x
         return None
 
-    def _prowl(self, dt, cx):
+    def _prowl(self, dt, cx, dist=None):
         """기다리는 동안 cx 둘레를 천천히 서성인다 (낭떠러지·함정·벽 앞에서는 돌아선다). 주인공을 본 채로."""
         self.nav_face = 0
         if not self.on_ground:
@@ -695,7 +699,7 @@ class Enemy(TileBody):
         d = self.prowl_dir or self.face_dir or 1
         nx = self.x + d * 10                                 # 한 걸음 뒤에도 몸이 바닥에 걸쳐 있어야 한다 (가장자리에 걸친 큰 몸도)
         wall = self.room.tile_at_world(self.x + d * (self.hb_w / 2 + 6), self.y + 20) == room_module.SOLID
-        if ((self.x - cx) * d >= config.PROWL_DIST or wall or not _on_floor(self.room, nx, self.y, self.hb_w)
+        if ((self.x - cx) * d >= (dist or config.PROWL_DIST) or wall or not _on_floor(self.room, nx, self.y, self.hb_w)
                 or self._hazard_ahead(d) or self._busy_ally(d)):
             self.prowl_dir = -d
             self.prowl_wait = self.rng.uniform(*config.PROWL_PAUSE)
@@ -732,6 +736,8 @@ class Enemy(TileBody):
                     self.prowl_x = gx
                 self._prowl(dt, self.prowl_x)               # 물러서 기다리는 동안 서성인다
                 return
+        if status == 'move' and goal is None and self.nav.unreachable and self._try_far_move():
+            return                                          # 기다릴 자리로 가는 길에도 던질 길이 트이면 던진다
         if status in ('direct', 'lost'):
             self._approach(dt, gx)
         elif status == 'unreachable':
@@ -760,15 +766,21 @@ class Enemy(TileBody):
     def _unreachable(self, dt):
         """주인공에게 닿을 길이 없다: 기다릴 자리(내려올 곳, 다른 적과 겹치지 않는 곳) 둘레를 서성이며,
         종류마다 원거리 행동(_far_move)을 쓴다. 쓸 것이 없는 종류(사냥개·쥐·수레)는 착지 자리를 지킨다."""
+        if self._try_far_move():
+            return
+        xy = self.nav.spot_xy if self.nav is not None else None
+        self._prowl(dt, xy[0] if xy else self.x)
+
+    def _try_far_move(self):
+        """쿨다운·땅·공격 차례가 되면 원거리 행동을 시작한다. 시작했으면 True."""
         if self.cooldown <= 0 and self.on_ground and self.retreat_left <= 0 and self._token_ok():
             move = self._far_move()
             if move:
                 self.move = move
                 self.vx = 0.0
                 self.engage()
-                return
-        xy = self.nav.spot_xy if self.nav is not None else None
-        self._prowl(dt, xy[0] if xy else self.x)
+                return True
+        return False
 
     def _far_move(self):
         """닿을 수 없을 때 쓸 기술 (없으면 None). 슬럼: 느린 고철 포물선, 간수: 위층까지 울리는 찍기, 투척병: 포물선."""
@@ -779,7 +791,7 @@ class Enemy(TileBody):
             return 'toss'
         if self.kind == 'guard' and self._quake_spot() is not None:
             return 'quake'
-        if self.kind == 'thrower' and self.attacks > 0 and abs(p.y - self.y) < config.LOB_REACH_DY and self._lob_clear():
+        if self.kind == 'thrower' and abs(p.y - self.y) < config.LOB_REACH_DY and self._lob_clear():   # 첫 공격 전이라도 (곧게 던질 자리가 없으니)
             return 'lob'
         return None
 

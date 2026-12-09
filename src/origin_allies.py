@@ -31,6 +31,8 @@ SPAWN_SHOW = 0.7                       # 나타나는 시간 (이동·피해 없
 BLINK_SHOW = 0.45                      # 결정 빛으로 옮겨 와 다시 나타나는 시간 (이동·피해 없음)
 MELEE = ('a', 'c')                     # 붙어서 싸우는 동료: 닿지 못하면 자리를 옮긴다
 STILL_TIME = 1.0                       # 쫓는 중 사거리 밖에서 이만큼 제자리면 '닿지 못함'으로 센다 (그 뒤 ally_blink_after초면 옮긴다)
+RANGED_IDLE = 2.0                      # O3-fix: 원거리 동료(N-05·N-08)가 이만큼 움직이지도 던지지도 못하면 '닿지 못함' (턱에 막힌 사선)
+RANGED_DIST = (300, 380, 460)          # 원거리 동료가 옮겨 갈 주인공과의 거리 (px)
 REVIVE_COLOR = (255, 170, 120)
 
 
@@ -123,7 +125,7 @@ class Ally(Enemy):
             return
         if self.letter == 'd' and self._tick_revive(dt):
             return
-        if self.letter in MELEE and self._tick_blink(dt):
+        if self._tick_blink(dt):                      # O3-fix: 원거리 동료도 (사선이 막혀 서 있기만 하면) 옮긴다
             return
         super().update(dt)
 
@@ -135,9 +137,12 @@ class Ally(Enemy):
         if self.state != 'CHASE' or getattr(p, 'state', '') == 'DEAD':
             self.still_x, self.still_for = self.x, 0.0
             return False
-        if abs(self.x - self.still_x) > 24:
-            self.still_x, self.still_for = self.x, 0.0
+        if abs(self.x - self.still_x) > 24 or self.attacks != getattr(self, 'still_attacks', 0):
+            self.still_x, self.still_for, self.still_attacks = self.x, 0.0, self.attacks
         self.still_for += dt
+        if self.letter not in MELEE:                               # 원거리: 층이 너무 다르거나, 움직이지도 던지지도 못한 채 RANGED_IDLE초
+            base = self.y if self.on_ground else (projectile.floor_below(self.room, self.x, self.y + 4) or T)
+            return self.still_for >= RANGED_IDLE or abs(p.y - base) > self.stats['reach_dy']
         if self.still_for >= STILL_TIME and self.distance_x() > self.stats['attack_range'] + 10:
             return True
         base = self.y if self.on_ground else (projectile.floor_below(self.room, self.x, self.y + 4) or T)
@@ -179,6 +184,16 @@ class Ally(Enemy):
             return None
         avoid = [body_rect(p)] + [body_rect(o) for o in self.owner.allies if o is not self and o.alive]
         mine = 1 if self.x >= p.x else -1
+        if self.letter not in MELEE:                               # 원거리: 주인공 층에서 거리를 두고, 사이에 벽이 없는 자리
+            for side in (mine, -mine):
+                for d in RANGED_DIST:
+                    x = p.x + side * d
+                    if not (T <= x <= room.width - T):
+                        continue
+                    spot = stand_spot(room, x, floor, self.hb_w, self.hb_h, reach=30, avoid=avoid, floor_y=floor)
+                    if spot is not None and abs(spot[0] - p.x) > 200 and self._clear_shot(spot[0], spot[1]):
+                        return spot
+            return None
         if abs(p.y - self.y) <= self.stats['reach_dy'] and self._ally_ahead() is not None:
             sides = (-mine,)                                        # 같은 층에서 줄을 섰다: 반대편으로만 돌아 들어간다
         else:
@@ -194,6 +209,12 @@ class Ally(Enemy):
                 if spot is not None and (spot[0] - p.x) * side > 100:
                     return spot
         return None
+
+    def _clear_shot(self, x, y):
+        """(x, y)에 서면 주인공이 보이는가: 일반 적 시야(Enemy._has_los)와 같은 눈 높이·같은 줄 검사. 보여야 던진다."""
+        ex, ey = self._eye()
+        px, py = self.player.center
+        return not self.room.line_blocked(x + ex - self.x, y + ey - self.y, px, py)
 
     def _tick_revive(self, dt):
         """N-08: 되살릴 더미가 있고 아직 되살리지 않았으면 등불을 높이 들어 revive_time초 동안 버틴다. True면 이번 프레임은 그것만."""

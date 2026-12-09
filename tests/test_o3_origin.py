@@ -518,6 +518,18 @@ def test_melee_allies_reach_a_player_on_a_high_platform():
         assert a.attacks > attacks, letter
 
 
+def test_ranged_ally_behind_the_block_does_not_stand_idle():
+    """O3-fix (ai_probe stuck|origin_b, 시드 0~2 같은 자리): 주인공이 가운데 한 칸 턱 왼쪽(21칸), N-05가 턱 오른쪽 바닥(1710)이면
+    거리는 사거리 안인데 턱에 막혀 던지지도 움직이지도 않고 26초를 서 있었다. 이제 던질 수 있는 자리로 옮겨 와 던진다."""
+    for letter in ('b', 'd'):
+        room, p, b, (a,) = _ally_world(21 * T + 30, 2 * T, (letter,), (1710,))
+        b.revive_used = True                                        # N-08: 되살릴 더미가 없다 (되살리기와 섞이지 않게)
+        attacks = a.attacks
+        run(int(6.0 * 60), p)
+        assert a.attacks > attacks, (letter, a.x, a.y, a.state)
+        assert fits(room, a.x, a.y, a.hb_w, a.hb_h)
+
+
 def test_melee_ally_above_comes_down_to_the_player():
     """가운데 높은 발판(한쪽 통로 바닥) 위 동료가 바로 아래 주인공을 두고 좌우로 떨지 않는다."""
     room, p, b, (a,) = _ally_world(24 * T, 2 * T, ('a',), (24 * T,))

@@ -32,6 +32,22 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
 
+def quiet_start(play_mode):
+    """촬영용 (O3-fix 2026-12-09): 스테이지를 넘긴 뒤 화면에 남은 잡티를 지운다. 게임 규칙·사용자 파일은 건드리지 않는다.
+    - 은신처에서 넘어올 때 띄운 구역 이름 글자("은신처", play_mode.message)
+    - 왼쪽 위 처음 안내 카드('헤이즈 게이지' 등): 임시 저장(meta.PATH를 임시 경로로 바꾼 뒤에만 부른다)에 모두 '본 것'으로 적는다
+    - 지난 방의 '방 클리어' 글자"""
+    import game_world
+    import meta
+    import tutorial
+    play_mode.message_time = 0.0
+    play_mode.clear_notice = 0.0
+    meta.state['hints'] = list(tutorial.HINTS)
+    for o in game_world.world[game_world.LAYER_UI]:
+        if isinstance(o, tutorial.Tutorial):
+            o.current, o.left = None, 0.0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
@@ -105,6 +121,7 @@ def main():
     for o in game_world.world[game_world.LAYER_UI]:
         if hasattr(o, 'stage'):
             o.stage = stage
+    quiet_start(play_mode)                               # 구역 이름 글자·처음 안내 카드가 사진에 남지 않게 (O3-fix)
     if a.cell:
         cx, cy = (int(v) for v in a.cell.split(','))
         stage.enter_room((cx, cy), 'L')

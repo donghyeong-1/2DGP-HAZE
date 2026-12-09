@@ -633,7 +633,7 @@ class GameUI:
             age = 3.0 - play_mode.clear_notice
             rise = int(max(0.0, 0.25 - age) * 120)                         # 아래에서 살짝 올라온다
             y = TOAST_Y + 40 - rise
-            text = '방 클리어'
+            text = play_mode.clear_title                                   # O3-fix: 최종 보스는 다른 한 줄
             tw = assets.text_width(text, False, True)
             if not mist:                                                   # 양옆 장식 선 (U1-2 mist: 뜻 없는 대칭 장식이라 뺐다)
                 for side in (-1, 1):
@@ -641,6 +641,8 @@ class GameUI:
                     assets.draw_rect_color(x0, y - 2, 160, 4, GOLD)
             kit.text(W // 2, y, text, CLEAR_TEXT if mist else GOLD, center=True, big=True)
             hint = clear_hint(self.player) if mist else CLEAR_HINT        # U1-2 mist: 처음 하는 사람에게만
+            if play_mode.clear_hint is not None:                           # O3-fix: 최종 보스 방은 문이 없다 (저절로 엔딩)
+                hint = play_mode.clear_hint
             if hint:
                 kit.text(W // 2, y - 46, hint, (205, 215, 235), small=True, center=True)
         if play_mode.message_time > 0:

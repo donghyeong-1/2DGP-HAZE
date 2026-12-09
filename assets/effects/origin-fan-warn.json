@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-fan-warn",
+ "frames": 8,
+ "frameSize": [
+  150,
+  240
+ ],
+ "columns": 8,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  24,
+  120
+ ],
+ "scale": 2,
+ "duration": 0.26666666666666666,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

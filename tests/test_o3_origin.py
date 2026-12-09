@@ -200,8 +200,32 @@ def test_rain_marks_then_hits_then_blades_return():
     run(60, p)
     assert p.hp < hp0
     assert any(isinstance(o, hz.StuckBlade) for o in game_world.world[game_world.LAYER_EFFECT])
-    run(int((max(O['rain_stay']) + 1.5) * 60))
-    assert b.blades_ready() == 6
+    ready = 0
+    for _ in range(int((max(O['rain_stay']) + 1.5) * 60)):           # 꽂힌 검이 모두 돌아온다 (그 뒤 다음 패턴이 다시 쓸 수 있다)
+        run(1)
+        ready = max(ready, b.blades_ready())
+    assert ready == 6
+
+
+def test_no_long_runs_of_one_pattern_on_the_high_platform():
+    """ai_probe boss_repeat: 주인공이 가운데 높은 발판에 서 있으면 검이 덜 돌아온 채 찌르기만 4~9번 잇달았다.
+    검이 다 돌아오지 않았으면 같은 패턴을 바로 또 쓰지 않고 기다린다."""
+    for seed in (0, 1, 2):
+        room, p, b = make((20, 9), seed=seed)
+        b.cooldown = 0.5
+        seq = []
+        start = b.start_pattern
+
+        def log(name, _start=start, _seq=seq):
+            _seq.append(name)
+            return _start(name)
+        b.start_pattern = log
+        run(25 * 60, p)
+        runs, best = 1, 1
+        for x, y in zip(seq, seq[1:]):
+            runs = runs + 1 if x == y else 1
+            best = max(best, runs)
+        assert best <= 2, (seed, seq)
 
 
 def test_fan_spot_is_free_space_above_a_floor():
@@ -346,7 +370,7 @@ def test_self_gauge_rises_with_patterns_and_burst_then_kneel():
 
 
 def test_burst_never_pushes_player_into_overload():
-    room, p, b = make(gauge=90)
+    room, p, b = make(gauge=O['burst_cap'] - 5)                  # 터지면 한계(burst_cap)를 넘을 높이
     p.x = b.x + 150
     b.self_gauge = 100
     b.start_pattern('burst')
@@ -383,18 +407,45 @@ def _to_phase2(seed=0):
     return room, p, b
 
 
-def test_phase2_summons_four_allies_in_free_spots():
+def _fell(b, p, letters=None):
+    """살아 있는 동료를 쓰러뜨린다 (등불 N-08 먼저: 되살리기 없이 바로 흡수)."""
+    for a in sorted(b.allies, key=lambda a: a.letter != 'd'):
+        if a.alive and (letters is None or a.letter in letters):
+            a.take_damage(10 ** 5, from_x=p.x)
+
+
+WAVE_WAIT = O['absorb_delay'] + O['absorb_time'] + O['wave_gap'] + 0.8
+
+
+def _to_wave2(seed=0):
+    room, p, b = _to_phase2(seed)
+    run(60)
+    _fell(b, p)
+    run(int(WAVE_WAIT * 60))
+    run(60)                                                      # 둘째 무리가 다 나타난 뒤
+    return room, p, b
+
+
+def test_phase2_summons_allies_in_two_waves_in_free_spots():
+    """동료는 2+2로 나온다: 먼저 N-03(칼날)·N-05(파편), 둘이 흡수되면 N-07(방패)·N-08(등불). 넷이 한꺼번에면 화면이 읽히지 않는다."""
     import origin_allies as oa
     room, p, b = _to_phase2()
     assert b.phase == 2 and b.commanding and b.state == 'COMMAND'
-    allies = [a for a in b.allies if a.alive]
-    assert len(allies) == 4 and {a.letter for a in allies} == {'a', 'b', 'c', 'd'}
-    for a in allies:
-        assert fits(room, a.x, a.y, a.hb_w, a.hb_h), (a.letter, a.x, a.y)
-        assert abs(a.x - p.x) >= 300
-    xs = sorted(a.x for a in allies)
-    assert all(y - x > 60 for x, y in zip(xs, xs[1:]))           # 한 점에 겹치지 않는다
-    assert isinstance(allies[0], oa.Ally)
+    for want in ({'a', 'b'}, {'c', 'd'}):
+        allies = [a for a in b.allies if a.alive]
+        assert {a.letter for a in allies} == want, [a.letter for a in allies]
+        for a in allies:
+            assert isinstance(a, oa.Ally)
+            assert fits(room, a.x, a.y, a.hb_w, a.hb_h), (a.letter, a.x, a.y)
+            assert abs(a.x - p.x) >= 300
+            assert abs(a.y - p.y) < 4, (a.letter, a.y, p.y)             # 주인공 층의 바닥에 선다 (높은 발판 위에 서면 근접 무기로 닿지 않는다)
+        xs = sorted(a.x for a in allies)
+        assert all(y - x > 60 for x, y in zip(xs, xs[1:]))       # 한 점에 겹치지 않는다
+        run(60)
+        _fell(b, p)
+        run(int(WAVE_WAIT * 60))
+        assert b.commanding or want == {'c', 'd'}                # 첫 무리 뒤에도 위에서 지휘한다
+    assert not b.commanding and b.command_done
 
 
 def test_commanding_boss_takes_little_damage_and_cannot_skip_phase():
@@ -408,14 +459,10 @@ def test_commanding_boss_takes_little_damage_and_cannot_skip_phase():
 
 
 def test_fallen_allies_are_absorbed_then_boss_descends():
-    room, p, b = _to_phase2()
-    run(60)
+    room, p, b = _to_wave2()
+    assert b.commanding
     g0 = b.self_gauge
-    lantern = next(a for a in b.allies if a.letter == 'd')
-    lantern.take_damage(10 ** 5, from_x=p.x)                     # 등불부터: 되살리기 없이 바로 흡수
-    for a in list(b.allies):
-        if a.alive:
-            a.take_damage(10 ** 5, from_x=p.x)
+    _fell(b, p)
     run(int((O['absorb_delay'] + O['absorb_time'] + 1.5) * 60))
     assert b.self_gauge > g0
     assert not b.commanding and b.command_done and b.state in ('CHASE', 'ATTACK')
@@ -424,12 +471,66 @@ def test_fallen_allies_are_absorbed_then_boss_descends():
     assert b.phase == 3
 
 
+def _ally_world(px, py, letters=('a',), xs=(600,)):
+    """보스방: 주인공 (px, py), N-00은 멀리서 쉬고, 근접 동료를 바닥에 세운다."""
+    import origin_allies as oa
+    room, p, b = make(phase=2)
+    b.x, b.y = 2600, 640
+    p.x, p.y = px, py
+    p.vx = p.vy = 0.0
+    run(10, p)
+    allies = []
+    for letter, x in zip(letters, xs):
+        a = oa.Ally(letter, x, 2 * T, room, p, b)
+        a.show_left = 0.0
+        a.see()
+        game_world.add_object(a, game_world.LAYER_ENEMY)
+        b.allies.append(a)
+        allies.append(a)
+    return room, p, b, allies
+
+
+def test_melee_allies_reach_a_player_on_a_high_platform():
+    """근접 동료(N-03·N-07)는 높은 발판의 주인공에게 도약으로 닿지 못한다: 잠시 뒤 결정 빛으로 주인공 층의 빈 자리에 옮겨 와 친다."""
+    for letter in ('a', 'c'):
+        room, p, b, (a,) = _ally_world(9.5 * T, 6 * T, (letter,), (16 * T,))
+        assert p.on_ground and abs(p.y - 6 * T) < 2
+        attacks = a.attacks
+        run(int(3.5 * 60), p)
+        assert abs(a.y - p.y) < 8 and abs(a.x - p.x) < 320, (letter, a.x, a.y, p.x, p.y)
+        assert fits(room, a.x, a.y, a.hb_w, a.hb_h)
+        assert a.attacks > attacks, letter
+
+
+def test_melee_ally_above_comes_down_to_the_player():
+    """가운데 높은 발판(한쪽 통로 바닥) 위 동료가 바로 아래 주인공을 두고 좌우로 떨지 않는다."""
+    room, p, b, (a,) = _ally_world(24 * T, 2 * T, ('a',), (24 * T,))
+    a.x, a.y = 23 * T, 10 * T
+    run(int(3.5 * 60), p)
+    assert abs(a.y - p.y) < 8 and a.attacks > 0, (a.x, a.y)
+
+
+def test_melee_ally_does_not_freeze_below_a_one_tile_step():
+    """ai_probe stuck: 주인공이 바닥 가운데 한 칸 턱 위에 서면 N-03이 턱 앞에서 멈춰 섰다(앞이 벽이라 걷지도 뛰지도 않았다)."""
+    room, p, b, (a,) = _ally_world(24.5 * T, 3 * T, ('a',), (20 * T,))
+    assert p.on_ground and abs(p.y - 3 * T) < 2
+    run(int(4.5 * 60), p)                                        # 멈춤 1초 + 옮기기 판단 1.2초 + 나타남 + 예고
+    assert a.attacks > 0 and abs(a.x - p.x) < 320, (a.x, a.y, a.state)
+
+
+def test_queued_melee_ally_flanks_to_the_other_side():
+    """앞 동료 뒤에 줄을 선 근접 동료는 오래 기다리지 않고 주인공의 반대편으로 돌아 들어간다."""
+    room, p, b, (a, c) = _ally_world(38 * T, 2 * T, ('c', 'a'), (41 * T, 43 * T))   # 가운데 턱에서 떨어진 바닥
+    run(int(3.0 * 60), p)
+    sides = {1 if x.x > p.x else -1 for x in (a, c)}
+    assert sides == {-1, 1}, (a.x, c.x, p.x)
+
+
 def test_lantern_revives_once_and_is_interrupted_by_hits():
     import origin_allies as oa
-    room, p, b = _to_phase2()
-    run(60)
-    blade = next(a for a in b.allies if a.letter == 'a')
-    lantern = next(a for a in b.allies if a.letter == 'd')
+    room, p, b = _to_wave2()
+    blade = next(a for a in b.allies if a.alive and a.letter == 'c')
+    lantern = next(a for a in b.allies if a.alive and a.letter == 'd')
     lantern.x = p.x + 900 if p.x + 900 < room.width - 2 * T else p.x - 900
     blade.take_damage(10 ** 5, from_x=p.x)
     for _ in range(int(2.5 * 60)):                               # 등장 직후 2초는 쉬고, 더미가 누우면 등불을 높이 든다
@@ -444,7 +545,7 @@ def test_lantern_revives_once_and_is_interrupted_by_hits():
     for _ in range(int((O['revive_time'] + 0.6) * 60)):
         run(1)
     assert b.revive_used
-    alive_a = [a for a in b.allies if a.alive and a.letter == 'a']
+    alive_a = [a for a in b.allies if a.alive and a.letter == 'c']
     assert len(alive_a) == 1 and alive_a[0].hp <= alive_a[0].max_hp * O['revive_hp'] + 1e-6
     alive_a[0].take_damage(10 ** 5, from_x=p.x)
     run(int(1.5 * 60))

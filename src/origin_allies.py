@@ -28,15 +28,17 @@ T = config.TILE
 LETTERS = ('a', 'b', 'c', 'd')
 NAMES = {'a': 'N-03', 'b': 'N-05', 'c': 'N-07', 'd': 'N-08'}
 SPAWN_SHOW = 0.7                       # 나타나는 시간 (이동·피해 없음)
+BLINK_SHOW = 0.45                      # 결정 빛으로 옮겨 와 다시 나타나는 시간 (이동·피해 없음)
+MELEE = ('a', 'c')                     # 붙어서 싸우는 동료: 닿지 못하면 자리를 옮긴다
+STILL_TIME = 1.0                       # 쫓는 중 사거리 밖에서 이만큼 제자리면 '닿지 못함'으로 센다 (그 뒤 ally_blink_after초면 옮긴다)
 REVIVE_COLOR = (255, 170, 120)
 
 
-def summon(owner, n=4):
-    """동료를 n명 세운다 (주인공에게서 떨어진 바닥, 서로 겹치지 않게). 세운 목록을 돌려준다."""
+def summon(owner, letters=LETTERS):
+    """동료(letters: 'a'~'d')를 세운다 (주인공에게서 떨어진 바닥, 서로·살아 있는 동료와 겹치지 않게). 세운 목록을 돌려준다."""
     room, p = owner.room, owner.player
     out = []
-    avoid = [body_rect(p)]
-    letters = LETTERS[:n]
+    avoid = [body_rect(p)] + [body_rect(a) for a in owner.allies if a.alive]
     for i, letter in enumerate(letters):
         kind = 'origin_' + letter
         w, h = config.ENEMY_STATS[kind]['hb']
@@ -54,17 +56,23 @@ def summon(owner, n=4):
 
 
 def _spot(room, p, w, h, i, avoid):
-    """i번째 동료의 자리: 주인공에게서 340px 넘게 떨어진 바닥. 양쪽을 번갈아, 가까운 것부터."""
-    ground = projectile.floor_below(room, room.width / 2, room.height - T) or T
+    """i번째 동료의 자리: 주인공에게서 300px 넘게 떨어진, 주인공과 같은 높이의 바닥(없으면 그 아래 바닥). 양쪽을 번갈아, 가까운 것부터.
+    (처음에는 방 가운데 위에서 내려 찾아 가운데 높은 발판에 섰다: 근접 무기로 닿지 않았다. 2026-12-09 봇 측정)"""
+    own = projectile.floor_below(room, p.x, p.y + 4) or T
     side = (-1, 1, -1, 1)[i % 4]
-    for dist in (420, 560, 700, 340, 840, 980):
-        for s in (side, -side):
-            x = p.x + s * dist
-            if not (2 * T <= x <= room.width - 2 * T):
-                continue
-            spot = stand_spot(room, x, ground, w, h, reach=90, avoid=avoid, floor_y=ground)
-            if spot is not None and abs(spot[0] - p.x) >= 300:
-                return spot
+    for level in ('own', 'below'):
+        for dist in (420, 560, 700, 340, 840, 980):
+            for s in (side, -side):
+                x = p.x + s * dist
+                if not (2 * T <= x <= room.width - 2 * T):
+                    continue
+                ground = projectile.floor_below(room, x, p.y + 4) or T
+                if level == 'own' and abs(ground - own) > 4:
+                    continue
+                spot = stand_spot(room, x, ground, w, h, reach=90, avoid=avoid, floor_y=ground)
+                if spot is not None and abs(spot[0] - p.x) >= 300:
+                    return spot
+    ground = projectile.floor_below(room, room.width / 2, 2 * T + 4) or T
     return stand_spot(room, room.width / 2, ground, w, h, reach=room.width / 2, avoid=avoid)
 
 
@@ -99,6 +107,10 @@ class Ally(Enemy):
         self.revive_cool = 2.0
         self.face_dir = 1 if player.x > x else -1
         self.on_ground = True
+        self.show_total = SPAWN_SHOW
+        self.blocked_for = 0.0           # 근접 동료: 주인공에게 닿지 못한 채 쫓은 시간 (층이 다르거나 동료 뒤에 줄을 섰거나 멈춰 섰다)
+        self.blink_cool = 0.0
+        self.still_x, self.still_for = x, 0.0   # 쫓는 중에 제자리에 머문 시간 (턱 앞에서 멈춤, 같은 자리 도약 되풀이)
 
     # ----- 갱신 -----
     def update(self, dt):
@@ -111,7 +123,77 @@ class Ally(Enemy):
             return
         if self.letter == 'd' and self._tick_revive(dt):
             return
+        if self.letter in MELEE and self._tick_blink(dt):
+            return
         super().update(dt)
+
+    # ----- 근접 동료의 자리 옮기기 (O3 2026-12-09, ai_probe: 높은 발판의 주인공에게 닿지 못해 멈추고 떨었다) -----
+    def _cut_off(self, dt=0.0):
+        """지금 주인공에게 붙지 못하는가: 층이 다르다(도약으로 닿지 않는 높이·한쪽 통로 발판 위), 앞 동료 뒤에 줄을 섰다,
+        또는 사거리 밖에서 STILL_TIME초 넘게 제자리다(턱 앞에서 멈춤·같은 자리 도약 되풀이. 일반 적 이동은 앞이 벽이면 선다)."""
+        p = self.player
+        if self.state != 'CHASE' or getattr(p, 'state', '') == 'DEAD':
+            self.still_x, self.still_for = self.x, 0.0
+            return False
+        if abs(self.x - self.still_x) > 24:
+            self.still_x, self.still_for = self.x, 0.0
+        self.still_for += dt
+        if self.still_for >= STILL_TIME and self.distance_x() > self.stats['attack_range'] + 10:
+            return True
+        base = self.y if self.on_ground else (projectile.floor_below(self.room, self.x, self.y + 4) or T)
+        pf = p.y if getattr(p, 'on_ground', True) else (projectile.floor_below(self.room, p.x, p.y + 4) or T)
+        if abs(pf - base) > self.stats['reach_dy']:
+            return True                                            # 둘 다 발밑 바닥으로 센다 (뛰는 동안에도: 닿지 않는 도약을 되풀이한다)
+        return self.on_ground and self._ally_ahead() is not None
+
+    def _tick_blink(self, dt):
+        """닿지 못한 채 ally_blink_after초가 지나면 주인공 층의 빈 자리(앞 동료의 반대편 먼저)로 결정 빛을 타고 옮긴다.
+        True면 이번 프레임은 옮기기만 했다."""
+        self.blink_cool = max(0.0, self.blink_cool - dt)
+        self.blocked_for = self.blocked_for + dt if self._cut_off(dt) else 0.0
+        if self.blocked_for < O['ally_blink_after'] or self.blink_cool > 0 or not self.on_ground:
+            return False
+        spot = self._blink_spot()
+        self.blocked_for = 0.0
+        if spot is None:
+            self.blink_cool = 1.0
+            return False
+        effects.spawn('origin-vanish', self.x, self.y, flip=self.face_dir < 0, duration=0.36)
+        self.x, self.y = spot
+        self.vx = self.vy = 0.0
+        self.on_ground = True
+        self.face_dir = 1 if self.player.x >= self.x else -1
+        self.show_left = self.show_total = BLINK_SHOW
+        self.blink_cool = O['ally_blink_cool']
+        self.still_x, self.still_for = self.x, 0.0
+        self.cooldown = max(self.cooldown, 0.3)                    # 나타나자마자 베지 않는다 (읽을 틈)
+        effects.spawn('origin-appear', self.x, self.y, flip=self.face_dir < 0, duration=0.4)
+        assets.play_sound('ark_teleport')
+        return True
+
+    def _blink_spot(self):
+        import origin
+        p, room = self.player, self.room
+        floor = origin.floor_at(room, p.x, p.y + 4)
+        if floor is None:
+            return None
+        avoid = [body_rect(p)] + [body_rect(o) for o in self.owner.allies if o is not self and o.alive]
+        mine = 1 if self.x >= p.x else -1
+        if abs(p.y - self.y) <= self.stats['reach_dy'] and self._ally_ahead() is not None:
+            sides = (-mine,)                                        # 같은 층에서 줄을 섰다: 반대편으로만 돌아 들어간다
+        else:
+            taken = {1 if o.x >= p.x else -1 for o in self.owner.allies if o is not self and o.alive and o.letter in MELEE
+                     and abs(o.y - p.y) < 40}
+            sides = (-mine, mine) if mine in taken else (mine, -mine)
+        for side in sides:
+            for d in (150, 210, 280):
+                x = p.x + side * d
+                if not (T <= x <= room.width - T):
+                    continue
+                spot = stand_spot(room, x, floor, self.hb_w, self.hb_h, reach=30, avoid=avoid, floor_y=floor)
+                if spot is not None and (spot[0] - p.x) * side > 100:
+                    return spot
+        return None
 
     def _tick_revive(self, dt):
         """N-08: 되살릴 더미가 있고 아직 되살리지 않았으면 등불을 높이 들어 revive_time초 동안 버틴다. True면 이번 프레임은 그것만."""
@@ -236,7 +318,7 @@ class Ally(Enemy):
     def draw(self):
         if self.show_left > 0:
             name, n = self._set('idle'), 1
-            k = 1.0 - self.show_left / SPAWN_SHOW
+            k = 1.0 - self.show_left / self.show_total
             sprites.draw_silhouette(name, n, int(self.x), int(self.y), self.face_dir, (255, 90, 110), 0.25 + 0.6 * k)
             if k > 0.5:
                 sprites.draw(name, n, int(self.x), int(self.y), self.face_dir, alpha=(k - 0.5) * 2)

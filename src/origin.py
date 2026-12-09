@@ -11,7 +11,7 @@
 몸이 들어가는지 본다. 높이는 늘 주인공이 선 바닥 높이에 맞춘다(닿지 않는 높이에 머물지 않는다).
 검: 결정 검 여섯 자루(Blade)가 몸 뒤에서 돈다. 패턴에 쓰인 검은 자리를 비웠다가 돌아온다(남은 검 수가 화면에서 보인다).
    실행 중 회전 금지라 16방향 그림(sprites.origin_blade)을 고른다.
-페이즈: 1(100~70%) 검 / 2(70~40%) 검 + 결정 덩어리, 시작할 때 동료 넷(origin_allies)을 부르고 위에서 지휘 /
+페이즈: 1(100~70%) 검 / 2(70~40%) 검 + 결정 덩어리, 시작할 때 동료 넷(origin_allies)을 2+2로 부르고 위에서 지휘 /
         3(40% 아래) + 대검·결정 낙하. 전환은 phase 동작(0.8초) 뒤 그림 접두가 바뀐다.
 자기 게이지(self_gauge): 패턴을 시작할 때·방벽 동안 오른다. 100%면 과적 폭발(burst) 뒤 무릎(KNEEL, 받는 피해 증가), 그 뒤 0%.
 패턴 고르기: boss_brain.BossBrain(2연속 상한, 헛친 패턴 피하기, 3초 막힘이면 순간이동 베기, 닿는 패턴 우선).
@@ -242,6 +242,8 @@ class Origin(BossBrain, Enemy):
         self.command_left = O['command_every']
         self.command_next = 'thrust'
         self.allies = []
+        self.wave = 0                    # 지금 나와 있는 동료 무리 (O['ally_waves'])
+        self.wave_wait = 0.0
         self.revive_used = False
         self.alt = self.floor_y            # 떠 있을 바닥 높이 (주인공이 선 바닥을 천천히 따라간다)
         self.next_phase = None
@@ -497,6 +499,8 @@ class Origin(BossBrain, Enemy):
                 opts[name] = w
         if not opts:
             opts = {n: w for n, w in WEIGHTS[self.phase].items() if PATTERNS[n]['blades'] == 0} or {'thrust': 1}
+        if ready < len(self.blades) and set(opts) <= set(self.history[-1:]):
+            return {}                                                # 검이 덜 돌아와 같은 패턴밖에 없다: 돌아올 때까지 기다린다 (찌르기만 잇달지 않게)
         d, dy = self.rel()
         if d < O['near'] and abs(dy) < LEVEL_DY:                     # 바짝 붙었다: 순간이동 베기·방벽·감옥
             for n, k in (('fan', 2), ('guard', 1), ('prison', 1)):
@@ -1148,7 +1152,8 @@ class Origin(BossBrain, Enemy):
         import origin_allies
         self.commanding = True
         self.to_COMMAND()
-        self.allies = origin_allies.summon(self, O['ally_count'])
+        self.wave, self.wave_wait = 0, 0.0
+        self.allies = origin_allies.summon(self, O['ally_waves'][0])
         self.command_left = O['command_every']
 
     def _st_command(self, dt):
@@ -1167,19 +1172,26 @@ class Origin(BossBrain, Enemy):
             self.start_pattern(name)
 
     def _tick_allies(self, dt):
-        """동료가 모두 쓰러져 흡수되면 지휘를 끝내고 내려온다."""
+        """동료 무리가 모두 쓰러져 흡수되면 wave_gap초 뒤 다음 무리를 부르고, 마지막 무리까지 끝나면 지휘를 끝내고 내려온다."""
         if not self.commanding:
             return
         import origin_allies
-        if origin_allies.all_absorbed(self):
-            self.commanding = False
-            self.command_done = True
-            effects.add_trauma(0.5)
-            assets.play_sound('ark_roar')
-            if self.state == 'COMMAND':
-                self.to_CHASE()
-            self.cooldown = max(self.cooldown, 0.8)
-            self._check_phase()
+        if not origin_allies.all_absorbed(self):
+            return
+        if self.wave + 1 < len(O['ally_waves']):
+            self.wave_wait += dt
+            if self.wave_wait >= O['wave_gap']:
+                self.wave, self.wave_wait = self.wave + 1, 0.0
+                self.allies = self.allies + origin_allies.summon(self, O['ally_waves'][self.wave])
+            return
+        self.commanding = False
+        self.command_done = True
+        effects.add_trauma(0.5)
+        assets.play_sound('ark_roar')
+        if self.state == 'COMMAND':
+            self.to_CHASE()
+        self.cooldown = max(self.cooldown, 0.8)
+        self._check_phase()
 
     def absorb(self, gain):
         """쓰러진 동료의 결정이 빨려 들어왔다."""

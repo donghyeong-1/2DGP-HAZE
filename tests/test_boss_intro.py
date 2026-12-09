@@ -348,12 +348,13 @@ def test_origin_barks_on_each_phase_and_death_and_no_float_name_at_landing():
     b.take_damage(b.max_hp, from_x=b.x)                            # 페이즈 경계에서 멈춘다
     step(int(1.2 * 60))
     assert b.phase == 2 and bi.current_bark()[1] == bi.LINES['origin']['phase2']
-    step(60)                                                       # 동료가 다 내려선 뒤
-    for a in sorted(b.allies, key=lambda a: a.letter != 'd'):      # 등불부터: 되살리기 없이 바로 흡수                                       # 동료를 모두 눕히면 흡수 뒤 내려온다
-        if a.alive:
-            a.take_damage(10 ** 5, from_x=p.x)
     O = config.ORIGIN
-    step(int((O['absorb_delay'] + O['absorb_time'] + 1.5) * 60))
+    for _wave in O['ally_waves']:                                  # 동료를 모두 눕히면 흡수 뒤 내려온다 (2+2)
+        step(60)                                                   # 다 나타난 뒤
+        for a in sorted(b.allies, key=lambda a: a.letter != 'd'):  # 등불부터: 되살리기 없이 바로 흡수
+            if a.alive:
+                a.take_damage(10 ** 5, from_x=p.x)
+        step(int((O['absorb_delay'] + O['absorb_time'] + O['wave_gap'] + 0.5) * 60))
     b.cooldown = 99.0
     b.take_damage(10 ** 6, from_x=b.x)
     step(int(2.5 * 60))

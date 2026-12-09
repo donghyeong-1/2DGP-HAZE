@@ -1144,45 +1144,48 @@ ULT_FISTS_CRACK = 1.0             # 바닥 균열이 남는 시간(초)
 # 사용자: "최종 보스 헤이즈 심장? 이거 없애고 좀 강력한 보스를 구상하자", 무기 "떠다니는 결정 검", 검·이펙트는 빨강.
 # 높이는 바닥 윗면에서 잰 px, 시간은 초. 게이지 수치(*_net)는 '맞았을 때 최종 변화'(피격 -5 포함). 아래 수치는 플레이 전 값이다.
 ORIGIN = dict(
-    hp=3400, hb=(64, 168), phases=(0.70, 0.40),
+    hp=5600, hb=(64, 168), phases=(0.70, 0.40),
     hover=14, kneel_lift=8, rise_speed=520.0, speed=330.0, accel=1100.0, keep=(300, 520), near=170,
     intro=2.6, intro_drop=820,
     orbit_r=124, orbit_cy=96, orbit_speed=42.0,
     blade_return=1500.0,
-    cooldown={1: 1.15, 2: 1.0, 3: 0.82}, windup_mult={1: 1.0, 2: 0.92, 3: 0.84},
+    cooldown={1: 1.6, 2: 1.4, 3: 1.15}, windup_mult={1: 1.0, 2: 0.92, 3: 0.84},
     # 1 찌르기 (point): 한 자루씩 겨눠 날린다. 겨눔 aim초 중 끝 lock초는 방향이 고정된다
-    thrust_count=(3, 4, 5), thrust_aim=0.66, thrust_lock=0.28, thrust_gap=0.40, thrust_speed=1550.0, thrust_range=1500,
-    thrust_damage=12,
+    thrust_count=(2, 3, 4), thrust_aim=0.66, thrust_lock=0.28, thrust_gap=0.50, thrust_speed=1550.0, thrust_range=1500,
+    thrust_damage=6,
     # 2 검 비 (raise): 검이 위로 올랐다가 표시된 자리에 내리꽂힌다. 꽂힌 검은 stay초 남는다(닿으면 stuck_damage)
-    rain_rise=0.45, rain_warn=0.95, rain_gap=0.09, rain_speed=2400.0, rain_damage=14, rain_spacing=150,
-    rain_stay=(1.5, 1.8, 2.1), stuck_damage=8, stuck_w=30, stuck_h=80,
+    rain_rise=0.45, rain_warn=0.95, rain_gap=0.09, rain_speed=2400.0, rain_damage=8, rain_spacing=150,
+    rain_stay=(1.5, 1.8, 2.1), stuck_damage=5, stuck_w=30, stuck_h=80,
     # 3 순간이동 부채 베기 (sweep): 사라짐 -> 주인공 곁(검사된 자리)에 나타남 -> 예고 -> 부채꼴. 판정은 앞쪽 reach x 몸 위아래
-    fan_vanish=0.30, fan_appear=0.58, fan_gap=170, fan_reach=250, fan_damage=18, fan_net=-12,
+    fan_vanish=0.30, fan_appear=0.58, fan_gap=170, fan_reach=250, fan_damage=10, fan_net=-12,
     # 4 검 방벽 (cross): 검이 빠르게 돌며 앞에서 오는 공격을 막는다. 그동안 자기 게이지가 오른다. 등 뒤·위에서는 맞는다
     guard_time=2.4, guard_gain=24.0, guard_block_gain=2.0, guard_above=110,
     # 5 검 감옥 (clench): 주인공 둘레에 검이 둥글게 선다(가운데는 예고 시작 때 고정) -> 한꺼번에 안으로 찌른다
-    prison_r=230, prison_form=0.35, prison_warn=1.15, prison_damage=20, prison_net=15,
+    prison_r=230, prison_form=0.35, prison_warn=1.15, prison_damage=10, prison_net=8,
     # 6 일제 관통 (spread): 검 여섯이 사방으로 뻗었다가 돌아온다. 나갈 때·돌아올 때 두 번 판정. 2페이즈부터 두 번
-    volley_align=0.7, volley_out=0.32, volley_hold=0.22, volley_back=0.32, volley_range=640, volley_damage=11,
+    volley_align=0.7, volley_out=0.32, volley_hold=0.22, volley_back=0.32, volley_range=640, volley_damage=6,
     # 7 결정 기둥 (clench, 2페이즈~): 발밑과 옆에서 솟는다. 발밑 것은 솟자마자 깨지고, 옆 것은 stand초 벽이 된다
-    pillar_warn=0.85, pillar_side=240, pillar_stand=2.2, pillar_damage=14,
+    pillar_warn=0.85, pillar_side=240, pillar_stand=2.2, pillar_damage=7,
     # 8 조각 던지기 (point, 2페이즈~): 포물선. 땅에 닿으면 작은 기둥
-    chunk_count=(0, 3, 4), chunk_gap=0.32, chunk_flight=0.85, chunk_gravity=1800.0, chunk_damage=10, chunk_splash=70,
+    chunk_count=(0, 3, 4), chunk_gap=0.32, chunk_flight=0.85, chunk_gravity=1800.0, chunk_damage=7, chunk_splash=70,
     # 9 대검 (spread, 3페이즈): 표시된 세로 줄에 내리꽂힌다. 이 싸움에서 가장 큰 한 방, 예고도 가장 길다
-    great_warn=1.6, great_track=0.9, great_speed=3600.0, great_w=110, great_damage=28, great_net=-15, great_stay=1.1,
+    great_warn=1.6, great_track=0.9, great_speed=3600.0, great_w=110, great_damage=20, great_net=-15, great_stay=1.1,
     # 10 결정 낙하 (raise, 3페이즈): 여러 곳에 떨어진다
-    meteor_count=5, meteor_warn=1.0, meteor_gap=0.16, meteor_speed=2600.0, meteor_w=90, meteor_damage=14, meteor_spacing=200,
+    meteor_count=5, meteor_warn=1.0, meteor_gap=0.16, meteor_speed=2600.0, meteor_w=90, meteor_damage=9, meteor_spacing=200,
     # 자기 게이지 (주인공의 각성을 늘 켜 둔 존재): 패턴을 시작할 때 오르고 방벽 동안 차오른다. 100%면 과적 폭발 -> 무릎
     self_gain=dict(thrust=10, rain=12, fan=12, guard=0, prison=14, volley=12, pillar=10, chunk=10, greatblade=16, meteor=14),
     self_hit_gain=0.03,                    # 맞은 피해 1당 이만큼 (공격적으로 싸우면 과적이 빨리 온다)
-    burst_warn=1.7, burst_r=400, burst_damage=26, burst_net=20, burst_cap=95,
+    burst_warn=1.7, burst_r=400, burst_damage=14, burst_net=10, burst_cap=80,
     kneel_time=4.0, kneel_mult=1.6, kneel_recover=0.7,
     # 게이지 처형 막기 (E2 규칙): 게이지를 더 깎는 공격(*_net < -5)은 주인공 게이지가 drain_floor 이상일 때만 깎는다
     drain_floor=40, low_gauge=25,
     # 동료 실험체 (2페이즈 시작): 그동안 N-00은 위에서 지휘한다
-    command_height=640, command_mult=0.2, command_every=3.4, ally_count=4,
+    command_height=640, command_mult=0.2, command_every=4.2,
+    # 동료는 2+2로 나온다 (넷이 한꺼번에면 검 여섯·보스와 겹쳐 화면이 읽히지 않고, 봇이 2페이즈를 넘지 못했다): 앞 무리가 흡수되면 wave_gap초 뒤 다음 무리
+    ally_waves=(('a', 'b'), ('c', 'd')), wave_gap=1.0,
     absorb_delay=0.8, absorb_time=1.1, absorb_gain=10,
     revive_time=3.0, revive_retry=5.0, revive_hp=0.5,
+    ally_blink_after=1.2, ally_blink_cool=3.0,     # 근접 동료: 주인공에게 닿지 못한 채 이만큼 쫓으면 주인공 층으로 옮긴다
     shards=40,
 )
 ENEMY_STATS['origin'] = dict(
@@ -1190,21 +1193,21 @@ ENEMY_STATS['origin'] = dict(
     windup=1.0, attack_time=0.1, cooldown=1.0, gain_on_hit=0, sprite='v6_origin_idle', leap=0.0, code_drawn=True)
 # 동료 실험체: N-03 칼날 팔 돌격 / N-05 떠 있는 파편 원거리 / N-07 결정 방패 / N-08 결정 등불 지원 (이름·번호는 임시)
 ENEMY_STATS['origin_a'] = dict(
-    hp=300, hb=(46, 120), speed=250.0, sight=4000, sight_dy=900, attack_range=130, reach_dy=150, damage=11,
+    hp=240, hb=(46, 120), speed=250.0, sight=4000, sight_dy=900, attack_range=130, reach_dy=150, damage=8,
     windup=0.5, attack_time=0.25, cooldown=1.0, gain_on_hit=0, sprite='v6_origin_ally_a_idle', leap=900.0,
     moves=[('swing', 3), ('lunge', 3)], lunge_speed=780.0, walk_px=26.0, code_drawn=True)
 ENEMY_STATS['origin_b'] = dict(
-    hp=220, hb=(44, 118), speed=200.0, sight=4000, sight_dy=900, attack_range=700, reach_dy=700, damage=9,
-    windup=0.6, attack_time=0.3, cooldown=1.9, gain_on_hit=0, sprite='v6_origin_ally_b_idle', leap=900.0,
-    moves=[('throw', 3), ('volley', 2)], keep_away=320, approach=620, projectile_speed=620.0, back_speed=0.6,
+    hp=180, hb=(44, 118), speed=200.0, sight=4000, sight_dy=900, attack_range=700, reach_dy=700, damage=6,
+    windup=0.6, attack_time=0.3, cooldown=2.4, gain_on_hit=0, sprite='v6_origin_ally_b_idle', leap=900.0,
+    moves=[('throw', 3), ('volley', 1)], keep_away=320, approach=620, projectile_speed=620.0, back_speed=0.6,
     walk_px=26.0, code_drawn=True)
 ENEMY_STATS['origin_c'] = dict(
-    hp=420, hb=(54, 124), speed=170.0, sight=4000, sight_dy=900, attack_range=140, reach_dy=150, damage=12,
+    hp=340, hb=(54, 124), speed=170.0, sight=4000, sight_dy=900, attack_range=140, reach_dy=150, damage=7,
     windup=0.7, attack_time=0.3, cooldown=1.3, gain_on_hit=0, sprite='v6_origin_ally_c_idle', leap=850.0,
     moves=[('swing', 2), ('bash', 3)], bash_speed=640.0, walk_px=28.0, front_mult=0.25, code_drawn=True)
 ENEMY_STATS['origin_d'] = dict(
-    hp=240, hb=(44, 118), speed=190.0, sight=4000, sight_dy=900, attack_range=720, reach_dy=700, damage=8,
-    windup=0.8, attack_time=0.3, cooldown=2.6, gain_on_hit=0, sprite='v6_origin_ally_d_idle', leap=850.0,
+    hp=200, hb=(44, 118), speed=190.0, sight=4000, sight_dy=900, attack_range=720, reach_dy=700, damage=5,
+    windup=0.8, attack_time=0.3, cooldown=3.2, gain_on_hit=0, sprite='v6_origin_ally_d_idle', leap=850.0,
     moves=[('throw', 1)], keep_away=380, approach=680, projectile_speed=520.0, back_speed=0.6, walk_px=26.0, code_drawn=True)
 for _k in ('origin', 'origin_a', 'origin_b', 'origin_c', 'origin_d'):
     HIT_MATERIAL[_k] = 'boss_crystal' if _k == 'origin' else 'armor_crystal'

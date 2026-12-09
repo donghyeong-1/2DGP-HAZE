@@ -284,7 +284,7 @@ def test_neighbour_baked_rooms_are_loaded_ahead_and_others_released():
         assets._images['rooms/old_cell.png'] = object()               # 앞 방 그림 (놓아야 한다)
         assets._images['backgrounds/far_cell.png'] = object()        # 배경은 그대로
         assets.image = lambda path: loaded.append(path) or assets._images.setdefault(path, object())
-        R.plan_preload((TEMPLATE, THEME), [(n, THEME) for n in others] + [('no_such_room', THEME), (TEMPLATE, 'foundry')])
+        R.plan_preload((TEMPLATE, THEME), [(n, THEME) for n in others] + [('no_such_room', THEME), (TEMPLATE, 'no_such_theme')])   # M3a: 켜지 않은 테마의 예 (foundry는 켰다)
         assert 'rooms/old_cell.png' not in assets._images and 'backgrounds/far_cell.png' in assets._images
         want = [f'rooms/{n}_{THEME}{part}.png' for n in others for part in R.BAKED_PARTS]
         assert R._preload == want

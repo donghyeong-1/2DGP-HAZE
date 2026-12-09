@@ -1,0 +1,12 @@
+{
+ "template": "hall_01",
+ "theme": "foundry",
+ "grid_hash": "9a4fb0d432c20351",
+ "seed": 584551600,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_foundry_pc.png",
+ "mid": "backgrounds/mid_foundry_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_foundry/main.js, code-drawn",
+ "lamps": []
+}

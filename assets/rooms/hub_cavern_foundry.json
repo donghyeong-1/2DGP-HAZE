@@ -1,0 +1,12 @@
+{
+ "template": "hub_cavern",
+ "theme": "foundry",
+ "grid_hash": "f66b6b0073a73ccc",
+ "seed": 1101272665,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_foundry_pc.png",
+ "mid": "backgrounds/mid_foundry_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_foundry/main.js, code-drawn",
+ "lamps": []
+}

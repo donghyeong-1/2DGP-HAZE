@@ -417,7 +417,7 @@ class Room:
         if self.far_over is not None and self.far_mix > 0:
             assets.draw_image_tinted(assets.image(self.far_over), config.SCREEN_W // 2, 0, '', (255, 255, 255), self.far_mix)
         if self.baked is not None and config.ROOM_ART_BG == 'old_veil':      # M2-fix: 예전 배경을 한 겹 가라앉혀 구운 방이 떠 보이게
-            color, alpha = config.ROOM_BG_VEIL
+            color, alpha = config.ROOM_BG_VEIL_THEME.get(self.theme, config.ROOM_BG_VEIL)   # M3a: 테마별 안개
             assets.draw_rect_color(0, 0, config.SCREEN_W, config.SCREEN_H, color, alpha)
         assets.draw_offset = screen_offset
 

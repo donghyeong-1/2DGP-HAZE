@@ -3,6 +3,7 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
+- [Claude Code, E2-fx 보스 이펙트 키우기, 브랜치 `donghyeong-1/e2-boss-rework`] 크래셔 세 번 내리치기·던지기, 문지기 증원 표시·등장·뛰어올라 내려찍기·밀쳐내기, 아크 순간이동. 고치는 파일: `tools/fx_e2_boss.py`, `assets/effects`·`assets/light`의 보스 시트, `src/boss.py`·`src/gatekeeper.py`·`src/ark.py`(이펙트 부르는 줄만), `src/light.py`(SHEET_FLASH 한 줄), `tests/test_e2_bosses.py`, `tools/e2_shots.py`
 - [Claude Code] O3 최종 보스 N-00 원형 코드와 헤이즈 심장 없애기 (브랜치 donghyeong-1/o3-origin-boss): 새 보스 파일, src/stage.py, src/boss_intro.py, src/heart.py(삭제), src/effects.py, src/config.py(ORIGIN), tests/test_heart.py 등
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)

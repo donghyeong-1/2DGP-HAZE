@@ -101,6 +101,7 @@ class Tutorial:
     def update(self, dt):
         self.update_with(self.player, self.stage, dt)
 
+    @kit.core_scope
     def draw(self):
         """왼쪽 위 체력 아래의 안내 카드 (화면 가운데·캐릭터를 가리지 않게, 11/22 UI v4).
         왼쪽에 청록 띠, 제목, 왼쪽 정렬 줄, 아래에 남은 시간 막대. 옆에서 미끄러져 들어왔다 나간다."""

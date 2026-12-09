@@ -16,8 +16,10 @@ ART = 'ui/uc_'                 # 예전(결정형) 부품 그림 접두 (assets/
 # 2026-11-27 UI 컨셉 확정 'mist': 타이틀 = B 감시 단말, 증강 선택 = A 안개 미니멀 (um_*, tools/make_ui_mist.py).
 #   플레이 중 HUD는 11/27 H1부터 '가는 선 + 어두운 바탕'(아래 hud_* 함수). 그 밖의 화면(일시정지·설정·상점·결과)은 아직 'plate'와 같다 (upx_*, 없으면 up_)
 # 이름·크기가 같아 접두만 바꿔 끼운다. 예전 그림은 지우지 않는다.
-SKIN_PREFIX = {'mist': 'upx_', 'plate': 'upx_', 'plate_code': 'up_', 'crystal': 'uc_'}
-FALLBACK = {'mist': 'up_', 'plate': 'up_'}                  # 이 스킨에 없는 부품은 이 접두로
+# 2026-12-09 UX1 'core' (시험, 기본값 아님): mist와 똑같이 그리되 세 화면(타이틀·플레이 중 HUD·증강 카드)을 그리는 동안만
+#   mist 부품 um_<이름> 대신 pixelcore로 구운 uk_<이름>을 쓴다 (tools/bake_ui.py. 없는 부품은 um_ 그대로). 그 밖의 화면은 mist 그대로
+SKIN_PREFIX = {'mist': 'upx_', 'core': 'upx_', 'plate': 'upx_', 'plate_code': 'up_', 'crystal': 'uc_'}
+FALLBACK = {'mist': 'up_', 'core': 'up_', 'plate': 'up_'}   # 이 스킨에 없는 부품은 이 접두로
 _exists = {}
 
 
@@ -28,17 +30,56 @@ def skin():
 
 def is_plate():
     """철판 계열 스킨인가 (PixelLab·코드 둘 다: 노란 꺾쇠, 청록은 헤이즈에만, 결정 장식 없음). 'mist'도 타이틀·증강·HUD 밖은 철판."""
-    return skin() in ('mist', 'plate', 'plate_code')
+    return skin() in ('mist', 'core', 'plate', 'plate_code')
 
 
 def is_pixellab_plate():
     """PixelLab 철판 부품(upx_*)을 쓰는 스킨인가."""
-    return skin() in ('mist', 'plate')
+    return skin() in ('mist', 'core', 'plate')
 
 
 def is_mist():
-    """2026-11-27 확정 컨셉: 타이틀은 감시 단말, 증강 선택은 안개 미니멀 (um_*)."""
-    return skin() == 'mist'
+    """2026-11-27 확정 컨셉: 타이틀은 감시 단말, 증강 선택은 안개 미니멀 (um_*). 'core'도 mist와 같은 화면 구성이다."""
+    return skin() in ('mist', 'core')
+
+
+def is_core():
+    """UX1 'core': 세 화면에 pixelcore 부품(uk_*)을 쓰는 mist."""
+    return skin() == 'core'
+
+
+_core_depth = [0]
+
+
+class core_parts:
+    """with core_parts(): 이 안에서 그리는 동안만 um()이 'core' 부품(uk_)을 돌려준다 (타이틀·HUD·증강 카드).
+    hud_panel·keycap 같은 함수는 메뉴 화면도 같이 쓰므로 스킨만으로 바꾸면 메뉴까지 바뀐다."""
+    def __enter__(self):
+        _core_depth[0] += 1
+        return self
+
+    def __exit__(self, *exc):
+        _core_depth[0] -= 1
+
+
+def core_scope(fn):
+    """함수를 core_parts() 안에서 부르게 하는 꾸밈 (세 화면의 그리기 함수에 붙인다)."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapped(*args, **kw):
+        with core_parts():
+            return fn(*args, **kw)
+    return wrapped
+
+
+def um(name):
+    """mist 부품 경로 'ui/um_<name>'. core 스킨의 세 화면 안이면 'ui/uk_<name>'이 있을 때 그것."""
+    if _core_depth[0] and skin() == 'core':
+        rel = 'ui/uk_' + name
+        if _has(rel):
+            return rel
+    return 'ui/um_' + name
 
 
 WEAPON_STYLES = ('flat', 'a', 'b', 'c', 'd', 'da', 'row')    # d = W2 떠 있는 칸, da = W3, row = W4 한 줄(기본값)
@@ -72,7 +113,9 @@ def art(rest):
 
 
 def part_name(name):
-    """'uc_<부품>' 이름을 지금 스킨의 이름으로 (그 밖의 이름은 그대로)."""
+    """'uc_<부품>' 이름을 지금 스킨의 이름으로. 'um_<부품>'은 core 세 화면 안에서 uk_로 (그 밖의 이름은 그대로)."""
+    if name.startswith('um_'):
+        return um(name[3:] + '.png')[3:-4]
     return art(name[3:] + '.png')[3:-4] if name.startswith('uc_') else name
 
 
@@ -398,7 +441,7 @@ def hud_panel(kind, x, y, w, h, tone='line', alpha=HUD_WELL_ALPHA):
         return
     x, y, w, h = int(x), int(y), max(int(w), 8), max(int(h), 8)
     assets.draw_rect_color(x + 2, y + 2, w - 4, h - 4, HUD_WELL, alpha)
-    img = assets.image(f'ui/um_hud_frame_{tone}.png')
+    img = assets.image(um(f'hud_frame_{tone}.png'))
     size, c = img.w, HUD_EDGE
     m = size - 2 * c
     for along in range(0, w - 2 * c, m):
@@ -421,7 +464,7 @@ def hud_fill(color, x, y, w, h):
     w = int(w)
     if w <= 0:
         return
-    img = assets.image(f'ui/um_fill_{color}_{h}.png')
+    img = assets.image(um(f'fill_{color}_{h}.png'))
     assets.draw_clip(img, 0, 0, min(w, img.w), h, int(x), int(y))
 
 
@@ -438,7 +481,7 @@ def hud_bar(color, x, y, w, h, ratio, empty='empty', tone='line'):
 def hud_icon(name, x, y):
     """HUD 작은 표시: mist에서 대시·콤보·단계 점은 가는 선 그림(um_*), 그 밖(하트·물약·조준점 등)은 icon()과 같다."""
     if is_mist() and name in MIST_MARKS:
-        img = assets.image(f'ui/um_{name[3:]}.png')
+        img = assets.image(um(f'{name[3:]}.png'))
         assets.draw_image(img, int(x) + img.w // 2, int(y))
         return img.w, img.h
     return icon(name, x, y)

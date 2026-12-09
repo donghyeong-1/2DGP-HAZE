@@ -9,6 +9,12 @@
 - 게임 파일: `assets/rooms/<템플릿>_<테마>{,_planks,_plug}.png` + `.json`, 테마 배경 `assets/backgrounds/{far,mid}_<테마>_pc.png`
 - 켜기: `src/config.py`의 `ROOM_ART = 'baked'`, `ROOM_ART_THEMES = ('cell',)`. 테마를 켜기 전에 그 테마의 조합을 **전부** 굽는다
   (`tests/test_baked_room.py`의 `test_enabled_themes_have_no_missing_room`이 빠진 방을 찾는다). 모든 방을 예전 타일로 되돌리기: `ROOM_ART = 'tiles'`.
+- 배경 (M2-fix): `ROOM_ART_BG = 'old_veil'`이 기본이다. 구운 방 뒤에는 **예전 테마 배경**(`backgrounds/far_<테마>.png`, `mid_<테마>.png`,
+  Codex 그림)을 그대로 깔고, 그 위에 옅은 남색 안개 한 겹(`ROOM_BG_VEIL`)을 덮은 뒤 방을 그린다. `'old'`는 안개 없이, `'pc'`는 pixelcore로 구운 `_pc` 배경.
+  세 가지를 실제 창에서 5방(twin_11·terrace_10·shaft_09·start_hall·causeway_12)씩 견줘 골랐다: 예전 그림이 판자촌 지붕·청록 불빛·전선으로 훨씬 풍부하고,
+  안개 한 겹이 구운 벽·발판을 배경에서 떼어 준다. **그래서 2차(다른 테마)는 방 그림만 구우면 된다** (`bake <테마> --no-bg`). `_pc` 배경은 비교용으로 남긴다.
+- 이웃 방 미리 읽기 (M2-fix): 방에 들어서면 문 너머 방의 구운 그림을 줄 세워 한 프레임에 한 장씩 읽고, 지금·이웃 방이 아닌 구운 그림은 캐시에서 놓는다
+  (`room.plan_preload`, `room.preload_step`). 첫 방(판 시작)만 들어설 때 읽는다.
 
 ## 1. 환경
 
@@ -52,7 +58,7 @@ python tools/m2_shots.py pair shots/m2/tiles shots/m2/now twin_11 out.png   # �
 
 | 일 | 시간 |
 |---|---|
-| 방 하나 굽기 (방·발판·문 막이 세 장면을 찍고 PNG로) | 10~16초 |
+| 방 하나 굽기 (방·발판·문 막이 세 장면을 찍고 PNG로) | 9~16초 |
 | 원경·중경 | 5~6초 |
 | cell 23방 전부 | 4~5분 |
 | 실제 창 촬영 23방 | 약 3분 |
@@ -84,10 +90,11 @@ python tools/m2_shots.py pair shots/m2/tiles shots/m2/now twin_11 out.png   # �
 3. `main.js`에서 고칠 곳:
    - **재질 색** `const STONE = rampFrom([...])` 줄들 (어두움 → 밝음). 방은 캐릭터보다 채도·명도를 낮게, 그러나 어둡지 않게.
      벽(STONE)은 중경(MID)보다 확실히 밝게: 단단한 벽과 배경이 헷갈리지 않게.
-   - **벽 그리기** `masonry()` (돌 쌓기 무늬), `paintRoom()` (덩어리·바닥 윗면·관·문틀·발판 순서), `walkTops()` (밟는 윗면을 늘 밝게)
+   - **벽 그리기** `masonry()` (돌 쌓기: `stoneLayout()`이 단 높이·돌 폭을 정하고, 돌마다 1px 줄눈·밝은 윗모서리·어두운 아랫모서리·돌 단위 젖은 돌·곰보.
+     M2-fix에서 흐린 무늬(`courses` 패턴 + `vary`·`wear`)를 이걸로 바꿨다. 또렷함은 여기서 나온다), `outlines()` (단단한 칸의 옆·아랫면에 짙은 남색 1px), `paintRoom()` (덩어리·바닥 윗면·관·문틀·발판 순서), `walkTops()` (밟는 윗면을 늘 밝게)
    - **방마다 다른 것** `roomFeatures()`가 고르는 함수들 (무너진 구석·관 다발·방수포·매단 우리·벽 구멍). 구역에 맞는 것으로 바꾼다
    - **얇은 발판** `catwalk()`, `scaffold()`
-   - **배경** `paintSky()`, `paintFar()`, `paintMid()`
+   - **배경** `paintSky()`, `paintFar()`, `paintMid()`: 기본(`old_veil`)에서는 쓰지 않는다. 예전 테마 배경(`backgrounds/far_<테마>.png`)이 없을 때만 고친다
    - **빛** 맨 아래 `ENV`(채움빛 `near`, 달빛 `sun`, 열쇠 빛 `keyLight`)와 `LIGHTS`(등은 게임의 등 자리, 문은 옅은 찬빛)
    - **팔레트** `PAL` (새 재질 램프를 넣고, 등불 아래 섞이는 색은 `mixRamps`에)
 4. `python tools/bake_room.py bake foundry --look` → 실제 창(`m2_shots.py rooms`, 구역을 그 테마로 돌리는 부분은 `rooms()`의

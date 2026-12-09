@@ -13,6 +13,10 @@ ROOM_ROWS = SCREEN_H // TILE  # 18
 #   테마를 켜기 전에 그 테마의 조합을 전부 굽는다 (tests/test_baked_room.py가 빠진 방이 없는지 본다)
 ROOM_ART = 'baked'
 ROOM_ART_THEMES = ('cell',)
+# M2-fix (2026-12-10): 구운 방 뒤에 깔 배경. 'old' 예전 그림(backgrounds/far_<테마>, mid_<테마>) 그대로 /
+#   'old_veil' 예전 그림 위에 옅은 남색 안개 한 겹(ROOM_BG_VEIL: 구운 벽·발판이 배경에서 떠 보이게) / 'pc' pixelcore로 구운 새 배경(_pc)
+ROOM_ART_BG = 'old_veil'
+ROOM_BG_VEIL = ((14, 20, 34), 0.32)   # (색, 불투명도): 원경·중경 위, 방 그림 아래
 ROOM_LIGHTMAP = False        # PC1의 구운 빛 지도(캐릭터 위에 곱하기). M2에서 뺐다: 늘 False (src/light.py가 그리는 층을 고를 때 읽는다)
 # L2 (2026-12-09): 움직이는 빛. 주인공 둘레 빛 웅덩이와 무거운 기술의 번쩍임이 맵을 밝힌다 (src/light.py). False면 L2 전과 같은 그림
 DYN_LIGHT = True

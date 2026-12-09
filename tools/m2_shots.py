@@ -52,7 +52,10 @@ def rooms(out, art='baked', templates=None):
     meta.PATH = os.path.join(tempfile.mkdtemp(), 'save.json')
     meta.reset()
     options.PATH = os.path.join(tempfile.mkdtemp(), 'opt.json')
+    art, _, bg = art.partition(':')                  # 'baked:old' 처럼 구운 방 뒤 배경(config.ROOM_ART_BG)을 고른다
     config.ROOM_ART = art
+    if bg:
+        config.ROOM_ART_BG = bg
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, b'0')
     open_canvas(config.SCREEN_W, config.SCREEN_H)
     from window_place import place_window
@@ -114,6 +117,13 @@ def rooms(out, art='baked', templates=None):
         st.layout[coord].pop('theme', None)
         links = st.links_of(coord)
         side = 'L' if 'L' in links else sorted(links)[0]
+        if os.environ.get('M2_PRELOAD'):               # M2-fix: 이웃 방에 먼저 들어가 몇 프레임 지낸 뒤(미리 읽기가 도는 동안) 이 방으로 온다
+            import room as room_mod
+            st.enter_room(st.neighbour(coord, side), S.OPPOSITE[side])
+            play_mode.room = st.room
+            for _ in range(12):
+                st.update(1 / 60)
+            timing.setdefault('_preload_left', {})[tpl] = len(room_mod._preload)
         t0 = time.perf_counter()
         st.enter_room(coord, side)
         play_mode.room = st.room

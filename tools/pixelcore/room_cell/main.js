@@ -48,6 +48,7 @@ const FAR = rampFrom([0x04070e, 0x080d18, 0x0f1626, 0x18223a, 0x24314d], 7);    
 const MID = rampFrom([0x05070c, 0x0a0e17, 0x111723, 0x19202e, 0x232b3b, 0x2e3648], 8);   // 감옥 안쪽 벽: 방 벽보다 한참 어둡고 채도가 낮다 (단단한 벽과 배경을 가른다)
 const CLOTH = rampFrom([0x14111a, 0x33283a, 0x4d3c50, 0x6a5468, 0x87707f], 6);                        // 빨랫줄 천 (바랜 보라)
 const TARP = rampFrom([0x10120c, 0x262a1c, 0x3c412b, 0x565b3c, 0x707550], 6);                          // 방수포 (바랜 국방색, 방 안에 거는 천)
+const OUTLINE = rampFrom([0x05070c, 0x0a0e1a], 2);                                                    // 실루엣 테두리 (캐릭터 윤곽선 계열)
 const RUST = rampFrom([0x120a06, 0x2c160b, 0x4a2612, 0x6a3a1c], 5);                                     // 녹물 자국
 const WIN = rampFrom([0x5a3010, 0xb8661c, 0xe9a04a], 3);                                     // 먼 창 불빛
 const MOON = rampFrom([0x9aa7c2, 0xc9d3e6, 0xeef2fa], 3);                                    // 달
@@ -100,13 +101,72 @@ const scaffoldFoot = (/** @type {any} */ p) => { for (let k = p.r + 1; k < Math.
 
 // ---------------------------------------------------------------- 방(놀이 판) 그리기
 const zS = Z.SURFACE;
-/** 석조 덩어리 한 판: 쌓은 돌(단 7px), 모서리는 둥글게 닳고, 구조를 따라 벽돌로 메운 자리 */
-function masonry(/** @type {any} */ L, /** @type {any} */ shape, /** @type {number} */ seed, /** @type {number} */ z) {
-  // 덩어리마다 단 높이(6~9px)·어긋남·큰 돌 비율이 다르다: 같은 줄눈이 방 전체에 찍혀 보이지 않게 (M2)
-  const cell = 6 + Math.floor(hash2(seed, RS, 1) * 4), tall = 0.1 + hash2(seed, RS, 2) * 0.25, jitter = 0.3 + hash2(seed, RS, 3) * 0.25;
-  paintSurface(L, shape, formBevel(shape, { width: 3, profile: 'round' }),
-    { ramp: STONE, body: 6, pattern: patternSum(patternOf('courses', { cell, jitter, tall, seed: seed + RS }), patternOf('grain', { align: 'rows', seed: seed + RS + 1 })),
-      wear: { amount: 0.3 }, vary: 0.35, occ: 255, seed: seed + RS + 2 }, { z });
+/** 돌 쌓기 배치: 단(높이 hMin~hMax)마다 돌 폭(wMin~wMax)이 다르고 이음이 어긋난다. at(x, y) -> 단 i, 돌 j, 돌 안의 dx·dy, 단 높이 h */
+function stoneLayout(/** @type {number} */ seed, /** @type {number} */ hMin, /** @type {number} */ hMax, /** @type {number} */ wMin, /** @type {number} */ wMax) {
+  const courseOf = new Int16Array(RH), top = [], hs = [], maps = [];
+  let y = -Math.floor(hash2(seed, 1, 501) * hMax), i = 0;
+  while (y < RH) {
+    const h = hMin + Math.floor(hash2(i, seed, 502) * (hMax - hMin + 1));
+    for (let yy = Math.max(0, y); yy < Math.min(RH, y + h); yy++) courseOf[yy] = i;
+    top.push(y); hs.push(h);
+    const m = new Int32Array(RW);                                   // x -> (돌 번호 << 8) | dx
+    let x = -Math.floor(hash2(i, seed, 503) * wMax), j = 0;
+    while (x < RW) {
+      const w = wMin + Math.floor(hash2(i * 131 + j, seed, 504) * (wMax - wMin + 1));
+      for (let xx = Math.max(0, x); xx < Math.min(RW, x + w); xx++) m[xx] = (j << 8) | (xx - x);
+      x += w; j++;
+    }
+    maps.push(m); y += h; i++;
+  }
+  return (/** @type {number} */ px, /** @type {number} */ py) => {
+    const ci = courseOf[py], v = maps[ci][px];
+    return { i: ci, j: v >> 8, dx: v & 255, dy: py - top[ci], h: hs[ci] };
+  };
+}
+
+/** 석조 덩어리 한 판 (M2-fix: 또렷한 도트): 돌마다 1px 줄눈, 밝은 윗모서리 한 줄, 어두운 아랫모서리 한 줄, 돌마다 한 단씩 다른 바탕.
+ *  젖은 돌은 번진 얼룩이 아니라 돌 단위로 한 단 어둡게 (경계가 분명한 덩어리). inside(x, y): 이 덩어리의 px인가. box: 덩어리를 감싸는 사각형 */
+function masonry(/** @type {any} */ L, /** @type {(x: number, y: number) => boolean} */ inside, /** @type {number} */ seed, /** @type {number} */ z,
+  /** @type {any} */ o = {}) {
+  const ramp = o.ramp ?? STONE, base = o.body ?? 7, [bx, by, bw, bh] = o.box ?? [0, 0, RW, RH];
+  const at = stoneLayout(seed + RS, o.hMin ?? 8 + Math.floor(hash2(seed, RS, 1) * 2), o.hMax ?? 11 + Math.floor(hash2(seed, RS, 2) * 2), o.wMin ?? 12, o.wMax ?? 26);
+  const cls = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const st = at(x, y);
+    if (st.dy === 0 || st.dx === 0) return 1;                      // 줄눈
+    const chip = hash2(st.i * 977 + st.j, seed, 506);              // 깨진 모서리: 돌 넷 중 하나는 위 모서리 한 귀퉁이가 2px 깎였다
+    if (chip < 0.25 && st.dy === 1 && st.dx <= 2) return 1;
+    if (chip > 0.88 && st.dy <= 2 && st.dx === 1) return 1;
+    if (st.dy === 1) return 2;                                      // 윗모서리 (빛을 받는다)
+    if (st.dy === st.h - 1) return 3;                               // 아랫모서리 (그늘)
+    if (st.dx === 1) return 4;                                      // 왼모서리 (빛이 왼쪽 위에서)
+    const wet = valueNoise((x - st.dx) / 40, st.i / 3, seed + 77) > 0.68;   // 젖은 돌: 이웃 돌끼리 무리지어
+    if (wet) return 5;
+    const pit = hash2(Math.floor(x / 2), Math.floor(y / 2), seed + 507);   // 곰보: 2px 덩어리로 파인 자리 (어둡게)
+    if (st.dy > 2 && st.dy < st.h - 2 && st.dx > 2 && hash2(st.i * 977 + st.j, seed, 508) < 0.35 && pit < 0.05) return 3;   // 돌 셋 중 하나만, 몇 개씩
+    const h = hash2(st.i * 977 + st.j, seed, 505);
+    return h < 0.3 ? 6 : h > 0.8 ? 7 : 0;                          // 돌마다 한 단 어둡게·밝게
+  };
+  const sh = shapeFn(bx, by, bw, bh, (x, y) => (inside(x, y) ? 1 : 0));
+  const form = formBevel(sh, { width: 2, profile: 'round' });
+  const bodies = [[0, 0], [6, -1], [7, 1], [5, -2], [1, -5], [2, 3], [3, -3], [4, 1]];   // M2-fix: 줄눈·윗모서리·아랫모서리를 한 단씩 더 벌렸다
+  for (const [c, d] of bodies) {
+    const part = shapeFn(bx, by, bw, bh, (x, y) => (inside(x, y) && cls(x, y) === c ? 1 : 0));
+    paintSurface(L, part, form, { ramp, body: Math.max(0, Math.min(ramp.length - 1, base + d)), occ: 255, seed: seed + c }, { z });
+  }
+}
+
+/** 실루엣 테두리: 단단한 칸이 빈 칸·발판 칸과 닿는 옆·아랫면 가장자리에 짙은 남색 1px (캐릭터 윤곽선과 같은 계열).
+ *  밟는 윗면은 테두리 대신 밝은 판석 줄이 맡는다 (walkTops) */
+function outlines(/** @type {any} */ L) {
+  L.brush({ z: zS - 0.03, occ: 255, emis: 0 });
+  const open = (/** @type {number} */ c, /** @type {number} */ r) => c >= 0 && r >= 0 && c < NC && r < NR && !isSolid(c, r);
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    if (!isSolid(c, r)) continue;
+    const x0 = c * C, y0 = r * C, topOpen = open(c, r - 1);
+    if (open(c - 1, r)) L.vline(x0, y0 + (topOpen ? 2 : 0), y0 + C - 1, OUTLINE[1]);
+    if (open(c + 1, r)) L.vline(x0 + C - 1, y0 + (topOpen ? 2 : 0), y0 + C - 1, OUTLINE[1]);
+    if (open(c, r + 1)) L.hline(x0, x0 + C - 1, y0 + C - 1, OUTLINE[1]);
+  }
 }
 
 /** @param {any} L PixelBuf @param {boolean} planksOnly */
@@ -119,7 +179,8 @@ function paintRoom(L, planksOnly) {
   const floorTop = Math.min(...shell.filter((k) => k.r1 === NR - 1).map((k) => k.r0)) * C;   // 바닥 윗면 (그림 px)
   shell.forEach((k, i) => {                              // 덩어리마다 따로 (단 높이가 다르다)
     const set = new Set(k.cells.map(([c, r]) => r * NC + c));
-    masonry(L, cellMask((c, r) => set.has(r * NC + c)), 3 + i * 11, zS);
+    masonry(L, (x, y) => set.has(Math.floor(y / C) * NC + Math.floor(x / C)), 3 + i * 11, zS,
+      { box: [k.c0 * C, k.r0 * C, (k.c1 - k.c0 + 1) * C, (k.r1 - k.r0 + 1) * C] });
   });
   void shellShape;
   // 무너진 석조를 벽돌로 메운 자리: 옆벽 몸통에서 단 단위로 (구조를 따른다)
@@ -129,9 +190,12 @@ function paintRoom(L, planksOnly) {
     const course = Math.floor(y / 7), n = valueNoise(x / 22, course / 3, 7 + RS);
     return n > 0.72 ? 1 : 0;
   });
-  paintSurface(L, patch, formBevel(patch, { width: 1, profile: 'chamfer' }),
-    { ramp: BRICK, body: 3, pattern: patternOf('courses', { cell: 4, jitter: 0.2, seed: 9 + RS }), wear: 0.3, occ: 255, seed: 12 + RS }, { z: zS - 0.004 });
-  stains(L, inShell, floorTop);
+  void patch;
+  masonry(L, (x, y) => {                                 // 덧댄 벽돌: 단 4px, 폭 7~9px (같은 또렷한 줄눈)
+    const c = Math.floor(x / C), r = Math.floor(y / C);
+    if (!inShell.has(r * NC + c) || y < C + 8 || y >= floorTop - 4) return false;
+    return valueNoise(x / 22, Math.floor(y / 7) / 3, 7 + RS) > 0.72;
+  }, 9, zS - 0.004, { ramp: BRICK, body: 4, hMin: 4, hMax: 4, wMin: 7, wMax: 9 });
   // 바닥 윗면: 닳은 판석 (밟는 면은 위를 본다), 바로 아래 줄눈 그늘
   // 바닥 앞 가장자리의 배수 홈 뚜껑 몇 개 (쇠 격자)
   for (let gx = 3 * C + 7; gx < RW - 3 * C; gx += 7 * C + 11) {
@@ -187,24 +251,14 @@ function paintRoom(L, planksOnly) {
   for (const f of roomFeatures()) f(L, floorTop);
   // (8) 등: 게임이 이 방에 놓는 전구 자리(room.json lamps) 그대로. 전선 + 갓 + 빛나는 전구
   for (const lm of ROOM.lamps) lamp(L, lm.x, lm.top, lm.bottom);
+  outlines(L);
   bakeOcclusion(L, { reach: 4, contact: 0.8, crevice: 0.6 });
 }
 
 /** 얼룩: 벽 몸통에 세로로 흘러내린 물 자국(어둡게)과 녹물(관 죔쇠 아래). 씨앗마다 자리가 다르다 */
 function stains(/** @type {any} */ L, /** @type {Set<number>} */ inShell, /** @type {number} */ floorTop) {
-  const wet = shapeFn(0, 0, RW, RH, (x, y) => {
-    const c = Math.floor(x / C), r = Math.floor(y / C);
-    if (!inShell.has(r * NC + c) && !isSolid(c, r)) return 0;
-    if (y < 4 || (y >= floorTop - 2 && y < floorTop + 6)) return 0;
-    const col = valueNoise(x / 7, 0.5, 31 + RS), run = valueNoise(x / 7, y / 60, 33 + RS);
-    return col > 0.66 && run > 0.45 ? 1 : 0;
-  });
-  paintSurface(L, wet, formFlat({ origin: [0, 0] }),
-    { ramp: STONE, body: 3, pattern: patternOf('streaks', { along: 'v', amount: 0.5, seed: 35 + RS }), wear: 0.2, occ: 255, seed: 36 + RS }, { z: zS - 0.002 });
-  // 바닥 몸통 위쪽의 젖은 띠 (윗면 바로 아래, 군데군데)
-  const damp = shapeFn(0, 0, RW, RH, (x, y) => (y >= floorTop + 6 && y < floorTop + 14 + Math.round(6 * valueNoise(x / 16, 0, 37 + RS)) && isSolid(Math.floor(x / C), Math.floor(y / C))
-    && valueNoise(x / 40, 0, 38 + RS) > 0.5 ? 1 : 0));
-  paintSurface(L, damp, formFlat({ origin: [0, floorTop] }), { ramp: STONE, body: 3, wear: 0.4, occ: 255, seed: 39 + RS }, { z: zS - 0.003 });
+  // M2-fix: 번진 물 자국·젖은 띠를 뺐다 (흐려 보였다). 젖은 기운은 masonry가 돌 단위로 한 단 어둡게 칠한다 (경계가 분명한 덩어리)
+  void L; void inShell; void floorTop;
 }
 
 /** 위가 빈 벽 칸의 윗줄: 밟는 판석 4px (위를 보는 면, 앞 모서리는 닳아 밝다) + 바로 아래 그늘 1px */
@@ -374,11 +428,13 @@ function hangingBlock(/** @type {any} */ L, /** @type {any} */ k) {
   const x = k.c0 * C, y = k.r0 * C, w = (k.c1 - k.c0 + 1) * C, h = (k.r1 - k.r0 + 1) * C;
   const sh = cellMask((c, r) => k.cells.some(([a, b]) => a === c && b === r));
   const v = k.c0 < NC / 2 ? 0.2 : 0.8;            // 덩이마다 다르게 (판박이 금지): 왼쪽 덩이 / 오른쪽 덩이
-  masonry(L, sh, 40 + k.c0, zS);
+  const kset = new Set(k.cells.map(([a, b]) => b * NC + a));
+  masonry(L, (px, py) => kset.has(Math.floor(py / C) * NC + Math.floor(px / C)), 40 + k.c0, zS, { box: [x, y, w, h] });
   const tall = h > w;
   if (tall && v < 0.5) {                           // 덧댄 벽돌 한 판 (아래 절반)
-    const pb = shapeRect(x + 6, y + Math.round(h * 0.5), w - 12, Math.round(h * 0.32));
-    paintSurface(L, pb, formBevel(pb, { width: 1, profile: 'chamfer' }), { ramp: BRICK, body: 3, pattern: patternOf('courses', { cell: 4, seed: k.c0 }), wear: 0.35, occ: 255, seed: k.c0 + 7 }, { z: zS - 0.004 });
+    const py0 = y + Math.round(h * 0.5), ph0 = Math.round(h * 0.32);
+    masonry(L, (px, py) => px >= x + 6 && px < x + w - 6 && py >= py0 && py < py0 + ph0, k.c0 + 7, zS - 0.004,
+      { ramp: BRICK, body: 4, hMin: 4, hMax: 4, wMin: 7, wMax: 9, box: [x + 6, py0, w - 12, ph0] });
   } else if (tall) {                               // 위에서 아래로 갈라진 금 (2px 폭, 꺾이며)
     L.brush({ z: zS - 0.004, occ: 255 });
     let cx = x + Math.round(w * 0.6);
@@ -537,19 +593,7 @@ function paintSky(S, w) {
     });
     paintSurface(S, cl, formRelief({ shape: cl, round: 6, bumps: [[0.08, 3]], seed: sd }), { ramp: SKY, body: 2, wear: 0.1, occ: 0, seed: sd + 1 }, { z: 0.98 });
   }
-  // 달 (M2): 납작한 원판이 아니라 공. 빛은 왼쪽 위에서 (오른쪽 아래 가장자리가 어둡다), 바다(어두운 얼룩) 셋, 아래쪽에 구름이 걸린다
-  const mx = Math.round(w * 0.64), my = 200, mr = 16;
-  for (let y = my - mr; y <= my + mr; y++) for (let x = mx - mr; x <= mx + mr; x++) {
-    const dx = (x - mx) / mr, dy = (y - my) / mr, dd = dx * dx + dy * dy; if (dd > 1) continue;
-    const nz = Math.sqrt(1 - dd), lit = Math.max(0, -0.55 * dx - 0.45 * dy + 0.7 * nz);
-    const sea = valueNoise(x / 5, y / 5, 21) > 0.62 || Math.hypot(x - mx - 4, y - my + 3) < 4.5 || Math.hypot(x - mx + 5, y - my - 5) < 3.5;
-    const cloud = y > my + 7 + Math.round(3 * valueNoise(x / 9, 0, 19));             // 구름 둑이 아랫부분을 가린다 (한 덩이, 줄무늬 아님)
-    if (cloud) continue;
-    let k = lit > 0.78 ? 2 : lit > 0.45 ? 1 : 0;
-    if (sea && k > 0) k -= 1;
-    S.brush({ z: 1, occ: 0, emis: 40 + k * 25 });
-    S.put(x, y, MOON[k]);
-  }
+  // 달은 M2-fix에서 뺐다 (기둥 뒤에서 흰 덩어리로만 보였다). 하늘빛은 sun(MOON_C)이 그대로 맡는다
   S.brush({ emis: 0 });
 }
 /** 먼 판자촌: 두 겹의 지붕선 (앞 겹이 더 밝다), 물탱크·굴뚝·안테나, 드문 창 불빛. 위쪽 모서리가 달빛을 받는다 */
@@ -703,12 +747,12 @@ if (PART === 'all' || PART === 'mid') stages.push({ name: 'mid', paint(/** @type
 if (ROOMISH.includes(PART)) stages.push({ name: 'room', paint(/** @type {any} */ ctx) { paintRoom(ctx.layers.surface, PART === 'plankmask'); if (PART === 'probe') paintProbe(ctx.layers.surface); } });
 
 // 팔레트: 재질 램프 + 등불·달빛·문빛 아래에서 생기는 색
-const near = [0.36, 0.37, 0.45];                 // M2: 방 근처 채움빛을 올린다 (그림자 쪽 벽도 읽히게)
+const near = [0.42, 0.43, 0.52];                 // M2: 방 근처 채움빛을 올린다 (그림자 쪽 벽도 읽히게). M2-fix: 한 단 더 (등에서 먼 벽이 배경에 묻히지 않게)
 const slice = (/** @type {number[]} */ r, /** @type {number} */ b, n = 2) => r.slice(Math.max(0, b - n), b + n + 1);
 const lampCore = LAMP_C.map((c) => c * 1.7 * 3), moonMax = MOON_C.map((c) => c * 0.7 * 1.75), doorMax = DOOR_C.map((c) => c * 0.8 * 3);
 const o = { steps: 6, from: 0, to: 1, litClamp: 0.75, fill: near };
 const PAL = {
-  ramps: [STONE, BRICK, IRON, STEEL, WOOD, LAMP, SKY, FAR, MID, CLOTH, WIN, MOON, [PROBE],
+  ramps: [OUTLINE, STONE, BRICK, IRON, STEEL, WOOD, LAMP, SKY, FAR, MID, CLOTH, WIN, MOON, [PROBE],
     ...mixRamps([slice(STONE, 4), slice(IRON, 3), slice(WOOD, 5), slice(STEEL, 4)], [lampCore], o),
     ...mixRamps([slice(STONE, 4), slice(STEEL, 4), slice(WOOD, 5)], [doorMax], { ...o, steps: 5 }),
     litRamp([PROBE], lampCore, { ...o, steps: 8 }), litRamp([PROBE], moonMax, { ...o, steps: 6 }), litRamp([PROBE], doorMax, { ...o, steps: 6 }),

@@ -217,9 +217,10 @@ def test_baked_room_draws_the_baked_image_instead_of_tiles():
     paths = [e[1] for e in log if len(e) > 1 and isinstance(e[1], str)]
     room_png = f'rooms/{TEMPLATE}_{THEME}.png'
     assert room_png in paths
-    assert 'backgrounds/far_cell_pc.png' in paths and 'backgrounds/mid_cell_pc.png' in paths
-    assert 'backgrounds/far_cell.png' not in paths and 'backgrounds/mid_cell.png' not in paths
-    assert paths.index('backgrounds/far_cell_pc.png') < paths.index(room_png)
+    assert config.ROOM_ART_BG == 'old_veil'                          # M2-fix: 예전 배경 + 옅은 안개 한 겹이 기본
+    assert 'backgrounds/far_cell.png' in paths and 'backgrounds/mid_cell.png' in paths
+    assert 'backgrounds/far_cell_pc.png' not in paths and 'backgrounds/mid_cell_pc.png' not in paths
+    assert paths.index('backgrounds/far_cell.png') < paths.index(room_png)
     tile_draws = [e for e in log if len(e) > 1 and e[1] == f'tiles/tile_set_{THEME}.png' and e[0] == 'draw_clip']
     doors = sum(1 for line in _rows(TEMPLATE) for ch in line if ch in 'LR')
     assert len(tile_draws) <= doors * 2, '타일을 그리고 있다'        # 문(문틀 + 빛)만 타일 세트에서
@@ -239,6 +240,77 @@ def test_baked_room_draws_the_baked_image_instead_of_tiles():
     assert any(e[0] == 'draw_clip' and e[1] == f'tiles/tile_set_{THEME}.png' for e in log2)
     plugs = [e for e in log2 if len(e) > 1 and e[1] == f'rooms/{TEMPLATE}_{THEME}_plug.png']
     assert len(plugs) == sum(line.count('R') for line in _rows(TEMPLATE)), '이어진 방이 없는 오른쪽 문은 구운 벽으로 막는다'
+
+
+def test_room_art_bg_picks_the_backdrop_behind_baked_rooms():
+    """ROOM_ART_BG: 'old' 예전 그림, 'old_veil' 예전 그림 + 안개 한 겹(원경·중경 위, 방 그림 아래), 'pc' 구운 새 배경."""
+    old = config.ROOM_ART_BG
+    room_png = f'rooms/{TEMPLATE}_{THEME}.png'
+    try:
+        found = {}
+        for bg in ('old', 'old_veil', 'pc'):
+            config.ROOM_ART_BG = bg
+            _r, log = _draw_log(TEMPLATE, THEME, ('L', 'R'), art='baked')
+            paths = [e[1] for e in log if len(e) > 1 and isinstance(e[1], str)]
+            veil = [i for i, e in enumerate(log) if e[0] == 'draw_rect_color' and e[5:7] == config.ROOM_BG_VEIL]
+            found[bg] = (paths, veil, log)
+        for bg in ('old', 'old_veil'):
+            paths = found[bg][0]
+            assert 'backgrounds/far_cell.png' in paths and 'backgrounds/mid_cell.png' in paths, bg
+            assert not any(p.endswith('_pc.png') for p in paths), bg
+        assert 'backgrounds/far_cell_pc.png' in found['pc'][0] and 'backgrounds/mid_cell_pc.png' in found['pc'][0]
+        assert found['old'][1] == [] and found['pc'][1] == []
+        paths, veil, log = found['old_veil']
+        assert len(veil) == 1
+        mid_at = max(i for i, e in enumerate(log) if len(e) > 1 and e[1] == 'backgrounds/mid_cell.png')
+        room_at = next(i for i, e in enumerate(log) if len(e) > 1 and e[1] == room_png)
+        assert mid_at < veil[0] < room_at, '안개는 중경 위, 방 그림 아래'
+    finally:
+        config.ROOM_ART_BG = old
+
+
+def test_neighbour_baked_rooms_are_loaded_ahead_and_others_released():
+    """M2-fix: 방에 들어서면 문 너머 방의 구운 그림을 줄 세워 한 프레임에 한 장씩 읽고, 지금·이웃 방이 아닌 구운 그림은 놓는다."""
+    import assets
+    import room as R
+    from pico2d import pico2d as p2d
+    had_renderer = hasattr(p2d, 'renderer')
+    saved_renderer = getattr(p2d, 'renderer', None)
+    loaded = []
+    saved_image, saved_cache = assets.image, dict(assets._images)
+    others = [n for n, th in baked_rooms() if th == THEME and n != TEMPLATE][:3]
+    try:
+        assets._images.clear()
+        assets._images['rooms/old_cell.png'] = object()               # 앞 방 그림 (놓아야 한다)
+        assets._images['backgrounds/far_cell.png'] = object()        # 배경은 그대로
+        assets.image = lambda path: loaded.append(path) or assets._images.setdefault(path, object())
+        R.plan_preload((TEMPLATE, THEME), [(n, THEME) for n in others] + [('no_such_room', THEME), (TEMPLATE, 'foundry')])
+        assert 'rooms/old_cell.png' not in assets._images and 'backgrounds/far_cell.png' in assets._images
+        want = [f'rooms/{n}_{THEME}{part}.png' for n in others for part in R.BAKED_PARTS]
+        assert R._preload == want
+        p2d.renderer = object()                                       # 창이 있을 때만 읽는다
+        R.preload_step()
+        assert loaded == want[:1], '한 프레임에 한 장만'
+        for _ in range(len(want) + 3):
+            R.preload_step()
+        assert loaded == want and R._preload == []
+        R.plan_preload((others[0], THEME), [(TEMPLATE, THEME)])
+        assert all(p.startswith(f'rooms/{others[0]}_') or p.startswith(f'rooms/{TEMPLATE}_') for p in assets._images if p.startswith('rooms/'))
+        p2d.renderer = None                                           # 창이 없으면(테스트) 줄을 비우고 읽지 않는다
+        loaded.clear()
+        assets._images.clear()
+        R.plan_preload((TEMPLATE, THEME), [(others[1], THEME)])
+        R.preload_step()
+        assert loaded == [] and R._preload == []
+    finally:
+        if had_renderer:
+            p2d.renderer = saved_renderer
+        elif hasattr(p2d, 'renderer'):
+            del p2d.renderer
+        assets.image = saved_image
+        assets._images.clear()
+        assets._images.update(saved_cache)
+        R._preload.clear()
 
 
 def test_crumbled_plank_cells_are_not_drawn():

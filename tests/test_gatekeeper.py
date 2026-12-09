@@ -134,6 +134,10 @@ def test_killing_gatekeeper_clears_gate_and_ends_zone():
     st, p = gate_stage()
     g = st.boss
     g.call_adds()
+    import gatekeeper
+    for o in list(game_world.world[game_world.LAYER_EFFECT]):     # E2: 표시가 먼저 뜬다, 시간을 돌리지 않고 바로 나오게 한다
+        if isinstance(o, gatekeeper.SummonMark):
+            o.update(gatekeeper.SUMMON_WARN)
     assert len(adds()) == 2 and st.enemy_count() == 3
     g.take_damage(10 ** 6)
     assert not adds()                                              # 증원도 흩어진다
@@ -151,8 +155,9 @@ def test_first_pattern_and_no_repeat():
     room, p, g = fight(gap=600.0)
     assert g._pick_move(600.0, 0.0) == 'charge'                    # 멀면 첫 공격은 방패 돌진
     g.attacks, g.last_move = 3, 'charge'
+    g.history = ['charge', 'charge']
     picks = {g._pick_move(600.0, 0.0) for _ in range(30)}
-    assert 'charge' not in picks and picks                        # 같은 패턴을 연달아 쓰지 않는다
+    assert 'charge' not in picks and picks                        # E2: 같은 패턴은 연달아 2번까지 (전에는 1번)
 
 
 def test_shield_charge_runs_hits_once_and_stops_at_wall():
@@ -192,12 +197,14 @@ def test_slam_hits_hard_adds_gauge_and_sends_shockwaves():
 
 def test_call_brings_reinforcements_up_to_limit():
     room, p, g = fight()
+    import gatekeeper
     do(g, 'call')
-    step(int(g._windup_time() * 60) + 3)
+    step(int((g._windup_time() + gatekeeper.SUMMON_WARN) * 60) + 3)    # E2: 표시가 SUMMON_WARN초 먼저 뜬다
     got = adds()
     assert len(got) == config.GATEKEEPER_CALL['count']
     assert {a.kind for a in got} <= set(config.GATEKEEPER_CALL['kinds'])
     g.call_adds()
+    step(int(gatekeeper.SUMMON_WARN * 60) + 3)
     assert len(adds()) == config.GATEKEEPER_CALL['max_adds']       # 살아 있는 증원은 최대 3
     g.attacks, g.last_move, g.since_call = 3, 'slam', 0.0
     assert g._pick_move(600.0, 0.0) != 'call'                      # 꽉 찼거나 막 불렀으면 부르지 않는다

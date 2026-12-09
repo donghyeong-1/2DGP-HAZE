@@ -669,6 +669,7 @@ def test_boss_leaps_over_cover_when_player_hides():
     game_world.add_object(boss, game_world.LAYER_ENEMY)
     step(20)
     room.line_blocked = lambda *a, **k: True                                # 플레이어가 벽 뒤에 숨은 상황
+    boss.count = 0                                                          # E2: 첫 패턴은 정해져 있다 (그 뒤는 고철·던지기·도약 중 가중치)
     assert boss._choose_pattern() == 'leap'
     boss.pattern = 'leap'
     boss.engage()
@@ -1279,10 +1280,11 @@ def test_boss_uses_many_patterns_without_repeating():
         p.x = boss.x - d
         boss.count = 1
         name = boss._choose_pattern()
-        assert name != boss.last_pattern
+        assert boss.history[-2:] != [name, name]                            # E2: 같은 패턴은 연달아 2번까지 (전에는 1번)
+        boss.note_end(name)
         boss.last_pattern = name
         seen.append(name)
-    assert {'smash', 'combo', 'slam', 'charge', 'rubble', 'steam'} <= set(seen), seen
+    assert {'smash', 'combo', 'slam', 'rubble', 'steam'} <= set(seen), seen   # E2: 돌진은 같은 높이에 길이 트였을 때만 (test_e2_bosses)
 
 
 def test_boss_enters_phase_two_at_half_health():

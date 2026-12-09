@@ -80,11 +80,12 @@ def rows():
     if kind == 'armory':
         first, now = meta.state['start_first'], meta.state['start_weapon']   # v8 두 칸 자유: 첫 칸 넷 + 둘째 칸(비움 + 넷)
         out = []
-        for wid in meta.ALL_WEAPONS:
+        usable = meta.weapons_available()                   # W1: 원형의 검을 가졌으면 두 칸 모두 하나씩 더
+        for wid in usable:
             info = items.ITEMS['w_' + wid]
             out.append(('첫 칸 · ' + info['name'], '선택' if first == wid else '', info['desc'], 'f_' + wid))
         out.append(('둘째 칸 · 비움', '선택' if now is None else '', '둘째 칸을 비우고 시작합니다 (황금방에서 무기를 얻습니다)', 'w_none'))
-        for wid in meta.ALL_WEAPONS:
+        for wid in usable:
             info = items.ITEMS['w_' + wid]
             desc = '첫 칸의 무기입니다 (첫 칸을 먼저 변경하세요)' if wid == first else info['desc']
             out.append(('둘째 칸 · ' + info['name'], '선택' if now == wid else '', desc, 'w_' + wid))
@@ -159,12 +160,18 @@ def portrait_spots():
     return (PANEL_X - PORTRAIT - 12, y), (PANEL_X + PANEL_W + 12, y)
 
 
+def _first_count():
+    """무기 걸이 왼쪽 열(첫 칸)의 줄 수."""
+    return len(meta.weapons_available())
+
+
 def _buttons():
     rs = rows()
     top = PANEL_Y + PANEL_H - 170
     if kind == 'armory':                         # v8 두 칸 자유: 줄이 아홉이라 두 열로 (왼쪽 = 첫 칸 넷, 오른쪽 = 둘째 칸 다섯)
-        cw, rh = (PANEL_W - 100) // 2, 80
-        out = [kit.Button(str(i), r[0], PANEL_X + 40 + (0 if i < 4 else cw + 20), top - (i if i < 4 else i - 4) * rh - 28, cw, rh - 12)
+        n = _first_count()                       # W1: 원형의 검을 가졌으면 다섯 + 여섯 (줄 높이를 줄여 같은 판에 담는다)
+        cw, rh = (PANEL_W - 100) // 2, 80 if n <= 4 else 68
+        out = [kit.Button(str(i), r[0], PANEL_X + 40 + (0 if i < n else cw + 20), top - (i if i < n else i - n) * rh - 28, cw, rh - 12)
                for i, r in enumerate(rs)]
     else:
         out = [kit.Button(str(i), r[0], PANEL_X + 40, top - i * ROW_H - 40, PANEL_W - 80, ROW_H - 12) for i, r in enumerate(rs)]
@@ -271,14 +278,15 @@ def _draw_mist():
         kit.text(PANEL_X + PANEL_W, PANEL_Y + PANEL_H - 92, f'"{line}"', (235, 228, 205), right=True)
     buttons = _buttons()
     rs = rows()
-    groups = [range(0, 4), range(4, len(rs))] if kind == 'armory' else [range(len(rs))]
+    n = _first_count() if kind == 'armory' else 0
+    groups = [range(0, n), range(n, len(rs))] if kind == 'armory' else [range(len(rs))]
     lo = min(buttons[i].y for i in range(len(rs)))               # 목록 판 하나 (무기 걸이는 두 열을 함께, 가운데 세로 선으로 나눈다)
     hi = buttons[0].y + buttons[0].h
     left, right = buttons[0].x, max(buttons[i].x + buttons[i].w for i in range(len(rs)))
     pad_y = 8 if kind == 'armory' else mp.PAD_Y                 # 무기 걸이: 판 바로 아래에 고른 줄 설명이 온다
     mp.panel(left - mp.PAD, lo - pad_y, right - left + 2 * mp.PAD, hi - lo + 2 * pad_y)
     if kind == 'armory':
-        gap = buttons[4].x - (buttons[0].x + buttons[0].w)
+        gap = buttons[n].x - (buttons[0].x + buttons[0].w)
         mp.vsep(buttons[0].x + buttons[0].w + gap // 2 - 1, lo + 8, hi - lo - 16)
     for g in groups:
         for i in g[:-1]:                                         # 줄 사이 옅은 선 (다음 줄과의 틈 가운데)

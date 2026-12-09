@@ -43,6 +43,8 @@ def enter():
     clear_notice = 0.0
     import meta
     meta.ensure_loaded()
+    lost = meta.settle_abandoned() or meta.lost_notice    # W1: 원형의 검을 들고 나간 판을 포기했다(은신처로·타이틀로·게임 끔) -> 잃는다
+    meta.lost_notice = False
     player = Player(0, 0, None)
     meta.apply_to_player(player)                      # 은신처 영구 강화와 맡겨 둔 물건 (새 판 시작)
     player.gauge.listeners.append(_on_gauge_event)
@@ -76,6 +78,17 @@ def enter():
     from boss_intro import BossIntro
     game_world.add_object(BossIntro(stage, player, card), game_world.LAYER_UI)   # v8 보스 등장씬·보스 한 줄 대사 (카드 위)
     assets.play_music(music_for(stage))
+    if lost:
+        _show_message(LOST_NOTICE)
+
+
+LOST_NOTICE = '잃은 무기: 원형의 검 (판을 포기했습니다)'    # W1 초안 (글 검토 전. 이름 뒤에 받침 따라 바뀌는 조사를 붙이지 않는다)
+
+
+def _begin_run():
+    """판이 시작된다 (은신처를 떠남): 원형의 검을 들고 있으면 저장에 적어 둔다 (W1, 죽거나 포기하면 잃는다)."""
+    import meta
+    meta.begin_run(player)
 
 
 def music_for(stage):
@@ -270,6 +283,8 @@ def update():
     assets.set_music_duck(drama.music_duck(player.gauge.zone))   # 페이드 구간은 음악이 먹먹하게
     if stage.finished:
         import stage as stage_mod
+        if stage.name == 'hideout':
+            _begin_run()                                 # W1: 출발 문을 지났다
         nxt = stage_mod.next_stage(stage)              # 다음 구역 (체력·게이지·아이템·무기·조각은 그대로)
         if nxt is None:                                  # 마지막 구역(탑)을 끝냈다: 탈출
             import ending_mode
@@ -302,6 +317,8 @@ def _go_stage(name):
     global stage, room
     import stage as stage_mod
     stage = stage_mod.jump_to(stage, name)
+    if name != 'practice':
+        _begin_run()                             # W1: 테스트 모드 바로가기도 판의 시작
     import postfx
     postfx.clear()                               # U1-3
     player.no_death = name == 'practice'         # 연습장: 불러낸 적에게 맞아도 쓰러지지 않는다
@@ -324,6 +341,7 @@ def _test_jump(target):
         stage.enter_room(coord, 'L')
     else:
         stage = stage_mod.jump_to(stage, target)
+        _begin_run()                             # W1
     import postfx
     postfx.clear()                               # U1-3
     room = stage.room

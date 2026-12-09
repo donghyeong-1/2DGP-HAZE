@@ -1445,9 +1445,12 @@ class Origin(BossBrain, Enemy):
                 a.alive = False
                 effects.spawn('death-burst', a.x, a.y + 30, duration=0.45)
                 game_world.remove_object(a)
+        import relic                                  # W1: 아직 갖지 않았으면 검 여섯이 흩어지지 않고 떠서 남는다 (가져갈지 고른다)
+        self.relic = relic.drop(self) if relic.wanted(p) else None
         for b in self.blades:
             if b.mode != 'gone':
-                effects.spawn('origin-blade-hit', b.x, b.y, duration=0.3)
+                if self.relic is None:
+                    effects.spawn('origin-blade-hit', b.x, b.y, duration=0.3)
                 b.mode = 'gone'
         effects.add_trauma(1.0)
         effects.request_flash(0.3)
@@ -1471,8 +1474,13 @@ class Origin(BossBrain, Enemy):
 
     @property
     def death_scene_left(self):
-        """쓰러지는 장면의 남은 시간(초). 살아 있으면 0 (stage가 안내·엔딩을 이만큼 미룬다)."""
-        return 0.0 if self.alive else max(0.0, DEATH_SCENE - self.dead_time)
+        """쓰러지는 장면의 남은 시간(초). 살아 있으면 0 (stage가 안내·엔딩을 이만큼 미룬다).
+        W1: 남은 검(relic)을 아직 고르지 않았으면 끝나지 않은 것으로 본다 (고를 때까지 최종 안내·엔딩이 기다린다)."""
+        if self.alive:
+            return 0.0
+        left = max(0.0, DEATH_SCENE - self.dead_time)
+        r = getattr(self, 'relic', None)
+        return max(left, 0.01) if r is not None and r.pending else left
 
     def _st_hit(self, dt):                       # 경직 없음 (안전장치)
         self.to_CHASE()

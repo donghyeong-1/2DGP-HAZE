@@ -28,6 +28,8 @@ UPGRADES = {
 ORDER = ('hp', 'attack', 'gauge', 'dash')
 START_WEAPONS = ('pistol', 'gauntlet', 'chain')
 ALL_WEAPONS = ('pipe', 'pistol', 'gauntlet', 'chain')      # v8 두 칸 자유: 두 칸 모두 이 넷 중에서 (서로 달라야 한다)
+RELIC = 'blades'                                 # W1 (2026-12-10) 원형의 검: N-00을 쓰러뜨리고 가져가면 걸이에 걸린다 (판 안 보상에는 없다)
+KNOWN_WEAPONS = ALL_WEAPONS + (RELIC,)            # 저장에 적힐 수 있는 무기 (원형의 검은 가지고 있을 때만 칸에 둘 수 있다)
 LEGACY_WEAPONS = {'knife': 'pistol'}             # v7 (2026-11-24): 식칼이 쌍권총으로 바뀌었다 (예전 저장을 그대로 읽는다)
 
 
@@ -40,7 +42,8 @@ state = {}
 def _default():
     return {'crystals': 0, 'levels': {k: 0 for k in UPGRADES}, 'keeper': False, 'keepsake': None, 'start_weapon': None,
             'start_first': 'pipe',
-            'runs': 0, 'escapes': 0, 'best': '', 'hints': [], 'last': None, 'beaten': []}
+            'runs': 0, 'escapes': 0, 'best': '', 'hints': [], 'last': None, 'beaten': [],
+            'blades': False, 'blades_out': False}     # W1: 원형의 검을 가졌는가 / 그 검을 들고 나간 판이 아직 끝나지 않았는가
 
 
 def reset():
@@ -70,11 +73,14 @@ def load():
         state['levels'][k] = max(0, min(info['max'], _int(levels.get(k, 0))))
     state['keeper'] = bool(data.get('keeper', False))
     keep = data.get('keepsake')
-    state['keepsake'] = keep if isinstance(keep, str) and keep in items.ITEMS else None
+    state['keepsake'] = keep if isinstance(keep, str) and keep in items.ITEMS and keep != 'w_' + RELIC else None
+    state['blades'] = data.get('blades') is True                      # W1: 옛 저장에는 없다 (없거나 이상한 값이면 갖지 않은 것)
+    state['blades_out'] = data.get('blades_out') is True
+    usable = weapons_available()
     first = migrate_weapon(data.get('start_first'))                 # v8 두 칸 자유: 첫 칸도 고른다 (기본 철파이프)
-    state['start_first'] = first if isinstance(first, str) and first in ALL_WEAPONS else 'pipe'
+    state['start_first'] = first if isinstance(first, str) and first in usable else 'pipe'
     start = migrate_weapon(data.get('start_weapon'))
-    state['start_weapon'] = start if isinstance(start, str) and start in ALL_WEAPONS and start != state['start_first'] else None
+    state['start_weapon'] = start if isinstance(start, str) and start in usable and start != state['start_first'] else None
     state['runs'] = max(0, _int(data.get('runs', 0)))
     state['escapes'] = max(0, _int(data.get('escapes', 0)))
     state['best'] = str(data.get('best', '') or '')
@@ -83,6 +89,8 @@ def load():
     beaten = data.get('beaten', [])
     state['beaten'] = _bosses(beaten)                                # 한 번이라도 쓰러뜨린 보스 (v8 NPC 대사)
     state['last'] = _read_last(data.get('last'))
+    if state['blades_out']:                       # W1: 들고 나간 판이 끝나지 않은 채 게임이 꺼졌다 = 포기한 판 (잃는다)
+        settle_abandoned()
 
 
 def save():
@@ -120,8 +128,8 @@ def _read_last(data):
     return {'escaped': bool(data.get('escaped', False)),
             'zone': zone if isinstance(zone, str) and zone in ZONE_ORDER else '',
             'cause': str(data.get('cause', '') or ''),
-            'weapon': weapon if isinstance(weapon, str) and weapon in ALL_WEAPONS else None,
-            'weapons': [w for w in (migrate_weapon(w) for w in weapons) if w in ALL_WEAPONS] if isinstance(weapons, list) else [],
+            'weapon': weapon if isinstance(weapon, str) and weapon in KNOWN_WEAPONS else None,
+            'weapons': [w for w in (migrate_weapon(w) for w in weapons) if w in KNOWN_WEAPONS] if isinstance(weapons, list) else [],
             'first': _bosses(first),
             'rooms': max(0, _int(data.get('rooms', 0))), 'kills': max(0, _int(data.get('kills', 0))),
             'streak': max(0, _int(data.get('streak', 0))), 'escapes': max(0, _int(data.get('escapes', 0)))}
@@ -152,7 +160,7 @@ def record_run(player, escaped, zone, ark_down=False):
     held = getattr(getattr(player, 'weapon', None), 'weapon_id', None)
     state['last'] = {'escaped': bool(escaped), 'zone': zone if zone in ZONE_ORDER else '',
                      'cause': '' if escaped else str(getattr(player, 'death_cause', '') or ''),
-                     'weapon': held if held in ALL_WEAPONS else None,
+                     'weapon': held if held in KNOWN_WEAPONS else None,
                      'weapons': [w.weapon_id for w in getattr(player, 'weapons', []) if w is not None],
                      'first': first, 'rooms': int(getattr(player, 'run_rooms', 0)), 'kills': int(getattr(player, 'run_kills', 0)),
                      'streak': streak, 'escapes': state['escapes']}
@@ -177,6 +185,11 @@ def finish_run(player, escaped, zone=None, ark_down=False):
     if escaped:
         state['escapes'] += 1
     record_run(player, escaped, zone or ('stage3' if escaped else ''), ark_down)
+    if state.get('blades_out'):                   # W1: 원형의 검을 들고 나간 판이 끝났다 (탈출이면 그대로, 사망이면 잃는다)
+        state['blades_out'] = False
+        if not escaped:
+            _lose_relic()
+            globals()['lost_in_run'] = True
     save()
     return got
 
@@ -230,7 +243,7 @@ def keepsake_options(player):
         if item_id not in out:
             out.append(item_id)
     second = player.weapons[1]
-    if second is not None:
+    if second is not None and second.weapon_id != RELIC:      # W1: 원형의 검은 맡길 수 없다 (이미 영구로 가진 것)
         out.append('w_' + second.weapon_id)
     return out
 
@@ -247,7 +260,7 @@ def set_keepsake(item_id):
 def set_start_weapon(weapon_id):
     """판을 시작할 둘째 칸 무기 (None = 비움). 첫 칸과 같은 무기는 안 된다. 저장한다."""
     ensure_loaded()
-    if weapon_id is not None and (weapon_id not in ALL_WEAPONS or weapon_id == state['start_first']):
+    if weapon_id is not None and (weapon_id not in weapons_available() or weapon_id == state['start_first']):
         return False
     state['start_weapon'] = weapon_id
     save()
@@ -257,7 +270,7 @@ def set_start_weapon(weapon_id):
 def set_start_first(weapon_id):
     """판을 시작할 첫 칸 무기 (v8 두 칸 자유). 둘째 칸의 무기를 고르면 둘이 자리를 바꾼다. 저장한다."""
     ensure_loaded()
-    if weapon_id not in ALL_WEAPONS:
+    if weapon_id not in weapons_available():
         return False
     if weapon_id == state['start_weapon']:
         state['start_weapon'] = state['start_first']
@@ -303,3 +316,62 @@ def apply_levels(player, lv):
     g.value = float(config.GAUGE_START + lv['gauge'] * config.META_GAUGE)
     g.zone = g._zone_of(g.value)
     player.dash_recharge = config.DASH_RECHARGE - lv['dash'] * config.META_DASH
+
+
+# ----- W1 (2026-12-10) 원형의 검: 최종 보스 N-00의 검을 들고 가기 (사용자 "최종보스 죽이면 해당 무기 들고 갈 수 있다. 대신에 죽거나 하면 잃음") -----
+# 판이 시작될 때(출발 문을 지나는 순간) 들고 있으면 blades_out을 적어 저장한다. 판이 끝날 때(finish_run) 탈출이면 지우고 사망이면 잃는다.
+# 끝나지 않은 채 새 판이 열리거나(판 포기 -> play_mode.enter) 게임이 다시 켜지면(load) 포기한 판으로 보고 잃는다.
+lost_in_run = False      # 이번 판이 끝나며 잃었다 (사망 결과 화면이 읽는다, ending_mode)
+lost_notice = False      # 포기한 판에서 잃었다 (은신처에서 한 번 알린다, play_mode.enter)
+
+
+def owns_relic():
+    ensure_loaded()
+    return bool(state.get('blades'))
+
+
+def weapons_available():
+    """무기 걸이에서 고를 수 있는 무기: 기본 넷 + 가지고 있으면 원형의 검."""
+    return ALL_WEAPONS + ((RELIC,) if state.get('blades') else ())
+
+
+def take_relic():
+    """N-00이 남긴 검을 가져간다. 이미 가졌으면 False."""
+    ensure_loaded()
+    if state['blades']:
+        return False
+    state['blades'] = True
+    save()
+    return True
+
+
+def begin_run(player):
+    """판이 시작된다 (은신처 출발 문, 테스트 모드 바로가기): 원형의 검을 들고 있으면 '들고 나감'을 적어 둔다."""
+    ensure_loaded()
+    held = any(w is not None and w.weapon_id == RELIC for w in getattr(player, 'weapons', ()))
+    if held and not state['blades_out']:
+        state['blades_out'] = True
+        save()
+    return held
+
+
+def _lose_relic():
+    state['blades'] = False
+    if state['start_first'] == RELIC:              # 첫 칸은 철파이프로 (둘째 칸이 철파이프였으면 둘째 칸을 비운다)
+        state['start_first'] = 'pipe'
+        if state['start_weapon'] == 'pipe':
+            state['start_weapon'] = None
+    if state['start_weapon'] == RELIC:
+        state['start_weapon'] = None
+
+
+def settle_abandoned():
+    """들고 나간 판이 끝나지 않았다(포기·게임 끔): 잃는다. 잃었으면 True (lost_notice를 켠다)."""
+    global lost_notice
+    if not state.get('blades_out'):
+        return False
+    state['blades_out'] = False
+    _lose_relic()
+    lost_notice = True
+    save()
+    return True

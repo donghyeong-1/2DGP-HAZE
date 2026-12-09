@@ -1,0 +1,25 @@
+{
+ "template": "ascent_15",
+ "theme": "haze",
+ "grid_hash": "cc8431d9fb903cc1",
+ "seed": 1492683600,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_crystal",
+   "x": 885,
+   "top": 950,
+   "bottom": 1024
+  },
+  {
+   "name": "haze_searchlight",
+   "x": 765,
+   "top": 296,
+   "bottom": 366
+  }
+ ]
+}

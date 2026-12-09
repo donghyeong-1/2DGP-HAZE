@@ -1,0 +1,31 @@
+{
+ "template": "hall_01",
+ "theme": "haze",
+ "grid_hash": "9a4fb0d432c20351",
+ "seed": 584551600,
+ "cell": 30,
+ "scale": 2,
+ "far": "backgrounds/far_haze_pc.png",
+ "mid": "backgrounds/mid_haze_pc.png",
+ "made_with": "pixelcore (github.com/xikhar/pixelcore d6ed15e, MIT) + tools/pixelcore/room_haze/main.js, code-drawn",
+ "lamps": [
+  {
+   "name": "haze_searchlight",
+   "x": 645,
+   "top": 26,
+   "bottom": 96
+  },
+  {
+   "name": "haze_crystal",
+   "x": 165,
+   "top": 230,
+   "bottom": 304
+  },
+  {
+   "name": "haze_searchlight",
+   "x": 465,
+   "top": 26,
+   "bottom": 96
+  }
+ ]
+}

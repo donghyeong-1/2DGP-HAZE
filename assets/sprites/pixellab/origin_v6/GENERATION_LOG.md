@@ -128,3 +128,30 @@ PixelLab 잔액: 시작 492.6 -> 끝 434.6 (**58회 사용**, 상한 60). 모두
 - origin_1(100x100): "Dialogue portrait, head and shoulders, three-quarter view facing left: a gaunt pale man with grey-white skin and long straight white hair ..., cold red eyes with a faint calm smile, a few small jagged deep jewel-crimson crystal growths ... on one cheekbone and the side of his neck, torn white straitjacket collar with a loose strap, one shoulder covered by crimson crystal. Same framing, pixel scale, outline and shading style as the reference portrait."
 - origin_2(edit): "Same portrait ... Change only the facial expression: eyes opened wide with a cold intense stare, brows pulled down, mouth open in a thin cruel grin showing teeth."
 - card_bust(208x200): "Close-up bust of this exact character for a boss title card: from the chest up, three-quarter view facing left, filling the canvas ..." 카드 배경은 기존 `zone_haze`를 어둡게 쓰고 붉은 빛을 더했다. 흉상 둘레에는 칼날 여섯 자루를 부채꼴로 놓았다(`card()`).
+
+---
+
+# O2-fix (2026-12-09) 지휘 검토가 찾은 흠 손질
+
+잔액은 279.6에서 268.6이 되어 **11회**를 썼다(상한 25). 모두 `animate_image_pixminimax` 128 캔버스 8장 이하라 1회씩이고, view side, direction east를 함께 넣었다. 원본은 `raw_o2/`에 있다.
+
+| 원본 폴더 | 첫 장 (끝 장) | 문장 요지 | 쓴 장 |
+|---|---|---|---|
+| p1_hurt2 / p2_hurt2 / p3_hurt2 (seed 5, 4장) | 각 페이즈 기준 그림 | "Jerks backward in mid-air: head and shoulders snap back, chest arches, long hair flies forward, arms fling loosely back, then he slowly straightens back ... Only his body moves. Nothing else is drawn: no stars, no sparks, no lines, no marks, no glow." ('hit'·'recoil'이라는 말을 빼자 몸에 붙은 별이 사라졌다. 떨어진 노란 선은 조각 지우기로 없어진다) | P1·P2 2·3번, P3 1·2번(3번은 머리 위 흰 반짝이가 커서 뺐다. 2번의 작은 반짝이 두 곳은 상자 안의 밝은 칸 지우기) |
+| p1_phase8 (seed 5, 8장) | P1 변신 7번(웅크림) -> P2 기준 그림 | "Curled up in mid-air, he slowly uncurls and straightens his body while sharp crimson crystal spikes push out of his back and shoulder, his long white hair falling back down his back, ending hovering upright. Same long hair the whole time." | 4·5·6번 -> 변신 6·7·8장 |
+| p2_phase8 (seed 5, 8장) | P2 변신 7번 -> P3 기준 그림 | 같은 문장에 "crimson crystal spreads over him and two large crystal wings unfold from his back" | 3·4·5번 -> 변신 6·7·8장 |
+| p1_sweep3 (seed 5) | P1 기준 그림 | "Staying in side profile facing right the whole time, he draws his crystal arm far back ... swings it forward in one wide flat arc ..." | 버림: 가운데 장이 또 정면으로 돌았다 |
+| p1_sweep4 (seed 5) | P1 기준 그림 (sweep3의 끝 장 고정) | "Seen strictly from the side, facing right: he leans forward and whips his crystal arm from low behind his hip up and forward in a fast flat arc in front of his chest, ending with the arm reaching forward and down. His chest, face and hips stay pointing right the whole time ..." | **1·2·5·6·8번 = 휘두르기 5장**(3·4번은 궤적이 그려져 뺐다) |
+| p1_sweep5 (seed 11) | 같은 첫 장·끝 장 | "Side view, body always in right-facing profile: the crystal arm swings back, then cuts forward ..." | 버림: 팔을 뒤로 당기는 데만 7장을 쓰고 끝 장에 궤적 |
+| p3_point2 (seed 5) | P3 기준 그림 | "Folds both crystal wings tightly down and back against his back, leans forward and thrusts one arm straight out far in front at shoulder height, pointing two fingers ..." | 1·2·3·4·6·8번 |
+| p3_raise2 (seed 5) | P3 기준 그림 | "Raises both crystal wings straight up high above him, tall and vertical like two raised blades, while lifting both arms high above his head ..." | 1·2·3·4·6·8번 |
+| p3_clench2 (seed 5) | P3 기준 그림 | "Wraps both crystal wings forward and down close around his body like a closing cage, hunches over, and squeezes one hand into a tight fist low in front of his belly ..." | 1·2·3·4·6·8번 |
+
+## 픽셀만 고친 것 (생성 없음, `tools/apply_pixellab_origin.py`)
+- `BOSS_CUT`: P2 휘두르기 2장(`p2_sweep2` 3번) 손끝에서 뻗은 붉은 궤적 선을 지웠다.
+- `BOSS_ERASE`: P3 피격 2장 머리 옆과 날개 끝의 흰 반짝이를 지웠다.
+- `ERASE_WHITE` 넓힘:
+  - B 피격 손끝에 남던 별 끝
+  - C 대기 2·3장 방패 옆 반짝이
+  - C 공격 3·4장 발밑 먼지(발은 남김)
+- `REPAINT`: C 피격 1장의 팔을 가로지른 흰 별 테두리. 지우면 팔에 구멍이 나서, 같은 열의 가장 가까운 몸 색으로 메웠다.

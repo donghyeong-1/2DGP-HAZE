@@ -61,6 +61,24 @@ MOTIONS['p3']['sweep'] = ([1, 2, 6, 7, 8], 'none')
 # 세 페이즈의 끝 자세가 조금씩 다르다: P1 팔을 비스듬히 아래로, P2 뒤로 넘겨 휘두름, P3 몸 앞으로 내림
 CLIP_DIR = {('p1', 'clench'): 'p1_clench2', ('p1', 'sweep'): 'p1_sweep2', ('p2', 'sweep'): 'p2_sweep2',
             ('p3', 'sweep'): 'p3_sweep2'}
+# O2-fix (12/09 지휘 검토): 처음 뽑은 피격은 PixelLab이 충격 별·베는 선을 몸에 붙여 그려 세 페이즈 모두 다시 뽑았다
+# ('hit'라는 말을 빼고 "몸이 뒤로 젖혀짐"만 적음). P3 가리키기·두 팔 듦·움켜쥐기는 날개가 실루엣을 덮어 셋이 같아 보여
+# 날개도 함께 움직이게(접음·세움·감쌈) 다시 뽑았다.
+CLIP_DIR.update({('p1', 'hurt'): 'p1_hurt2', ('p2', 'hurt'): 'p2_hurt2', ('p3', 'hurt'): 'p3_hurt2',
+                 ('p3', 'point'): 'p3_point2', ('p3', 'raise'): 'p3_raise2', ('p3', 'clench'): 'p3_clench2'})
+# 변신: 처음 뽑은 것은 마지막 장이 짧은 머리의 다른 사람처럼 바뀌었다. 웅크림 1~5장은 두고, 뒤는 웅크림 7번에서 시작해
+# 다음 페이즈 기준 그림에서 끝나게(마지막 장 고정) 다시 뽑은 클립(<페이즈>_phase8)에서 몸을 펴며 결정이 돋는 장을 이어 붙인다.
+# P1 휘두르기: sweep2는 가운데 장에서 몸이 정면으로 돌고 방향이 한 번 뒤집혔다. 끝 자세를 고정해 다시 뽑은 sweep4에서
+# 기준 자세 -> 팔을 뒤로 당김 -> (휘두른 직후) 팔이 앞아래 -> 유지 를 고른다. 궤적이 그려진 3·4번 장은 뺐다(궤적은 이펙트 쪽).
+MOTIONS['p1']['sweep'] = (_f('p1_sweep4', [1, 2, 5, 6, 8]), 'none')
+MOTIONS['p3']['hurt'] = ([1, 2], 'none')   # P3 다시 뽑은 피격의 3번 장은 머리 위에 흰 반짝이가 크게 붙어 1·2번을 쓴다
+# (원본 폴더, 프레임) -> [상자 (x0, y0, x1, y1), 128 캔버스 1배]: 상자 안의 밝은 칸(회색·흰색, 세 채널 모두 100 이상)을 지운다.
+# PixelLab이 몸 가장자리에 붙여 그린 흰 반짝이라 조각 지우기로 안 지워지는 곳. 몸(머리카락·웃옷)과 닿지 않는 상자만 적는다.
+BOSS_ERASE = {('p3_hurt2', 2): [(64, 43, 68, 47), (74, 25, 77, 28)]}
+# (원본 폴더, 프레임) -> [상자]: 상자 안의 칸을 모두 지운다. 손끝에서 뻗은 그려진 궤적 선(몸 밖이라 색과 상관없이 지운다).
+BOSS_CUT = {('p2_sweep2', 3): [(104, 52, 128, 62)]}
+MOTIONS['p1']['phase'] = ([1, 2, 3, 4, 5] + _f('p1_phase8', [4, 5, 6]), 'none')
+MOTIONS['p2']['phase'] = ([1, 2, 3, 4, 5] + _f('p2_phase8', [3, 4, 5]), 'none')
 DEATH_KEEP_PIECES = ('death',)     # 결정 조각으로 부서지는 동작: 떨어진 조각을 지우지 않는다
 
 
@@ -105,6 +123,15 @@ def drop_pieces(a, min_size=12, body_only=False):
     return out
 
 
+def erase_bright(a, box, floor=100):
+    """상자 안에서 세 채널이 모두 floor 이상인 칸(흰 반짝이·회색 먼지)을 지운다. 진홍 결정과 검은 외곽선은 남는다."""
+    x0, y0, x1, y1 = box
+    r = a[y0:y1, x0:x1]
+    m = (r[:, :, 3] == 255) & (r[:, :, :3].min(axis=2) >= floor)
+    r[m] = 0
+    return a
+
+
 def body_x(a):
     ys, xs = np.nonzero(a[:, :, 3])
     if not len(xs):
@@ -131,7 +158,15 @@ def apply_boss(pal, meta):
         foot = foot_row([base])
         for motion, (numbers, align) in MOTIONS[ph].items():
             src = CLIP_DIR.get((ph, motion), f'{ph}_{motion}')
-            frames = [lock_palette(drop_offpalette(load(src, n), pal), pal) for n in numbers]
+            frames = []
+            for n in numbers:
+                key = n if isinstance(n, tuple) else (src, n)
+                raw = load(*key)
+                for box in BOSS_ERASE.get(key, ()):
+                    raw = erase_bright(raw, box)
+                for x0, y0, x1, y1 in BOSS_CUT.get(key, ()):
+                    raw[y0:y1, x0:x1] = 0
+                frames.append(lock_palette(drop_offpalette(raw, pal), pal))
             if motion not in DEATH_KEEP_PIECES:
                 frames = [drop_pieces(f, body_only=True) for f in frames]
             ax = bx
@@ -384,10 +419,15 @@ ALLIES = {
 }
 
 
-# (동료, 동작, 원본 프레임) -> 상자 (x0, y0, x1, y1, 96 캔버스 1배): 이 안의 거의 흰 칸(세 채널 모두 245 이상)을 지운다.
-# PixelLab이 그린 흰 충격 별·발밑 먼지가 몸에 붙어 있어 조각 지우기로 안 지워지는 프레임. 몸의 가장 밝은 색은 245보다 어둡다.
-ERASE_WHITE = {('c', 'attack', 4): (60, 76, 96, 92), ('c', 'attack', 5): (60, 76, 96, 92),
-               ('c', 'hurt', 1): (52, 30, 96, 92), ('b', 'hurt', 1): (50, 0, 96, 96)}
+# (동료, 동작, 원본 프레임) -> [상자 (x0, y0, x1, y1), 96 캔버스 1배]: 이 안의 거의 흰 칸(세 채널 모두 245 이상)을 지운다.
+# PixelLab이 그린 흰 충격 별·발밑 먼지가 몸에 붙어 있어 조각 지우기로 안 지워지는 프레임. 몸의 가장 밝은 색은 대개 245보다 어둡다.
+# O2-fix(12/09): B 피격 손끝에 남던 별 끝(x 44~49), C 대기의 방패 옆 반짝이, C 공격 발밑 먼지(발은 남기고 발 앞·아래 줄만)를 더 지운다.
+ERASE_WHITE = {('c', 'attack', 4): [(67, 76, 96, 92), (46, 91, 96, 92)],
+               ('c', 'attack', 5): [(70, 76, 96, 92), (46, 91, 96, 92)],
+               ('c', 'hurt', 1): [(52, 30, 96, 92)], ('b', 'hurt', 1): [(44, 0, 96, 96)],
+               ('c', 'idle', 1): [(66, 54, 72, 62)], ('c', 'idle', 2): [(66, 54, 72, 62)]}
+# (동료, 동작, 원본 프레임) -> [상자]: 몸(팔) 위를 가로지른 흰 별 테두리. 지우면 몸에 구멍이 나므로 같은 열의 가장 가까운 몸 색으로 메운다.
+REPAINT = {('c', 'hurt', 1): [(40, 45, 58, 48)]}
 
 
 def erase_white(a, box):
@@ -395,6 +435,25 @@ def erase_white(a, box):
     r = a[y0:y1, x0:x1]
     m = (r[:, :, 3] == 255) & (r[:, :, :3].min(axis=2) >= 245)
     r[m] = 0
+    return a
+
+
+def repaint_bright(a, box, floor=180):
+    """상자 안의 밝은 칸(세 채널 모두 floor 이상)을 같은 열에서 상자 밖의 가장 가까운 어두운 몸 칸 색으로 칠한다 (아래를 먼저 본다)."""
+    x0, y0, x1, y1 = box
+    h = a.shape[0]
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            if a[y, x, 3] == 255 and a[y, x, :3].min() >= floor:
+                for d in range(1, h):
+                    hit = None
+                    for yy in (y1 - 1 + d, y0 - d):
+                        if 0 <= yy < h and a[yy, x, 3] == 255 and a[yy, x, :3].min() < floor:
+                            hit = yy
+                            break
+                    if hit is not None:
+                        a[y, x] = a[hit, x]
+                        break
     return a
 
 
@@ -409,8 +468,10 @@ def allies(pal, meta):
             frames = []
             for n in numbers:
                 raw = load(f'ally_{key}_{motion}', n)
-                if (key, motion, n) in ERASE_WHITE:
-                    raw = erase_white(raw, ERASE_WHITE[(key, motion, n)])
+                for box in REPAINT.get((key, motion, n), ()):
+                    raw = repaint_bright(raw, box)
+                for box in ERASE_WHITE.get((key, motion, n), ()):
+                    raw = erase_white(raw, box)
                 frames.append(lock_palette(drop_offpalette(raw, pal), pal))
             if motion != 'death':
                 solo = cfg['solo'] or motion in cfg.get('solo_sets', ())

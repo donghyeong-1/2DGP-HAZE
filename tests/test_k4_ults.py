@@ -139,7 +139,7 @@ def test_fists_draw_no_arm_lines_and_no_fists_flying_across_the_screen():
     assert 'k3-fist-arms' not in drawn and 'k3-fist' not in drawn
     assert 'k4-fist' in drawn and 'k4-giant-fist' in drawn and 'k3-giant-fist' not in drawn
     fists = [(v, t) for n, v, t in spy.drawn if n == 'k4-fist']
-    assert all(0 <= v < 8 for v, _ in fists)
+    assert all(0 <= v < 16 for v, _ in fists)                                # K4-fix: 방향 8 x 크기 2
 
 
 def test_fists_hero_throws_baked_punch_bursts_not_lines():

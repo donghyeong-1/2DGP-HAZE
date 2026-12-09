@@ -5508,9 +5508,11 @@ class Ultimate:
         effects.spawn(self.nova_name, x, y, duration=duration)
         self.nova_count += 1
 
-    def _deal(self, e, share, last=False, knock=1.0, merge=None, quiet=False):
+    def _deal(self, e, share, last=False, knock=1.0, merge=None, quiet=False, soft=False):
         """적 하나에게 궁극기 피해 합의 share만큼. 보스는 상한까지만. 죽였으면 True.
-        K3: knock = 밀림 배율(난타는 0: 제자리에 묶인다), merge = 피해 숫자를 하나로 합쳐 올린다, quiet = 타격 이펙트를 부르는 쪽이 그린다."""
+        K3: knock = 밀림 배율(난타는 0: 제자리에 묶인다), merge = 피해 숫자를 하나로 합쳐 올린다, quiet = 타격 이펙트를 부르는 쪽이 그린다.
+        K4-fix: soft = 마지막 타격이어도 이펙트는 작게 (작은 방사선·작은 별 섬광, haze-blast 없음. 피해·타격 연출 소리·숫자는 그대로).
+        철파이프 마무리의 자국 터짐이 바닥 분출을 덮지 않게. 다른 궁극기는 그대로."""
         p = self.weapon.owner
         damage = (config.ULT_BASE_DAMAGE * p.gauge.zone_multipliers()['attack'] * p.attack_bonus *
                   config.ULT_HIT_MULT * config.ULT_HITS * share)
@@ -5535,12 +5537,14 @@ class Ultimate:
                 p.gauge.add(p.kill_gain(), 'kill')
             return killed
         effects.spawn(fx['spark'], ex, ey, duration=fx['spark_time'])
-        effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], config.IMPACT_RAYS['enhanced'], self.color, big=last)
+        effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], config.IMPACT_RAYS['enhanced'], self.color, big=last and not soft)
         effects.spawn_slash_marks(ex, ey, ex - p.x, ey - p.center[1], self.color, big=True, count=2 if last else 1)
-        effects.spawn_bloom(ex, ey, self.color, big=last, strength=0.9)
+        effects.spawn_bloom(ex, ey, self.color, big=last and not soft, strength=0.9)
         if killed:
             p.gauge.add(p.kill_gain(), 'kill')
-        if last:
+        if last and soft:
+            effects.spawn_flare(ex, ey, self.color, small=True)
+        elif last:
             effects.spawn('haze-blast', ex, ey - 40, duration=0.45)
             effects.spawn_flare(ex, ey, self.color)
         return killed
@@ -5802,7 +5806,7 @@ class PipeUlt(Ultimate):
         p.swing_dir = 's2slam'                                         # T24 내려찍기 그림: 들고 뜸 -> 45도 -> 바닥 타격
         p.swing_anim = None
         p.swing_connected = False
-        p.swing_total = p.swing_left = config.PIPE_ULT_SWING + config.PIPE_ULT_SLAM_STOP + 0.2
+        p.swing_total = p.swing_left = config.PIPE_ULT_SWING + config.PIPE_ULT_CONTACT + config.PIPE_ULT_SLAM_STOP + 0.2
 
     @staticmethod
     def _ease(k):
@@ -5829,6 +5833,17 @@ class PipeUlt(Ultimate):
         p.y = self.top_y + (self.swing_y - self.top_y) * k * k
         if k >= 1.0:
             p.y = self.swing_y
+            self._contact()
+
+    def _contact(self):
+        """K4-fix: 호가 바닥에 닿은 장면(k4-pipe-arc 6장)을 PIPE_ULT_CONTACT 동안 먼저 보여 준다 -> 그다음 섬광·분출(_slam).
+        지휘(12/10): 찍는 순간 공통 폭발과 별 섬광이 한꺼번에 터져 새 호·분출을 덮었다. 닿음 + 정지 = 예전 정지 시간 (전체 시간 그대로)."""
+        self._go('contact')
+        effects.add_kick(0, -1, config.KICK_BIG * 0.6)
+        effects.add_trauma(0.35)
+
+    def _step_contact(self, dt):
+        if self.phase_t >= config.PIPE_ULT_CONTACT:
             self._slam()
 
     def _slam(self):
@@ -5851,7 +5866,9 @@ class PipeUlt(Ultimate):
             self.path.finish(surge=0.05, fade=0.3)                     # 빛 경로가 내려찍는 순간 한꺼번에 끊어진다
         else:
             assets.play_new('pipe_ult_surge')                          # K4: 경로가 없어도 소리는 그대로 (효과음은 바꾸지 않는다)
-        self._nova(x, y + 40, duration=0.5)
+        # K4-fix: 공통 폭발은 분출보다 먼저 띄워 분출 뒤에 그리고, 짧게 (분출의 들쭉날쭉한 윤곽이 보이게. 이 궁극기만)
+        effects.spawn_quick(self.nova_name, x, y + 40, config.PIPE_ULT_NOVA_TIME)
+        self.nova_count += 1
         effects.spawn('k4-pipe-erupt', x, y)                         # K4: 한 장의 바닥 분출 (가운데가 가장 크고 바깥으로 작아진다)
         _finale_blur(x, y + 40, self.color, (-self.side * math.cos(math.radians(self.SWING_END)), math.sin(math.radians(self.SWING_END))))
         game_world.add_object(FloorCrack(x, y, ULT_DEEP['pipe'], wide=True), game_world.LAYER_EFFECT)
@@ -5889,7 +5906,7 @@ class PipeUlt(Ultimate):
             d = abs(e.x - x)
             side = 1 if e.x >= x else -1
             k = min(d / gap, self.reach_k[side])
-            self.burst_due[key] = k * step
+            self.burst_due[key] = max(k * step, config.PIPE_ULT_BURST_AFTER)   # K4-fix: 분출의 윤곽이 먼저 선 뒤에 자국이 터진다
         self.pillar_hit = set(self.marks)
 
     def _step_wave(self, dt):
@@ -5927,7 +5944,7 @@ class PipeUlt(Ultimate):
         for e in list(game_world.world[game_world.LAYER_ENEMY]):
             if e.alive and id(e) not in self.pillar_hit and _overlap(box, e.rect()):
                 self.pillar_hit.add(id(e))
-                self._deal(e, config.PIPE_ULT_SHARES['pillar'], last=True)
+                self._deal(e, config.PIPE_ULT_SHARES['pillar'], last=True, soft=True)
 
     def _burst(self, key):
         """기둥이 지나가며 베인 자국이 한꺼번에 터진다: 기둥 몫 + 자국 몫."""
@@ -5939,7 +5956,7 @@ class PipeUlt(Ultimate):
         shares = config.PIPE_ULT_SHARES
         self.bursts[key] = m.count
         m.burst()
-        self._deal(m.enemy, shares['pillar'] + shares['burst'], last=True)
+        self._deal(m.enemy, shares['pillar'] + shares['burst'], last=True, soft=True)
         assets.play_sound('impact_enh3')
 
     def _step_done(self, dt):
@@ -6259,14 +6276,21 @@ class GiantPipe:
     -> 앞 아래로 내려찍어(swing, 마지막 각도 PipeUlt.SWING_END) -> 찍힌 뒤 헤이즈로 흩어진다(hit 뒤 0.32초).
     손(주인공 발 + PipeUlt.HAND)에 붙어 그린다. 왼쪽이면 좌우로 뒤집는다. 시간은 실제 시간."""
     AFTER = 0.32
-    SHEET = 'k4-pipe-arc'        # K4: 16장. 0~2 쳐든 끝의 반짝임 / 3~5 휘두름 / 6 찍힘 / 7~15 꼬리가 따라와 식는다. 기준점 = 찍는 자리
+    SHEET = 'k4-pipe-arc'        # K4: 16장. 0~2 쳐든 끝의 반짝임(K4-fix부터 쓰지 않는다) / 3~5 휘두름 / 6 찍힘 / 7~15 꼬리가 따라와 식는다. 기준점 = 찍는 자리
     FRAMES = 16
+    # K4-fix (지휘 12/10: 쳐든 호의 끝이 화면 위에서 잘린다, "이제 친다"가 약하다): 솟구침·머무름 동안은 손이 기준점인 k4-pipe-raise
+    # (빛 막대 전체 + 끝 반짝임, 4장)를 그린다. 뒤로 젖힌 각도 변형 셋 중 끝이 화면 안(위 여백 RAISE_MARGIN)에 들어오는 가장 높은 것을 고른다.
+    RAISE_SHEET = 'k4-pipe-raise'
+    RAISE_ANGLES = (112.0, 138.0, 160.0, 178.0)   # tools/make_fx_k4.py RAISE_ANGLES와 같다 (y 위 기준 도, 앞 = 0)
+    RAISE_FRAMES = 4
+    RAISE_MARGIN = 90                        # 화면 위 체력·게이지 띠 아래까지
 
     def __init__(self, ult):
         self.ult = ult
         self.rt = 0.0
         self.t_hit = None
         self.done = False
+        self.raise_v = 0                         # 한 번 낮춘 각도는 되돌리지 않는다 (카메라가 움직여도 깜빡이지 않게)
 
     def hit(self):
         self.t_hit = self.rt
@@ -6298,11 +6322,33 @@ class GiantPipe:
     def frame_t(self):
         return min(0.999, self.frame() / self.FRAMES)
 
+    def raise_variant(self, hx, hy):
+        """손 (hx, hy)에서 쳐든 파이프 끝이 화면 위 여백 안에 들어오는 각도 변형 번호."""
+        import camera
+        sy = camera.to_screen(hx, hy)[1]
+        top = config.SCREEN_H - self.RAISE_MARGIN
+        v = self.raise_v
+        while v < len(self.RAISE_ANGLES) - 1 and sy + config.PIPE_ULT_GIANT * math.sin(math.radians(self.RAISE_ANGLES[v])) > top:
+            v += 1
+        self.raise_v = v
+        return v
+
+    def raise_frame(self):
+        u = self.ult
+        if u.phase == 'rise':
+            return 1.99 * min(1.0, u.phase_t / config.PIPE_ULT_RISE_TIME)
+        return 2.0 + 1.99 * min(1.0, u.phase_t / config.PIPE_ULT_HANG)
+
     def draw(self):
         """손(주인공 발 + HAND)에서 시트의 손 자리만큼 떨어진 곳이 기준점(찍는 자리)이다. 시트의 손 = 기준점에서 뒤로 L cos, 위로 L sin."""
         p = self.ult.weapon.owner
         x, y = (self.anchor if self.t_hit is not None else (p.x, p.y))
         side = self.ult.side
+        if self.t_hit is None and self.ult.phase in ('rise', 'hang'):
+            hx, hy = x + side * 6, y + PipeUlt.HAND
+            v = self.raise_variant(hx, hy)
+            effects.draw_sheet_frame(self.RAISE_SHEET, hx, hy, min(0.999, self.raise_frame() / self.RAISE_FRAMES), flip=side < 0, variant=v)
+            return
         ang = math.radians(PipeUlt.SWING_END)
         L = config.PIPE_ULT_GIANT
         hx, hy = x + side * 6, y + PipeUlt.HAND
@@ -7067,8 +7113,9 @@ class FistsUlt(Ultimate):
         self.plan = self._plan()                                        # 난타 시각 (난타 시작에서, 초)
         self.volley_i = 0
         self.volley_times = []
-        self.fists = []                                                 # 날아가는 주먹 [출발 시각, 출발 x, y, 적, 방향 줄]
-        self.pops = []                                                  # 꽂힌 자리 [시각, x, y, 방향 줄]
+        self.fists = []                                                 # 날아가는 주먹 [출발 시각, 출발 x, y, 적, 변형, 맞는 자리 dx, dy]
+        self.pops = []                                                  # 꽂힌 자리 [시각, x, y, 변형]
+        self.fist_n = {}                                                # K4-fix: 적마다 몇 번째 주먹인가 (맞는 자리·크기를 돌린다)
         self.hits = 0
         self.hits_on = {}
         self.barraged = {}                                              # {적 id: 적} 한 번이라도 맞은 적 (마무리 몫을 받는다)
@@ -7164,8 +7211,11 @@ class FistsUlt(Ultimate):
                 ex, ey = e.center
                 sx, sy = ex + math.cos(a) * config.ULT_FISTS_FROM, ey + math.sin(a) * config.ULT_FISTS_FROM
                 travel = (ang + 180.0) % 360.0                          # 나아가는 방향
-                v = int(round(travel / 45.0)) % 8
-                self.fists.append([self.time + j * config.ULT_FISTS_STAGGER, sx, sy, e, v])
+                n = self.fist_n.get(id(e), 0)
+                self.fist_n[id(e)] = n + 1
+                ox, oy = self.FIST_SLOTS[(n * 3) % len(self.FIST_SLOTS)]   # K4-fix: 잇단 주먹은 몸의 서로 먼 자리에 꽂힌다
+                v = (8 if n % 3 == 1 else 0) + int(round(travel / 45.0)) % 8   # 세 번에 한 번 작은 주먹 (크기가 섞인다)
+                self.fists.append([self.time + j * config.ULT_FISTS_STAGGER, sx, sy, e, v, ox, oy])
         fx, fy = self.fist()                                            # K4: 주인공 주먹 앞에서 터지는 압력 (팔 줄기 대신)
         lv = 2 if i % 4 == 3 else 1
         game_world.add_object(effects.TintFx('k4-punch', fx, fy, self.color,
@@ -7178,7 +7228,7 @@ class FistsUlt(Ultimate):
     def _land_fists(self):
         share = config.ULT_FISTS_SHARES['barrage'] / (self.volleys * config.ULT_FISTS_PER_VOLLEY)
         for f in list(self.fists):
-            born, sx, sy, e, v = f
+            born, sx, sy, e, v, ox, oy = f
             if self.time - born < config.ULT_FISTS_FLIGHT:
                 continue
             self.fists.remove(f)
@@ -7191,15 +7241,16 @@ class FistsUlt(Ultimate):
             self.barraged[id(e)] = e
             if self.counter is not None:
                 self.counter.set(self.hits)
-            self.pops.append([self.time, ex, ey, v])
+            self.pops.append([self.time, ex + ox, ey + oy, v])
             if e.alive:
                 e.stagger_guard = 0.0                                   # 궁극기에는 묶인다 (연타 경직 저항 무시)
                 e.hold(0.35)
                 if getattr(e, 'pullable', True) and getattr(e, 'on_ground', False):
                     e.vy = max(getattr(e, 'vy', 0.0), config.ULT_FISTS_HOP)   # 맞을 때마다 들썩인다
-                e.flash = config.ENEMY_HIT_FLASH
+                # K4-fix: 세 번에 한 번만 희게 (take_damage가 맞을 때마다 켜는 흰 번쩍임을 난타에서는 거른다: 늘 흰 덩어리면 주먹 모양이 묻힌다)
+                e.flash = config.ENEMY_HIT_FLASH if self.hits_on[id(e)] % 3 == 1 else 0.0
             effects.add_trauma(0.035)
-        self.pops = [q for q in self.pops if self.time - q[0] < 0.2]
+        self.pops = [q for q in self.pops if self.time - q[0] < self.POP_LIFE]
 
     def _hold_all(self):
         for e in self.barraged.values():
@@ -7214,7 +7265,7 @@ class FistsUlt(Ultimate):
             p = self.weapon.owner
             p.ult_pose_left = config.ULT_POSE_TIME - config.ULT_POSE_GATHER - 1e-3   # 해방 자세: 하늘을 가리킨다
             assets.play_new('ult_gauntlet_rush', 'dash')
-        self.pops = [q for q in self.pops if self.time - q[0] < 0.2]
+        self.pops = [q for q in self.pops if self.time - q[0] < self.POP_LIFE]
         if self.phase_t >= config.ULT_FISTS_HUSH:
             self._go('fall')
 
@@ -7330,18 +7381,41 @@ class FistsUlt(Ultimate):
     # K4 (12/10 사용자 "파이썬 코드로 쭈욱 이은듯한 이펙트 너무 별로"): 주인공에서 적으로 뻗던 팔 줄기(k3-fist-arms)와 화면을 가로질러
     # 옮겨 그리던 주먹(k3-fist)을 뺐다. 주먹은 맞는 자리에 놓인 시트(k4-fist) 안에서만 날아든다: 0~3장 날아듦, 4~5장 꽂힌 뒤 풀림.
     FIST_IN = 4 / 6
+    # K4-fix (지휘 12/10: 주먹이 셋씩 한자리에 겹쳐 주황 덩어리가 된다): 맞는 자리를 몸 둘레의 손으로 놓은 자리로 돌리고(잇단 주먹은
+    # 3칸씩 건너뛴다), 꽂힌 뒤 풀리는 장면을 짧게(POP_LIFE), 그릴 때 새 주먹부터 놓아 FIST_NEAR 안에 이미 둘이 있으면 그리지 않는다.
+    # 피해·연타 수는 그대로 (그리기만 거른다).
+    FIST_SLOTS = ((-24, 20), (20, 32), (30, -8), (-12, -26), (6, 6), (-34, -2), (22, -30))
+    FIST_NEAR = 26
+    POP_LIFE = 0.1
 
     def draw(self):
         if not self.started:
             return
-        for born, sx, sy, e, v in self.fists:
+        shown = []                                                      # [x, y, 이웃 수]
+
+        def room_for(x, y):
+            """새 주먹을 놓아도 어느 자리에도 셋이 모이지 않는가 (이웃이 없거나, 이웃 하나뿐인데 그 이웃도 혼자일 때)."""
+            near = [q for q in shown if (q[0] - x) ** 2 + (q[1] - y) ** 2 < self.FIST_NEAR ** 2]
+            if len(near) > 1 or any(q[2] >= 1 for q in near):
+                return False
+            for q in near:
+                q[2] += 1
+            shown.append([x, y, len(near)])
+            return True
+
+        for born, sx, sy, e, v, ox, oy in reversed(self.fists):          # 새 주먹이 먼저 자리를 잡는다
             if self.time < born:
                 continue
-            k = min(1.0, (self.time - born) / config.ULT_FISTS_FLIGHT)
             ex, ey = e.center
-            effects.draw_sheet_frame('k4-fist', ex, ey, min(self.FIST_IN - 1e-3, k * self.FIST_IN), variant=v)
-        for born, x, y, v in self.pops:
-            age = min(1.0, (self.time - born) / 0.2)
+            x, y = ex + ox, ey + oy
+            if not room_for(x, y):
+                continue
+            k = min(1.0, (self.time - born) / config.ULT_FISTS_FLIGHT)
+            effects.draw_sheet_frame('k4-fist', x, y, min(self.FIST_IN - 1e-3, k * self.FIST_IN), variant=v)
+        for born, x, y, v in reversed(self.pops):
+            if not room_for(x, y):
+                continue
+            age = min(1.0, (self.time - born) / self.POP_LIFE)
             effects.draw_sheet_frame('k4-fist', x, y, min(0.999, self.FIST_IN + age * (1 - self.FIST_IN)), variant=v)   # 흰 폭발(k3-fist-hit)은 주먹 모양을 덮어 뺐다
         if self.phase in ('fall', 'hush') and self.slam_at is not None:
             gy = self.giant_y()

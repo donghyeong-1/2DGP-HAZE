@@ -433,6 +433,14 @@ def spawn(name, x, y, flip=False, duration=0.35, variant=0):
     light.on_sheet(name, x, y)                     # L2: 무거운 시트(폭발·궁극기 마무리·크래셔 충돌)면 맵을 밝히는 번쩍임
 
 
+def spawn_quick(name, x, y, duration):
+    """K4-fix: 시트에 든 재생 시간(json duration) 대신 duration초에 한 번 재생한다 (같은 그림을 더 짧게. 철파이프 마무리의 공통 폭발)."""
+    fx = SheetEffect(name, x, y, False, duration, 0)
+    fx.duration = duration
+    game_world.add_object(fx, game_world.LAYER_EFFECT)
+    light.on_sheet(name, x, y)
+
+
 def fx_for(zone, enhanced=False):
     """공격 효과 묶음: E 강화 중이면 강화용, 아니면 게이지 구간용."""
     return config.ENHANCED_FX_BY_LEVEL[max(1, min(3, enh_level))] if enhanced else config.ZONE_FX[zone]

@@ -195,6 +195,97 @@ def pipe_arc_create(o):
 
 
 # =====================================================================================================
+# K4-fix 철파이프 마무리 예비: 쳐든 거대한 파이프 (손이 기준점, 각도 변형 셋)
+# =====================================================================================================
+# 지휘(12/10): k4-pipe-arc 0~2장(머리 위 104도의 끝 반짝임)은 끝이 손에서 화면 540px 위라 주인공이 높으면 화면 밖에서 잘렸고,
+# 끝만 반짝여 "이제 친다"가 K3보다 약했다. -> 파이프 몸통 전체가 빛나는 막대로 보이고, 뒤로 젖혀 든다(각도가 클수록 끝이 낮다).
+# 게임(GiantPipe)이 화면 위까지 남은 높이를 보고 변형을 고른다.
+RAISE_ANGLES = (112.0, 138.0, 160.0, 178.0)   # src/weapon.py GiantPipe.RAISE_ANGLES와 같다 (y 위 기준 도, 앞 = 0)
+RAISE_COCK = 6.0                         # 머무는 동안 더 젖힌다 (도)
+RAISE_FRAMES = 4                         # 0~1 솟구치며 맺힘 / 2~3 젖히고 끝이 터질 듯 반짝임
+
+
+def pipe_raise_create(o):
+    """쳐든 거대한 파이프 (4장, 손이 기준점): 0~1 손에서 끝으로 빛 막대가 자라 나온다(길이 0.6 -> 1) -> 2~3 뒤로 조금 더 젖히고
+    막대 가운데가 하얗게 달아오르며 끝에 네 갈래 반짝임이 커진다, 막대를 따라 잔불이 뒤로 흩날린다, 끝 쪽으로 기운이 빨려든다."""
+    rng = Rng(o['seed'] + o.get('variant', 0) * 17)
+    base = RAISE_ANGLES[o.get('variant', 0)]
+    L = ARC_L
+    ps = Particles(rng, SKY, ground=None)
+    ps.cool_pow = 1.4
+    t = [0.0]
+    last = [-1]
+
+    def pose(i):
+        a = base + (RAISE_COCK * min(1.0, (i - 1) / 2.0) if i >= 2 else 0.0)
+        n = 0.6 + 0.4 * min(1.0, i / 1.0) if i <= 1 else 1.0
+        return math.radians(a), L * n
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+            i = min(RAISE_FRAMES - 1, _fi(t[0]))
+            if i != last[0]:
+                last[0] = i
+                a, ln = pose(i)
+                ux, uy = math.cos(a), -math.sin(a)
+                for k in range(10 + 4 * i):                          # 막대를 따라 뒤(휘두를 반대쪽)로 흩날리는 잔불
+                    s = rng.range(0.25, 1.0) * ln
+                    sp = rng.range(40, 150)
+                    ps.spawn(FLAME, ux * s, uy * s, -uy * sp * 0.6 + rng.range(-30, 30), ux * sp * 0.6 - rng.range(10, 60),
+                             rng.range(0.08, 0.2), size=rng.range(1.2, 2.6))
+            ps.update(dt)
+
+        def draw(self, p):
+            i = min(RAISE_FRAMES - 1, _fi(t[0]))
+            a, ln = pose(i)
+            ux, uy = math.cos(a), -math.sin(a)
+            hot = (0.35, 0.55, 0.8, 1.0)[i]
+            ps.draw(p)
+
+            def fn(X, Y):                                             # 빛 막대: 손에서 끝으로 굵어졌다가 끝이 둥글게 모인다
+                s = X * ux + Y * uy
+                d = X * (-uy) + Y * ux                                # + = 휘두를 쪽(앞) 가장자리
+                u = np.clip(s / ln, 0.0, 1.0)
+                w = (4.0 + 8.0 * u ** 0.6) * (1.0 - np.clip((u - 0.9) / 0.1, 0, 1) ** 2 * 0.65)
+                w = w + 1.1 * np.sin(s * 0.19 + i * 1.7) + 0.7 * np.sin(s * 0.47 + i * 2.9)   # 가장자리가 타오르며 흔들린다
+                q = d / np.maximum(w, 0.5)                            # -1 뒤 가장자리 ~ +1 앞 가장자리
+                on = (s >= -2) & (s <= ln + 1) & (np.abs(q) <= 1.0)
+                n = 0.08 * np.sin(s * 0.31 + i * 1.3) + 0.05 * np.sin(s * 0.9 + i)
+                idx = np.full(X.shape, -1, np.int64)
+                idx = np.where(on, 1, idx)                                               # 뒤 가장자리 (어둡다)
+                idx = np.where(on & (q > -0.72 + n), 2, idx)
+                idx = np.where(on & (q > 0.15 + n - 0.2 * hot), 3, idx)                  # 앞쪽 몸통이 밝다
+                idx = np.where(on & (q > 0.7 - 0.12 * hot + n) & (q < 0.92) & (u > 0.12), 4, idx)   # 앞 가장자리가 하얗게 달아오른다
+                idx = np.where(on & (np.abs(q - 0.3) < 0.07 * hot + n * 0.4) & (u > 0.35 + 0.4 * (1 - hot)), 4, idx)  # 가운데 심 줄 (달아오를수록 길다)
+                idx = np.where(on & (q < -0.92) & (np.sin(s * 0.7 + i) > 0.2), 0, idx)   # 뒤 가장자리의 가장 어두운 마디
+                return idx
+            pad = 18
+            xs, ys = [0.0, ux * ln], [0.0, uy * ln]
+            p.shade(min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad, fn, SKY)
+            tx, ty = ux * (ln - 6), uy * (ln - 6)
+            if i >= 1:                                                # 끝 반짝임 (네 갈래, 커진다)
+                s = (0, 5, 9, 14)[i]
+                p.needle(tx, ty, tx - uy * s * 1.8, ty + ux * s * 1.8, SKY[3], 2.0, tip=WHITE)
+                p.needle(tx, ty, tx + uy * s * 1.2, ty - ux * s * 1.2, SKY[3], 2.0, tip=WHITE)
+                p.needle(tx, ty, tx + ux * s * 2.2, ty + uy * s * 2.2, SKY[3], 1.6, tip=WHITE)
+                p.needle(tx, ty, tx - ux * s * 1.0, ty - uy * s * 1.0, SKY[3], 1.6, tip=WHITE)
+                p.blob(tx, ty, 2.0 + i * 1.2, WHITE, seed=i, rough=0.2)
+            if i >= 2:                                                # 끝 쪽으로 빨려드는 기운 (짧은 줄기, 바깥에서 안으로)
+                for k in range(5 + 2 * i):
+                    ang = rng.range(0, TAU)
+                    r0 = rng.range(26, 44)
+                    r1 = r0 * rng.range(0.35, 0.6)
+                    p.needle(tx + math.cos(ang) * r1, ty + math.sin(ang) * r1, tx + math.cos(ang) * r0, ty + math.sin(ang) * r0,
+                             SKY[2], 1.4, tip=SKY[1])
+            for k in range(6):                                        # 막대를 따라 번지는 빛 (끝이 밝다)
+                u = (k + 0.5) / 6
+                p.glow(ux * ln * u, uy * ln * u, 16 + 6 * u, SKY[2], (30 + 40 * u) * (0.6 + 0.4 * hot))
+            p.glow(tx, ty, 22 + 8 * i, SKY[3], 60 + 30 * i)
+    return F()
+
+
+# =====================================================================================================
 # 철파이프 마무리: 찍은 자리에서 땅이 터져 오르는 분출 (가운데가 가장 크고 바깥으로 작아진다)
 # =====================================================================================================
 # 곁 분출: (x, 높이 배율, 기울기 도(바깥으로 +), 늦음 초). 좌우가 같지 않게 손으로 놓았다
@@ -502,20 +593,22 @@ def _energy_fist_idx(U, V, L, ph=0.0, core=True):
 
 
 FIST_DIRS = 8
+FIST_SIZES = 2                # K4-fix: 큰 주먹 / 작은 주먹 (변형 = 크기 x 8 + 방향)
 
 
 def fist_smear_create(o):
     """난타의 주먹 하나 (6장, 맞은 자리 = 기준점, 변형 = 날아오는 방향 8개): 0~2 주먹이 뒤에서 앞으로 뛰어든다
     (뒤로 길게 끌리며 식는 기운 덩이가 남는다) -> 3 마디가 닿는 순간 흰 마디 -> 4~5 주먹이 기운으로 풀리며 앞으로 흩어진다.
     게임은 날아오는 시간(ULT_FISTS_FLIGHT) 동안 0~3, 꽂힌 뒤 4~5를 그린다. 주먹은 시트 안에서만 움직인다(실행 중 선을 긋지 않는다)."""
-    a = math.radians(o['variant'] * 45.0)
+    a = math.radians((o['variant'] % FIST_DIRS) * 45.0)
     dx, dy = math.cos(a), -math.sin(a)
     rng = Rng(o['seed'] + o['variant'] * 5)
     ps = Particles(rng, EMB)
     ps.cool_pow = 0.8
-    L = 1.05
+    small = o['variant'] // FIST_DIRS                                       # K4-fix: 변형 8~15 = 작은 주먹 (크기가 섞여 겹쳐도 모양이 읽힌다)
+    L = 0.74 if small else 1.05
     t = [0.0]
-    path = (-44.0, -26.0, -12.0, -3.0, 2.0, 4.0)
+    path = tuple(v * (0.8 if small else 1.0) for v in (-44.0, -26.0, -12.0, -3.0, 2.0, 4.0))
 
     def at(i):
         return path[min(i, len(path) - 1)]
@@ -526,15 +619,15 @@ def fist_smear_create(o):
             i = _fi(t[0])
             u = at(i)
             if i <= 3:
-                for _ in range(4):                                         # 지나간 자리에 기운 덩이가 떨어져 남는다
+                for _ in range(2):                                         # 지나간 자리에 기운 덩이가 떨어져 남는다 (K4-fix: 4 -> 2, 겹쳐도 주먹이 읽히게)
                     back = rng.range(6, 14)
                     ps.spawn(FLAME, dx * (u - back) + rng.range(-3, 3) * -dy, dy * (u - back) + rng.range(-3, 3) * dx,
                              -dx * rng.range(20, 90), -dy * rng.range(20, 90), rng.range(0.08, 0.18), rng.range(1.8, 3.6),
                              ramp=WHITE_EMB if i >= 2 else None)
             if i == 3 and not getattr(self, 'hit', False):
                 self.hit = True
-                ps.burst(SPARK, dx * 4, dy * 4, 7, (160, 380), (0.1, 0.22), spread=1.6, aim=math.atan2(dy, dx))
-                ps.burst(FLAME, dx * 2, dy * 2, 8, (60, 200), (0.1, 0.2), spread=2.2, aim=math.atan2(dy, dx), size=(2, 4), ramp=WHITE_EMB)
+                ps.burst(SPARK, dx * 4, dy * 4, 4, (160, 380), (0.1, 0.22), spread=1.6, aim=math.atan2(dy, dx))
+                ps.burst(FLAME, dx * 2, dy * 2, 4, (60, 200), (0.1, 0.2), spread=2.2, aim=math.atan2(dy, dx), size=(2, 4), ramp=WHITE_EMB)
             ps.update(dt)
 
         def draw(self, p):
@@ -664,22 +757,169 @@ def giant_fist_create(o):
 
 
 # =====================================================================================================
+# K4-fix 거대한 주먹: PixelLab 그림 한 장 + 코드로 흔들림·스미어·잔불·빛
+# =====================================================================================================
+# 지휘(12/10): 코드로 그린 주먹(giant_fist_create)은 "평평한 3~4단 불덩이, 불붙은 발바닥"으로 읽혔다. -> PixelLab create_image_pro로
+# 그린 주먹(assets/sprites/pixellab/k4_fist/base.png, 1배 원본, 프롬프트는 docs/image_prompts.md)을 쓴다. 코드는 그림을 그리지 않고
+# 원본 칸을 옮기기만 한다: 불길 줄을 좌우로 흔들고(마디 쪽은 그대로), 내리꽂힐 때 윗부분을 세로로 늘인다(최근접, 칸 복제).
+GIANT_ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sprites', 'pixellab', 'k4_fist', 'base.png')
+GIANT_ART_KNUCKLE = (116, 389)   # 원본에서 마디 줄 가운데 x(주먹 몸통 가운데) / 가장 아래 칸 y -> 시트 기준점(찍는 자리)
+GIANT_ART_SOLID = 250            # 원본에서 이 y 아래는 주먹 몸통 (흔들지 않는다)
+GIANT_HOT = 10                   # 이 장부터 내리꽂힘: 늘어난 스미어 + 달아오른 마디
+
+
+def _giant_art():
+    from PIL import Image
+    a = np.asarray(Image.open(GIANT_ART).convert('RGBA'))
+    return a
+
+
+def _art_palette(a):
+    """원본의 색(밝기 순)과 칸마다의 색 번호(-1 = 빈 칸). 달아오름은 이 색 줄에서 밝은 쪽으로 몇 칸 옮기는 것
+    (새 색을 만들지 않는다: 시트 64색 규칙)."""
+    on = a[..., 3] > 0
+    cols, inv = np.unique(a[..., :3][on].reshape(-1, 3), axis=0, return_inverse=True)
+    order = np.argsort(cols.astype(np.float32) @ np.array([0.3, 0.55, 0.15], np.float32))
+    rank = np.argsort(order)
+    idx = np.full(on.shape, -1, np.int64)
+    idx[on] = rank[inv.reshape(-1)]
+    return cols[order], idx
+
+
+def _shift_rows(a, i):
+    """불길 줄을 좌우로 흔든다 (몸통 아래는 그대로, 혀 끝으로 갈수록 크게). a는 (H, W, ...) 배열, 칸을 옮기기만 한다."""
+    H, W = a.shape[:2]
+    ph = i * 0.9
+    out = np.zeros_like(a) if a.dtype == np.uint8 else np.full_like(a, -1)
+    for y in range(H):
+        h = max(0.0, (GIANT_ART_SOLID - y) / GIANT_ART_SOLID)       # 몸통 0 -> 혀 끝 1
+        dx = int(round((2.6 * h ** 1.4) * math.sin(y * 0.11 - ph * 2.1) + (1.4 * h ** 2) * math.sin(y * 0.29 + ph * 3.3)))
+        if dx > 0:
+            out[y, dx:] = a[y, :W - dx]
+        elif dx < 0:
+            out[y, :W + dx] = a[y, -dx:]
+        else:
+            out[y] = a[y]
+    return out
+
+
+def giant_fist_art_create(o):
+    """거대한 주먹 (12장, 마디 아래 = 기준점): 0~9 정적 - 불길 혀가 위로 갈수록 크게 일렁이고 잔불이 꼬리처럼 위로 흩날린다,
+    끝으로 갈수록 마디가 달아오른다 -> 10~11 내리꽂힘 - 윗부분이 위로 늘어난 스미어(1.3배 -> 1.55배), 속도선, 마디가 하얗게 달아오른다."""
+    art = _giant_art()
+    H, W = art.shape[:2]
+    pal, pidx = _art_palette(art)
+    kx, ky = GIANT_ART_KNUCKLE
+    rng = Rng(o['seed'])
+    ps = Particles(rng, EMB, ground=None)
+    ps.cool_pow = 1.2
+    lights = Lights()
+    t = [0.0]
+    last = [-1]
+    tips = []                                                     # 불길 혀 끝 (원본 좌표): 줄마다 가장 위 칸
+    on = art[..., 3] > 0
+    for x in range(0, W, 6):
+        col = np.nonzero(on[:, x])[0]
+        if len(col) and col[0] < GIANT_ART_SOLID - 40:
+            tips.append((x - kx, col[0] - ky))
+
+    def frame_art(i):
+        """i장의 원본 칸 배치 (H', W) RGBA와 위로 늘어난 높이."""
+        a = art.copy()
+        if i < GIANT_HOT:
+            a = _shift_rows(a, i)
+            heat = 1 if i >= 8 else 0                                   # 끝으로 갈수록 마디가 달아오른다 (색 줄에서 밝은 쪽으로 칸 수)
+            stretch = 1.0
+        else:
+            heat = 2 if i == GIANT_HOT else 3
+            stretch = 1.25 if i == GIANT_HOT else 1.45
+        if heat > 0:                                                   # 아래(마디)일수록 더 옮긴다: 몸통 아래 -> heat칸, 그 위 띠 -> 한 칸 덜
+            pi = pidx
+            f = heat * np.clip((np.arange(H) - (GIANT_ART_SOLID - 30)) / 150.0, 0, 1)[:, None]   # 마디 쪽으로 갈수록 많이
+            bayer = np.array([[0.125, 0.625], [0.875, 0.375]], np.float32)                     # 2x2 순서 디더 (띠 경계 대신)
+            th = np.tile(bayer, (H // 2 + 1, W // 2 + 1))[:H, :W]
+            sh = np.floor(f).astype(np.int64) + ((f - np.floor(f)) > th)
+            sh = np.where(pi >= 4, sh, 0)                                  # 가장 어두운 테두리 색은 그대로 (윤곽이 산다)
+            shifted = np.where(pi >= 0, np.clip(pi + sh, 0, len(pal) - 1), -1)
+            if i < GIANT_HOT:                                          # 흔든 그림에 맞춰 같은 줄 이동을 색 번호에도
+                shifted = _shift_rows(shifted, i)
+            m = shifted >= 0
+            a[..., :3][m] = pal[shifted[m]]
+        if stretch > 1.0:                                              # 몸통 아래(마디)는 그대로, 위로 갈수록 칸을 복제해 늘인다
+            cut = GIANT_ART_SOLID + 40
+            top = a[:cut]
+            nh = int(round(cut * stretch))
+            rows = np.clip((np.arange(nh) / stretch).astype(np.int64), 0, cut - 1)
+            a = np.concatenate([top[rows], a[cut:]], axis=0)
+        return a
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+            i = _fi(t[0])
+            if i != last[0]:
+                last[0] = i
+                if i < GIANT_HOT:
+                    for _ in range(5):                                # 혀 끝에서 위로 흩날리는 잔불 (꼬리)
+                        x, y = rng.pick(tips)
+                        ps.spawn(FLAME, x + rng.range(-4, 4), y + rng.range(0, 10), rng.range(-30, 30), -rng.range(90, 220),
+                                 rng.range(0.12, 0.3), size=rng.range(1.6, 3.4))
+                    for _ in range(2):
+                        x, y = rng.pick(tips)
+                        ps.spawn(EMBER, x, y, rng.range(-40, 40), -rng.range(60, 160), rng.range(0.25, 0.5))
+                else:
+                    for _ in range(14):                               # 내리꽂힘: 뒤(위)로 길게 끌리는 불덩이
+                        x, y = rng.pick(tips)
+                        ps.spawn(FLAME, x + rng.range(-6, 6), y * 1.4, rng.range(-20, 20), -rng.range(300, 520),
+                                 rng.range(0.06, 0.14), size=rng.range(2.0, 4.0))
+                    lights.add(0, -30, 90, EMB[3], 120, 0.12)
+            ps.update(dt)
+            lights.update(dt)
+
+        def draw(self, p):
+            i = min(GIANT_FRAMES - 1, _fi(t[0]))
+            a = frame_art(i)
+            ps.draw(p)                                                # 잔불은 주먹 뒤
+            h = a.shape[0]
+            x0 = -kx
+            y0 = -(h - (H - ky))                                       # 마디 아래 칸이 기준점(0)에 온다
+            box = p._box(x0, y0, x0 + W - 1, y0 + h - 1)
+            if box is not None:
+                r0, c0 = box[0].start - int(math.floor(y0 + p.oy)), box[1].start - int(math.floor(x0 + p.ox))
+                sub = a[r0:r0 + (box[0].stop - box[0].start), c0:c0 + (box[1].stop - box[1].start)]
+                p.put(box, sub[..., 3] > 0, sub[..., :3].copy())
+            if i >= GIANT_HOT:                                         # 속도선: 주먹 위로 길게 (가장자리에서만, 몸통을 가리지 않게)
+                for k in range(9):
+                    x = rng.pick((-1, 1)) * rng.range(86, 112)
+                    y = -rng.range(120, 260) * (1.2 if i > GIANT_HOT else 1.0)
+                    p.needle(x, y, x, y - rng.range(50, 120), EMB[4], 1.6, tip=EMB[2])
+            p.glow(0, -150, 120, EMB[2], 55 + (40 if i >= GIANT_HOT else 6 * min(i, 6)))
+            p.glow(0, -30, 70, EMB[3], 30 + (90 if i >= GIANT_HOT else 8 * max(0, i - 4)))
+            lights.draw(p)
+    return F()
+
+
+# =====================================================================================================
 # 굽기
 # =====================================================================================================
 COLOR = {
     # 이름: (meta, create, 변형 수)
     'k4-pipe-arc': (dict(size=[390, 450], origin=[325, 440], duration=ARC_FRAMES / 30, fps=30, options=dict(seed=601)), pipe_arc_create, 1),
+    'k4-pipe-raise': (dict(size=[350, 360], origin=[318, 300], duration=RAISE_FRAMES / 30, fps=30, options=dict(seed=611)), pipe_raise_create,
+                      len(RAISE_ANGLES)),
     'k4-pipe-erupt': (dict(size=[520, 340], origin=[260, 328], duration=0.8, fps=30, options=dict(seed=602)), pipe_erupt_create, 1),
     'k4-slash': (dict(size=[190, 190], origin=[95, 95], duration=9 / 30, fps=30, options=dict(seed=603)), slash_create, len(SLASH_VARIANTS)),
     'k4-cut-mark': (dict(size=[80, 80], origin=[40, 40], duration=10 / 30, fps=30, options=dict(seed=604)), cut_mark_create, len(CUT_VARIANTS)),
-    'k4-fist': (dict(size=[120, 120], origin=[60, 60], duration=6 / 30, fps=30, options=dict(seed=606)), fist_smear_create, FIST_DIRS),
-    'k4-giant-fist': (dict(size=[300, 440], origin=[150, 420], duration=GIANT_FRAMES / 30, fps=30, options=dict(seed=607)), giant_fist_create, 1),
+    'k4-fist': (dict(size=[120, 120], origin=[60, 60], duration=6 / 30, fps=30, options=dict(seed=606)), fist_smear_create, FIST_DIRS * FIST_SIZES),
+    'k4-giant-fist': (dict(size=[300, 560], origin=[150, 540], duration=GIANT_FRAMES / 30, fps=30, options=dict(seed=607)), giant_fist_art_create, 1),
 }
 TINT = {
     'k4-punch': (dict(size=[120, 120], origin=[60, 60], duration=7 / 30, fps=30, options=dict(seed=605)), punch_create,
                  PUNCH_DIRS * PUNCH_LEVELS),
 }
 LOOK_COLOR = {'k4-punch': (46, 230, 214)}
+SOURCE = {'k4-giant-fist': 'assets/sprites/pixellab/k4_fist/base.png (PixelLab create_image_pro) + tools/make_fx_k4.py '
+                           'giant_fist_art_create (warp/stretch/embers/light, fxkit)'}
 
 
 def build_color(name, look):
@@ -694,7 +934,7 @@ def build_color(name, look):
         print('본다', path)
         return
     info = fx.export(name, meta, rows)
-    info['source'] = 'tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)'
+    info['source'] = SOURCE.get(name, 'tools/make_fx_k4.py + tools/fxkit.py (code-drawn, numpy, no image model)')
     import json
     with open(os.path.join(fx.ROOT, 'assets', 'effects', name + '.json'), 'w', encoding='utf-8') as fp:
         json.dump(info, fp, indent=1)

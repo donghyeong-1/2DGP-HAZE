@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-summon",
+ "frames": 15,
+ "frameSize": [
+  110,
+  170
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  55,
+  162
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-blade-hit",
+ "frames": 9,
+ "frameSize": [
+  72,
+  72
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  36,
+  36
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

@@ -22,7 +22,7 @@ MUSIC_CREDITS = {
         ('small', 'Ancient Apparitions · marcelofg55 (CC-BY 3.0) - 탑'),
         ('small', 'Dark Horse · Centurion_of_war (CC0) - 전투'),
         ('small', 'Battle Theme A · cynicmusic (CC0) - 문지기·크래셔'),
-        ('small', 'The 9th Circle · Joth (CC0) - 아크·헤이즈 심장'),
+        ('small', 'The 9th Circle · Joth (CC0) - 아크·N-00 원형'),
     ],
 }
 

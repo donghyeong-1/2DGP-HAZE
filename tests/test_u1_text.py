@@ -1,7 +1,7 @@
 """U1-1 (2026-11-27) 글 검토 A의 동작 버그 테스트 (창 없이). 실행: python tests/test_u1_text.py
 
 글 검토 문서 docs/project/text_review_1127.md의 A 가운데 글이 아니라 동작이 틀린 것:
-- 사망 원인: 충격파(projectile.Shockwave)는 크래셔·간수·문지기·헤이즈 심장이 모두 쓴다. 쏜 주체를 기록에 실어
+- 사망 원인: 충격파(projectile.Shockwave)는 크래셔·간수·문지기가 모두 쓴다. 쏜 주체를 기록에 실어
   '간수의 충격파'처럼 맞는 이름이 나오고, 은신처 대사 조건(talk.cause_kind)도 크래셔로 잘못 잡지 않는다.
 - 정비방 물약이 가득 찼을 때 '이미 최대 단계입니다'가 아니라 물약이 가득 찼다고 알린다.
 - 균열방 업그레이드(두 단계를 한꺼번에)의 획득 알림·진열대 설명이 두 단계 뒤의 실제 수치를 보인다.
@@ -75,7 +75,6 @@ def test_shockwave_death_names_who_made_it():
     from boss import Boss
     from enemy import Enemy
     from gatekeeper import Gatekeeper
-    import heart
     room, p = _room_player()
     with _Catch() as c:
         Boss(600, 120, room, p)._shockwaves()
@@ -94,12 +93,6 @@ def test_shockwave_death_names_who_made_it():
         g.struck = False
         g._move_heavy(0.0)
     assert c.made and killers.describe(c.made[0]) == g.elite_label() + ' 간수의 충격파'
-    with _Catch() as c:
-        core = heart.HeartCore(room, p)
-        hand = core.hands[0]
-        hand.y = heart.floor_under(room, hand.x, hand.y + 1)            # 손이 바닥에 닿은 순간
-        hand._fall(1 / 60)
-    assert c.made and killers.describe(c.made[0]) == '헤이즈 심장의 충격파'
     bare = projectile.Shockwave.__new__(projectile.Shockwave)
     assert killers.describe(bare) == '충격파'                          # 누가 쐈는지 모르면 이름만
 
@@ -109,7 +102,7 @@ def test_shockwave_death_reaches_the_right_hideout_line():
     assert talk.cause_kind('간수의 충격파') == 'enemy'
     assert talk.cause_kind('문지기의 충격파') == 'enemy'
     assert talk.cause_kind('크래셔의 충격파') == 'boss:crasher'
-    assert talk.cause_kind('헤이즈 심장의 충격파') == 'boss:heart'
+    assert talk.cause_kind('실험체 N-00 원형') == 'boss:origin'
     assert 'died_at:crasher' not in talk.tags({'zone': 'stage1', 'cause': '간수의 충격파'})
     room, p = _room_player()
     from enemy import Enemy

@@ -317,7 +317,7 @@ class Gatekeeper(BossBrain, Enemy):
         x0 = self.x + self.face_dir * self.hb_w / 2
         x1 = x0 + self.face_dir * (s['attack_range'] - self.hb_w / 2 + 40)
         box = (min(x0, x1), self.y, max(x0, x1), self.y + self.hb_h)
-        effects.spawn('boss-hit', (x0 + x1) / 2, self.y + self.hb_h * 0.5, flip=self.face_dir < 0, duration=0.3)
+        effects.spawn('gk-shove', int(x0) // 2 * 2, int(self.y + self.hb_h * 0.5) // 2 * 2, flip=self.face_dir < 0, duration=0.34)   # E2-fx: 방패 면에서 앞으로 밀리는 불길 벽
         assets.play_sound('chain_clash')
         effects.add_trauma(0.35)
         p = self.player
@@ -363,9 +363,9 @@ class Gatekeeper(BossBrain, Enemy):
     def _vault_land(self):
         self.vx = 0.0
         assets.play_sound('overload')
-        effects.add_trauma(0.6)
-        effects.spawn('quake-blast', self.x, self.y, duration=0.45)
-        effects.ground_slam(self.x, self.y, power=1.3)
+        effects.add_trauma(0.6 + config.SHAKE_SLAM * 1.3)
+        effects.spawn('gk-vault-land', int(self.x) // 2 * 2, self.y, duration=0.6)    # E2-fx: 전용 착지 (흙먼지 벽·돌조각·균열). 번쩍임은 light.SHEET_FLASH
+        effects.spawn_bloom(self.x, self.y + 20, (255, 200, 140), big=True, life=0.22, strength=0.7)   # ground_slam의 빛 번짐 (그 안의 quake-blast는 겹쳐 보여 뺀다)
         self._shockwaves(ledge_stop=True)
         px, py = self.player.center
         cx, cy = self.center

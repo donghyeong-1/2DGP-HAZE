@@ -8,16 +8,16 @@
 - Enter·Space로 넘긴다(filter_event): 카메라 이동 중이면 바로 대사, 글자가 찍히는 중이면 그 줄을 다 보여 주고,
   다 보였으면 다음 줄, 이름 띠면 바로 닫는다. 다른 누름(이동·공격·클릭)은 먹고, 뗀 신호·Esc(일시정지)는 그대로 보낸다.
 - 같은 보스를 두 번째 만나면(게임을 켠 뒤, 판이 바뀌어도 기억한다: seen) 짧게: 다시 만난 대사 한 줄, 이동·이름 띠도 짧게.
-- 헤이즈 심장은 다 내려온 뒤(intro_left <= 0) 시작한다. 그림이 없는 보스 카드는 건너뛰고 카메라만 돌아온다.
+- 최종 보스 N-00 원형은 다 내려온 뒤(intro_left <= 0) 시작한다. 그림이 없는 보스 카드는 건너뛰고 카메라만 돌아온다.
 - config.BOSS_INTRO가 False면 아무것도 하지 않는다(zone_card가 예전처럼 이름 띠를 바로 띄운다).
-- 음악 정적(O2-1, 2026-11-26): 보스방에 들어서는 순간부터(등장씬이 시작되기 전 프레임, 심장이 내려오는 동안 포함)
+- 음악 정적(O2-1, 2026-11-26): 보스방에 들어서는 순간부터(등장씬이 시작되기 전 프레임, N-00이 내려오는 동안 포함)
   wait·pan·lines 동안은 곡을 틀지 않고(music_held, play_mode.music_for가 None을 고른다), 이름 띠(card)가 열리면 보스 곡.
   넘겨도 정적은 MIN_SILENCE초는 된다. 등장씬이 끝나면 보스 체력바가 FILL_TIME초에 걸쳐 0에서 차오른다(bar_fill, ui가 쓴다).
 - 크래셔 착지 등장(O2-2): 처음 만난 크래셔(FULL)만 pan 뒤에 drop(DROP 합 약 1.1초): 바닥 그림자가 커지고 -> 위에서 떨어져
   -> 착지(슬로모션·흔들림·ground_slam) -> 대사. 그동안 world는 멈춰 있고 effects 모듈의 이펙트만 돈다(effects_live, play_mode).
   Enter·Space면 바로 착지한 상태로 대사. 다시 만나면(SHORT) 지금처럼 서 있다.
 
-한 줄 대사(bark): 페이즈가 바뀔 때·쓰러질 때 보스가(boss.py·ark.py·heart.py가 bark를 부른다), 플레이어가 쓰러지면
+한 줄 대사(bark): 페이즈가 바뀔 때·쓰러질 때 보스가(boss.py·ark.py·origin.py가 bark를 부른다), 플레이어가 쓰러지면
 살아 있는 보스가 한 줄 말한다. 게임은 멈추지 않고 화면 아래에 자막으로 잠깐 뜬다.
 대사는 캐릭터의 말이라 화면 설명 문장의 '~합니다' 규칙 밖이다(추천안으로 정함). 용어는 docs/기획서.md 용어 정리.
 """
@@ -56,19 +56,19 @@ LINES = {
         'again': ['또 탑을 올랐나. 기록이 하나 늘겠군.'],
         'phase2': '농도 조정. 네 안의 헤이즈는 내 손에 있다.',
         'phase3': '제어 해제. 탑의 헤이즈를 전부 연다.',
-        'death': '이 껍데기로는... 부족하군.',
+        'death': '봉인이... 원형이 깨어난다...',
         'win': '기록. 실험체 N-09, 탈출 실패.',
     },
-    'heart': {
-        'speaker': '헤이즈 심장', 'color': (120, 235, 225),
-        'intro': ['껍데기는 벗었다. 이것이 탑의 심장이다.',
-                  '네가 들이마신 헤이즈는 전부 내 숨이었다.',
-                  '돌아와라, N-09. 너도 처음부터 내 일부였다.'],
-        'again': ['다시 왔구나. 네 안의 헤이즈가 나를 부른다.'],
-        'phase2': '맥동이 빨라진다. 너도 느끼겠지.',
-        'phase3': '탑이 잠긴다. 모든 헤이즈는 나에게 돌아온다.',
-        'death': '숨이... 멎는다... 안개가... 걷힌다...',
-        'win': '돌아왔구나. 이제 영원히.',
+    'origin': {                                  # O3 (2026-12-09) 최종 보스. 글 검토(제미나이 T3) 반영: docs/project/text_review_origin_1209.md
+        'speaker': '실험체 N-00 원형', 'color': (255, 120, 140),
+        'intro': ['아홉 번째인가.',
+                  '나는 첫 번째다. 마르지도 터지지도 않고 남았지.',
+                  '네 헤이즈는 어디까지 버티나 보자.'],
+        'again': ['또 버텨 볼 셈인가, 아홉 번째.'],
+        'phase2': '일어나라. 아홉 번째가 왔다.',
+        'phase3': '다 내 안으로 들어왔다. 한계까지 간다.',
+        'death': '첫 번째는 여기까지다. 나가라, 아홉 번째.',
+        'win': '결국 나만 남는군, 아홉 번째.',
     },
 }
 MAX_CHARS = 30          # 한 줄 글자 수 한계 (자막이 화면 가운데 한 줄에 들어간다)
@@ -113,7 +113,7 @@ def reset_all():
 
 
 def music_held(stage=None):
-    """보스 등장씬이 음악을 붙잡고 있는가 (play_mode.music_for): 들어서는 순간·심장이 내려오는 동안·wait·pan·lines,
+    """보스 등장씬이 음악을 붙잡고 있는가 (play_mode.music_for): 들어서는 순간·N-00이 내려오는 동안·wait·pan·lines,
     그리고 등장씬이 시작되고 MIN_SILENCE초 안. config.BOSS_INTRO가 False면 늘 False."""
     it = _active[0]
     if it is None or not getattr(config, 'BOSS_INTRO', False) or (stage is not None and it.stage is not stage):
@@ -215,7 +215,7 @@ class BossIntro:
 
     # ----- 조회 -----
     def pending(self):
-        """곧 등장씬이 시작될 보스가 있다 (방에 막 들어섰거나 헤이즈 심장이 내려오는 중)."""
+        """곧 등장씬이 시작될 보스가 있다 (방에 막 들어섰거나 N-00 원형이 내려오는 중)."""
         boss = getattr(self.stage, 'boss', None)
         p = self.player
         return (boss is not None and boss is not self.boss_seen and getattr(boss, 'alive', True)
@@ -271,7 +271,7 @@ class BossIntro:
             return
         if boss is None or boss is self.boss_seen or not getattr(boss, 'alive', True):
             return
-        if getattr(boss, 'intro_left', 0) > 0:          # 헤이즈 심장: 다 내려온 뒤에
+        if getattr(boss, 'intro_left', 0) > 0:          # N-00 원형: 다 내려온 뒤에
             return
         if getattr(boss, 'kind', None) not in LINES or (p is not None and p.state == 'DEAD'):
             self.boss_seen = boss

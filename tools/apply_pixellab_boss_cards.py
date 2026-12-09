@@ -27,8 +27,7 @@ CARDS = {
     'crasher': ('crasher_r1', 'zone_foundry', (255, 120, 50)),
     'ark': ('ark_r3', 'zone_haze', (60, 220, 200)),
     'gatekeeper': ('gatekeeper_r1', 'zone_cell', (120, 170, 230)),
-    'heart': (None, 'zone_haze', (60, 230, 210)),
-}
+}   # O3 2026-12-09: 헤이즈 심장 카드는 심장과 함께 지웠다 (N-00 원형 카드는 O2 tools/o2_origin_*가 만든다)
 
 
 def background(zone, glow, center_x):

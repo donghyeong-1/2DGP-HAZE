@@ -159,7 +159,7 @@ def test_field_raises_gauge_five_per_second_only_while_standing_in_it():
 def test_slash_vanishes_appears_beside_player_and_cuts_gauge_by_10():
     room, p, a = make_fight(gap=700, gauge=50)
     start(a, 'slash')
-    assert a._body_frame() == ('boss_ark_vanish', 1)                       # 안개로 흩어진다
+    assert a._body_frame() == ('boss_ark_appear', 1)                       # E2-fx: 웅크려 모은다 (몸 조각 그림 v6_ark_vanish는 '겹친 잎'처럼 보여 안 쓴다)
     step(int(config.ARK_VANISH_TIME * 60) + 2)
     assert abs(a.x - p.x) < 220                                           # 플레이어 옆에 나타났다
     assert a._body_frame() == ('boss_ark_appear', 1)                       # 낮게 웅크림 (탄막 예고와 구별)

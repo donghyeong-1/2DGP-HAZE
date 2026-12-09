@@ -1,16 +1,16 @@
 {
  "id": "fx/summon-mark",
- "frames": 12,
+ "frames": 24,
  "frameSize": [
-  80,
-  26
+  100,
+  110
  ],
- "columns": 12,
+ "columns": 24,
  "fps": 30,
  "loop": true,
  "pivot": [
-  40,
-  20
+  50,
+  100
  ],
  "scale": 2,
  "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"

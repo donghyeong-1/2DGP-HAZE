@@ -40,6 +40,13 @@ def run_summary(player, zone_title, reward):
         [('사망 원인', player.death_cause)] if getattr(player, 'death_cause', '') else [])
 
 
+def ark_down_of(boss):
+    """탑에서 아크를 눕혔나 (NPC 대사 기록): 최종 보스 N-00이 나왔거나(아크가 쓰러진 뒤에만 내려온다) 아크가 쓰러졌다.
+    O3 2026-12-09: 예전에는 '헤이즈 심장이 나왔나'로 보았다."""
+    kind = getattr(boss, 'kind', '')
+    return kind == 'origin' or (kind == 'ark' and not getattr(boss, 'alive', True))
+
+
 def enter():
     global _ignore_input, reward, choices, choice, choosing, kept, summary, ending_line, easy_hint
     import play_mode
@@ -50,7 +57,7 @@ def enter():
     p = play_mode.player
     st = getattr(play_mode, 'stage', None)
     zone = getattr(st, 'name', None)                                     # 직전 판 기록 (NPC 대사): 어디서, 아크를 눕힌 뒤였나
-    ark_down = getattr(getattr(st, 'boss', None), 'kind', '') == 'heart'
+    ark_down = ark_down_of(getattr(st, 'boss', None))
     reward = meta.finish_run(p, escaped=result == 'clear', zone=zone, ark_down=ark_down) if p is not None else 0
     ending_line = talk.ending_line(meta.state.get('escapes', 0)) if result == 'clear' else ''
     import options

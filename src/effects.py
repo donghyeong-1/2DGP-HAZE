@@ -11,6 +11,7 @@ import os
 import assets
 import config
 import game_world
+import light
 import options
 import sprites
 
@@ -130,7 +131,7 @@ def sheet_info(name):
 
 
 # 번쩍임 줄이기를 켜면 처음의 하얀 섬광 부분을 건너뛰는 큰 이펙트들 (전체 길이에서 건너뛸 비율)
-FLASHY = ('haze-blast', 'ult-nova-pipe', 'ult-nova-knife', 'ult-nova-pistol', 'ult-nova-gauntlet', 'ult-nova-chain', 'quake-blast', 'overload-burst', 'death-burst', 'hit-critical', 'hit-enhanced', 'crasher-crash', 'crasher-slam-3', 'boss-hit', 'summon-burst')
+FLASHY = ('haze-blast', 'ult-nova-pipe', 'ult-nova-knife', 'ult-nova-pistol', 'ult-nova-gauntlet', 'ult-nova-chain', 'quake-blast', 'overload-burst', 'death-burst', 'hit-critical', 'hit-enhanced', 'crasher-crash', 'crasher-slam-3', 'boss-hit', 'summon-burst', 'origin-burst', 'origin-great-impact', 'origin-phase', 'origin-death')
 FLASHY_SKIP = 0.25
 
 
@@ -429,6 +430,7 @@ def spawn_smear(frame, x, y, face_dir, aim, enhanced=False):
 
 def spawn(name, x, y, flip=False, duration=0.35, variant=0):
     game_world.add_object(SheetEffect(name, x, y, flip, duration, variant), game_world.LAYER_EFFECT)
+    light.on_sheet(name, x, y)                     # L2: 무거운 시트(폭발·궁극기 마무리·크래셔 충돌)면 맵을 밝히는 번쩍임
 
 
 def fx_for(zone, enhanced=False):
@@ -936,6 +938,7 @@ class OverloadPop:
             request_flash(config.OVERLOAD_FLASH_POP)
             assets.play_sound('overload_zap')
             spawn_blur(self.x, self.y, config.ZONE_GLOW['OVERLOAD'], self.p)
+            light.on_overload(self.x, self.y)                         # L2: 터지는 순간 맵까지 붉게
         if self.rt >= config.OVERLOAD_GATHER + self.BURST:
             game_world.remove_object(self)
 
@@ -975,6 +978,7 @@ def spawn_kill(x, y, dir_x, dir_y, color):
     spawn_bloom(x, y, (255, 255, 255), big=True, life=0.22, strength=1.0)
     spawn_bloom(x, y, color, big=True, life=0.32, strength=0.7)
     game_world.add_object(KillSlash(x, y, dir_x, dir_y, color), game_world.LAYER_EFFECT)
+    light.on_kill(x, y, color)                                        # L2: 처치 순간 맵을 밝힌다
     if not options.reduce_flash:
         request_flash(config.KILL_FLASH)
     request_hit_stop(config.KILL_STOP)
@@ -1011,6 +1015,7 @@ def ground_slam(x, floor_y, power=1.0, color=(255, 200, 140)):
         spawn('dust-land', x + side * 60 * power, floor_y, flip=side < 0, duration=0.35)
     spawn('quake-blast', x, floor_y, duration=0.46)                    # v8: 사각 파편 대신 구운 바닥 충격 (가시·누운 고리·도는 돌 조각)
     spawn_bloom(x, floor_y + 20, color, big=power >= 1.2, life=0.22, strength=0.7)
+    light.on_slam(x, floor_y, power, color)                           # L2: 바닥·벽까지 번쩍
 
 
 ABSORB_COLORS = {'shard': (110, 245, 230), 'gauge': (255, 255, 255)}

@@ -38,7 +38,7 @@ DECAL_WINDOW, DECAL_VENT, DECAL_OUTLET, DECAL_STENCIL, DECAL_CRACK, DECAL_STAIN 
 DOOR_V, DOOR_V_BARS, DOOR_V_GLOW, DOOR_H, DOOR_H_BARS, DOOR_H_GLOW = 0, 3, 6, 7, 10, 13
 GLOW_SIZE = 120                      # 램프 빛 한 장의 크기(px)
 FG_PARALLAX = 1.35                    # 전경 실루엣이 카메라를 따라 움직이는 비율 (1보다 커서 플레이어보다 앞에 있는 느낌)
-FAR_FADE = 1.5                        # 원경을 바꿀 때(헤이즈 심장 등장) 겹쳐 바꾸는 시간(초)
+FAR_FADE = 1.5                        # 원경을 바꿀 때(N-00 원형 등장, O3) 겹쳐 바꾸는 시간(초)
 FG_THEMES = ('cell', 'foundry', 'haze')   # 전경 그림이 있는 구역 (T48)
 MID_PARALLAX = (0.35, 0.12)          # 중경이 카메라를 따라 움직이는 비율 (가로, 세로)
 LOCKED_TINT = (255, 130, 140)        # 전투 중 잠긴 쇠창살 문
@@ -87,7 +87,7 @@ class Room:
         self.theme = theme if theme in THEMES or theme in BACKDROP_THEMES else 'cell'
         self.tile_theme = BACKDROP_THEMES.get(self.theme, self.theme)   # 타일·장식에 쓰는 테마
         self.has_mid = self.theme not in BACKDROP_THEMES
-        self.far_over = None          # 원경을 바꿔 그릴 그림 (헤이즈 심장 결전 방, T47). far_mix 0 -> 1로 겹쳐 그린다
+        self.far_over = None          # 원경을 바꿔 그릴 그림 (N-00 원형 결전 방 far_origin, O3). far_mix 0 -> 1로 겹쳐 그린다
         self.far_mix = 0.0
         self.name = name
         self.extra_solids = {}      # (열, 줄) -> 임시 벽 조각 (보스가 세운 고철 기둥·결정 벽, boss_terrain)

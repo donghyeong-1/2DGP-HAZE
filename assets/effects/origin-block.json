@@ -1,0 +1,18 @@
+{
+ "id": "fx/origin-block",
+ "frames": 9,
+ "frameSize": [
+  70,
+  90
+ ],
+ "columns": 9,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  30,
+  45
+ ],
+ "scale": 2,
+ "duration": 0.3,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

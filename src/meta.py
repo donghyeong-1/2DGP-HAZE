@@ -81,7 +81,7 @@ def load():
     hints = data.get('hints', [])
     state['hints'] = [str(h) for h in hints] if isinstance(hints, list) else []   # 이미 본 처음 안내
     beaten = data.get('beaten', [])
-    state['beaten'] = [b for b in BOSSES if isinstance(beaten, list) and b in beaten]   # 한 번이라도 쓰러뜨린 보스 (v8 NPC 대사)
+    state['beaten'] = _bosses(beaten)                                # 한 번이라도 쓰러뜨린 보스 (v8 NPC 대사)
     state['last'] = _read_last(data.get('last'))
 
 
@@ -95,7 +95,16 @@ def ensure_loaded():
 
 
 # ----- 직전 판 기록 (v8 6일 차 NPC 대사, src/talk.py가 읽는다) -----
-BOSSES = ('gate', 'crasher', 'ark', 'heart')                     # 구역 순서대로 쓰러뜨리는 것 (관문은 구역 1 끝의 정예 전투)
+BOSSES = ('gate', 'crasher', 'ark', 'origin')                    # 구역 순서대로 쓰러뜨리는 것 (관문은 구역 1 끝의 정예 전투)
+OLD_BOSSES = {'heart': 'origin'}     # O3 2026-12-09: 옛 최종 보스(헤이즈 심장) 기록은 새 최종 보스(N-00 원형) 기록으로 읽는다
+
+
+def _bosses(value):
+    """저장된 보스 목록 -> BOSSES 순서의 목록 (옛 이름은 새 이름으로, 모르는 것·목록이 아닌 것은 버린다)."""
+    if not isinstance(value, list):
+        return []
+    got = {OLD_BOSSES.get(b, b) for b in value if isinstance(b, str)}
+    return [b for b in BOSSES if b in got]
 ZONE_ORDER = ('stage1', 'stage2', 'stage3')
 PASSED = {'stage1': (), 'stage2': ('gate',), 'stage3': ('gate', 'crasher')}   # 그 구역에 있었다 = 앞 구역 끝을 넘었다
 
@@ -113,7 +122,7 @@ def _read_last(data):
             'cause': str(data.get('cause', '') or ''),
             'weapon': weapon if isinstance(weapon, str) and weapon in ALL_WEAPONS else None,
             'weapons': [w for w in (migrate_weapon(w) for w in weapons) if w in ALL_WEAPONS] if isinstance(weapons, list) else [],
-            'first': [b for b in BOSSES if isinstance(first, list) and b in first],
+            'first': _bosses(first),
             'rooms': max(0, _int(data.get('rooms', 0))), 'kills': max(0, _int(data.get('kills', 0))),
             'streak': max(0, _int(data.get('streak', 0))), 'escapes': max(0, _int(data.get('escapes', 0)))}
 

@@ -8,6 +8,7 @@ import config
 import effects
 import game_framework
 import game_world
+import light
 import options
 from player import Player
 from stage import Stage
@@ -225,6 +226,7 @@ def update():
         if boss_intro.effects_live():                # O2-2 크래셔 착지: 멈춘 동안에도 착지 이펙트(먼지·충격)는 돈다 (슬로모션 포함)
             scale = effects.time_scale()
             effects.tick_slow_motion(dt)
+            light.update(dt * scale)                 # L2: 착지의 번쩍임도 같이 잦아든다
             for obj in list(game_world.world[game_world.LAYER_EFFECT]):
                 if type(obj).__module__ == 'effects':
                     obj.update(dt * scale)
@@ -235,6 +237,7 @@ def update():
     dt *= scale
     clear_notice = max(0.0, clear_notice - dt)
     message_time = max(0.0, message_time - dt)
+    light.update(dt)                             # L2 움직이는 빛: 게임 시간으로 잦아든다 (타격 멈춤·컷인 동안 멈추고 느린 동작에 맞춘다)
     game_world.update(dt)
     stage.update(dt)                             # F2 1-7: 세계와 같은 게임 시간 (보상 대기는 느려진 죽는 연출에 맞춘다)
     room = stage.room
@@ -349,5 +352,6 @@ def _apply_shake(layer):
             room.draw_lightmap()                   # PC1 구운 빛 지도: 방·적·주인공에 곱하고, 이펙트는 그 위에 (밝게 남는다)
             if player is not None:
                 player.draw_glow()                 # 주인공 오라의 빛은 곱해진 어둠 위에 더해 다시 밝힌다
+        light.draw_world(layer, room, player)      # L2 움직이는 빛: 타일 방은 적 층 앞, 구운 방은 빛 지도 다음
     else:
         assets.draw_offset = (0, 0)

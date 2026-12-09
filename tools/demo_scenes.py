@@ -359,14 +359,14 @@ def scene_final():
     import play_mode
     import transition
     each = bot('dodge', keep_gauge=(50, 85))
-    with rd.unrecorded():                        # 아크를 쓰러뜨려 심장이 내려오는 부분을 준비한다
+    with rd.unrecorded():                        # 아크를 쓰러뜨려 N-00 원형이 내려오는 부분을 준비한다 (O3)
         start_run('pistol', 'pipe', zone='stage3', seed=41)
         set_gauge(72)
         play_mode._test_jump('boss')
         st = play_mode.stage
         for _ in range(3000):
             boss = st.boss
-            if boss is not None and boss.kind == 'heart':
+            if boss is not None and boss.kind == 'origin':
                 break
             if boss is not None and boss.kind == 'ark' and boss.alive:
                 boss.hp = min(boss.hp, 1)

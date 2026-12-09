@@ -14,7 +14,7 @@ ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
-KINDS = ('gatekeeper', 'crasher', 'ark', 'heart')
+KINDS = ('gatekeeper', 'crasher', 'ark', 'origin')
 
 
 def test_every_boss_has_a_1920x400_card():
@@ -53,7 +53,7 @@ def test_new_portraits_are_on_the_two_pixel_grid_and_match_the_saved_card():
 
 
 def test_old_cards_are_kept_as_concept():
-    for kind in ('crasher', 'ark', 'heart'):
+    for kind in ('crasher', 'ark', 'heart'):                      # 옛 심장 카드도 원본 폴더에 남긴다
         assert os.path.exists(os.path.join(ROOT, 'assets', 'concept', 'boss_cards_old', f'boss_card_{kind}.png')), kind
 
 

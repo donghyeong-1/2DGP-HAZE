@@ -11,7 +11,7 @@
   first_escape        처음 탈출했다          escaped    탈출했다(두 번째부터)
   first_kill:<보스>   그 판에 처음 쓰러뜨렸다 (gate 관문, crasher 크래셔, ark 아크)
   died:<구역>         그 구역에서 쓰러졌다 (stage1 슬럼, stage2 공장, stage3 탑)
-  died_at:<보스>      보스에게 쓰러졌다 (crasher, ark, heart)
+  died_at:<보스>      보스에게 쓰러졌다 (crasher, ark, origin: N-00 원형과 그 동료)
   cause:<원인>        overload 오버로드 폭발, empty 게이지 고갈, hazard 가시·장치
   weapon:<무기>       쓰러질 때(탈출할 때) 든 무기 (pipe, pistol, gauntlet, chain)
   streak              같은 구역에서 세 판 이어 쓰러졌다
@@ -26,7 +26,7 @@ LINES = {
         ('none', '새 얼굴이군. 몸은 내가 손봐 주지. 결정만 가져와.'),
         ('first_escape', '탑을 넘었다고? 내가 손본 몸이 거기까지 갔군.', 2),
         ('escaped', '또 넘었군. 이제 장비가 네 손을 못 따라가겠다.', 2),
-        ('first_kill:ark', '아크를 눕히고 심장에 당했다고? 끝까지 버텨.', 2),
+        ('first_kill:ark', '아크를 눕혔는데 그 뒤에 또 있었다고? 버텨.', 2),
         ('first_kill:crasher', '크래셔를 고철로 만들었다며? 부품은 내 거다.', 2),
         ('first_kill:gate', '관문을 뚫었군. 공장부터는 쇠가 단단하다.', 2),
         ('cause:overload', '몸에서 김이 나더라. 헤이즈를 그렇게 붓지 마.'),
@@ -61,10 +61,10 @@ LINES = {
     'archivist': [
         ('none', '새 기록이네. 이름 대신 번호로 적어 둘게. N-09.'),
         ('first_escape', '탈출 기록이 처음 생겼어. 장부에 쓸 줄은 몰랐네.', 2),
-        ('first_kill:ark', '아크가 쓰러졌다고? 그럼 탑 꼭대기 심장은...', 2),
+        ('first_kill:ark', '아크가 지키던 건 탑이 아니라 봉인이었대.', 2),
         ('first_kill:crasher', '크래셔도 원래 죄수였대. 공장이 개조해 버렸지.', 2),
         ('first_kill:gate', '관문을 넘은 기록이 생겼네. 제4구역부터 새 장이야.', 2),
-        ('died_at:heart', '심장까지 갔다니. 결정 비는 머리 위에서 내려와.'),
+        ('died_at:origin', 'N-00까지 갔구나. 검보다 먼저 손짓을 봐.'),
         ('died_at:ark', '아크는 게이지를 위아래로 흔들어. 가운데를 지켜.'),
         ('died_at:crasher', '크래셔 앞에서 끊긴 기록이야. 충격파는 뛰어넘어.'),
         ('cause:overload', '오버로드로 끝난 기록이야. 100%는 벼랑이지.'),

@@ -16,7 +16,8 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 
 E2_NAMES = ('crasher-dust', 'crasher-crash', 'crasher-slam-1', 'crasher-slam-2', 'crasher-slam-3', 'rubble-mark', 'dust-fall',
             'shockwave-drain', 'boss-hit', 'orb-ark', 'ark-hand', 'wave-absorb-2', 'wave-overcharge-2', 'band-dense',
-            'band-clear', 'ark-vanish', 'ark-appear', 'ark-slash', 'pillar-impact', 'crystal-rise', 'summon-mark', 'summon-burst')
+            'band-clear', 'ark-vanish', 'ark-appear', 'ark-slash', 'pillar-impact', 'crystal-rise', 'summon-mark', 'summon-burst',
+            'gk-vault-land', 'gk-shove', 'scrap-toss')                 # E2-fx: 문지기 착지·밀쳐내기, 크래셔 던진 고철
 
 
 def register(mod):
@@ -36,9 +37,9 @@ def register(mod):
                          _simple(_dust_setup, _dust_draw))
     E['crasher-crash'] = (dict(size=[180, 160], origin=[120, 96], duration=0.6, fps=30, options=dict(ramp='blaze', seed=302)),
                           _simple(_crash_setup, _crash_draw))
-    for k, (w, h, sc) in enumerate(((110, 80, 0.7), (150, 100, 1.0), (220, 130, 1.45)), start=1):
-        E[f'crasher-slam-{k}'] = (dict(size=[w, h], origin=[w // 2, h - 6], duration=0.32 + 0.08 * k, fps=30,
-                                       options=dict(ramp='blaze', seed=310 + k, k=sc, crack=k == 3)),
+    for k, (w, h, sc) in enumerate(((180, 120, 1.0), (210, 150, 1.15), (280, 200, 1.35)), start=1):   # E2-fx: 덩어리 폭이 몸 폭 95도트의 0.8·1.1·1.4배
+        E[f'crasher-slam-{k}'] = (dict(size=[w, h], origin=[w // 2, h - 8], duration=0.4 + 0.1 * k, fps=30,
+                                       options=dict(ramp='blaze', seed=310 + k, k=sc, crack=k == 3, ground=0)),
                                   _simple(_slam_setup, _slam_draw))
     E['boss-hit'] = (dict(size=[120, 120], origin=[60, 60], duration=0.34, fps=30, options=dict(ramp='blaze', seed=320)),
                      _simple(_bosshit_setup, _bosshit_draw))
@@ -60,9 +61,9 @@ def register(mod):
                             options=dict(ramp='toxic', seed=344, period=0.8, tile=60, dense=True)), mod._periodic(_band_draw))
     P['band-clear'] = (dict(size=[120, 60], origin=[0, 60], duration=0.8, fps=30,
                             options=dict(ramp='violet', seed=345, period=0.8, tile=60, dense=False)), mod._periodic(_band_draw))
-    E['ark-vanish'] = (dict(size=[100, 160], origin=[50, 154], duration=0.36, fps=30, options=dict(ramp='frost', seed=350)),
+    E['ark-vanish'] = (dict(size=[110, 130], origin=[55, 122], duration=0.4, fps=30, options=dict(ramp='frost', seed=350)),
                        _simple(_vanish_setup, _vanish_draw))
-    E['ark-appear'] = (dict(size=[100, 160], origin=[50, 154], duration=0.36, fps=30, options=dict(ramp='frost', seed=351)),
+    E['ark-appear'] = (dict(size=[110, 130], origin=[55, 122], duration=0.36, fps=30, options=dict(ramp='frost', seed=351)),
                        _simple(_appear_setup, _appear_draw))
     E['ark-slash'] = (dict(size=[130, 110], origin=[16, 64], duration=0.34, fps=30, options=dict(ramp='frost', seed=352)),
                       _simple(_slash_setup, _slash_draw))
@@ -70,10 +71,16 @@ def register(mod):
                           _simple(_pillar_setup, _pillar_draw))
     E['crystal-rise'] = (dict(size=[120, 190], origin=[60, 184], duration=0.46, fps=30, options=dict(ramp='frost', seed=361, ground=0)),
                          _simple(_crystal_setup, _crystal_draw))
-    P['summon-mark'] = (dict(size=[80, 26], origin=[40, 20], duration=0.4, fps=30, options=dict(ramp='alarm', seed=370, period=0.4)),
+    P['summon-mark'] = (dict(size=[100, 110], origin=[50, 100], duration=0.8, fps=30, options=dict(ramp='warn', seed=370, period=0.8)),
                         mod._periodic(_summon_mark_draw))
-    E['summon-burst'] = (dict(size=[100, 140], origin=[50, 134], duration=0.42, fps=30, options=dict(ramp='alarm', seed=371, ground=0)),
+    E['summon-burst'] = (dict(size=[150, 190], origin=[75, 182], duration=0.5, fps=30, options=dict(ramp='alarm', seed=371, ground=0)),
                          _simple(_summon_setup, _summon_draw))
+    E['gk-vault-land'] = (dict(size=[210, 130], origin=[105, 122], duration=0.6, fps=30, options=dict(ramp='ember', seed=380, ground=0)),
+                          _simple(_gkland_setup, _gkland_draw))
+    E['gk-shove'] = (dict(size=[130, 120], origin=[10, 60], duration=0.34, fps=30, options=dict(ramp='blaze', seed=381)),
+                     _simple(_shove_setup, _shove_draw))
+    D['scrap-toss'] = (dict(size=[80, 80], origin=[40, 40], duration=4 / 30, fps=30, options=dict(ramp='ember', seed=382, period=4 / 30)),
+                       mod._periodic(_scrap_toss_draw), True)
 
 
 def _fx():
@@ -154,68 +161,82 @@ def _crash_draw(p, u, R, o, x):
 # ----- 크래셔 세 번 내리치기 (k = 크기, 기준점 = 바닥): 흰 덩이 -> 바닥을 따라 양옆으로 퍼지는 불길 + 위로 솟는 짧은 가시 + 누운 고리,
 #       세 번째는 바닥 균열(갈라진 금이 양옆으로 달리고 틈에서 불빛이 샌다) -----
 def _slam_setup(ps, lights, rng, R, o):
+    """E2-fx: 2.5m 기계의 쇠망치가 바닥을 때린다 (크기 = 크래셔 몸 폭 95도트의 0.85·1.05·1.4배, 판정 상자 82~92도트 안에 밝은 심).
+    흰 불덩이 무더기가 바닥에서 납작하게 부푼다 -> 진한 주황 불길 몸통이 위로 솟는다 -> 바닥을 따라 불길·흙먼지 띠가 양옆으로 구른다
+    -> 큰 고철 조각·불티가 튀어 올라 떨어진다. 마지막 타(crack)는 불기둥이 한 번 더 솟고 바닥이 갈라진다."""
     k = _K()
     s = o['k']
     D = M.RAMPS['dust']
-    heat = [WHITE] * 4 + [(255, 236, 200), (255, 196, 110), R[2]]
-    ps.burst(k['FLAME'], 0, -4, int(10 * s), (40, 180 * s), (0.1, 0.2), spread=2.6, aim=-math.pi / 2, size=(2.0 * s, 3.2 * s), ramp=heat)
-    for side in (-1, 1):
-        ps.burst(k['FLAME'], side * 4, -3, int(16 * s), (180 * s, 420 * s), (0.14, 0.3), spread=0.35, aim=math.pi if side < 0 else 0.0,
-                 size=(1.2, 2.4 * s), up=20)
-    ps.burst(k['SPARK'], 0, -4, int(12 * s), (200, 520 * s), (0.18, 0.4), spread=2.2, aim=-math.pi / 2)
-    ps.burst(k['CHUNK'], 0, -2, int(8 * s), (120, 320 * s), (0.3, 0.5), spread=2.0, aim=-math.pi / 2, up=60, ramp=D)
-    for side in (-1, 1):
+    METAL = [M.fx.hexc(c) for c in ('#1a1e24', '#323a44', '#545e6a', '#7e8a96', '#a4aeb8')]   # 고철 조각 (흰 점처럼 안 보이게 어둡게)
+    hot = [WHITE] * 3 + [(255, 240, 210), (255, 206, 130), R[3], R[2]]
+    half = 50 * s                                                  # 몸통 반폭 (도트)
+    ps.cool_pow = 1.7                                              # 오래 뜨겁다 (금방 검붉어지면 탁하다)
+    for _ in range(int(24 * s)):                                   # 1) 흰 심: 망치 밑에서 꽉 찬 흰 불덩이가 부푼다 (첫 두세 장)
+        ps.spawn(k['FLAME'], rng.range(-12, 12) * s, rng.range(-10, -1), rng.range(-1, 1) * 260 * s, -rng.range(60, 320) * s,
+                 rng.range(0.08, 0.16), rng.range(4.5, 8.0) * s, ramp=hot)
+    for _ in range(int(20 * s)):                                   # 1-2) 위로 솟구치는 불기둥 (망치가 위에서 내리꽂힌 반동, 몸 키의 절반 남짓)
+        ps.spawn(k['FLAME'], rng.range(-7, 7) * s, -4, rng.range(-50, 50) * s, -rng.range(200, 470) * s, rng.range(0.16, 0.3),
+                 rng.range(3.0, 5.2) * s, delay=rng.range(0.0, 0.04), ramp=hot[2:] + [R[1]])
+    for _ in range(int(34 * s)):                                   # 2) 몸통: 위로 솟는 진한 불길 (돔)
+        a = -math.pi / 2 + rng.range(-1.0, 1.0)
+        sp = rng.range(0.35, 1.0) * 5 * half * 0.95
+        ps.spawn(k['FLAME'], rng.range(-12, 12) * s, -3, math.cos(a) * sp, math.sin(a) * sp * 1.6, rng.range(0.22, 0.42),
+                 rng.range(3.0, 5.6) * s, delay=rng.range(0.0, 0.05))
+    for side in (-1, 1):                                           # 3) 바닥을 구르는 불길 띠와 흙먼지
+        for _ in range(int(16 * s)):
+            ps.spawn(k['FLAME'], side * rng.range(4, 14) * s, -rng.range(1, 5), side * rng.range(0.4, 1.0) * 5 * half * 1.15,
+                     -rng.range(0, 40), rng.range(0.16, 0.32), rng.range(1.8, 3.6) * s, delay=rng.range(0.01, 0.06))
         for _ in range(int(1 + s)):
-            ps.spawn(k['PUFF'], side * rng.range(6, 20 * s), -3, side * rng.range(100, 240 * s), -rng.range(10, 30), rng.range(0.18, 0.28),
-                     rng.range(0.5, 0.5 + 0.3 * s), ramp=D)
-    lights.add(0, -8, 46 * s, R[2], 140, 0.28)
+            ps.spawn(k['PUFF'], side * rng.range(10, 24) * s, -3, side * rng.range(0.5, 1.0) * 5 * half * 1.3, -rng.range(10, 40),
+                     rng.range(0.2, 0.32), rng.range(0.45, 0.7), delay=rng.range(0.04, 0.1), ramp=D)
+        ps.burst(k['MOTE'], side * 10 * s, -2, int(8 * s), (120, 360 * s), (0.2, 0.4), spread=0.5, aim=0 if side > 0 else math.pi, up=60, ramp=D)
+    ps.burst(k['CHUNK'], 0, -6, int(9 * s), (180, 420 * s), (0.4, 0.7), spread=2.2, aim=-math.pi / 2, up=80, size=(2.0, 3.0), ramp=METAL)
+    ps.burst(k['CHUNK'], 0, -6, int(6 * s), (160, 360 * s), (0.35, 0.6), spread=2.4, aim=-math.pi / 2, up=60, size=(1.5, 2.5))
+    ps.burst(k['SPARK'], 0, -6, int(18 * s), (260, 640 * s), (0.2, 0.45), spread=2.4, aim=-math.pi / 2)
+    if o.get('crack'):                                             # 마지막 타: 0.07초 뒤 불기둥이 한 번 더 솟는다
+        for _ in range(30):
+            ps.spawn(k['FLAME'], rng.range(-9, 9), -4, rng.range(-40, 40), -rng.range(280, 560), rng.range(0.16, 0.28),
+                     rng.range(3.5, 6.0), delay=rng.range(0.06, 0.12), ramp=hot[2:] + [R[1]])
+        for _ in range(8):
+            ps.spawn(k['FLAME'], rng.range(-8, 8), -4, rng.range(-30, 30), -rng.range(60, 240), rng.range(0.06, 0.12),
+                     rng.range(4.0, 7.0), delay=0.06, ramp=hot)
+        ps.burst(k['SPARK'], 0, -20, 16, (300, 700), (0.25, 0.5), spread=1.2, aim=-math.pi / 2, delay=(0.06, 0.1))
+        ps.burst(k['EMBER'], 0, -30, 14, (20, 90), (0.5, 0.9), spread=TAU, delay=(0.1, 0.2))
+    lights.add(0, -10 * s, 34 * s, R[3], 150, 0.12)                # 터지는 심
+    lights.add(0, -14 * s, 60 * s, R[2], 95, 0.34)                 # 넓은 바탕 빛
     cracks = []
     if o.get('crack'):
         for side in (-1, 1):
-            pts = [(0.0, 0.0)]
-            xx, yy = 0.0, 0.0
-            for i in range(9):
-                xx += side * rng.range(7, 12)
-                yy = max(-3.0, min(2.0, yy + rng.range(-1.6, 1.6)))
-                pts.append((xx, yy))
-            cracks.append(pts)
+            for branch in range(2):
+                pts = [(side * 4.0, 0.0)]
+                xx, yy = side * 4.0, 0.0
+                for i in range(11 if branch == 0 else 6):
+                    xx += side * rng.range(5, 9)
+                    yy = max(-3.0, min(3.0, yy + rng.range(-1.6, 1.6)))
+                    pts.append((xx, yy))
+                cracks.append(pts)
     return dict(cracks=cracks)
 
 
 def _slam_draw(p, u, R, o, x):
     s = o['k']
-    if u < 0.06:
-        p.blob(0, -6 * s, (14 if u < 0.035 else 9) * s, WHITE, seed=0.7, rough=0.22)
-    v = u / 0.24
-    if v < 1:
-        n = 7
-        for i in range(n):                                         # 위로 솟는 짧은 가시 (바닥에서 부채꼴)
-            a = -math.pi + math.pi * (i + 0.5) / n + 0.07 * math.sin(i * 3.1 + o['seed'])
-            ln = (16 + 40 * _oe(v * 1.4)) * s * (0.7 + 0.3 * math.sin(i * 1.7 + 1))
-            tail = 6 * s + 30 * s * v
-            if ln > tail + 2:
-                c, d = math.cos(a), math.sin(a)
-                p.needle(c * tail, -4 + d * tail, c * ln, -4 + d * ln, R[3] if v < 0.4 else R[2], 4.5 * s * (1 - v) + 1.2, tip=WHITE)
-    v = u / 0.32
-    if v < 1:
-        p.ring(0, -2, 10 * s + 74 * s * _oe(v), 3 * (1 - v) + 0.8, WHITE if v < 0.2 else R[3], sy=0.2,
-               a=1.0 if v < 0.5 else 2 - 2 * v, gaps=6, phase=o['seed'] * 0.3)
+    half = 50 * s
+    v = u / 0.3
+    if v < 1:                                                      # 바닥에 누운 끊어진 충격 고리
+        p.ring(0, -2, 0.3 * half + 1.05 * half * _oe(v), 3.2 * (1 - v) + 0.9, WHITE if v < 0.18 else R[3], sy=0.18,
+               a=1.0 if v < 0.55 else 2.2 - 2.2 * v, gaps=7, phase=o['seed'] * 0.3)
     if x['cracks']:                                                # 바닥 균열: 금이 달려 나가고 틈에서 불빛이 샌다, 끝에 식는다
-        grow = _oe(u / 0.18)
-        for pts in x['cracks']:
-            m = max(2, int(len(pts) * grow))
-            if u > 0.42:
-                break
-            hot = R[3] if u < 0.2 else R[2] if u < 0.32 else R[1]
-            for (x0, y0), (x1, y1) in zip(pts[:m], pts[1:m]):
-                p.line(x0, y0, x1, y1, R[0], 2.6)
-                p.line(x0, y0, x1, y1, hot, 1.2)
-                if u < 0.3:
-                    p.glow_line(x0, y0, x1, y1, 7, R[2], 70 * (1 - u / 0.3))
+        grow = _oe(u / 0.16)
+        if u < 0.5:
+            heat = R[4] if u < 0.12 else R[3] if u < 0.24 else R[2] if u < 0.36 else R[1]
+            for pts in x['cracks']:
+                m = max(2, int(len(pts) * grow))
+                for (x0, y0), (x1, y1) in zip(pts[:m], pts[1:m]):
+                    p.line(x0, y0, x1, y1, R[0], 3.0)
+                    p.line(x0, y0, x1, y1, heat, 1.4)
+                    if u < 0.34:
+                        p.glow_line(x0, y0, x1, y1, 8, R[2], 80 * (1 - u / 0.34))
 
-
-# ----- 보스 전용 큰 타격 (크래셔 내리치기·휘두르기): 흰 불덩이 무더기 -> 붉은 불덩이가 사방으로 밀려나며 몸통을 이루고
-#       굵은 불티·쇳조각이 튀며, 끊어진 굵은 고리가 퍼진다. 주인공 청록 타격과 겹쳐도 색으로 갈린다 -----
 def _bosshit_setup(ps, lights, rng, R, o):
     k = _K()
     heat = [WHITE] * 4 + [(255, 236, 200), (255, 196, 110), R[2]]
@@ -432,48 +453,83 @@ def _band_draw(p, ph, R, o):
     p.glow(W * 0.5, -Ht * 0.5, W * 0.4, R[1] if dense else R[2], 40 if dense else 14)
 
 
-# ----- 아크 순간이동: 흩어짐 (몸이 서리 조각과 알갱이로 위·옆으로 흩어지고 세로 틈이 닫힌다) / 나타남 (사방의 줄기가 한 줄 세로 틈으로
-#       빨려 들고 틈이 열리며 흰빛이 번진다). 기준점 = 발 -----
+# ----- 아크 순간이동 (E2-fx, 기준점 = 발, 아크 키 82도트에 맞춤. 전에는 틈이 146도트로 몸의 두 배였다)
+#   흩어짐: 몸 자리에 서리빛 실루엣(몸 폭 24도트)이 한 장 번쩍이고, 위에서부터 서리 불덩이·조각으로 부서져 위·옆으로 흩날리며 세로 틈이 닫힌다.
+#           게임은 이 순간부터 몸을 그리지 않는다 (PixelLab 몸 조각 그림 v6_ark_vanish가 '겹친 잎'처럼 읽혀 쓰지 않는다).
+#   나타남: 사방의 줄기가 몸 높이의 세로 틈으로 빨려 들고, 틈이 열리며 흰빛이 번지고 발밑에 누운 고리가 퍼진다 -----
+ARK_H = 82
+
+
 def _vanish_setup(ps, lights, rng, R, o):
     k = _K()
-    for _ in range(26):
-        y = -rng.range(10, 140)
-        ps.spawn(k['SHARD'], rng.range(-14, 14), y, rng.range(-160, 160), rng.range(-200, -40), rng.range(0.2, 0.34), rng.range(1.0, 2.0))
-    for _ in range(22):
-        ps.spawn(k['MOTE'], rng.range(-16, 16), -rng.range(10, 140), rng.range(-90, 90), rng.range(-120, -20), rng.range(0.2, 0.34), 1.4)
-    lights.add(0, -70, 50, R[2], 110, 0.26)
+    frost = [WHITE, WHITE, R[3], R[3], R[2], R[2], R[1], R[1], R[0]]
+    ps.cool_pow = 1.2
+    for _ in range(46):                                            # 몸 실루엣을 채운 서리 덩이가 위에서부터 부서져 흩날린다
+        yy = -rng.range(4, ARK_H)
+        wid = 7 + 5 * math.sin(math.pi * min(1.0, -yy / ARK_H * 1.1))  # 어깨가 넓고 발·머리가 좁다
+        delay = 0.012 + (ARK_H + yy) / ARK_H * 0.1                  # 머리부터
+        ps.spawn(k['FLAME'], rng.range(-wid, wid), yy, rng.range(-70, 70), -rng.range(30, 150), rng.range(0.16, 0.3),
+                 rng.range(2.2, 3.6), delay=delay, ramp=frost)
+    for _ in range(18):
+        yy = -rng.range(8, ARK_H)
+        ps.spawn(k['SHARD'], rng.range(-10, 10), yy, rng.range(-170, 170), -rng.range(40, 200), rng.range(0.22, 0.36),
+                 rng.range(1.0, 1.8), delay=(ARK_H + yy) / ARK_H * 0.1)
+    for _ in range(20):
+        ps.spawn(k['MOTE'], rng.range(-14, 14), -rng.range(6, ARK_H), rng.range(-90, 90), -rng.range(40, 140), rng.range(0.24, 0.4), 1.4,
+                 delay=rng.range(0.0, 0.12))
+    lights.add(0, -ARK_H * 0.5, 44, R[2], 120, 0.3)
 
 
 def _vanish_draw(p, u, R, o, x):
-    v = u / 0.22
-    if v < 1:                                                      # 세로 틈이 닫힌다
-        w = 7 * (1 - v)
-        p.line(0, -146, 0, -4, R[3] if v < 0.5 else R[2], max(0.8, w))
-        p.line(0, -140 + 40 * v, 0, -10 - 40 * v, WHITE, max(0.6, w * 0.4))
-        p.glow_line(0, -146, 0, -4, 16 * (1 - v) + 4, R[2], 110)
+    if u < 0.045:                                                  # 몸 자리의 서리빛 실루엣 한 장 (몸이 빛으로 바뀌는 순간)
+        for i in range(9):
+            yy = -6 - i * (ARK_H - 10) / 8
+            wid = 6 + 5 * math.sin(math.pi * min(1.0, (i + 1) / 9 * 1.1))
+            p.blob(0, yy, wid, R[3] if i % 3 else WHITE, seed=i * 1.7, rough=0.25)
+    v = u / 0.24
+    if v < 1:                                                      # 세로 틈이 닫힌다 (몸 높이)
+        w = 6 * (1 - v)
+        p.line(0, -ARK_H - 4, 0, -2, R[3] if v < 0.5 else R[2], max(0.8, w))
+        p.line(0, -ARK_H + 20 * v, 0, -6 - 20 * v, WHITE, max(0.6, w * 0.4))
+        p.glow_line(0, -ARK_H - 4, 0, -2, 14 * (1 - v) + 4, R[2], 100)
 
 
 def _appear_setup(ps, lights, rng, R, o):
     k = _K()
-    for _ in range(18):
+    frost = [WHITE, WHITE, R[3], R[3], R[2], R[2], R[1], R[0]]
+    for _ in range(30):                                            # 사방의 줄기가 몸 높이의 틈으로 빨려 든다 (점점 빨라진다)
         a = rng.range(0, TAU)
-        d = rng.range(40, 70)
-        y = -rng.range(20, 130)
-        ps.spawn(k['STREAK'], math.cos(a) * d, y + math.sin(a) * d * 0.5, -math.cos(a) * 30, -math.sin(a) * 15, rng.range(0.14, 0.2), 1.0)
-    lights.add(0, -70, 60, R[2], 120, 0.3)
-    return dict()
+        d = rng.range(34, 60)
+        y = -rng.range(10, ARK_H)
+        sp = rng.range(110, 170)
+        ps.spawn(k['STREAK'], math.cos(a) * d, y + math.sin(a) * d * 0.4, -math.cos(a) * sp, -math.sin(a) * sp * 0.4,
+                 rng.range(0.13, 0.17), rng.range(1.2, 1.8), delay=rng.range(0.0, 0.03))
+    for _ in range(26):                                            # 틈이 열리는 순간 옆으로 터지는 서리 덩이
+        yy = -rng.range(6, ARK_H)
+        side = 1 if rng.range(0, 1) > 0.5 else -1
+        ps.spawn(k['FLAME'], side * rng.range(1, 4), yy, side * rng.range(60, 200), -rng.range(0, 60), rng.range(0.12, 0.22),
+                 rng.range(1.8, 3.0), delay=rng.range(0.15, 0.19), ramp=frost)
+    ps.burst(k['SHARD'], 0, -ARK_H * 0.5, 10, (60, 180), (0.16, 0.26), spread=TAU, delay=(0.15, 0.19))
+    lights.add(0, -ARK_H * 0.5, 50, R[2], 120, 0.3)
+    return dict(jag=[rng.range(-1.6, 1.6) for _ in range(12)])
 
 
 def _appear_draw(p, u, R, o, x):
-    v = (u - 0.12) / 0.2
-    if 0 <= v < 1:                                                  # 틈이 열리며 흰빛 -> 서리색으로 식는다
+    v = (u - 0.14) / 0.2
+    if 0 <= v < 1:                                                  # 틈이 열리며 흰빛 -> 서리색으로 식는다 (가장자리가 들쭉날쭉한 세로 틈)
         w = 9 * math.sin(math.pi * min(1.0, v * 1.3)) + 1
-        p.line(0, -150, 0, -2, R[2], w)
-        p.line(0, -146, 0, -6, R[3], w * 0.6)
-        p.line(0, -140, 0, -10, WHITE, max(0.8, w * 0.3))
-        p.glow_line(0, -150, 0, -2, 24 * (1 - v) + 6, R[2], 140)
-        if v < 0.3:
-            p.ring(0, -4, 8 + 36 * _oe(v / 0.3), 2.0, WHITE, sy=0.22, gaps=4)
+        n = len(x['jag'])
+        for i in range(n - 1):
+            y0 = -2 - i * (ARK_H + 2) / (n - 1)
+            y1 = -2 - (i + 1) * (ARK_H + 2) / (n - 1)
+            taper = 0.45 + 0.55 * math.sin(math.pi * (i + 0.5) / (n - 1))    # 위아래 끝이 가늘다
+            x0, x1 = x['jag'][i], x['jag'][i + 1]
+            p.line(x0, y0, x1, y1, R[2], w * taper)
+            p.line(x0 * 0.6, y0, x1 * 0.6, y1, R[3], w * taper * 0.6)
+            p.line(x0 * 0.3, y0, x1 * 0.3, y1, WHITE, max(0.8, w * taper * 0.3))
+        p.glow_line(0, -ARK_H - 4, 0, -2, 22 * (1 - v) + 6, R[2], 140)
+        if v < 0.4:
+            p.ring(0, -3, 8 + 30 * _oe(v / 0.4), 2.2, WHITE if v < 0.15 else R[3], sy=0.22, gaps=4)
 
 
 # ----- 아크 순간이동 베기 (기준점 = 손, 오른쪽을 벤다, 앞 190px = 도트 95): 손에서 앞으로 길게 뻗는 얇은 손날 자국.
@@ -572,53 +628,216 @@ def _crystal_draw(p, u, R, o, x):
 
 # ----- 증원 예고 (반복): 바닥에 붉은 주황 표시. 갈라진 틈이 두 겹으로 열렸다 닫히고 불씨가 위로 피어오른다 -----
 def _summon_mark_draw(p, ph, R, o):
-    w = 30
-    p.glow(0, -3, 30, R[2], 120 + 30 * math.sin(TAU * ph))
-    p.line(-w, 0, w, 0, R[0], 3.0)
-    p.line(-w + 3, -1, w - 3, -1, R[1], 1.6)
-    open_ = 0.5 + 0.5 * math.sin(TAU * ph)
-    for side in (-1, 1):
-        for i in range(3):                                         # 위를 가리키는 꺾쇠 (여기서 나온다)
-            x = side * (8 + 8 * i)
-            h = 4 + 3 * open_ + (2 - i)
-            col = R[3] if (i + int(ph * 6)) % 3 == 0 else R[2]
-            p.line(x - 3, -1, x, -1 - h, col, 1.3)
-            p.line(x + 3, -1, x, -1 - h, col, 1.3)
-    for i in range(6):
-        f = _frac(ph * 1.5 + i / 6)
-        x = (i - 2.5) * 9 + 2 * math.sin(TAU * (f + i * 0.3))
-        y = -2 - 16 * f
-        if f < 0.85:
-            p.px(x, y, WHITE if f < 0.2 else R[3] if f < 0.5 else R[2])
+    """E2-fx 증원 표시 (0.8초 한 번, ph = 차오름 0~1, 기준점 = 바닥): 노랑 예고. 바닥에 누운 고리가 돌며 짙어지고, 고리 안에서
+    빛 알갱이가 솟으며 기둥 빛이 차오르고, 그 위에서 아래를 가리키는 꺾쇠 셋이 '여기서 나온다'를 말한다. 마지막 0.15초는 흰빛으로 달아오른다."""
+    rise = _oe(min(1.0, ph / 0.55))
+    hot = ph > 0.8
+    r = 22 + 12 * rise                                             # 고리 반지름 (사냥개 몸 폭 40도트 남짓)
+    p.glow(0, -4, r + 14, R[2], 70 + 60 * rise)                    # 바닥 빛 웅덩이
+    p.glow_line(0, -4, 0, -4 - 70 * rise, 14, R[2], 40 + 50 * rise)   # 차오르는 기둥 빛 (빛 층)
+    p.ring(0, -2, r + 3, 2.6, R[0], sy=0.24)                        # 어두운 테두리 (밝은 배경에서도 읽히게)
+    p.ring(0, -2, r, 1.4 + 1.2 * rise, WHITE if hot else R[3], sy=0.24, gaps=6, phase=ph * 2.0)
+    p.ring(0, -2, r * 0.62, 1.0, R[2], sy=0.24, gaps=4, phase=-ph * 3.0)
+    for i in range(12):                                            # 고리 안에서 솟는 빛 알갱이 (높이가 차오름을 따라간다)
+        f = _frac(ph * 2.2 + i / 12)
+        xx = (((i * 7) % 12) / 11 - 0.5) * r * 1.5 + 1.5 * math.sin(TAU * (f + i * 0.37))
+        yy = -3 - f * 64 * rise
+        if f < 0.9:
+            c = WHITE if f < 0.25 else R[3] if f < 0.55 else R[2]
+            p.px(xx, yy, c)
+            if f < 0.4:
+                p.px(xx, yy + 1, R[2])
+    top = -84 - 4 * math.sin(TAU * ph * 4)                         # 위에서 아래를 가리키는 꺾쇠 셋 (통통 뛴다)
+    for i in range(3):
+        y0 = top + i * 7
+        on = (int(ph * 12) + i) % 3 != 0 or hot
+        col = (WHITE if hot else R[3]) if on else R[2]
+        w = 9 - i * 1.5
+        p.line(-w - 1, y0 - 1, 0, y0 + w * 0.7 - 1, R[0], 3.4)    # 어두운 테두리
+        p.line(w + 1, y0 - 1, 0, y0 + w * 0.7 - 1, R[0], 3.4)
+        p.line(-w, y0, 0, y0 + w * 0.7, col, 2.0)
+        p.line(w, y0, 0, y0 + w * 0.7, col, 2.0)
+    p.glow(0, top + 8, 16, R[2], 60 + 40 * rise)
+    for side in (-1, 1):                                           # 바닥 금: 고리 가장자리에서 짧게 달아오른다
+        p.line(side * (r - 3), -1, side * (r + 2 + 3 * rise), 0, R[3] if rise > 0.5 else R[1], 1.2)
+        p.line(side * (r * 0.4), -1, side * (r * 0.4 + 3), 1, R[2], 1.0)
 
 
-# ----- 증원 등장 (기준점 = 바닥): 바닥에서 붉은 불길 기둥이 짧게 솟고 흙먼지·쇳조각이 튀며, 누운 고리가 퍼진다 -----
+# ----- 증원 등장 (기준점 = 바닥, E2-fx): 노랑 표시가 흰빛으로 터지며 고리가 퍼지고, 바닥 틈에서 붉은 불길 기둥(적 키만큼)이 솟는다.
+#       불길은 위로 혀 일곱 가닥 + 불덩이 몸통, 바닥을 따라 양옆으로 불길이 구르고 흙먼지·쇳조각이 튄다 -----
 def _summon_setup(ps, lights, rng, R, o):
     k = _K()
     D = M.RAMPS['dust']
-    ps.burst(k['FLAME'], 0, -4, 28, (140, 420), (0.16, 0.34), spread=0.6, aim=-math.pi / 2, size=(1.4, 2.8))
-    ps.burst(k['CHUNK'], 0, -4, 10, (120, 300), (0.3, 0.42), spread=2.0, aim=-math.pi / 2, up=60, ramp=D)
-    for side in (-1, 1):
-        for _ in range(2):
-            ps.spawn(k['PUFF'], side * rng.range(6, 18), -4, side * rng.range(100, 220), -rng.range(10, 30), rng.range(0.2, 0.3),
-                     rng.range(0.5, 0.8), ramp=D)
-    ps.burst(k['SPARK'], 0, -6, 14, (260, 620), (0.2, 0.36), spread=0.7, aim=-math.pi / 2)
-    ps.burst(k['EMBER'], 0, -10, 12, (40, 120), (0.3, 0.5), spread=1.4, aim=-math.pi / 2, delay=(0.04, 0.16))
-    lights.add(0, -40, 60, R[2], 130, 0.3)
+    hot = [WHITE] * 3 + [(255, 236, 200), R[3], R[2]]
+    ps.cool_pow = 1.5
+    for _ in range(12):                                            # 터지는 흰 덩이 (바닥)
+        ps.spawn(k['FLAME'], rng.range(-10, 10), rng.range(-8, -2), rng.range(-120, 120), -rng.range(40, 200), rng.range(0.06, 0.13),
+                 rng.range(3.5, 6.0), ramp=hot)
+    for i in range(7):                                             # 불길 혀 일곱 가닥: 한 방향으로 불덩이를 촘촘히 줄지어 쏜다 (적 키 60도트 남짓)
+        a = -math.pi / 2 + (i - 3) * 0.13 + rng.range(-0.05, 0.05)
+        reach = (1 - abs(i - 3) * 0.13) * rng.range(0.85, 1.1)
+        for j in range(11):
+            sp = (160 + 62 * j) * reach
+            ps.spawn(k['FLAME'], (i - 3) * 3.0 + rng.range(-1.5, 1.5), -4, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.22, 0.34) * (1 - 0.035 * j),
+                     (4.6 - 0.16 * j) * rng.range(0.85, 1.1), delay=0.008 * j + rng.range(0.0, 0.02))
+    for _ in range(18):                                            # 뿌리의 불덩이 몸통 (바닥에 머문다)
+        ps.spawn(k['FLAME'], rng.range(-16, 16), -rng.range(2, 10), rng.range(-50, 50), -rng.range(20, 120), rng.range(0.22, 0.4),
+                 rng.range(2.8, 4.6), delay=rng.range(0.02, 0.1))
+    for side in (-1, 1):                                           # 바닥을 구르는 불길
+        for _ in range(12):
+            ps.spawn(k['FLAME'], side * rng.range(4, 12), -rng.range(1, 4), side * rng.range(140, 300), -rng.range(0, 30),
+                     rng.range(0.14, 0.28), rng.range(1.6, 3.0), delay=rng.range(0.0, 0.05))
+        ps.spawn(k['PUFF'], side * rng.range(10, 20), -3, side * rng.range(120, 220), -rng.range(10, 30), rng.range(0.2, 0.3),
+                 rng.range(0.45, 0.65), delay=0.05, ramp=D)
+    ps.burst(k['CHUNK'], 0, -4, 12, (140, 360), (0.35, 0.55), spread=2.0, aim=-math.pi / 2, up=80, size=(1.5, 2.5), ramp=D)
+    ps.burst(k['SPARK'], 0, -10, 20, (280, 680), (0.22, 0.42), spread=0.9, aim=-math.pi / 2)
+    ps.burst(k['EMBER'], 0, -30, 16, (40, 140), (0.4, 0.7), spread=1.6, aim=-math.pi / 2, delay=(0.06, 0.2))
+    lights.add(0, -10, 40, R[3], 150, 0.12)
+    lights.add(0, -46, 70, R[2], 110, 0.36)
 
 
 def _summon_draw(p, u, R, o, x):
-    if u < 0.05:
-        p.blob(0, -8, 12, WHITE, seed=0.9, rough=0.22)
-    v = u / 0.26
-    if v < 1:                                                      # 바닥 틈에서 위로 솟는 불길 혀 다섯 가닥 (끝부터 사그라든다)
-        for i in range(5):
-            xx = (i - 2) * 7 + 2 * math.sin(i * 2.3 + o['seed'])
-            top = (46 + 18 * math.sin(i * 1.9 + 1)) * (1 - abs(i - 2) * 0.18) * _oe(v * 2.2)
-            low = top * max(0.0, v * 1.3 - 0.3)
-            if top - low > 2:
-                p.needle(xx, -2 - low, xx * 1.2, -2 - top, R[2] if v > 0.4 else R[3], 5.0 * (1 - v) + 1.2, tip=WHITE)
-        p.glow_line(0, -2, 0, -50, 16, R[2], 110 * (1 - v))
-    v = u / 0.3
-    if v < 1:
-        p.ring(0, -2, 10 + 44 * _oe(v), 2.6 * (1 - v) + 0.8, R[3] if v < 0.3 else R[2], sy=0.2, a=1.0 if v < 0.5 else 2 - 2 * v, gaps=5)
+    W = M.RAMPS['warn']
+    v = u / 0.22
+    if v < 1:                                                      # 노랑 표시가 흰빛으로 터지며 퍼지는 누운 고리 (표시에서 이어진다)
+        p.ring(0, -2, 30 + 40 * _oe(v), 3.4 * (1 - v) + 0.9, WHITE if v < 0.3 else W[3], sy=0.22, a=1.0 if v < 0.5 else 2 - 2 * v,
+               gaps=6, phase=0.4)
+    if u < 0.3:
+        p.glow_line(0, -2, 0, -80, 20, R[2], 110 * (1 - u / 0.3))   # 기둥 빛 (빛 층)
+
+
+# ----- E2-fx 문지기 뛰어올라 내려찍기 착지 (기준점 = 발, 직격 반경 ±75도트 = VAULT_RADIUS 150px, 문지기 몸 폭 92도트):
+#   발밑에 흰 충격 띠가 납작하게 번쩍 -> 바닥을 따라 흙먼지 벽이 양옆으로 치솟으며 밀려난다 -> 돌·쇳조각이 포물선으로 튀어 바닥에서 튄다
+#   -> 바닥 균열에서 주황 불빛이 새다 식는다. 크래셔의 불덩이 폭발과 달리 흙먼지·돌이 주인공이다 -----
+def _gkland_setup(ps, lights, rng, R, o):
+    k = _K()
+    D = M.RAMPS['dust']
+    METAL = [M.fx.hexc(c) for c in ('#1a1e24', '#323a44', '#545e6a', '#7e8a96', '#a4aeb8')]
+    dusty = [M.fx.hexc(c) for c in ('#fff4e0', '#e8d6b8', '#c4ae90', '#9e8a70', '#7c6c58', '#5e5244', '#463e34', '#322c26', '#221e1a')]   # 흙먼지 (따뜻한 회갈색)
+    hot = [WHITE] * 3 + [(255, 236, 200), R[3], R[2]]
+    ps.cool_pow = 1.3
+    for _ in range(16):                                            # 발밑 흰 충격 띠 (납작)
+        ps.spawn(k['FLAME'], rng.range(-30, 30), rng.range(-5, -1), rng.range(-160, 160), -rng.range(10, 60), rng.range(0.06, 0.11),
+                 rng.range(3.0, 5.0), ramp=hot)
+    for _ in range(22):                                            # 발밑에서 위로 치솟는 흰 흙먼지 기둥 (몸 키의 절반까지)
+        ps.spawn(k['FLAME'], rng.range(-16, 16), -rng.range(2, 8), rng.range(-110, 110), -rng.range(260, 560), rng.range(0.16, 0.32),
+                 rng.range(3.4, 6.0), delay=rng.range(0.0, 0.03), ramp=hot if rng.chance(0.45) else dusty)
+    for side in (-1, 1):                                           # 흙먼지 벽: 바닥을 따라 밀려나며 치솟는다
+        for _ in range(34):
+            x0 = side * rng.range(6, 30)
+            sp = rng.range(140, 420)
+            ps.spawn(k['FLAME'], x0, -rng.range(1, 4), side * sp, -rng.range(180, 480) * (1 - 0.6 * (sp - 140) / 280), rng.range(0.26, 0.46),
+                     rng.range(2.6, 4.6), delay=rng.range(0.0, 0.06), ramp=dusty)
+        ps.burst(k['MOTE'], side * 14, -2, 10, (160, 380), (0.25, 0.45), spread=0.6, aim=0 if side > 0 else math.pi, up=80, ramp=D)
+    ps.burst(k['CHUNK'], 0, -6, 18, (160, 420), (0.45, 0.75), spread=2.4, aim=-math.pi / 2, up=90, size=(2.0, 3.0), ramp=METAL)
+    ps.burst(k['SPARK'], 0, -6, 14, (220, 520), (0.18, 0.36), spread=2.6, aim=-math.pi / 2)
+    lights.add(0, -8, 40, R[3], 140, 0.12)
+    lights.add(0, -16, 80, R[2], 90, 0.36)
+    cracks = []
+    for side in (-1, 1):
+        for branch in range(2):
+            pts = [(side * 5.0, 0.0)]
+            xx, yy = side * 5.0, 0.0
+            for i in range(10 if branch == 0 else 5):
+                xx += side * rng.range(5, 8)
+                yy = max(-2.0, min(3.0, yy + rng.range(-1.4, 1.4)))
+                pts.append((xx, yy))
+            cracks.append(pts)
+    return dict(cracks=cracks)
+
+
+def _gkland_draw(p, u, R, o, x):
+    v = u / 0.32
+    if v < 1:                                                      # 바닥에 누운 끊어진 충격 고리 (직격 반경까지)
+        p.ring(0, -2, 20 + 56 * _oe(v), 3.4 * (1 - v) + 0.9, WHITE if v < 0.2 else R[3], sy=0.16, a=1.0 if v < 0.5 else 2 - 2 * v,
+               gaps=8, phase=0.7)
+    if u < 0.45:                                                   # 균열: 달려 나가고 틈에서 불빛이 샌다, 식는다
+        grow = _oe(u / 0.14)
+        heat = R[4] if u < 0.1 else R[3] if u < 0.22 else R[2] if u < 0.38 else R[1]
+        for pts in x['cracks']:
+            m = max(2, int(len(pts) * grow))
+            for (x0, y0), (x1, y1) in zip(pts[:m], pts[1:m]):
+                p.line(x0, y0, x1, y1, R[0], 3.0)
+                p.line(x0, y0, x1, y1, heat, 1.3)
+                if u < 0.3:
+                    p.glow_line(x0, y0, x1, y1, 7, R[2], 70 * (1 - u / 0.3))
+
+
+# ----- E2-fx 문지기 방패 밀쳐내기 (기준점 = 방패 면 가운데, 오른쪽으로 민다, 판정은 앞 81도트·몸 키):
+#   방패 면에서 세로 흰 충격 면이 한 장 번쩍 -> 불덩이 줄이 앞으로 휘어 밀려 나가는 압력 벽(가운데가 앞서는 활 모양, 키 70도트)
+#   -> 앞쪽 끝에서 불티가 튀고, 발치의 흙먼지가 앞으로 쓸려 간다 -----
+def _shove_setup(ps, lights, rng, R, o):
+    k = _K()
+    D = M.RAMPS['dust']
+    hot = [WHITE] * 3 + [(255, 236, 200), R[3], R[2], R[1]]
+    ps.cool_pow = 1.4
+    for row, lag in ((0, 0.0), (1, 0.03)):                         # 압력 벽 두 겹: 키를 따라 촘촘히 줄지은 불덩이, 가운데가 더 빨리 (활 모양)
+        for i in range(46):
+            t = (i + rng.range(0, 1)) / 46
+            yy = (t - 0.5) * 68
+            bow = 1 - (2 * t - 1) ** 2
+            sp = (250 + 400 * bow) * rng.range(0.92, 1.08) * (1 - 0.25 * row)
+            ps.spawn(k['FLAME'], rng.range(0, 4), yy, sp, yy * 0.25, rng.range(0.14, 0.24),
+                     rng.range(2.6, 4.0) * (0.75 + 0.25 * bow) * (1 - 0.25 * row), delay=lag + rng.range(0.0, 0.015), ramp=hot)
+    for _ in range(18):                                            # 방패 면의 흰 번쩍임
+        ps.spawn(k['FLAME'], rng.range(-2, 4), rng.range(-34, 34), rng.range(40, 120), 0, rng.range(0.05, 0.09), rng.range(3.5, 5.0),
+                 ramp=[WHITE] * 4 + [R[3]])
+    for _ in range(14):                                            # 앞으로 밀리는 공기 줄기 (점점 빨라진다)
+        ps.spawn(k['STREAK'], rng.range(10, 30), rng.range(-36, 36), rng.range(160, 240), 0, rng.range(0.12, 0.2), rng.range(1.0, 1.6),
+                 delay=rng.range(0.02, 0.06))
+    ps.burst(k['SPARK'], 74, 0, 16, (220, 560), (0.14, 0.3), spread=1.6, aim=0.0, delay=(0.05, 0.08))
+    for _ in range(4):                                             # 발치 흙먼지가 앞으로 쓸린다 (작게)
+        ps.spawn(k['PUFF'], rng.range(0, 10), 44, rng.range(160, 320), -rng.range(0, 20), rng.range(0.18, 0.28), rng.range(0.4, 0.6), ramp=D)
+    ps.burst(k['MOTE'], 10, 44, 10, (160, 380), (0.2, 0.36), spread=0.5, aim=0.0, up=40, ramp=D)
+    lights.add(30, 0, 54, R[2], 120, 0.22)
+
+
+def _shove_draw(p, u, R, o, x):
+    pass
+
+
+# ----- E2-fx 크래셔가 던진 고철 (32방향 반복, 기준점 = 고철 가운데, 판정 30x18px = 15x9도트):
+#   몸은 판정만 한 달군 철판 덩이(18x12도트, 어두운 테두리·녹 면·앞쪽 가장자리가 주황으로 달아오름)가 한 주기에 반 바퀴 돈다.
+#   뒤로 길게(30도트) 불티 꼬리와 회색 연기 알갱이가 끌리고 둘레에 빛. 투척병의 scrap-spin(14도트, 어두운 녹)보다 멀리서도 읽힌다 -----
+def _scrap_toss_draw(p, ph, R, o):
+    dx, dy = M._dir(o)
+    ang = TAU * ph * 0.5
+    fx = M.fx
+    rust = [fx.hexc(c) for c in ('#1c1210', '#4a3024', '#7a5a44', '#b08a6a', '#f0dcc0')]
+    D = M.RAMPS['dust']
+    p.glow(0, 0, 20, R[2], 110)
+    p.glow_line(-dx * 3, -dy * 3, -dx * 28, -dy * 28, 7, R[2], 70)
+    for i in range(9):                                             # 불티 꼬리: 끊어진 알갱이 줄, 뒤로 갈수록 작고 어둡다
+        t = 6 + i * 3.0
+        wob = math.sin(TAU * (ph * 2 + i * 0.23)) * (0.5 + 0.3 * i)
+        x, y = -dx * t - dy * wob, -dy * t + dx * wob
+        if (i + int(ph * 4)) % 3 == 2:
+            continue
+        r = max(0.7, 2.4 - i * 0.22)
+        p.disc(x, y, r, R[3] if i < 2 else R[2] if i < 5 else R[1])
+    for i in range(4):                                             # 꼬리 끝의 회색 연기 알갱이
+        f = _frac(ph + i / 4)
+        t = 26 + f * 10
+        x, y = -dx * t + math.sin(i * 2.1) * 2, -dy * t + math.cos(i * 1.7) * 2
+        if f < 0.8:
+            p.px(x, y, D[2] if f < 0.4 else D[1])
+    ca, sa = math.cos(ang), math.sin(ang)
+    def rot(x, y):
+        return x * ca - y * sa, (x * sa + y * ca) * 0.8
+    plate = [rot(x, y) for x, y in ((-8, -5), (7, -6), (9, 1), (5, 6), (-7, 5), (-9, 0))]    # 찢긴 철판 (네모에 가깝게)
+    p.poly([(x * 1.2, y * 1.2) for x, y in plate], rust[0])        # 어두운 테두리
+    p.poly(plate, rust[1])
+    p.poly([rot(x, y) for x, y in ((-5, -3), (4, -3.5), (5, 1), (-4, 3))], rust[2])
+    x0, y0 = rot(-3, -1)                                           # 볼트 구멍과 휜 파이프 토막
+    p.px(x0, y0, rust[0])
+    x1, y1 = rot(2, 3)
+    x2, y2 = rot(11, 7)
+    p.line(x1, y1, x2, y2, rust[0], 3.0)
+    p.line(x1, y1, x2, y2, rust[3], 1.4)
+    best, edge = -9.0, None                                        # 날아가는 쪽 가장자리 하나만 달아오른다
+    for (ax, ay), (bx, by) in zip(plate, plate[1:] + plate[:1]):
+        m = (ax + bx) / 2 * dx + (ay + by) / 2 * dy
+        if m > best:
+            best, edge = m, (ax, ay, bx, by)
+    p.line(edge[0], edge[1], edge[2], edge[3], R[3], 1.4)
+    p.px((edge[0] + edge[2]) / 2, (edge[1] + edge[3]) / 2, WHITE)

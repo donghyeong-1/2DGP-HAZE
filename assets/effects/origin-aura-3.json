@@ -1,0 +1,17 @@
+{
+ "id": "aura/origin-aura-3",
+ "frames": 36,
+ "frameSize": [
+  220,
+  220
+ ],
+ "columns": 36,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  110,
+  206
+ ],
+ "scale": 2,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

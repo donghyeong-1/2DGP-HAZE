@@ -2,7 +2,7 @@
 
 O1 (2026-11-26, docs/opus/TASKS.md):
 - cut_in.play(color, actors, word): 화면을 한 색으로 덮고 검은 실루엣만 움직이는 0.7초 연출. 한 번에 하나만, 도는 동안 게임이 멈춘다.
-- 보스가 페이즈를 바꿀 때(크래셔·아크·문지기·헤이즈 심장) 한 번씩.
+- 보스가 페이즈를 바꿀 때(크래셔·아크·문지기·N-00 원형) 한 번씩.
 - 새 증강 '궁극기 각성'(강화 갈래 진화): 궁극기 피해 x1.4, 보스 상한 20%, 시전할 때 컷인. 없으면 궁극기는 그대로.
 """
 import os
@@ -179,28 +179,34 @@ def test_gatekeeper_phase2_requests_one_cut_in():
     assert cut_in.history == ['비상']
 
 
-def test_heart_phases_request_one_cut_in_each():
-    import heart as hm
+def test_origin_phases_request_one_cut_in_each():
+    import origin
     from player import Player
     from room import Room
     fresh()
     room = Room.load('boss_arena', ('L',))
+    room.locked = True
     p = Player(12 * config.TILE, 2 * config.TILE + 5, room)
     game_world.add_object(p, game_world.LAYER_PLAYER)
     step(20)
     p.hp = p.max_hp = 10 ** 6
-    core = hm.spawn(room, p)
-    core.cooldown = 99.0
-    step(int(config.HEART['intro'] * 60) + 3)
-    a, b = config.HEART['phases']
-    core.hp = core.max_hp * a - 1
-    step()
+    boss = origin.spawn(room, p)
+    boss.cooldown = 99.0
+    step(int(config.ORIGIN['intro'] * 60) + 3)
+    boss.take_damage(boss.max_hp, from_x=boss.x)
+    for _ in range(int(1.2 * 60)):
+        step()
     finish()
-    core.hp = core.max_hp * b - 1
-    step()
+    assert boss.phase == 2 and cut_in.history == ['공명']
+    boss.commanding, boss.command_done = False, True             # 동료 단계는 test_o3_origin이 본다
+    for a in boss.allies:
+        a.alive = False
+    boss.take_damage(10 ** 6, from_x=boss.x)
+    for _ in range(int(1.2 * 60)):
+        step()
     finish()
-    assert core.phase == 3 and cut_in.history == ['맥동', '범람']
-    assert cut_in.colors[-1] == cut_in.BOSS_COLORS['heart3']      # 심장 3페이즈는 진홍
+    assert boss.phase == 3 and cut_in.history == ['공명', '해방']
+    assert cut_in.colors[-1] == cut_in.BOSS_COLORS['origin']      # N-00은 진홍
 
 
 # ----- 궁극기 각성 -----
@@ -275,7 +281,7 @@ def test_without_the_mutation_the_ultimate_is_unchanged():
 
 # ----- 검토 반영 (2026-11-26 기획 세션): 보스 실루엣 배율, 궁극기 실루엣이 보는 쪽 -----
 BOSS_POSES = {'crasher': ('boss_crasher_smash', 1), 'gatekeeper': ('boss_gatekeeper_call', 2),
-              'ark': ('boss_ark_phase', 1), 'heart': ('heart_core', 1)}
+              'ark': ('boss_ark_phase', 1), 'origin': ('v6_origin_phase', 1)}
 
 
 def _body(name, n):
@@ -298,8 +304,7 @@ def test_boss_silhouette_fills_about_half_the_screen_with_an_integer_scale():
             r = body * k / config.SCREEN_H
             return max(lo - r, r - hi, 0.0)
         assert miss(s) == min(miss(k) for k in range(1, 6)), (kind, s, ratio)
-        if kind != 'heart':
-            assert lo <= ratio <= hi, (kind, s, ratio)                 # 크래셔·문지기·아크는 범위 안
+        assert lo <= ratio <= hi, (kind, s, ratio)                     # 네 보스 모두 범위 안
     assert cut_in.boss_scale(_body('boss_ark_phase', 1)) == 3
 
 

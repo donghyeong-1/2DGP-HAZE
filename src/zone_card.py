@@ -73,7 +73,7 @@ class ZoneCard:
             self.t = None
 
     def open_boss(self, boss, hold=HOLD):
-        """보스 이름 띠를 연다. 그림이 없으면(헤이즈 심장 T47 전처럼) 열지 않고 False."""
+        """보스 이름 띠를 연다. 그림이 없으면 열지 않고 False."""
         import assets as _assets
         import ui
         self.boss_seen = boss

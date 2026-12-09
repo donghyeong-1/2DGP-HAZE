@@ -30,6 +30,7 @@ from enemy import Enemy
 WINDUP = {'barrage': 0.6, 'absorb': 0.9, 'overcharge': 0.9, 'field': 0.7, 'bands': 0.8, 'crystals': 0.7}   # 베기는 사라짐 + 나타남 시간
 ACTIVE = {'barrage': 0.35, 'slash': 0.35, 'absorb': 0.5, 'overcharge': 0.5, 'field': 0.4, 'bands': 0.4, 'crystals': 0.4}
 OVERCHARGE_SECOND = 0.4       # 3페이즈 과충전 두 번째 겹이 나가는 시각(첫 겹 뒤 초)
+VANISH_HIDE = 0.4             # E2-fx: 흩어지는 시간의 이 비율부터 몸을 숨기고 서리 흩어짐 이펙트를 띄운다 (그 전은 웅크려 모은다)
 # 페이즈별 패턴 가중치. 'wave'는 흡수·과충전 중 이번 차례인 쪽으로 바뀐다
 TABLES = {1: {'barrage': 3, 'slash': 2, 'field': 2},
           2: {'barrage': 2, 'slash': 2, 'field': 1, 'wave': 3, 'bands': 2},
@@ -60,6 +61,7 @@ class Ark(BossBrain, Enemy):
         self.anim_time = 0.0
         self.dead_time = 0.0
         self.teleported = False
+        self.vanish_fx = False       # E2-fx: 흩어짐 이펙트를 띄웠다 (그때부터 나타날 때까지 몸을 숨긴다)
         self.slashes_left = 0        # 3페이즈: 베기를 한 번 더
         self.stare_left = 0.0
         self.rng = random.Random(11)
@@ -200,6 +202,7 @@ class Ark(BossBrain, Enemy):
     def on_attack_start(self):
         super().on_attack_start()
         self.teleported = False
+        self.vanish_fx = False
         self.tp_failed = False
         if self.pattern == 'slash':
             self.slashes_left = 1 if self.phase == 3 else 0
@@ -237,6 +240,9 @@ class Ark(BossBrain, Enemy):
         self.attack_time += dt
         self.vx = 0.0
         windup, active = self._windup(), self._active()
+        if self.pattern == 'slash' and not self.teleported and not self.vanish_fx and self.attack_time >= self._vanish_time() * VANISH_HIDE:
+            self.vanish_fx = True
+            effects.spawn('ark-vanish', self.x, self.y, duration=0.4)    # E2-fx: 몸이 서리빛으로 부서져 흩날린다 (몸은 이때부터 숨긴다)
         if self.pattern == 'slash' and not self.teleported and self.attack_time >= self._vanish_time():
             self._teleport_beside_player()
         if self.attack_time < windup:
@@ -254,6 +260,7 @@ class Ark(BossBrain, Enemy):
                 self.attack_time = 0.0
                 self.struck = False
                 self.teleported = False
+                self.vanish_fx = False
                 return
             self.last_pattern = self.pattern
             if self.pattern in ('absorb', 'overcharge'):
@@ -321,9 +328,12 @@ class Ark(BossBrain, Enemy):
         self.teleported = True
         spot = self.teleport_spot()
         self.tp_failed = spot is None
+        if not self.vanish_fx:
+            self.vanish_fx = True
+            effects.spawn('ark-vanish', self.x, self.y, duration=0.4)    # 흩어진 자리: 서리 조각이 흩어지고 세로 틈이 닫힌다
         if spot is None:
+            effects.spawn('ark-appear', self.x, self.y, duration=0.36)   # 갈 자리가 없다: 그 자리에 다시 나타난다
             return
-        effects.spawn('ark-vanish', self.x, self.y, duration=0.36)       # 흩어진 자리: 서리 조각이 흩어지고 세로 틈이 닫힌다
         self.x, self.y, self.vy = spot[0], spot[1], 0.0
         p = self.player
         self.face_dir = 1 if p.x > self.x else -1
@@ -388,7 +398,7 @@ class Ark(BossBrain, Enemy):
             windup = self._windup()
             if self.pattern == 'slash':
                 if not self.teleported:
-                    return 'boss_ark_vanish', 1                   # 안개로 흩어진다
+                    return 'boss_ark_appear', 1                   # 웅크려 모은다 (E2-fx: 몸 조각 그림 v6_ark_vanish는 '겹친 잎'처럼 보여 안 쓴다)
                 if t < windup:                                    # 나타나 웅크림 -> 손날을 당김
                     appear_end = self._vanish_time() + (windup - self._vanish_time()) * 0.5
                     return ('boss_ark_appear', 1) if t < appear_end else ('boss_ark_slash', 1)
@@ -412,7 +422,13 @@ class Ark(BossBrain, Enemy):
             return (190, 255, 245)                                # 3페이즈: 청록으로 달아오른다
         return tint
 
+    def body_hidden(self):
+        """E2-fx: 순간이동 중 흩어진 뒤 나타나기 전까지는 몸을 그리지 않는다 (그 자리에 서리 흩어짐 이펙트가 있다)."""
+        return self.state == 'ATTACK' and self.pattern == 'slash' and not self.teleported and self.vanish_fx
+
     def draw(self):
+        if self.body_hidden():
+            return
         super().draw()
         if self.state == 'ATTACK' and self.attack_time < self._windup() and (self.pattern != 'slash' or self.teleported):
             k = min(1.0, self.attack_time / max(self._windup(), 0.01))   # 예고가 끝날수록 커진다
@@ -439,7 +455,7 @@ class Ark(BossBrain, Enemy):
             self.vx = 0.0
             assets.play_sound('enemy_die')
             import boss_intro
-            boss_intro.bark(self, 'death')                        # v8 6일 차: 쓰러지며 한 줄 (곧 헤이즈 심장이 내려온다)
+            boss_intro.bark(self, 'death')                        # v8 6일 차: 쓰러지며 한 줄 (곧 N-00 원형이 내려온다, O3)
             import postfx
             postfx.boss_kill(self)                            # O6: 보스 막타 줌
             self.player.run_kills = getattr(self.player, 'run_kills', 0) + 1     # 판 기록 (계획 4-2)

@@ -67,16 +67,16 @@ def test_first_kill_is_only_the_first_time():
     assert end_run('stage2')['first'] == ['gate']
     assert end_run('stage2')['first'] == []
     assert end_run('stage3')['first'] == ['crasher']
-    assert end_run('stage3', cause='헤이즈 심장의 결정 비', ark_down=True)['first'] == ['ark']
+    assert end_run('stage3', cause='실험체 N-00 원형', ark_down=True)['first'] == ['ark']
     last = end_run('stage3', escaped=True)
-    assert last['first'] == ['heart'] and last['escaped'] and last['escapes'] == 1
-    assert meta.state['beaten'] == ['gate', 'crasher', 'ark', 'heart']
+    assert last['first'] == ['origin'] and last['escaped'] and last['escapes'] == 1
+    assert meta.state['beaten'] == ['gate', 'crasher', 'ark', 'origin']
 
 
 def test_escape_on_a_fresh_save_counts_every_boss_as_first():
     fresh()
     last = end_run('stage3', escaped=True)
-    assert last['first'] == ['gate', 'crasher', 'ark', 'heart']
+    assert last['first'] == ['gate', 'crasher', 'ark', 'origin']
 
 
 def test_streak_counts_deaths_in_the_same_zone():
@@ -117,7 +117,9 @@ def test_cause_kinds():
     assert talk.cause_kind('크래셔의 충격파') == 'boss:crasher'
     assert talk.cause_kind('총감시관 아크') == 'boss:ark'
     assert talk.cause_kind('아크의 헤이즈 탄') == 'boss:ark'
-    assert talk.cause_kind('헤이즈 심장의 손') == 'boss:heart'
+    assert talk.cause_kind('실험체 N-00 원형') == 'boss:origin'
+    assert talk.cause_kind('실험체 N-07') == 'boss:origin'                  # 동료에게 쓰러져도 최종 보스 앞
+    assert talk.cause_kind('헤이즈 심장의 손') == 'boss:origin'             # 옛 저장의 기록 (심장은 2026-12-09에 없어졌다)
     assert talk.cause_kind('헤이즈 쥐') == 'enemy'
     assert talk.cause_kind('가시') == 'hazard'
     assert talk.cause_kind('') == ''
@@ -137,13 +139,13 @@ SAMPLES = {
     'escaped': [dict(zone='stage3', escaped=True), dict(zone='stage3', escaped=True)],
     'first_kill:gate': [dict(zone='stage2')],
     'first_kill:crasher': [dict(zone='stage2'), dict(zone='stage3')],
-    'first_kill:ark': [dict(zone='stage2'), dict(zone='stage3'), dict(zone='stage3', ark_down=True, cause='헤이즈 심장')],
+    'first_kill:ark': [dict(zone='stage2'), dict(zone='stage3'), dict(zone='stage3', ark_down=True, cause='실험체 N-00 원형')],
     'died:stage1': [dict(zone='stage1')],
     'died:stage2': [dict(zone='stage2')],
     'died:stage3': [dict(zone='stage3')],
     'died_at:crasher': [dict(zone='stage2', cause='크래셔')],
     'died_at:ark': [dict(zone='stage3', cause='아크의 게이지 파동')],
-    'died_at:heart': [dict(zone='stage3', cause='헤이즈 심장의 결정 비', ark_down=True)],
+    'died_at:origin': [dict(zone='stage3', cause='실험체 N-05', ark_down=True)],
     'cause:overload': [dict(zone='stage1', cause=killers.OVERLOAD)],
     'cause:empty': [dict(zone='stage1', cause=killers.GAUGE_EMPTY)],
     'cause:hazard': [dict(zone='stage1', cause='가시')],

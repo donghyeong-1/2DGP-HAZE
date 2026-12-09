@@ -167,12 +167,12 @@ def test_boss_classes_are_marked():
     import ark
     import boss
     import gatekeeper
-    import heart
     import impact_frame
-    for cls in (boss.Boss, ark.Ark, gatekeeper.Gatekeeper, heart.HeartCore, heart.HeartHand):
+    import origin
+    for cls in (boss.Boss, ark.Ark, gatekeeper.Gatekeeper, origin.Origin):
         assert getattr(cls, 'BOSS', False), cls.__name__
     assert not getattr(enemy_kinds.Enemy, 'BOSS', False) and not getattr(enemy_kinds.Drone, 'BOSS', False)
-    assert set(impact_frame.BOSS_KINDS) >= {'gatekeeper', 'crasher', 'ark', 'heart'}
+    assert set(impact_frame.BOSS_KINDS) >= {'gatekeeper', 'crasher', 'ark', 'origin'}
 
 
 def test_big_kill_on_boss_is_not_shattered():

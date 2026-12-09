@@ -1981,25 +1981,20 @@ def _gauge_orb_draw(p, ph, R, o):
 
 
 # 반복 시트: 이름 -> (meta, create). period = duration (한 주기). json은 loop로 쓴다
+# O3 2026-12-09: 헤이즈 심장 전용이던 beam-haze·beam-haze-base(심장 광선)·crystal-fall(결정 비)은 심장과 함께 지웠다 (_crystal_draw는 남김)
 PLAIN_LOOPS = {
     'orb-haze': (dict(size=[30, 30], origin=[15, 15], duration=0.4, fps=30, options=dict(ramp='haze', seed=21, period=0.4)), _periodic(_orb_draw)),
     'gauge-orb': (dict(size=[22, 22], origin=[11, 11], duration=0.4, fps=30, options=dict(ramp='haze', seed=31, period=0.4)), _periodic(_gauge_orb_draw)),
     'beam-flame': (dict(size=[48, 64], origin=[24, 0], duration=0.4, fps=30, options=dict(ramp='ember', seed=22, period=0.4, half=14, tile=64)),
                    _periodic(_beam_draw)),
-    'beam-haze': (dict(size=[40, 64], origin=[20, 0], duration=0.4, fps=30, options=dict(ramp='haze', seed=23, period=0.4, half=11, tile=64)),
-                  _periodic(_beam_draw)),
     'beam-flame-base': (dict(size=[100, 52], origin=[50, 46], duration=0.4, fps=30, options=dict(ramp='ember', seed=24, period=0.4, half=14)),
                         _periodic(_beam_base_draw)),
-    'beam-haze-base': (dict(size=[100, 52], origin=[50, 46], duration=0.4, fps=30, options=dict(ramp='haze', seed=25, period=0.4, half=11)),
-                       _periodic(_beam_base_draw)),
     'wave-absorb': (dict(size=[60, 56], origin=[32, 52], duration=0.4, fps=30, options=dict(ramp='violet', seed=26, period=0.4, height=42, half=13)),
                     _periodic(_wave_draw)),
     'wave-overcharge': (dict(size=[60, 56], origin=[32, 52], duration=0.4, fps=30, options=dict(ramp='haze', seed=27, period=0.4, height=42, half=13)),
                         _periodic(_wave_draw)),
     'pollution': (dict(size=[40, 30], origin=[0, 28], duration=0.8, fps=30, options=dict(ramp='toxic', seed=28, period=0.8, tile=40)),
                   _periodic(_pollution_draw)),
-    'crystal-fall': (dict(size=[28, 60], origin=[14, 54], duration=0.4, fps=30, options=dict(ramp='haze', seed=29, period=0.4)),
-                     _periodic(_crystal_draw)),
     'shockwave': (dict(size=[72, 56], origin=[44, 52], duration=0.4, fps=30, options=dict(ramp='blaze', seed=30, period=0.4, height=44)),
                   _periodic(_shock_draw)),
     # X3 (2026-11-29) 쌍권총 궁극기: 난사의 기 탄이 적에 박혀 남는 기운 씨앗 (마지막에 한꺼번에 터진다). 헤이즈 탄환 그림을 민트로
@@ -2474,12 +2469,17 @@ def build_beam(look):
 # E2 보스 개편 (2026-12-09) 이펙트: 레시피는 tools/fx_e2_boss.py (python tools/make_fx2.py --e2 로 전부 굽는다)
 import fx_e2_boss  # noqa: E402
 fx_e2_boss.register(sys.modules[__name__])
+# O3 최종 보스 N-00 원형 (2026-12-09) 이펙트: 레시피는 tools/fx_o3_origin.py (python tools/make_fx2.py --o3 로 전부 굽는다)
+import fx_o3_origin  # noqa: E402
+fx_o3_origin.register(sys.modules[__name__])
 
 
 def main(argv):
     look = '--look' in argv
     if '--e2' in argv:
         argv = [a for a in argv if a != '--e2'] + list(fx_e2_boss.E2_NAMES)
+    if '--o3' in argv:
+        argv = [a for a in argv if a != '--o3'] + list(fx_o3_origin.O3_NAMES)
     if '--pb' in argv:                                          # 보류한 입자 구성·반투명 띠 시안: 모아 보기만
         if not look:
             print('--pb 는 --look 과 함께만 쓴다 (게임 파일로 굽지 않는다)')
@@ -2491,6 +2491,9 @@ def main(argv):
     names = ([a for a in argv if not a.startswith('--')]
              or list(EFFECTS) + [n for n in TINTS if n not in LOOK_ONLY_TINTS] + list(LOOPS) + list(PLAIN_LOOPS) + list(DIR_SHEETS) + ['dots', 'cutin-disc', 'drop-shadow', 'ki-beam'])
     for name in names:
+        if name in fx_o3_origin.BUILDERS:                       # O3: 16방향 궤적·보스를 세워 보는 오라
+            fx_o3_origin.BUILDERS[name](name, look)
+            continue
         if name == 'drop-shadow':
             build_drop_shadow(look)
             continue

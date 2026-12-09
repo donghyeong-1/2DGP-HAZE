@@ -4156,3 +4156,41 @@ pico2d에는 셰이더가 없어 그림자·방향 계산은 못 한다. 미리 
 - 못 한 것: 사람이 직접 싸우며 본 느낌(움직이는 화면에서 잔상이 시끄러운지). 판은 정지 사진이다. 대검의 '출발' 칸은 칼끝이 화면 위에서 막 들어온 때라 비어 보인다.
 - 평가: 찌르기·일제 관통·검 비는 "빨간 반투명 잔상 + 블러 + 이펙트"가 분명히 보이고 살아 있는 검(파란 윤곽)과 잔상(어두운 진홍)이 밝기로 갈린다. 빛줄기는 굵기가 일정한 선이 아니라 끊어진 토막이다. 약한 곳: 부채 베기는 원래 큰 초승달(`origin-fan`)이 화면을 차지해 더한 것(잔상)이 잘 안 보인다. 닿을 때 파편은 작아서 주인공의 맞는 번쩍임에 묻힌다. 대검 속도선은 떨어지는 시간이 0.45초라 잠깐이다. 사용자가 더 '화려하게'를 원하면 다음 손댈 곳은 출발 터짐의 크기와 파편의 크기다.
 - 다시 돌리는 법: `PYTHONUTF8=1 python tests/test_o4_bosses.py`, `tests/test_o4_blades.py`, 판은 위 명령, 모아 보기 `python tools/make_fx2.py --look origin-wake`.
+
+## S5 (12/10) N-00 원형 효과음 (Orca 작업 에이전트 Claude Code, 브랜치 `donghyeong-1/s5-origin-sfx`)
+
+사용자 "최종보스 스킬 효과음 제작하기"(목표 "실제 스팀 게임 수준, AI 티가 안 나게"). N-00은 주인공·아크의 소리를 빌려 쓰고 있었다.
+
+### 만든 방법과 크레딧
+- **전부 코드 합성**(`tools/make_sfx_s5.py`, numpy, 외부 소리 없음). ElevenLabs API를 먼저 물었더니 남은 크레딧 0(`quota_exceeded`)이라 과제 지시대로 우회하지 않고 v5처럼 코드로 만들었다. **쓴 크레딧 0.**
+- API로 만들 때의 프롬프트는 `docs/elevenlabs/prompts_s5.csv`(34줄)에 남겼고 `python tools/elevenlabs_gen.py --s5`로 바로 돌릴 수 있다(크레딧이 생기면). 원본 wav는 `assets/sfx_src/elevenlabs_s5/`(커밋 안 함).
+- 소리 가족 '붉은 결정 칼날': 높은 유리 울림(1245Hz 바탕 + 두 겹을 1.3% 어긋나게 해 맥놀이) + 칼날 쇠(3720Hz 비조화 배음) 위에 낮은 몸통·쿵. 아크(청록, 기계음)와 주인공 무기(파이프 쩡, 사슬 짤랑)와 갈리게 했다.
+- 굽기: `PYTHONUTF8=1 python tools/make_sfx_s5.py` (결정적, `assets/sfx_v6/origin_*.wav` + MANIFEST의 `s5_names`). 다시 굽기 전 파일과 바이트가 같다.
+
+### 소리 목록 (34종, 파일 56개. 자세한 수치는 `shots/review/S5_sfx_table.md`)
+- 검: `origin_blade_fly`(찌르기 출발, 변주 3) · `origin_blade_hit`(멈춤, 3) · `origin_blade_stick`(검 비 꽂힘, 3) · `origin_volley_out` · `origin_volley_back`(돌아와 꽂힘, '착'이 0.315초) · `origin_rain_fall`(새 사건) · `origin_guard_block`(막기, 3) · `origin_guard`(2.4초) · `origin_prison` · `origin_fan` · `origin_blink` · `origin_appear`(새 사건)
+- 결정: `origin_pillar` · `origin_pillar_break`(3) · `origin_chunk_throw`(3) · `origin_chunk_land`(3) · `origin_great_warn`(1.30초, 3페이즈 예고 1.344초 안) · `origin_great_fall`(0.36초 = 떨어지는 시간) · `origin_great_impact` · `origin_meteor`(3)
+- 오버로드: `origin_burst_charge`(1.70초 = 터지기까지) · `origin_burst` · `origin_kneel`(새 사건)
+- 동료: `origin_summon` · `origin_revive` · `origin_ally_windup`(새 사건) · `origin_ally_throw`(3) · `origin_bolt_pop`(새 사건, 3) · `origin_ally_fall` · `origin_absorb_stream` · `origin_absorb`
+- 목소리·끝: `origin_roar`(3) · `origin_death` · `origin_shatter`
+- 그대로: `hit_boss_crystal`, `warn_low`, `warn_high`(과제 표대로). 동료 돌진·방패 밀치기는 `src/enemy.py`(범위 밖)의 `dash` 그대로.
+
+### 붙인 방법
+- `src/origin*.py`는 소리 부르는 줄만 `assets.play_new('origin_…', '예전 빌린 소리')`로 바꿨다(행동·그림·숫자 그대로). v6에는 제 파일이 있어 전용 소리, 다른 묶음(v1·v4·v5)은 예전 빌린 소리 그대로.
+- 소리 수 제한 `config.SFX_LIMIT`(이름 -> 최소 간격, 창 안 최대 수, 창 초), `assets.limited`. 여섯 자루가 한 프레임에 나도 `origin_blade_fly`는 한 번, 검 비는 셋까지 겹친다.
+- 변주 `config.SFX_VARIANTS_S5`(11종, 차례로 돈다). 크기는 v6 목표 규칙(묶음별 목표 ±1.5dB, 피크 -1.2dBFS 아래, 닿는 소리 앞 무음 1ms 아래), 자주 나는 소리는 주인공 철파이프 명중보다 3dB 넘게 작다.
+- 효과음 듣기 `src/sfx_mode.py`에 'N-00 원형' 묶음, 크레딧 '효과음 244종'.
+
+### 고른 기준
+- 한 소리마다 여러 겹 설계를 고쳐 가며(띠 비율·앞소리·길이를 재고) 마지막 판을 골랐다. 기준: ① 빌린 소리와 스펙트럼 거리 4 이상(같은 소리로 안 들리게) ② 변주끼리 거리 1.4 넘게 ③ 120Hz~1kHz 띠가 비지 않게(작은 스피커에서 몸통) ④ 고역 0.8 아래(짤랑 쏠림 없음) ⑤ 길이가 그림 박자 안 ⑥ 오버로드 폭발은 주인공 `overload`보다 중고역이 0.15 넘게 많게.
+
+### 확인 (`shots/review/`, 커밋 안 함)
+- `S5_sfx_table.md`(이름·사건·길이·피크·앞 무음·밝기·저역·변주·봇 대결 횟수·까닭), `S5_sfx_wave.png`(빌린 소리와 나란히 파형·스펙트로그램), `S5_timeline.png`(찌르기·칼날 회전·대검·오버로드 폭발의 예고·발사·닿음과 소리 시작·끝).
+- 봇 대결 `python tools/s5_sound_count.py`(무적 주인공 + 게이지 25~85% 붙잡기, 철파이프, 시드 0·1·2, 셋 다 86~94초에 이김, 1~3페이즈 다 지남): 한 판에 N-00 소리 103·119·113번(26~33종), **같은 이름 최대 겹침 3**(검 비 꽂힘·낙하), N-00 소리끼리 최대 4·5·3겹, 제한으로 거른 것 5·15·13번. SDL_mixer로 origin_* 56개 모두 읽음(**못 읽은 것 0**).
+- 테스트 `tests/test_sfx_s5.py` 9개: 빌린 소리·S5 전 v6 파일 291개 바이트 그대로(`tests/s5_keep_sha256.json`), 부르는 이름마다 파일·MANIFEST, 예전 묶음은 빌린 소리, 변주 셋이 다름, 소리 수 제한, 박자, 주인공 소리와 갈림·작음, 도구가 오프라인, 듣기 화면·크레딧.
+
+### 약점 (정직하게)
+- **아무도 듣지 않았다.** 수치와 그림만 봤다.
+- 포효 `origin_roar`는 톱니파 + 포먼트로 만든 합성 목소리라 가장 확신이 낮다('AI·신스' 티가 날 수 있다). 방어 자세 `origin_guard`(2.4초 윙윙), 되살리기 `origin_revive`도 낮다.
+- 합성 유리 울림은 녹음한 소리보다 깨끗해서 '신스' 같을 수 있다. 크레딧이 생기면 `--s5`로 API 원본을 받아 바꾸는 것이 낫다.
+- 막기 `origin_guard_block` 셋째 변주는 고역 0.78로 밝다. 결정 덩어리 착지 `origin_chunk_land`, 낙하 `origin_meteor`는 주인공 명중보다 1~2dB만 작다.

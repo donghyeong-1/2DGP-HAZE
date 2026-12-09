@@ -17,3 +17,5 @@ sfx_review.json
 assets/sfx_src/elevenlabs_api/*.wav
 # E3 ElevenLabs API 원본 wav (크다: 목록은 assets/sfx_src/elevenlabs_e3/LOG.md)
 assets/sfx_src/elevenlabs_e3/*.wav
+# S5 ElevenLabs API 원본 wav (크다: 목록은 assets/sfx_src/elevenlabs_s5/LOG.md)
+assets/sfx_src/elevenlabs_s5/*.wav

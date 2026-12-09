@@ -1,5 +1,5 @@
 {
- "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3.",
+ "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3. S5(2026-12-10, tools/make_sfx_s5.py): 최종 보스 N-00 원형 전용 origin_* (origin s5_synth = 코드 합성. ElevenLabs 크레딧이 0이라 v5의 길로 만들었다).",
  "ceiling_db": -1.25,
  "rate": 44100,
  "sounds": {
@@ -11048,6 +11048,572 @@
    "layers": "E3판 시전 + 터지는 순간(0.33s)에 사슬 지진·사슬 딱(E3 평타 원본)·쇠고리 쿵·크랙·붐 62->30Hz + 홀 1.0s",
    "e3_origin": "elevenlabs_e4",
    "situation": "사슬 궁극기 시전(E3): 모으기 상승음 -> 터지는 강타 -> 긴 꼬리 (쌍권총은 공통 ult_cast)"
+  },
+  "origin_blade_fly": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.38,
+   "variants": 3,
+   "files": [
+    "origin_blade_fly",
+    "origin_blade_fly_v2",
+    "origin_blade_fly_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_fly"
+   ],
+   "situation": "찌르기 검 출발(한 자루씩), 지휘 중 찌르기",
+   "borrowed": "swing_critical",
+   "design": "칼날 '싱'(출발) + 가는 휘파람이 내려감(도플러) + 높은 바람이 지나감 + 아주 작은 밀림 '쿵'."
+  },
+  "origin_volley_out": {
+   "group": "swing",
+   "target": -12.0,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "origin_volley_out"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_volley_out"
+   ],
+   "situation": "일제 관통: 여섯 자루가 사방으로 뻗음(파도마다)",
+   "borrowed": "swing_critical",
+   "design": "여섯 '싱'이 8~40ms 사이에 잇달아(음 높이가 조금씩 다름) + 넓은 바람 + 낮은 밀림 + 결정 울림 꼬리."
+  },
+  "origin_volley_back": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "origin_volley_back"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_volley_back"
+   ],
+   "situation": "일제 관통: 검이 몸으로 돌아와 꽂힘(돌아오는 0.32초 + 꽂힘)",
+   "borrowed": "chain_latch",
+   "design": "돌아오는 바람이 0.31초까지 부풀고(띠가 오른다) 0.315초에 여섯 자루가 20ms 안에 '착' 꽂힘(유리 딸깍 + 낮은 틱) +\n    짧은 '쿵' + 결정 울림 꼬리. 돌아오는 시간(config ORIGIN volley_back 0.32초)에 맞춘다."
+  },
+  "origin_rain_fall": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "origin_rain_fall"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_rain_fall"
+   ],
+   "situation": "검 비: 첫 자루가 내리꽂히기 시작(새 사건, 바닥까지 약 0.25초)",
+   "borrowed": "(없음)",
+   "design": "칼날 떼가 내리꽂히는 휘파람(여럿이 음이 내려감) + 내려가는 바람, 꽂히기 직전(0.25초)이 가장 크다."
+  },
+  "origin_blade_hit": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.28,
+   "variants": 3,
+   "files": [
+    "origin_blade_hit",
+    "origin_blade_hit_v2",
+    "origin_blade_hit_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_hit"
+   ],
+   "situation": "검이 벽·바닥·기둥·사거리 끝에서 멈춤",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 결정 울림(짧게) + 칼날 '싱' 조금 + 돌이 받는 '툭' + 작은 파편."
+  },
+  "origin_blade_stick": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.36,
+   "variants": 3,
+   "files": [
+    "origin_blade_stick",
+    "origin_blade_stick_v2",
+    "origin_blade_stick_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_stick"
+   ],
+   "situation": "검 비: 검이 바닥에 꽂힘(0.09초 간격으로 여섯)",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 칼날이 박히는 '싱'(짧고 낮게) + 무게 '쿵' + 돌 '툭' + 결정 울림 꼬리 + 돌 부스러기."
+  },
+  "origin_guard_block": {
+   "group": "material",
+   "target": -12.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "origin_guard_block",
+    "origin_guard_block_v2",
+    "origin_guard_block_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_guard_block"
+   ],
+   "situation": "검 방벽이 앞에서 오는 공격을 막음",
+   "borrowed": "chain_clash",
+   "design": "밝은 '쨍': 칼날 '싱'(크게) + 결정 울림(높게) + 불꽃 같은 작은 딱딱 + 얇은 '툭'."
+  },
+  "origin_prison": {
+   "group": "boss",
+   "target": -10.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "origin_prison"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_prison"
+   ],
+   "situation": "검 감옥: 여섯 자루가 한 점으로 모여 찌름",
+   "borrowed": "chain_latch_heavy",
+   "design": "모인 순간 여섯 '쨍'이 15ms 안에 겹침(무거운 결정 부딪힘) + 칼날이 서로 긁히는 꼬리 + 무게 '쿵' + 결정 울림."
+  },
+  "origin_fan": {
+   "group": "swing",
+   "target": -11.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "origin_fan"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_fan"
+   ],
+   "situation": "순간이동 부채 베기: 여섯 자루가 앞을 쓸어 벰",
+   "borrowed": "swing_enh3",
+   "design": "넓고 무거운 바람(낮게 미는 '부웅' 포함) + 칼날 '싱' 여섯이 부채를 따라 0~0.14초에 퍼짐 + 결정 울림."
+  },
+  "origin_blink": {
+   "group": "boss",
+   "target": -13.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_blink"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blink"
+   ],
+   "situation": "순간이동으로 흩어짐(부채 시작), 동료 자리 옮기기",
+   "borrowed": "ark_teleport",
+   "design": "몸이 결정 가루로 흩어짐: '팍' + 위로 흩어지는 파편(촘촘히) + 높은 바람이 빠져나감 + 결정 울림이 내려감."
+  },
+  "origin_appear": {
+   "group": "boss",
+   "target": -14.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_appear"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_appear"
+   ],
+   "situation": "순간이동으로 나타남(부채 예고 시작), 동료가 옮겨 나타남",
+   "borrowed": "(없음)",
+   "design": "나타나는 순간 결정이 맞물리는 '착' + 칼을 뒤로 빼는 '스르릉'(0.42초 동안 오름, 베기 전에 끝난다) + 낮은 '툭'."
+  },
+  "origin_guard": {
+   "group": "boss",
+   "target": -15.0,
+   "length": 2.4,
+   "variants": 1,
+   "files": [
+    "origin_guard"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_guard"
+   ],
+   "situation": "검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다",
+   "borrowed": "chain_throw",
+   "design": "돌기 시작하는 '착' + 칼날이 지나갈 때마다 '부웅' (초당 4 -> 9번으로 빨라졌다가 유지) + 깔린 결정 울림(맥놀이) + 낮은 웅웅.\n    끝 0.35초에 잦아든다. 작게 깐다(싸움 소리를 덮지 않게)."
+  },
+  "origin_pillar": {
+   "group": "impact",
+   "target": -9.5,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "origin_pillar"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_pillar"
+   ],
+   "situation": "결정 기둥이 바닥을 뚫고 솟음(0.12초)",
+   "borrowed": "impact_pipe_plunge",
+   "design": "땅이 갈라지는 '팍' + 무게 '쿵' + 돌이 갈리는 촘촘한 깨짐 + 결정이 솟는 '싱'(띠가 0.15초 동안 오름) + 결정 울림 + 돌 부스러기."
+  },
+  "origin_pillar_break": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.4,
+   "variants": 3,
+   "files": [
+    "origin_pillar_break",
+    "origin_pillar_break_v2",
+    "origin_pillar_break_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_pillar_break"
+   ],
+   "situation": "기둥이 깨짐(검·시간·조각 기둥), 대검이 깨짐",
+   "borrowed": "hit_crystal",
+   "design": "결정이 부서짐: '팍' + 촘촘한 깨짐 + 파편 '찰랑'(0.03~0.35초) + 작은 '툭'."
+  },
+  "origin_chunk_throw": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.32,
+   "variants": 3,
+   "files": [
+    "origin_chunk_throw",
+    "origin_chunk_throw_v2",
+    "origin_chunk_throw_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_chunk_throw"
+   ],
+   "situation": "조각 던지기: 결정 덩어리를 던짐(0.32초 간격 3~4개)",
+   "borrowed": "throw_critical",
+   "design": "무거운 덩어리가 공기를 미는 낮은 바람(몸통 '부웅') + 결정이 흔들리는 작은 핑 둘."
+  },
+  "origin_chunk_land": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.34,
+   "variants": 3,
+   "files": [
+    "origin_chunk_land",
+    "origin_chunk_land_v2",
+    "origin_chunk_land_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_chunk_land"
+   ],
+   "situation": "조각이 떨어진 자리에 닿음(작은 기둥이 솟음)",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 무게 '쿵' + 결정 깨짐 + 파편."
+  },
+  "origin_great_warn": {
+   "group": "boss",
+   "target": -13.0,
+   "length": 1.3,
+   "variants": 1,
+   "files": [
+    "origin_great_warn"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_great_warn"
+   ],
+   "situation": "대검 예고 시작(3페이즈 예고 1.34초 안에 끝남)",
+   "borrowed": "ark_field",
+   "design": "높은 곳에서 거대한 칼이 맺힘: 결정 '틱' + 결정 울림 다발이 맥놀이하며 부풂(반음 위로 미끄러짐) + 낮은 웅웅이 커짐 +\n    칼날 긁힘이 끝으로 갈수록 촘촘. 끝(1.3초)에서 짧게 닫혀 떨어지는 소리로 넘어간다."
+  },
+  "origin_great_fall": {
+   "group": "swing",
+   "target": -11.0,
+   "length": 0.36,
+   "variants": 1,
+   "files": [
+    "origin_great_fall"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_great_fall"
+   ],
+   "situation": "대검이 화면 위에서 떨어짐(바닥까지 0.356초)",
+   "borrowed": "ult_cast",
+   "design": "무거운 칼이 내리꽂히는 바람: 띠가 내려가며 점점 커짐(꽂히기 직전이 가장 큼) + 낮은 '부웅' + 칼날 휘파람이 내려감.\n    길이를 떨어지는 시간(0.356초)에 맞춰 꽂힘 소리로 바로 이어진다."
+  },
+  "origin_great_impact": {
+   "group": "big",
+   "target": -7.5,
+   "length": 2.0,
+   "variants": 1,
+   "files": [
+    "origin_great_impact"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_great_impact"
+   ],
+   "situation": "대검이 바닥에 꽂힘(이 싸움에서 가장 큰 한 방)",
+   "borrowed": "ult_final_gauntlet",
+   "design": "'팍'(크게) + 중저역 몸통 '쾅' + 땅울림 붐(빨리 내려감) + 큰 칼날이 우는 낮은 '싱'(길게) + 결정 울림 다발 + 깨짐 +\n    돌·결정 부스러기가 1.2초 동안 떨어짐 + 보스 방 잔향."
+  },
+  "origin_meteor": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.55,
+   "variants": 3,
+   "files": [
+    "origin_meteor",
+    "origin_meteor_v2",
+    "origin_meteor_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_meteor"
+   ],
+   "situation": "결정 낙하: 큰 결정이 바닥에 떨어짐(0.16초 간격 다섯)",
+   "borrowed": "impact_pipe_heavy",
+   "design": "'팍' + 무게 '쿵'(크게) + 돌 '툭' + 결정 깨짐 + 결정 울림 + 부스러기."
+  },
+  "origin_burst_charge": {
+   "group": "boss",
+   "target": -12.0,
+   "length": 1.7,
+   "variants": 1,
+   "files": [
+    "origin_burst_charge"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_burst_charge"
+   ],
+   "situation": "N-00 오버로드 모으기(1.7초 뒤 폭발)",
+   "borrowed": "ark_field",
+   "design": "기운이 몸으로 모임: '틱' + 높은 결정 울림 다발(단2도 맥놀이)이 한 옥타브 오름 + 낮은 박동이 빨라짐(초당 2.5 -> 11) +\n    거꾸로 부푸는 잡음. 끝 40ms에 숨을 들이켜듯 멈춘다(폭발 소리가 바로 이어진다). 주인공 차징(낮은 웅웅 + 반짝임)과 다르다."
+  },
+  "origin_burst": {
+   "group": "big",
+   "target": -7.5,
+   "length": 1.6,
+   "variants": 1,
+   "files": [
+    "origin_burst"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_burst"
+   ],
+   "situation": "N-00 오버로드 폭발(반지름 400)",
+   "borrowed": "overload",
+   "design": "결정 폭발: '팍'(크게) + 땅울림 붐 + 몸통 '쾅' + 깨짐(크게) + 높은 결정 울림 다발이 길게 울림(1.2~5kHz, 맥놀이) +\n    파편 비 1.2초 + 잔향. 주인공 오버로드(낮고 넓은 폭발)와 갈리는 곳은 높은 결정 울림과 파편 비."
+  },
+  "origin_kneel": {
+   "group": "boss",
+   "target": -12.0,
+   "length": 0.8,
+   "variants": 1,
+   "files": [
+    "origin_kneel"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_kneel"
+   ],
+   "situation": "오버로드 뒤 무릎(빈틈 4초 시작, 새 사건)",
+   "borrowed": "(없음)",
+   "design": "결정 갑옷이 금 가는 '빠직'(촘촘한 깨짐 0.2초) + 몸이 무릎 꿇는 '쿵'(0.05초) + 결정 울림이 내려가며 꺼짐 + 지직이 잦아듦."
+  },
+  "origin_summon": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "origin_summon"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_summon"
+   ],
+   "situation": "동료 실험체가 나타남(무리마다 한 번), 되살아남",
+   "borrowed": "ark_teleport",
+   "design": "'틱' + 결정이 빠르게 맺히는 오르는 반짝임(0.18초) + 단단한 결정 '쿵'(0.18초) + 결정 울림."
+  },
+  "origin_absorb_stream": {
+   "group": "boss",
+   "target": -13.0,
+   "length": 1.1,
+   "variants": 1,
+   "files": [
+    "origin_absorb_stream"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_absorb_stream"
+   ],
+   "situation": "쓰러진 동료의 결정이 N-00에게 빨려 들기 시작(1.1초)",
+   "borrowed": "absorb_done",
+   "design": "결정 더미가 빨려 들어감: '틱' + 빙빙 도는 바람(띠가 흔들리며 600Hz -> 3kHz로 오름) + 거꾸로 부푸는 파편 반짝임.\n    1.0초까지 커지고 끝에서 닫힌다(그 뒤 흡수 소리)."
+  },
+  "origin_absorb": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.7,
+   "variants": 1,
+   "files": [
+    "origin_absorb"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_absorb"
+   ],
+   "situation": "결정이 N-00 몸에 다 들어옴(자기 게이지 +10)",
+   "borrowed": "ark_absorb",
+   "design": "몸에 들어오는 순간: 낮은 결정 울림(길게, 맥놀이) + 무거운 박동 '둥' + 짧게 빨아들이는 바람."
+  },
+  "origin_revive": {
+   "group": "gauge",
+   "target": -13.0,
+   "length": 1.4,
+   "variants": 1,
+   "files": [
+    "origin_revive"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_revive"
+   ],
+   "situation": "N-08이 결정 등불로 동료를 되살리기 시작(3초)",
+   "borrowed": "enhance",
+   "design": "등불이 타오름: 작은 '딸깍' + 불길이 일어나는 낮은 바람(커짐) + 불꽃 튀는 지직 + 따뜻한 결정 울림이 부풂(장3도 위)."
+  },
+  "origin_ally_windup": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_ally_windup"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_windup"
+   ],
+   "situation": "동료 실험체 공격 예고(0.5~0.8초)",
+   "borrowed": "(없음)",
+   "design": "동료가 결정 칼날을 뽑음: 작은 '착' + 칼날이 긁히며 오르는 '스르릉' + 끝의 짧은 '싱'(공격 직전이 가장 크다)."
+  },
+  "origin_ally_throw": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.22,
+   "variants": 3,
+   "files": [
+    "origin_ally_throw",
+    "origin_ally_throw_v2",
+    "origin_ally_throw_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_throw"
+   ],
+   "situation": "N-05·N-08이 결정 조각을 던짐",
+   "borrowed": "throw",
+   "design": "작은 결정 조각이 날아가는 높고 빠른 '쉭' + 손을 떠나는 '틱'."
+  },
+  "origin_bolt_pop": {
+   "group": "material",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "origin_bolt_pop",
+    "origin_bolt_pop_v2",
+    "origin_bolt_pop_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_bolt_pop"
+   ],
+   "situation": "동료가 던진 조각이 벽·주인공에 닿아 깨짐(새 사건)",
+   "borrowed": "(없음)",
+   "design": "작은 결정이 깨지는 '짱' + 파편 몇."
+  },
+  "origin_ally_fall": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "origin_ally_fall"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_fall"
+   ],
+   "situation": "동료 실험체가 쓰러져 결정 더미로 굳음",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 무너지는 '쿵' + 결정이 바스러지는 깨짐(길게) + 와르르 부스러기 + 파편."
+  },
+  "origin_roar": {
+   "group": "boss",
+   "target": -9.0,
+   "length": 1.2,
+   "variants": 3,
+   "files": [
+    "origin_roar",
+    "origin_roar_v2",
+    "origin_roar_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_roar"
+   ],
+   "situation": "N-00 등장(내려옴 끝)·페이즈 전환·동료 지휘 끝",
+   "borrowed": "ark_roar",
+   "design": "사람에 가까운 낮은 외침(모음 '어-아-오', 85~110Hz, 한 옥타브 아래 겹, 거친 결) + 아래에 결정 울림 다발이 맥놀이 +\n    무게 '쿵' + 큰 잔향. 아크 포효(짐승·기계의 울부짖음)와 달리 목소리의 모음이 들린다."
+  },
+  "origin_death": {
+   "group": "big",
+   "target": -8.0,
+   "length": 1.0,
+   "variants": 1,
+   "files": [
+    "origin_death"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_death"
+   ],
+   "situation": "N-00 쓰러짐(마지막 일격 순간)",
+   "borrowed": "enemy_die",
+   "design": "'팍' + 결정 몸이 갈라지는 깊은 '끼이익'(낮은 톱니가 내려가며 긁힘) + 촘촘한 깨짐 + 무너지는 '쿵'(0.3초) + 결정 울림이 내려감."
+  },
+  "origin_shatter": {
+   "group": "big",
+   "target": -8.0,
+   "length": 1.8,
+   "variants": 1,
+   "files": [
+    "origin_shatter"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_shatter"
+   ],
+   "situation": "쓰러진 N-00의 몸이 결정으로 산산이 부서짐(0.62초 뒤)",
+   "borrowed": "hit_crystal",
+   "design": "큰 유리 폭발: '팍' + 몸통 '쾅' + 깨짐(크게, 길게) + 결정 울림 다발 + 파편이 1.5초 동안 비처럼 떨어짐 + 잔향."
   }
  },
  "kept_v5": [
@@ -11140,5 +11706,41 @@
   "charge_full",
   "orb_absorb",
   "orb_swoop"
+ ],
+ "s5_names": [
+  "origin_blade_fly",
+  "origin_volley_out",
+  "origin_volley_back",
+  "origin_rain_fall",
+  "origin_blade_hit",
+  "origin_blade_stick",
+  "origin_guard_block",
+  "origin_prison",
+  "origin_fan",
+  "origin_blink",
+  "origin_appear",
+  "origin_guard",
+  "origin_pillar",
+  "origin_pillar_break",
+  "origin_chunk_throw",
+  "origin_chunk_land",
+  "origin_great_warn",
+  "origin_great_fall",
+  "origin_great_impact",
+  "origin_meteor",
+  "origin_burst_charge",
+  "origin_burst",
+  "origin_kneel",
+  "origin_summon",
+  "origin_absorb_stream",
+  "origin_absorb",
+  "origin_revive",
+  "origin_ally_windup",
+  "origin_ally_throw",
+  "origin_bolt_pop",
+  "origin_ally_fall",
+  "origin_roar",
+  "origin_death",
+  "origin_shatter"
  ]
 }

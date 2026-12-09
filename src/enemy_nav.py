@@ -23,13 +23,15 @@ T = config.TILE
 EPS = 1.0
 MARGIN = 14.0            # 뛰어오를 때 발이 목표 바닥보다 이만큼 높아진 뒤 옆으로 간다(px)
 JUMP_SAFETY = 0.9        # 도약 높이의 이 비율까지만 믿는다
-REACH_SAFETY = 0.85      # 공중에서 가는 가로 거리의 이 비율까지만 믿는다
+REACH_SAFETY = 0.9       # 공중에서 가는 가로 거리의 이 비율까지만 믿는다 (E1-fix: 칸 끝 여유를 FOOTING만큼 줄인 대신 0.85에서)
 JUMP_COST = 90.0         # 뛰기 한 번의 덧셈 비용(px): 걸어서 갈 수 있으면 걷는다
 FAIL_PENALTY = 600.0     # 뛰었다가 목표에 못 내린 간선에 더하는 비용 (그래프를 나눠 쓰는 적 모두 피한다)
 PLAN_MIN, PLAN_MAX = 0.4, 0.6     # 목표를 다시 보는 간격(초): 적마다 엇갈린다
 ARRIVE = 4.0             # 목표 x에 이만큼 가까우면 도착
 TAKEOFF = 8.0            # 뛰기 전 출발 칸 x에 이만큼 가까우면 뛴다
-DROP_TIME = 0.3          # 얇은 발판 아래로 빠질 때 발판을 무시하는 시간(초)
+DROP_TIME = 0.12         # 얇은 발판 아래로 빠질 때 발판을 무시하는 시간(초). E1-fix: 0.3이면 3줄 아래 발판(0.32초)까지
+                         # 지나쳐 가시 바닥에 떨어졌다. 지금 발판만 빠져나가면 된다 (두 줄 낙하 0.26초보다 넉넉히 짧게)
+FOOTING = 16.0           # E1-fix: 설 칸은 몸이 바닥(벽·얇은 발판)에 이만큼(px) 넘게 걸친 자리. 몸 끝 1~2px만 걸치면 떨어진다
 FIELD_CACHE = 12         # 그래프마다 기억하는 거리장 수
 UNDER_COST = 150.0       # 닿을 수 없을 때 설 자리: 머리 위가 막힌 칸(발판 아래)은 이만큼 멀게 본다 (착지 자리를 지킨다)
 TAKEN_COST = 500.0       # 다른 적이 이미 고른 자리 가까이는 이만큼 멀게 본다 (한 자리에 몰리지 않는다)
@@ -111,6 +113,19 @@ class NavGraph:
         c0, c1 = max(c0, 0), min(c1, self.cols - 1)
         return self._count(self.p_solid, c0, c1, row, row), self._count(self.p_plat, c0, c1, row, row)
 
+    def footing(self, x, y):
+        """발 아래 줄에서 몸(x-hw~x+hw)과 겹치는 벽·얇은 발판의 가로 길이(px)."""
+        row = int((self.height - y) // T)
+        if row >= self.nrows or row < 0:
+            return 0.0
+        left, right = x - self.hw, x + self.hw
+        got = 0.0
+        sr, pr = self.solid[row], self.plat[row]
+        for col in range(max(0, int(left // T)), min(self.cols - 1, int(right // T)) + 1):
+            if sr[col] or pr[col]:
+                got += max(0.0, min(right, (col + 1) * T) - max(left, col * T))
+        return got
+
     def foot_y(self, row):
         return self.height - (row + 1) * T
 
@@ -123,8 +138,7 @@ class NavGraph:
                 for x in (col * T + T / 2, col * T + hw + 0.5, (col + 1) * T - hw - 0.5):
                     if int(x // T) != col or not self.free(x, x, y, y, spikes=True):
                         continue
-                    s, p = self._floor_under(x, y)
-                    if s or p:
+                    if self.footing(x, y) >= FOOTING:
                         self.nodes[(col, row)] = (x, y)
                         break
 
@@ -153,11 +167,15 @@ class NavGraph:
                 if (c + d, r) in nodes:
                     continue
                 x2 = (c + d) * T + T / 2
+                edge = c * T if d < 0 else (c + 1) * T              # E1-fix: 떨어지는 x는 몸이 떠나는 바닥에 걸치지 않는 곳
+                x2 = min(x2, edge - self.hw - 1.0) if d < 0 else max(x2, edge + self.hw + 1.0)
+                if int(x2 // T) != c + d or self.footing(x2, ya) > 0:
+                    continue
                 if not self.free(xa, x2, ya, ya, spikes=True):
                     continue
                 b = self._fall_to(c + d, x2, r, ya)
                 if b is not None:
-                    self._add(a, b, 'fall', abs(nodes[b][0] - xa) + 0.3 * (ya - nodes[b][1]))
+                    self._add(a, b, 'fall', abs(nodes[b][0] - xa) + 0.3 * (ya - nodes[b][1]), x2)
                     linked.add(b)
             s, p = self._floor_under(xa, ya)                    # 얇은 발판 아래로 빠지기
             if p and not s:
@@ -194,7 +212,7 @@ class NavGraph:
         h_max = leap * leap / (2 * g) - leap / 120.0 - 4.0     # 한 프레임씩 적분하면 이론 높이보다 조금 낮다
         rise_rows = int(h_max // T) + 1
         reach = self.air * (2 * leap / g) + 2 * T
-        lip = T / 2 + self.hw - 6.0                             # 칸 끝에서 뛰고 칸 끝에 내릴 수 있다 (몸이 바닥에 걸친 만큼)
+        lip = T / 2 + self.hw - FOOTING                         # 칸 끝에서 뛰고 칸 끝에 내릴 수 있다 (몸이 바닥에 FOOTING만큼 걸친다)
         c, r = a
         nodes = self.nodes
         for r2 in range(max(0, r - rise_rows), min(self.nrows, r + 8)):
@@ -234,8 +252,7 @@ class NavGraph:
         key = (x, y)
         got = self._stand_memo.get(key)
         if got is None:
-            s, p = self._floor_under(x, y)
-            got = self._stand_memo[key] = bool((s or p) and self.free(x, x, y, y, spikes=True))
+            got = self._stand_memo[key] = bool(self.footing(x, y) >= FOOTING and self.free(x, x, y, y, spikes=True))
         return got
 
     def _jump_ok(self, xa, ya, xb, yb, top):
@@ -442,6 +459,9 @@ class Navigator:
         self.edge = None              # 지금 따라가는 간선 (출발 칸, 도착 칸, 종류)
         self.edge_time = 0.0
         self.face = 0                 # 길을 따라가는 방향 (0 = 주인공 쪽을 본다)
+        self.high = False             # E1-fix: 높이 뛰기 그래프(도약 x NAV_HIGH_LEAP)로 가는 중
+        self.wind = 0.0               # 높이 뛰기 전 웅크린 남은 시간
+        self.wind_edge = None         # 웅크리는 간선 (출발 칸, 도착 칸)
 
     def force(self):
         """다시 계산한다 (오래 멈췄다): 지금 간선이 막혔다고 보고 그 간선에 비용을 더한다."""
@@ -459,11 +479,37 @@ class Navigator:
         here = g.locate(e.x, e.y)
         self.unreachable = here is not None and here not in self.dist
         self.spot = None
+        self.high = False
+        if self.unreachable and self.goals and self._plan_high(here, gx, gy):
+            return
         if self.unreachable or (here is not None and not self.goals):
             self.unreachable = True
             cells = g.reachable(here)
             self.spot = g.wait_spot(cells, gx, gy, self._taken(g))
             self.dist = g.field([self.spot]) if self.spot is not None else {}
+
+    def _plan_high(self, here, gx, gy):
+        """E1-fix: 보통 뜀으로 닿을 수 없을 때, 뛰는 적은 높이 뛰기 그래프(도약 x NAV_HIGH_LEAP)로 길이 있는지 본다.
+        있으면 그 그래프를 따른다 (보통 뜀으로 되는 간선은 보통 뜀으로, 안 되는 간선만 웅크렸다 높이 뛴다)."""
+        e = self.e
+        s = e.stats
+        if s.get('leap', 0.0) <= 0 or config.NAV_HIGH_LEAP <= 1.0:
+            return False
+        hg = graph_for(e.room, e.hb_w, e.hb_h, s['leap'] * config.NAV_HIGH_LEAP, air_speed(s))
+        goals = hg.goals_near(gx, gy)
+        dist = hg.field(goals) if goals else {}
+        if here not in dist:
+            return False
+        self.graph, self.goals, self.dist = hg, goals, dist
+        self.unreachable, self.high = False, True
+        return True
+
+    def _plain_jump(self, a, b):
+        """보통 뜀 그래프에 a -> b 뛰기 간선이 있으면 그 덧붙임 (꼭대기, 뛰는 x, 내리는 x), 없으면 None."""
+        for m, kind, _c, extra in graph_of(self.e).edges.get(a, ()):
+            if m == b and kind == 'jump':
+                return extra
+        return None
 
     def _taken(self, g):
         """같은 그래프를 쓰는 다른 적들이 기다리려고 고른 자리."""
@@ -534,9 +580,18 @@ class Navigator:
             return self._walk_to(g.node_x(prev), speed, dt, 'move', (here, prev, 'walk'))
         nxt, kind, extra = path[i]
         self.edge = (prev, nxt, kind)
+        boost = False
+        if kind == 'jump' and self.high:                    # 높이 뛰기 길: 보통 뜀으로 되는 간선은 보통 뜀으로
+            plain = self._plain_jump(prev, nxt)
+            if plain is not None:
+                extra = plain
+            else:
+                boost = True
+        if self.wind_edge is not None and self.wind_edge != (prev, nxt):
+            self.wind, self.wind_edge = 0.0, None           # 웅크리던 간선이 바뀌었다
         fx = extra[1] if kind == 'jump' else g.node_x(prev)
         if kind == 'fall':
-            self.air_x = g.node_x(nxt)
+            self.air_x = extra if extra is not None else g.node_x(nxt)     # 몸이 바닥을 다 떠나는 x까지 걸어 나간다
             return self._walk_to(self.air_x, speed, dt, 'move', self.edge, overshoot=True)
         if abs(e.x - fx) > (TAKEOFF if kind == 'jump' else ARRIVE):
             return self._walk_to(fx, speed, dt, 'move', self.edge)
@@ -546,7 +601,16 @@ class Navigator:
             self.air_x = fx
             return 'move'
         if kind == 'jump' and e.leap_cooldown <= 0:
-            e.vy = e.stats['leap']
+            if boost:                                       # 높이 뛰기: 먼저 웅크린다 (먼지가 인다)
+                if self.wind_edge is None:
+                    self.wind, self.wind_edge = config.NAV_HIGH_WINDUP, (prev, nxt)
+                    import effects
+                    effects.spawn('puff', e.x, e.y + 10, duration=0.3)
+                self.wind -= dt
+                if self.wind > 0:
+                    return 'move'
+                self.wind, self.wind_edge = 0.0, None
+            e.vy = e.stats['leap'] * (config.NAV_HIGH_LEAP if boost else 1.0)
             e.leap_cooldown = config.NAV_LEAP_GAP
             self.jump = (prev, nxt, extra[0])
             self.air_x = extra[2]

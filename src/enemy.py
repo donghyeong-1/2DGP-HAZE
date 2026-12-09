@@ -91,6 +91,9 @@ class Enemy(TileBody):
         self.blocked_time = 0.0    # 가려는데 앞이 막혀 있던 시간 (벽·기둥에 막힘 감지)
         self.walk_phase = 0.0      # 걷기 프레임 위상 (이동한 거리에 비례)
         self.retreat_left = 0.0    # 공격 뒤 물러나는 남은 시간
+        self.hopping = False       # E1-fix: 뒤로 뛰는 중 (내릴 때까지 뜀의 가로 속도를 지킨다)
+        self.backing = False       # E1-fix: 거리 두기로 물러나는 중 (keep_away + KEEP_AWAY_MARGIN까지)
+        self.wait_reason = None    # E1-fix: 기다리는 까닭 ('token' 공격 차례, 'queue' 동료 뒤 줄, 'unreachable' 닿을 수 없음, 'support' 무당이 보호막 걸 동료를 기다림)
         self.hop_cooldown = 0.0    # 뒤로 뛰기 재사용 대기 (투척병)
         self.pause_left = 0.0      # 비틀거리며 잠깐 멈춘 남은 시간 (슬럼)
         self.patrol_dir = 1
@@ -484,10 +487,15 @@ class Enemy(TileBody):
         self.nav_face = 0
         self.side_hold = max(0.0, self.side_hold - dt)
         self.queue_left = max(0.0, self.queue_left - dt)
+        waited, self.wait_reason = self.wait_reason, None
         if not self._player_alive():
             self.vx = 0.0
             return
         self._perceive(dt)
+        if self.hopping:                                   # 뒤로 뛰는 중: 내릴 때까지 그대로 날아간다 (제자리 뜀이 되지 않게)
+            if not self.on_ground:
+                return
+            self.hopping = False
         dy = self.player.y - self.y
         d = self.distance_x()
         clear = self.los_ok
@@ -503,10 +511,16 @@ class Enemy(TileBody):
             room_behind = self._floor_behind() and self._ally_near(-self.face_dir) is None
             self.vx = -self.face_dir * self._speed() * 0.75 if room_behind else 0.0
             return
-        if s.get('keep_away') and d < s['keep_away'] and abs(dy) < 120 and clear:
+        keep = s.get('keep_away', 0) + (config.KEEP_AWAY_MARGIN if self.backing else 0.0)
+        self.backing = bool(s.get('keep_away') and d < keep and abs(dy) < 120 and clear
+                            and (not s.get('approach') or self._hand_hits(self._hand()[1])))
+        # E1-fix: 던져도 주인공 몸에 닿지 않는 높이(한 단 위·아래)면 물러나지 않고 던질 자리(_shot_spot)로 옮긴다
+        if self.backing:                                   # E1-fix: 물러나기 시작하면 경계보다 조금 더 물러난다
+            self.prowl_x = None                             # 서성이던 자리로 다시 걸어 들어오지 않는다
             if self.on_ground and self.hop_cooldown <= 0 and self._floor_behind(far=True):
                 self.vy, self.vx = 560.0, -self.face_dir * 330.0
                 self.hop_cooldown = 1.6
+                self.hopping = True
                 effects.spawn('puff', self.x, self.y + 10, duration=0.3)
             elif self.on_ground:
                 back = s.get('back_speed', 0.0) * self._speed()
@@ -525,8 +539,10 @@ class Enemy(TileBody):
                 if goal is not None:
                     self._navigate(dt, goal)
                     return
-        elif (d <= s['attack_range'] + (config.ARRIVE_HOLD if self.holding else 0) and abs(dy) < s['reach_dy']
-              and clear and self.on_ground and self._on_my_side()):
+        elif (d <= s['attack_range'] + (config.ARRIVE_HOLD if self.holding and (self.cooldown > 0 or not token) else 0)
+              and abs(dy) < s['reach_dy'] and clear and self.on_ground and self._on_my_side()):
+            # E1-fix: 밀려나도 버티는 여유(ARRIVE_HOLD)는 쿨다운·차례를 기다리는 동안만. 칠 수 있으면 사거리 안으로 다시 들어간다
+            # (여유 안·사거리 밖에서 서 있으면 기술을 못 골라 4초 넘게 멈췄다)
             self.holding = True                             # 사거리 안에서 기다리는 중: 조금 밀려나도 다시 걷지 않는다
             self._hold(dt, token)
             return
@@ -535,6 +551,7 @@ class Enemy(TileBody):
             if self.pause_left > 0:
                 self.pause_left -= dt
                 self.vx = 0.0
+                self.wait_reason = waited                   # 비틀거리며 잠깐 서도 기다리던 까닭은 그대로
                 return
             self.stagger_timer -= dt
             if self.stagger_timer <= 0:
@@ -548,9 +565,11 @@ class Enemy(TileBody):
             self.vx = 0.0
             self.prowl_x = None
         else:
+            self.wait_reason = 'token'
             if self.prowl_x is None:
                 self.prowl_x = self.x
-            self._prowl(dt, self.prowl_x, dist=14)         # 사거리 안: 조금만 (차례가 오면 바로 칠 수 있게)
+            self._prowl(dt, self.prowl_x, dist=14, pause=config.HOLD_PROWL_PAUSE)   # 사거리 안: 조금만, 오래 멈추며
+                                                            # (차례가 오면 바로 칠 수 있게. E1-fix: 치고 물러나기와 겹쳐 떨지 않게)
 
     def _token_ok(self):
         """동시에 공격 중인 일반 적이 ATTACK_TOKENS보다 적은가 (보스·멀리 있는 적은 세지 않는다)."""
@@ -638,7 +657,7 @@ class Enemy(TileBody):
                 return tx, False
             g = self.nav.graph if self.nav is not None else None
             if (self.stats.get('leap', 0) >= config.CROSS_HOP_VY and self.on_ground and self.leap_cooldown <= 0
-                    and g is not None and g.free(self.x, tx, self.y + 4, self.y + 110)):
+                    and g is not None and g.free(self.x, tx, self.y + 4, self.y + 110) and self._hop_landing_ok(tx)):
                 air = 2 * config.CROSS_HOP_VY / config.GRAVITY
                 self.vy = config.CROSS_HOP_VY
                 self.vx = (tx - self.x) / air
@@ -655,6 +674,14 @@ class Enemy(TileBody):
             return px + mine * self.queue_back, True
         self.queue_back = None
         return tx, False
+
+    def _hop_landing_ok(self, tx):
+        """E1-fix: 동료를 넘는 낮은 뜀이 tx에 내려도 되는가. 몸이 바닥에 FOOTING 넘게 걸치고, 그 자리와 가는 길(발 높이)에
+        가시·켜진 장치가 없다 (주인공이 가시 구덩이 바로 옆에 서면 건너편 자리는 구덩이 위다)."""
+        import enemy_nav
+        g = (self.nav.graph if self.nav is not None else None) or enemy_nav.graph_of(self)
+        return (g.footing(tx, self.y) >= enemy_nav.FOOTING and g.free(tx, tx, self.y, self.y, spikes=True)
+                and self._path_safe(self.x, tx))
 
     def _queue_slot(self, px, mine, stand):
         """동료 뒤에서 기다릴 거리: 줄의 칸(사거리 밖으로 한 몸씩) 가운데 다른 적이 잡지 않았고 걸어서 갈 수 있는 칸,
@@ -686,7 +713,7 @@ class Enemy(TileBody):
             return x
         return None
 
-    def _prowl(self, dt, cx, dist=None):
+    def _prowl(self, dt, cx, dist=None, pause=None):
         """기다리는 동안 cx 둘레를 천천히 서성인다 (낭떠러지·함정·벽 앞에서는 돌아선다). 주인공을 본 채로."""
         self.nav_face = 0
         if not self.on_ground:
@@ -702,7 +729,7 @@ class Enemy(TileBody):
         if ((self.x - cx) * d >= (dist or config.PROWL_DIST) or wall or not _on_floor(self.room, nx, self.y, self.hb_w)
                 or self._hazard_ahead(d) or self._busy_ally(d)):
             self.prowl_dir = -d
-            self.prowl_wait = self.rng.uniform(*config.PROWL_PAUSE)
+            self.prowl_wait = self.rng.uniform(*(pause or config.PROWL_PAUSE))
             self.vx = 0.0
             return
         self.prowl_dir = d
@@ -731,6 +758,8 @@ class Enemy(TileBody):
                 return                                      # 앞 동료를 뛰어넘는 중
             near = abs(self.x - gx) < (config.PROWL_DIST * 2 + 20 if self.prowling else config.PROWL_DIST)
             self.prowling = waiting and near
+            if waiting:
+                self.wait_reason = 'queue'
             if self.prowling:
                 if self.prowl_x is None or abs(self.prowl_x - gx) > config.PROWL_DIST * 2:
                     self.prowl_x = gx
@@ -768,6 +797,7 @@ class Enemy(TileBody):
         종류마다 원거리 행동(_far_move)을 쓴다. 쓸 것이 없는 종류(사냥개·쥐·수레)는 착지 자리를 지킨다."""
         if self._try_far_move():
             return
+        self.wait_reason = 'unreachable'
         xy = self.nav.spot_xy if self.nav is not None else None
         self._prowl(dt, xy[0] if xy else self.x)
 
@@ -796,13 +826,14 @@ class Enemy(TileBody):
         return None
 
     def _quake_spot(self):
-        """간수 울림 찍기의 충격파가 시작할 위층 바닥 (x, y): 주인공이 1~4줄 위, 가로 QUAKE_RANGE 안의 바닥에 서 있을 때.
+        """간수 울림 찍기의 충격파가 시작할 위층 바닥 (x, y): 주인공이 1줄~QUAKE_RISE_MAX 위, 가로 QUAKE_RANGE 안의 바닥에 서 있을 때.
+        (E1-fix: 예전에는 4.2줄까지라 높은 방에서 간수가 아무것도 못 했다)
         간수 바로 위 바닥에서, 없으면 주인공 쪽으로 120px 앞, 그래도 없으면 주인공 발밑."""
         import enemy_nav
         p = self.player
         foot = enemy_nav.hero_foot(self.room, p)
         rise = foot - self.y
-        if not (config.TILE * 0.9 <= rise <= config.TILE * 4.2) or abs(p.x - self.x) > config.QUAKE_RANGE:
+        if not (config.TILE * 0.9 <= rise <= config.QUAKE_RISE_MAX) or abs(p.x - self.x) > config.QUAKE_RANGE:
             return None
         side = 1 if p.x > self.x else -1
         for x in (self.x, p.x - side * 120, p.x):
@@ -833,6 +864,8 @@ class Enemy(TileBody):
             if not (s.get('keep_away', 0) < dx <= s['approach']) or abs(p.y - y) >= s['reach_dy']:
                 continue
             hy = y + self.hb_h * 0.62
+            if not self._hand_hits(hy):                     # E1-fix: 고철이 주인공 머리 위·발밑으로 지나가는 자리는 빼고
+                continue
             if self.room.line_blocked(x + (30 if p.x > x else -30), hy, p.x, hy):
                 continue
             cost = math.hypot(x - self.x, y - self.y)
@@ -874,9 +907,17 @@ class Enemy(TileBody):
         return self.x + d * 30, self.y + self.hb_h * 0.62
 
     def _throw_clear(self):
-        """곧게 던진 고철이 벽에 막히지 않고 주인공 x까지 가는가 (고철은 가로로 난다)."""
+        """곧게 던진 고철이 벽에 막히지 않고 주인공 x까지 가서 몸에 닿는가 (고철은 손 높이로 가로로 난다.
+        E1-fix: 위·아래 단에서 던져 주인공 머리 위·발밑으로 지나가는 헛던짐을 막는다)."""
         sx, sy = self._hand()
+        if not self._hand_hits(sy):
+            return False
         return not self.room.line_blocked(sx, sy, self.player.x, sy)
+
+    def _hand_hits(self, hy):
+        """손 높이 hy로 가로로 난 고철이 주인공 몸(발~머리, 고철 두께 반만큼 여유)에 닿는가."""
+        half = config.PROJECTILE_HB[1] / 2
+        return self.player.y - half <= hy <= self.player.y + config.PLAYER_HB_H + half
 
     def _lob_clear(self, t=None):
         """포물선으로 던진 고철이 벽에 닿지 않고 주인공 자리에 떨어지는가 (_lob_at과 같은 궤적을 짚어 본다)."""
@@ -1131,7 +1172,8 @@ class Enemy(TileBody):
         d = -self.face_dir
         open_way = all(self.room.tile_at_world(self.x + d * k, self.y + h) != room_module.SOLID   # E1: 사이에 벽·기둥이 없다
                        for k in range(int(self.hb_w / 2) + 4, int(self.hb_w / 2) + 104, 20) for h in (30, self.hb_h * 0.6))
-        return (open_way and self.room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
+        crowd = any(abs(o.x - x) < self._spacing(o) for o in self._neighbors())   # E1-fix: 내릴 자리에 동료가 서 있다
+        return (open_way and not crowd and self.room.tile_at_world(x, self.y - 4) in (room_module.SOLID, room_module.ONEWAY)
                 and self.room.tile_at_world(x, self.y + 30) != room_module.SOLID
                 and self._path_safe(self.x, x))                    # W-E: 뛰어 넘어가는 길·떨어지는 자리에 함정이 없다
 

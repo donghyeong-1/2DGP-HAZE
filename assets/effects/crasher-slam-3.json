@@ -1,18 +1,18 @@
 {
  "id": "fx/crasher-slam-3",
- "frames": 17,
+ "frames": 21,
  "frameSize": [
-  220,
-  130
+  280,
+  200
  ],
- "columns": 17,
+ "columns": 21,
  "fps": 30,
  "loop": false,
  "pivot": [
-  110,
-  124
+  140,
+  192
  ],
  "scale": 2,
- "duration": 0.56,
+ "duration": 0.7000000000000001,
  "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
 }

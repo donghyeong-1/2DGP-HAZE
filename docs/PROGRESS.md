@@ -5,6 +5,7 @@
 ## 진행 중
 - [Claude Code] O3 최종 보스 N-00 원형 코드와 헤이즈 심장 없애기 (브랜치 donghyeong-1/o3-origin-boss): 새 보스 파일, src/stage.py, src/boss_intro.py, src/heart.py(삭제), src/effects.py, src/config.py(ORIGIN), tests/test_heart.py 등
 - [Claude Code] L2 움직이는 빛 (브랜치 donghyeong-1/l2-dynamic-light): src/light.py(새 파일), src/play_mode.py, src/player.py, src/effects.py의 호출 몇 줄, assets/light/
+- [Claude Code] E1-fix 일반 적 AI 조사 숫자 고치기 (브랜치 donghyeong-1/e1-enemy-ai): src/enemy.py, src/enemy_nav.py, src/enemy_kinds.py, tools/ai_probe.py, tests/test_e1_*.py, data/rooms(arena_05 필요 시)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.

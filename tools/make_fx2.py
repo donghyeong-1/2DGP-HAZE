@@ -2472,6 +2472,9 @@ fx_e2_boss.register(sys.modules[__name__])
 # O3 최종 보스 N-00 원형 (2026-12-09) 이펙트: 레시피는 tools/fx_o3_origin.py (python tools/make_fx2.py --o3 로 전부 굽는다)
 import fx_o3_origin  # noqa: E402
 fx_o3_origin.register(sys.modules[__name__])
+# W1 원형의 검 (2026-12-10) 이펙트: 레시피는 tools/fx_w1_blades.py (python tools/make_fx2.py --w1 로 전부 굽는다)
+import fx_w1_blades  # noqa: E402
+fx_w1_blades.register(sys.modules[__name__])
 # E3 보스 공격 이펙트·터지는 적 폭발 (2026-12-10): 레시피는 tools/fx_e3.py (python tools/make_fx2.py --e3 로 전부 굽는다)
 import fx_e3  # noqa: E402
 fx_e3.register(sys.modules[__name__])
@@ -2483,6 +2486,8 @@ def main(argv):
         argv = [a for a in argv if a != '--e2'] + list(fx_e2_boss.E2_NAMES)
     if '--o3' in argv:
         argv = [a for a in argv if a != '--o3'] + list(fx_o3_origin.O3_NAMES)
+    if '--w1' in argv:
+        argv = [a for a in argv if a != '--w1'] + list(fx_w1_blades.W1_NAMES)
     if '--e3' in argv:
         argv = [a for a in argv if a != '--e3'] + list(fx_e3.E3_NAMES)
     if '--pb' in argv:                                          # 보류한 입자 구성·반투명 띠 시안: 모아 보기만
@@ -2498,6 +2503,9 @@ def main(argv):
     for name in names:
         if name in fx_o3_origin.BUILDERS:                       # O3: 16방향 궤적·보스를 세워 보는 오라
             fx_o3_origin.BUILDERS[name](name, look)
+            continue
+        if name in fx_w1_blades.BUILDERS:                       # W1: 원형의 검 (16방향)
+            fx_w1_blades.BUILDERS[name](name, look)
             continue
         if name == 'drop-shadow':
             build_drop_shadow(look)

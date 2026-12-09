@@ -469,6 +469,9 @@ class GameUI:
         import forms
         if forms.active(w) and kind in ('pipe', 'pistol', 'gauntlet', 'chain', 'charge') and not g.enhanced:    # v8 무기 형태: 그 이름
             return '형태 · ' + forms.FORMS[w.weapon_id]['name'], forms.COLOR
+        own = getattr(w, 'attack_text', None)                         # W1 원형의 검: 무기가 제 설명을 준다
+        if own is not None:
+            return own(kind, g)
         prefix = {'pistol_dash': '대시 ', 'pistol_air': '공중 ', 'chain_dash': '대시 ', 'chain_air': '공중 '}.get(kind, '')
         if w.weapon_id == 'pistol':
             count, _, pierce = w.volley()

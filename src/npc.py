@@ -23,6 +23,9 @@ THING_ART = {'armory': 'ui/hideout_armory.png', 'practice': 'ui/hideout_practice
 # 무기 걸이 그림에 걸린 무기 넷의 자리: (기준점에서 가로 px, 표시 폭 px). 왼쪽부터 철파이프(왼쪽 기둥에 기댐)·쌍권총·건틀릿·사슬
 RACK_SLOTS = {'pipe': (-62, 20), 'pistol': (-30, 52), 'gauntlet': (22, 28), 'chain': (54, 24)}
 RACK_MARK_Y = 16        # 표시 줄: 걸이 아래 가로대 윗면 (발에서 px)
+# W1 (2026-12-10) 원형의 검: 가지고 있으면 걸이 위에 검 여섯 자루가 떠 있다 (ui/rack_blades.png, tools/make_blades_art.py).
+# (발에서 그림 아래 끝까지 px, 위아래로 떠오르는 폭 px, 한 번 오르내리는 초)
+RACK_BLADES = (126, 4, 2.4)
 
 
 THINGS = ('armory', 'practice')    # 사람이 아닌 것 (무기 걸이·연습장 표지판): mist에서 이름표가 인물 색 대신 밝은 회백 (R2)
@@ -77,6 +80,8 @@ class NPC:
         color = PROMPT_MIST if self.kind in THINGS and kit.is_mist() else COLORS[self.kind]   # R2: 사람 NPC는 인물 색 그대로
         if self.kind in THING_ART:
             top = self.y + assets.image(THING_ART[self.kind]).h
+            if self.kind == 'armory' and _owns_blades():
+                top = self.y + RACK_BLADES[0] + assets.image('ui/rack_blades.png').h
         else:
             top = self.y + (132 if self._art else SHAPES[self.kind][1])
         assets.draw_text(self.x, top + 34, self.name, color, small=True, center=True)
@@ -121,3 +126,16 @@ class NPC:
         for wid, (dx, w) in RACK_SLOTS.items():
             if wid in chosen:
                 assets.draw_rect_color(x + dx - w // 2, y + RACK_MARK_Y - 4, w, 4, color)
+        if _owns_blades():
+            import math
+            base, lift, period = RACK_BLADES
+            bob = int(round((math.sin(self.time * math.tau / period) * 0.5 + 0.5) * lift)) // 2 * 2
+            img = assets.image('ui/rack_blades.png')
+            assets.draw_image(img, x, y + base + bob)
+            if 'blades' in chosen:                       # 시작 칸에 든 원형의 검: 검 아래 짧은 줄
+                assets.draw_rect_color(x - 40, y + base - 10, 80, 4, color)
+
+
+def _owns_blades():
+    import meta
+    return bool((meta.state or {}).get('blades'))

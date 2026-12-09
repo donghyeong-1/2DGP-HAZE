@@ -7873,3 +7873,6 @@ ULTIMATES = {'pipe': PipeUlt, 'pistol': PistolUlt, 'gauntlet': _gauntlet_ult, 'c
 
 
 WEAPONS = {'pipe': Pipe, 'pistol': Pistols, 'gauntlet': Gauntlet, 'chain': Chain}
+
+# W1 (2026-12-10) 원형의 검: 최종 보스 N-00의 검 여섯 자루 (src/blades.py). 등록은 그 파일이 한다 (여기는 이 한 줄만)
+import blades as _blades  # noqa: E402,F401

@@ -66,6 +66,15 @@ def _run(play_mode, p, seconds, watch=None):
 
 def test_final_boss_death_scene_is_not_covered_by_clear_notice_and_not_cut():
     import origin
+    import relic
+    relic.ENABLED = False      # W1: 원형의 검이 남지 않는 경우 (이미 가진 판). 검이 남아 고르기를 기다리는 흐름은 tests/test_w1_relic.py
+    try:
+        _death_scene_flow(origin)
+    finally:
+        relic.ENABLED = True
+
+
+def _death_scene_flow(origin):
     play_mode, st, p, modes = _final_room()
     ark = st.boss
     ark.take_damage(10 ** 6, from_x=p.x)

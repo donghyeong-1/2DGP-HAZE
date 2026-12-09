@@ -31,10 +31,13 @@ SUM_W, SUM_ROW = 760, 54
 SUM_BASE = 504       # 판 기록 카드의 아랫변이 이 높이일 때를 기준으로 아래 글자들을 놓았다 (줄이 많아 더 내려오면 그만큼 함께 내린다)
 
 
-def run_summary(player, zone_title, reward):
+LOST_ROW = '잃은 무기'     # W1: 원형의 검을 들고 나간 판에서 죽었다 (붉은 글, 사망 원인처럼 한 줄을 다 쓴다)
+
+
+def run_summary(player, zone_title, reward, lost=False):
     """판 기록 줄 [(이름, 값)]. 시간은 분:초."""
     secs = int(getattr(player, 'run_clock', 0.0))
-    return [('도달한 구역', zone_title or '-'), ('걸린 시간', f'{secs // 60}:{secs % 60:02d}'),
+    return ([(LOST_ROW, items.ITEMS['w_' + meta.RELIC]['name'])] if lost else []) + [('도달한 구역', zone_title or '-'), ('걸린 시간', f'{secs // 60}:{secs % 60:02d}'),
             ('클리어한 방', str(player.run_rooms)), ('처치한 적', str(getattr(player, 'run_kills', 0))),
             ('처치한 보스', str(player.run_ends)), ('받은 헤이즈 결정', f'+{reward}')] + (
         [('사망 원인', player.death_cause)] if getattr(player, 'death_cause', '') else [])
@@ -58,11 +61,13 @@ def enter():
     st = getattr(play_mode, 'stage', None)
     zone = getattr(st, 'name', None)                                     # 직전 판 기록 (NPC 대사): 어디서, 아크를 눕힌 뒤였나
     ark_down = ark_down_of(getattr(st, 'boss', None))
+    meta.lost_in_run = False
     reward = meta.finish_run(p, escaped=result == 'clear', zone=zone, ark_down=ark_down) if p is not None else 0
+    lost, meta.lost_in_run = meta.lost_in_run, False      # W1: 이번 판이 끝나며 원형의 검을 잃었다
     ending_line = talk.ending_line(meta.state.get('escapes', 0)) if result == 'clear' else ''
     import options
     easy_hint = talk.easy_hint(meta.state.get('last'), options.easy_mode) if result != 'clear' else ''
-    summary = run_summary(p, getattr(st, 'title', ''), reward) if p is not None else []
+    summary = run_summary(p, getattr(st, 'title', ''), reward, lost) if p is not None else []
     options = meta.keepsake_options(p) if p is not None and meta.keeper_open() else []
     choices = options + [None] if options else []
     choice, kept = 0, None
@@ -121,7 +126,8 @@ def _icon_of(item_id):
     return items.icon_path(item_id)
 
 
-FULL_ROWS = ('도달한 구역', '사망 원인')      # 글이 길어 한 줄을 다 쓰는 항목
+FULL_ROWS = (LOST_ROW, '도달한 구역', '사망 원인')      # 글이 길어 한 줄을 다 쓰는 항목 (W1 잃은 무기가 맨 위)
+RED_ROWS = ('사망 원인', LOST_ROW)
 
 
 def _draw_summary(cx):
@@ -138,7 +144,7 @@ def _draw_summary(cx):
     for i, (name, value) in enumerate(wide):
         ty = top - i * SUM_ROW
         kit.text(x + 34, ty, name, (130, 145, 175), small=True)
-        kit.text(x + SUM_W - 34, ty, value, (255, 150, 140) if name == '사망 원인' else (235, 242, 252), right=True)
+        kit.text(x + SUM_W - 34, ty, value, (255, 150, 140) if name in RED_ROWS else (235, 242, 252), right=True)
     half = SUM_W // 2
     for i, (name, value) in enumerate(rest):
         col, row = i % 2, i // 2 + len(wide)
@@ -198,7 +204,7 @@ def _draw_summary_mist(cx):
     for i, (name, value) in enumerate(wide):
         ty = top - i * SUM_ROW
         kit.text(x + 34, ty, name, mm.PH_SOFT, small=True)
-        kit.text(x + SUM_W - 34, ty, value, (255, 150, 140) if name == '사망 원인' else mm.PH_TEXT, right=True)
+        kit.text(x + SUM_W - 34, ty, value, (255, 150, 140) if name in RED_ROWS else mm.PH_TEXT, right=True)
     half = SUM_W // 2
     for i, (name, value) in enumerate(rest):
         col, row = i % 2, i // 2 + len(wide)

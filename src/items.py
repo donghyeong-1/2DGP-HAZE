@@ -30,6 +30,9 @@ ITEMS = {
                      color=(120, 220, 245), weapon='gauntlet'),
     'w_chain':    dict(name='사슬', glyph='사', desc='사슬을 날려 멀리 있는 적을 칩니다 (증강을 얻으면 끌어옵니다)', price=9,
                      color=(170, 160, 255), weapon='chain'),
+    # W1 (2026-12-10): 최종 보스 N-00을 쓰러뜨리고 가져가면 은신처 무기 걸이에만 걸린다 (황금방·보관인에는 없다, WEAPON_ITEMS에 넣지 않는다)
+    'w_blades':   dict(name='원형의 검', glyph='검', desc='떠 있는 검 여섯 자루로 찌르고 벱니다. 들고 나간 판에서 죽으면 잃습니다', price=0,
+                     color=(255, 74, 104), weapon='blades'),
 }
 # 형태(v8, 2026-11-25): 황금방 진열대 하나가 들고 있는 무기의 새 형태일 수 있다. 아이템 목록에는 들어가지 않는다
 for _wid, _form in forms.FORMS.items():

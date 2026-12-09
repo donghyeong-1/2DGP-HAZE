@@ -578,7 +578,7 @@ class Boss(BossBrain, Enemy):
         for ox in offs:
             tx = px + ox
             game_world.add_object(projectile.Lob(sx, sy, (tx - sx) / t, (py - sy + 0.5 * g * t * t) / t, TOSS_DAMAGE,
-                                                 self.room, self.player), game_world.LAYER_EFFECT)
+                                                 self.room, self.player, sheet='scrap-toss'), game_world.LAYER_EFFECT)
         effects.add_trauma(0.25)
 
     def _melee(self, extra=0, fx='boss-hit'):

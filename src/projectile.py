@@ -89,13 +89,14 @@ LOB_GRAVITY = 1800.0     # 포물선 고철에 걸리는 중력(px/s^2). 게임 
 class Lob:
     """고철 투척병이 높이 던지는 고철. 포물선으로 날아가 낮은 엄폐물을 넘어온다. 바닥이나 벽에 닿으면 사라진다."""
 
-    def __init__(self, x, y, vx, vy, damage, room, player):
+    def __init__(self, x, y, vx, vy, damage, room, player, sheet='scrap-spin'):
         self.x, self.y = x, y
         self.vx, self.vy = vx, vy
         self.damage = damage
         self.room = room
         self.player = player
         self.life = 3.0
+        self.sheet = sheet           # E2-fx: 크래셔는 더 크고 달군 고철(scrap-toss), 투척병은 그대로 scrap-spin
 
     def rect(self):
         w, h = config.PROJECTILE_HB
@@ -119,7 +120,7 @@ class Lob:
     def draw(self):
         """E1: 날아가는 방향으로 도는 고철 (scrap-spin)."""
         self.t = getattr(self, 't', 0.0) + 1 / 60
-        effects.draw_loop('scrap-spin', int(self.x), int(self.y), self.t, variant=effects.dir_variant(self.vx, self.vy))
+        effects.draw_loop(self.sheet, int(self.x), int(self.y), self.t, variant=effects.dir_variant(self.vx, self.vy))
 
 
 def floor_below(room, x, y):

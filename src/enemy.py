@@ -848,7 +848,7 @@ class Enemy(TileBody):
         effects.spawn('quake-blast', x, y, duration=0.4)
         for d in (-1, 1):
             game_world.add_object(
-                projectile.Shockwave(x + d * 30, y, d, 430.0, self.stats.get('wave_damage', 8), 0, self.room, self.player,
+                projectile.Shockwave(x + d * 30, y, d, 430.0, self.stats.get('wave_damage', 8), self._hit_gauge(), self.room, self.player,
                                      life=config.QUAKE_WAVE_LIFE, owner=self), game_world.LAYER_EFFECT)
 
     def _has_shot(self, d):
@@ -1246,7 +1246,7 @@ class Enemy(TileBody):
             effects.spawn('quake-blast', self.x + self.face_dir * 60, self.y, duration=0.4)
             for d in (-1, 1):
                 game_world.add_object(
-                    projectile.Shockwave(self.x + d * 50, self.y, d, 430.0, self.stats.get('wave_damage', 8), 0,
+                    projectile.Shockwave(self.x + d * 50, self.y, d, 430.0, self.stats.get('wave_damage', 8), self._hit_gauge(),
                                          self.room, self.player, life=0.55, owner=self), game_world.LAYER_EFFECT)
 
     def _move_bash(self, after):
@@ -1307,7 +1307,14 @@ class Enemy(TileBody):
         effects.spawn('hit-normal', (reach_x0 + reach_x1) / 2, self.y + self.hb_h * 0.55,
                       flip=self.face_dir < 0, duration=0.2)
         if self._player_alive() and projectile.overlap(box, self.player.rect()):
-            self.player.take_hit(s['damage'], gauge_delta=s['gain_on_hit'], source=self)
+            self.player.take_hit(s['damage'], gauge_delta=self._hit_gauge(), source=self)
+
+    def _hit_gauge(self):
+        """맞힐 때 take_hit에 넘길 게이지 변화. 사냥개·간수는 최종 변화(ENEMY_NET_GAUGE)에서 피격 기본 손실을 뺀 값 (E1 4부)."""
+        net = config.ENEMY_NET_GAUGE.get(self.kind) if config.ENEMY_NET_GAUGE_ON and not getattr(self, 'BOSS', False) else None
+        if net is None:
+            return self.stats['gain_on_hit']
+        return projectile._gauge_delta(net)
 
     def _contact(self, damage):
         """몸통 박치기: 이번 기술에서 한 번만 맞힌다."""
@@ -1315,7 +1322,7 @@ class Enemy(TileBody):
             return
         if projectile.overlap(self.rect(), self.player.rect()):
             self.contact_hit = True
-            self.player.take_hit(damage, gauge_delta=self.stats['gain_on_hit'], source=self)
+            self.player.take_hit(damage, gauge_delta=self._hit_gauge(), source=self)
 
     def _strike(self):
         """기본 타격 (보스의 휘두르기도 이것을 쓴다)."""

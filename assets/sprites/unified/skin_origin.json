@@ -1,0 +1,410 @@
+{
+ "frames": {
+  "origin_blade_00": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_01": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_02": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_03": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_04": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_05": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_06": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_07": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_08": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_09": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_10": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_11": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_12": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_13": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_14": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_15": [
+   1,
+   64,
+   64
+  ],
+  "origin_blade_stuck": [
+   1,
+   17,
+   54
+  ],
+  "origin_chunk": [
+   3,
+   22,
+   24
+  ],
+  "origin_greatblade": [
+   1,
+   60,
+   534
+  ],
+  "origin_meteor": [
+   1,
+   62,
+   180
+  ],
+  "origin_pillar_high": [
+   1,
+   96,
+   190
+  ],
+  "origin_pillar_high_break": [
+   4,
+   96,
+   190
+  ],
+  "origin_pillar_high_rise": [
+   3,
+   96,
+   190
+  ],
+  "origin_pillar_low": [
+   1,
+   46,
+   114
+  ],
+  "origin_pillar_low_break": [
+   4,
+   46,
+   114
+  ],
+  "origin_pillar_low_rise": [
+   3,
+   46,
+   114
+  ],
+  "v6_origin_ally_a_attack": [
+   4,
+   77,
+   184
+  ],
+  "v6_origin_ally_a_death": [
+   7,
+   77,
+   184
+  ],
+  "v6_origin_ally_a_hurt": [
+   2,
+   77,
+   184
+  ],
+  "v6_origin_ally_a_idle": [
+   4,
+   77,
+   184
+  ],
+  "v6_origin_ally_a_move": [
+   8,
+   90,
+   184
+  ],
+  "v6_origin_ally_b_attack": [
+   5,
+   71,
+   184
+  ],
+  "v6_origin_ally_b_death": [
+   7,
+   71,
+   184
+  ],
+  "v6_origin_ally_b_hurt": [
+   1,
+   71,
+   184
+  ],
+  "v6_origin_ally_b_idle": [
+   4,
+   71,
+   184
+  ],
+  "v6_origin_ally_b_move": [
+   8,
+   72,
+   184
+  ],
+  "v6_origin_ally_c_attack": [
+   5,
+   75,
+   184
+  ],
+  "v6_origin_ally_c_death": [
+   7,
+   75,
+   184
+  ],
+  "v6_origin_ally_c_hurt": [
+   2,
+   75,
+   184
+  ],
+  "v6_origin_ally_c_idle": [
+   4,
+   77,
+   184
+  ],
+  "v6_origin_ally_c_move": [
+   8,
+   78,
+   184
+  ],
+  "v6_origin_ally_d_attack": [
+   4,
+   66,
+   184
+  ],
+  "v6_origin_ally_d_death": [
+   7,
+   66,
+   184
+  ],
+  "v6_origin_ally_d_hurt": [
+   1,
+   66,
+   184
+  ],
+  "v6_origin_ally_d_idle": [
+   4,
+   66,
+   184
+  ],
+  "v6_origin_ally_d_move": [
+   8,
+   65,
+   184
+  ],
+  "v6_origin_clench": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_cross": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_death": [
+   8,
+   122,
+   248
+  ],
+  "v6_origin_hurt": [
+   2,
+   122,
+   248
+  ],
+  "v6_origin_idle": [
+   4,
+   122,
+   248
+  ],
+  "v6_origin_kneel": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_move": [
+   4,
+   115,
+   248
+  ],
+  "v6_origin_p2_clench": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_cross": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_death": [
+   8,
+   124,
+   248
+  ],
+  "v6_origin_p2_hurt": [
+   2,
+   124,
+   248
+  ],
+  "v6_origin_p2_idle": [
+   4,
+   125,
+   248
+  ],
+  "v6_origin_p2_kneel": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_move": [
+   4,
+   132,
+   248
+  ],
+  "v6_origin_p2_phase": [
+   8,
+   124,
+   248
+  ],
+  "v6_origin_p2_point": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_raise": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_spread": [
+   6,
+   124,
+   248
+  ],
+  "v6_origin_p2_sweep": [
+   5,
+   124,
+   248
+  ],
+  "v6_origin_p3_clench": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_cross": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_death": [
+   8,
+   121,
+   248
+  ],
+  "v6_origin_p3_hurt": [
+   2,
+   121,
+   248
+  ],
+  "v6_origin_p3_idle": [
+   4,
+   121,
+   248
+  ],
+  "v6_origin_p3_kneel": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_move": [
+   4,
+   123,
+   248
+  ],
+  "v6_origin_p3_point": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_raise": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_spread": [
+   6,
+   121,
+   248
+  ],
+  "v6_origin_p3_sweep": [
+   5,
+   121,
+   248
+  ],
+  "v6_origin_phase": [
+   8,
+   122,
+   248
+  ],
+  "v6_origin_point": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_raise": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_spread": [
+   6,
+   122,
+   248
+  ],
+  "v6_origin_sweep": [
+   4,
+   122,
+   248
+  ]
+ },
+ "skin": {}
+}

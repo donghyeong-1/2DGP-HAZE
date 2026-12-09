@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-10 [Claude Code]
 
 ## 진행 중
-- (없음)
+- [Claude Code, E3 보스 공격 이펙트 화려하게 + 떨어지는 공격이 위 지형에 안 막히게 + 터지는 적의 폭발, 브랜치 `donghyeong-1/e2-boss-rework`] 고치는 파일: `tools/fx_e2_boss.py`, 새 이펙트 레시피 도구, `assets/effects`·`assets/light`의 보스·폭발 시트, `src/boss.py`·`src/gatekeeper.py`·`src/ark.py`·`src/crasher*`, `src/projectile.py`, `src/enemy_kinds.py`·`src/enemy.py`·`src/devices.py`(폭발 부분만), `src/origin.py`·`src/origin_hazards.py`(떨어지는 공격만), `src/light.py`(SHEET_FLASH 줄만), `tests/test_e1_crowd.py`·드론 자리 코드, 새 테스트
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.

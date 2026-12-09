@@ -4481,3 +4481,49 @@ E2 시트의 점선 고리(`p.ring`)는 길이·틈·굵기·반지름이 칸마
 - 코드에서 `play_mode.player.give_weapon('blades')` (연습장 메뉴의 무기 목록에는 넣지 않았다).
 - 장면만 보기: `HAZE_DISPLAY=2 PYTHONUTF8=1 python tools/shoot_w1.py --display 2 pickup rack lost moves ult family hud boss`.
 - 테스트: `python tests/test_w1_moves.py`(19), `python tests/test_w1_relic.py`(14). 그림 `python tools/make_blades_art.py`, 이펙트 `python tools/make_fx2.py --w1`(모아 보기 `--look blades-smear`).
+
+## M3 haze pixelcore 방 그림 2차: 구역 3 탑 22조합 (2026-12-10, Claude Code, 브랜치 `donghyeong-1/m3b-rooms-haze`, 끝남)
+사용자: "**맵 전체적으로 pixelcore로 넓히자.**" / "지금 우리 맵 퀄리티가 너무 낮음 (파이썬으로 직선을 직직 그은 느낌)", "실제 스팀 게임 수준으로 올리는 것이 목표이다. ai티가 안나도록 잘 해줘", "파이썬 코드로 쭈욱 이은듯한 이펙트 효과 너무 별로임."
+
+### 한 것
+- 장면 `tools/pixelcore/room_haze/`(계획 `DECISIONS.md`를 먼저 쓰고 `main.js`). cell 장면을 틀로만 쓰고 재질·구조·방마다 다른 것을 새로 짰다(색만 바꾼 cell이 아니게).
+- 구운 방 22조합 전부(`assets/rooms/<템플릿>_haze{,_planks,_plug}.png` + `.json`, 88파일 2.6MB): rift_room, start_hall, twin_11, terrace_10, shaft_09, atrium_17, foundry_14, bridge_06, causeway_12, plaza_13, stairs_07, descent_16, hub_cavern, pillars_08, ascent_15, crossing, well_room, pit_02, arena_05, tower_03, cover_04, hall_01. 테스트용 `_pc` 배경 2장(`far_haze_pc.png`, `mid_haze_pc.png`, 게임 기본에서는 안 씀).
+- `config.ROOM_ART_THEMES = ('cell', 'haze')`로 켰다.
+- 공통 파일: `tools/m2_shots.py`에 `M2_THEME=<테마>`(구역·템플릿 목록·테마를 그 테마로, 안 주면 cell 그대로). `bake_room.py`·`test_baked_room.py`·`room.py`는 안 고쳤다.
+
+### 재질과 빛 (자세히 `tools/pixelcore/room_haze/DECISIONS.md`)
+- 얼굴: **감시자의 탑** = 다듬은 청록 석재(큰 마름돌) + 강철 골조 + 헤이즈 결정. cell(젖은 슬럼 벽돌·판자·주황 등)과 다른 것: 돌이 크고 반듯하다(마름돌 단 10~16px, 줄눈 1px, 깎인 귀퉁이·들어간 판), 벽을 7~13칸마다 **강철 리브**로 나눠 구획마다 돌 크기가 다르다, 천장에 I형 들보와 처진 케이블, 얇은 발판은 **강철 격자 통로**(밝은 갑판 줄 + 앞판 구멍 + 삼각 받침 + 끝의 청록 등), 매단 덩이는 강철 앵글로 묶고 감시 틈·결정을 박았다. 빨강은 쓰지 않는다(구역 3 장치 레이저가 빨강).
+- 방마다 다른 것(방 이름 씨앗으로 2~3개): 결정 틈(바닥 구석·천장), 콘솔 뱅크, 봉인 해치/방폭판, 감시 창, 내려온 케이블, 청동 눈 문장, 무너진 구석. 해치·창·문장 중 하나는 늘 들어간다. 매단 덩이 밑에 작은 결정 싹 1~2.
+- 빛: 결정 등 `0x5fe8d4`(받침 + 결정 셋 + 죔쇠, 세기 1.2 반지름 150), 탐조등 `0xc8f0ff`(세기 1.3), 문은 옅은 찬빛. 등 자리는 게임의 등 자리(crystal·searchlight·broken_crystals) 그대로.
+
+### 고치기 바퀴 (실제 창, `HAZE_DISPLAY=2`, 설정·저장은 임시 폴더)
+pillars_08 먼저 3바퀴, 그다음 자주 나오는 방(start_hall·twin_11·terrace_10·shaft_09)과 rift_room·tower_03·arena_05·hub_cavern으로 3바퀴, 모두 6바퀴.
+1. 격자 통로가 배경에 묻힘 → 강철 램프 한 단 밝게, 갑판 8px + 밝은 윗줄, 앞판 두껍게, 받침.
+2. 결정이 하얗게 날아감 → 발광 낮춤(몸 9/3, 끝 95). 문장이 바닥에 놓여 갈색 얼룩 → 천장 밑·빈 곳 위로만. 탐조등 웅덩이가 과다 → 1.7→1.3.
+3. 결정 등이 가는 막대 → 받침 28px + 결정 셋 + 죔쇠. 매단 덩이 밑 결정 싹이 세 방에서 0개(씨앗 상관) → 개수 공식 고침. 넓은 돌면에 가는 금·2px 곰보.
+
+### 숫자
+- 굽기: 22방 약 5분(`bake haze --no-bg`). 방 옮김(enter_room + 첫 그리기, 미리 읽기 없이 측정) 34~117ms, 프레임(갱신+그리기 평균) 2.8~6.0ms. 미리 읽기(M2-fix)를 켠 측정은 안 했다(cell에서는 9.5~31ms).
+
+### 판 (`shots/review/`, 커밋 안 함)
+`M3_haze_rooms_1~4.png`(22방 실제 게임 화면), `M3_haze_before_after_<start_hall·twin_11·terrace_10·shaft_09>.png`(예전 타일 대 구운 방), `M3_haze_crop.png`(원래 크기 부분), `M3_haze_combat.png`(탄·이펙트·예고), `M3_haze_devices.png`(방마다 레이저 머리·빔), `M3_haze_vs_cell.png`·`M3_haze_vs_cell_1x.png`(같은 방 cell 대 haze).
+
+### 예전 화면보다 확실히 나은가
+- twin_11: 예. 강철로 묶은 매단 덩이·리브로 나눈 벽·결정 받침·감시 틈. 벽이 이끼 낀 타일보다 또렷하다.
+- start_hall: 조금 낫다. 격자 통로가 매단 판으로 읽히고 결정 등이 생겼지만 화면 대부분이 빈 공중(예전 배경)이라 차이가 작다.
+- terrace_10: 조금 낫다. 매단 결정 받침·통로는 낫다. 바닥 돌은 예전 타일과 비슷하고, 예전 화면의 나무 상자·작은 결정 무더기(장식)가 구운 방에서는 안 그려진다(cell과 같은 공통 동작).
+- shaft_09: 조금 낫다. 통로·결정 틈이 생겼지만 공중이 넓은 방이다.
+- 나머지: 벽이 많은 방(tower_03·hub_cavern·pit_02·cover_04·well_room·descent_16·crossing·foundry_14·pillars_08)은 낫다, 공중이 넓은 방(causeway_12·plaza_13·ascent_15·stairs_07·bridge_06)은 '조금 낫다'.
+
+### 약점 (솔직히)
+- cell보다 덜 풍성하고 차다: 청록 한 빛깔이라 단조롭고, 큰 빈 공중은 예전 배경 그대로다.
+- 격자 통로는 여전히 꽤 평범한 회색 막대다. 방마다 다른 것이 큰 방(48x22)에 비해 작다.
+- 작은 돌 구획은 조금 cell처럼 보인다. 계단식 덩어리를 지나는 리브는 줄눈처럼 보이는 곳이 있다. 청동 문장은 작아서 잘 안 읽힌다.
+- 탐조등은 빛 원뿔이 없다(등 몸통과 웅덩이만). broken_crystals 자리는 빛만 있다.
+- 결정 청록이 청록 이펙트 색과 가깝다(판에서 이펙트가 묻히지는 않았다).
+- 구운 방에서는 예전 장식(나무 상자·결정 무더기 등 decor)이 안 그려진다(공통 동작, 이번에 안 바꿈).
+- 장치 확인은 레이저만, 방마다 한 순간 찍었다. 다른 장치·모든 카메라 자리는 못 봤다.
+
+### 다시 돌리는 법
+- 굽기 `python tools/bake_room.py bake haze --no-bg [템플릿…]`, 검사 `python tools/bake_room.py check haze`
+- 실제 창 `M2_THEME=haze HAZE_DISPLAY=2 python tools/m2_shots.py rooms shots/m3h/now baked` → `python tools/m2_shots.py sheet shots/m3h/now shots/review/M3_haze_rooms`

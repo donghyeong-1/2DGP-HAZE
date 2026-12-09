@@ -142,7 +142,13 @@ function ashlar(/** @type {any} */ L, /** @type {(x: number, y: number) => boole
         return 6;
       }
     }
-    const h = hash2(st.i * 977 + st.j, seed, 505);
+    const sid = st.i * 977 + st.j, q = hash2(sid, seed, 507);
+    if (q < 0.16 && st.h >= 10) {                                                    // 실금: 윗모서리에서 비스듬히 내려오는 1px 금 (꺾이며, 돌 높이의 3/4까지)
+      const cx0 = 3 + Math.floor(hash2(sid, seed, 508) * Math.max(1, st.w - 8)), sl = (hash2(sid, seed, 509) - 0.5) * 1.4;
+      if (st.dy < st.h * 0.75 && st.dx === cx0 + Math.floor(st.dy * sl) + (hash2(sid, st.dy >> 2, 510) < 0.5 ? 0 : 1)) return 3;
+    }
+    if (q > 0.72 && st.dy > 2 && st.dy < st.h - 2 && st.dx > 2 && st.dx < st.w - 2 && hash2(Math.floor(x / 2), Math.floor(y / 2), seed + 511) < 0.045) return 3;   // 곰보 (2px)
+    const h = hash2(sid, seed, 505);
     return h < 0.28 ? 6 : h > 0.82 ? 7 : 0;
   };
   const sh = shapeFn(bx, by, bw, bh, (x, y) => (inside(x, y) ? 1 : 0));
@@ -293,6 +299,7 @@ function paintRoom(L, planksOnly) {
   spikePits(L);
   // (8) 방마다 다른 것
   for (const f of roomFeatures()) f(L, floorTop);
+  underBuds(L);
   // (9) 등: 게임의 소품 자리 그대로 (결정 기둥, 탐조등, 깨진 결정은 빛만)
   for (const lm of ROOM.lamps) lampAt(L, lm);
   outlines(L);
@@ -461,6 +468,28 @@ function crystalBreach(/** @type {any} */ L, /** @type {number} */ floorTop) {
   cracks(L, bx - sgn * 6, floorTop + 2, 1);
   EXTRA_LIGHTS.push({ name: 'breach', x: bx + sgn * 10, y: floorTop - 26, color: CRYS_C, intensity: 1.3, radius: 140, kind: 'point', soft: true, important: false });
 }
+/** 턱 밑 결정: 떠 있는 덩어리·턱의 아랫면에서 아래로 자란 작은 결정 무리 (방마다 0~2곳, 천장 들보 자리는 뺀다) */
+function underBuds(/** @type {any} */ L) {
+  const under = (/** @type {number} */ c) => { let r = 0; while (r < NR && isSolid(c, r)) r++; return r; };
+  const spots = [];
+  for (let r = 1; r < NR - 4; r++) for (let c = 2; c < NC - 2; c++) {
+    if (!isSolid(c, r) || at(c, r + 1) !== '.' || at(c, r + 2) !== '.' || under(c) === r + 1 || nearDoor(c, r, 2) || nearLamp(c * C + 15, 50)) continue;
+    spots.push([c, r]);
+  }
+  const n = spots.length ? 1 + Math.floor(hash2(RS * 3 + 1, 271, 9) * 2) : 0;
+  const used = [];
+  for (let k = 0; k < n; k++) {
+    const [c, r] = spots[Math.floor(hash2(RS, k, 272) * spots.length)];
+    if (used.some(([uc, ur]) => Math.abs(uc - c) < 4 && ur === r)) continue;
+    used.push([c, r]);
+    const bx = c * C + 6 + Math.floor(hash2(c, r, 273) * 18), by = (r + 1) * C - 1, m = 3 + Math.floor(hash2(c, r, 274) * 2);
+    for (let i = 0; i < m; i++) {
+      const off = (i - (m - 1) / 2) * 5 + Math.round((hash2(i, c, 275) - 0.5) * 3);
+      shard(L, bx + off, by, 7 + Math.floor(hash2(i, r, 276) * 13) - Math.abs(off) * 0.6, 5 + Math.floor(hash2(i, c, 277) * 3), off / 26, 1, 280 + i + c, 0.6);
+    }
+    EXTRA_LIGHTS.push({ name: 'bud', x: bx, y: by + 12, color: CRYS_C, intensity: 0.5, radius: 70, kind: 'point', soft: true, important: false });
+  }
+}
 /** 결정 둘레 석재의 금: 2px 굵기로 꺾이며 퍼지는 갈라짐 셋, 안쪽은 어둡고 몇 칸은 청록이 스민다 */
 function cracks(/** @type {any} */ L, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ dir) {
   for (let k = 0; k < 3; k++) {
@@ -618,7 +647,7 @@ function cableDrop(/** @type {any} */ L, /** @type {number} */ floorTop) {
 }
 /** 감시자 문장: 천장(또는 옆벽) 석재에 박은 청동 눈 판 (눈동자는 옅게 빛난다) */
 function emblem(/** @type {any} */ L) {
-  const sp = pickSpot(faceSpots(2, 1), 4, 2, 1);
+  const sp = pickSpot(faceSpots(2, 1).filter(([c, r]) => (isSolid(c, r - 1) && isSolid(c + 1, r - 1)) || (!isSolid(c, r + 1) && !isSolid(c + 1, r + 1))), 4, 2, 1);
   if (!sp) return;
   const [c, r] = sp;
   const cx = c * C + C, cy = r * C + 15 + (isSolid(c, r - 1) ? 0 : 2), rw = 15, rh = 8;
@@ -797,14 +826,16 @@ function lampAt(/** @type {any} */ L, /** @type {any} */ lm) {
   const kind = lm.name.split('_').slice(1).join('_');
   const x = lm.x;
   if (kind === 'crystal') {
-    const by = lm.bottom, bw = 22;
+    const by = lm.bottom, bw = 28;
     const base = shapeRect(x - bw / 2, by - 9, bw, 9);
     paintSurface(L, base, formBevel(base, { width: 2, profile: 'round' }), { ramp: SLATE, body: 5, pattern: patternOf('grain', { seed: x }), wear: 0.4, occ: 255, seed: x + 1 }, { z: Z.PROP + 0.004 });
     L.brush({ z: Z.PROP, occ: 255 });
     L.hline(x - bw / 2, x + bw / 2 - 1, by - 9, SLATE[8]); L.rect(x - bw / 2, by - 5, bw, 2, PLATE[4]); L.hline(x - bw / 2, x + bw / 2 - 1, by - 5, PLATE[7]);
-    L.rect(x - 7, by - 13, 3, 5, PLATE[3]); L.rect(x + 4, by - 13, 3, 5, PLATE[3]); L.put(x - 7, by - 13, PLATE[7]); L.put(x + 4, by - 13, PLATE[7]);   // 물림쇠
-    shard(L, x, by - 9, Math.min(46, by - 9 - lm.top - 2), 10, (hash2(x, RS, 641) - 0.5) * 0.12, -1, 640 + x, 1.1);
-    shard(L, x - 5, by - 9, 14, 5, -0.35, -1, 650 + x, 0.7);
+    shard(L, x + 1, by - 9, Math.min(50, by - 9 - lm.top - 2), 15, (hash2(x, RS, 641) - 0.5) * 0.1, -1, 640 + x, 1.0);
+    shard(L, x - 7, by - 9, 18, 7, -0.35, -1, 650 + x, 0.7);
+    shard(L, x + 8, by - 9, 12, 6, 0.4, -1, 660 + x, 0.6);
+    L.brush({ z: Z.PROP - 0.02, occ: 255 });                                                          // 물림쇠 (결정 앞)
+    for (const cx of [x - 10, x + 8]) { L.rect(cx, by - 17, 3, 9, PLATE[4]); L.put(cx, by - 17, PLATE[8]); L.vline(cx + 2, by - 16, by - 9, PLATE[2]); }
     return;
   }
   if (kind === 'searchlight') {
@@ -894,7 +925,7 @@ const ENV = withUrlEnv(stack.apply(mergeEnv({
 const LIGHTS = [];
 for (const [i, l] of ROOM.lamps.entries()) {
   const kind = l.name.split('_').slice(1).join('_');
-  if (kind === 'searchlight') LIGHTS.push({ name: `search${i}`, x: l.x, y: l.top + 22, color: SEARCH_C, intensity: 1.7, radius: 180, kind: 'point', important: true });
+  if (kind === 'searchlight') LIGHTS.push({ name: `search${i}`, x: l.x, y: l.top + 22, color: SEARCH_C, intensity: 1.3, radius: 170, kind: 'point', important: true });
   else if (kind === 'crystal') LIGHTS.push({ name: `crys${i}`, x: l.x, y: l.bottom - 34, color: CRYS_C, intensity: 1.2, radius: 150, kind: 'point', important: true });
   else LIGHTS.push({ name: `shard${i}`, x: l.x, y: l.bottom - 10, color: CRYS_C, intensity: 0.8, radius: 100, kind: 'point', soft: true, important: false });
 }

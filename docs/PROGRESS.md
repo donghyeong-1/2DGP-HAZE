@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-09 [Claude Code]
 
 ## 진행 중
-- [Claude Code, E2-fx 보스 이펙트 키우기, 브랜치 `donghyeong-1/e2-boss-rework`] 크래셔 세 번 내리치기·던지기, 문지기 증원 표시·등장·뛰어올라 내려찍기·밀쳐내기, 아크 순간이동. 고치는 파일: `tools/fx_e2_boss.py`, `assets/effects`·`assets/light`의 보스 시트, `src/boss.py`·`src/gatekeeper.py`·`src/ark.py`(이펙트 부르는 줄만), `src/light.py`(SHEET_FLASH 한 줄), `tests/test_e2_bosses.py`, `tools/e2_shots.py`
 - [Claude Code] O3 최종 보스 N-00 원형 코드와 헤이즈 심장 없애기 (브랜치 donghyeong-1/o3-origin-boss): 새 보스 파일, src/stage.py, src/boss_intro.py, src/heart.py(삭제), src/effects.py, src/config.py(ORIGIN), tests/test_heart.py 등
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
@@ -552,3 +551,4 @@
 2026-12-09 [Claude Code] E1 4부 게이지 규칙: 사냥개에게 맞으면 최종 -10, 간수에게 맞으면 최종 +15(지휘 쪽 판단, 사용자 확인 전, config.ENEMY_NET_GAUGE_ON으로 끔), 테스트 먼저, 밸런스 봇 전후 / src/(enemy, config), tests/test_e1_gauge.py(새), docs/(DECISIONS, changes_from_plan, opus/TASKS)
 2026-12-09 [Claude Code] E1 마무리: 투척병은 첫 공격 전이라도 닿을 수 없는 위층 주인공에게 포물선, 기다릴 자리로 가는 길에도 원거리, 사거리 안 차례 기다림은 26px 밀려도 다시 걷지 않음, 조사 도구 전·후(방 20개 다시 잼, 3부 중간 보고는 방 11개라 틀렸음), 보스 한 번, 성능, 실제 창 사진(E1_stuck·above·crowd·fx), 기록 / src/enemy.py, tests/(test_e1_crowd, test_e1_gauge), tools/ai_probe_after_e1.json(새), docs/(opus/TASKS, project/enemy_audit_1209, ASSETS, PROGRESS)
 2026-12-09 [Claude Code] L2 움직이는 빛: 주인공 빛 웅덩이(구간별 색·크기 5단계)와 무거운 기술 번쩍임(땅 강타·처치·폭발·오버로드·궁극기 마무리·보스 착탄, 최대 6개), 번쩍임 줄이기·DYN_LIGHT 끔 대응, 실제 창 비교판·프레임 시간 / src/light.py(새), src/play_mode.py, src/effects.py, src/config.py, tools/make_dyn_light.py(새), tools/l2_shots.py(새), assets/light/pool_*·flash_*, tests/test_dyn_light.py(새), docs/opus/TASKS.md, docs/DECISIONS.md, docs/ASSETS.md, docs/changes_from_plan.md
+2026-12-09 [Claude Code] E2-fx 보스 이펙트 키우기: 크래셔 연타 착탄 1~3(폭 68/144/220→172/206/276px, 마무리 한 단계 크게), 증원 표시(노랑 고리·빛 기둥·꺾쇠, 0.8초)·등장, 문지기 뛰어 찍기 착지·밀쳐내기 새 시트, 던지는 고철 새 시트, 아크 순간이동(조각난 몸 프레임이 "초록 잎"의 원인 → 몸을 숨기고 몸 키의 서리 시트) / tools/fx_e2_boss.py, tools/e2fx_shots.py, assets/effects·assets/light 보스 시트, src/(ark, gatekeeper, boss, projectile, light 한 줄), tests/(test_e2_bosses, test_ark), docs/(opus/TASKS, ASSETS, PROGRESS)

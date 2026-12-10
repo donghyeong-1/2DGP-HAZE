@@ -1628,7 +1628,8 @@ class Origin(BossBrain, Enemy):
         effects.spawn('origin-phase', cx, cy, duration=0.6)
         if BLADE_FX:
             n2_fx.shift_burst(self, cx, cy)                              # N2: 정적 뒤 터짐 (검마다 다시 맺힘, 방이 반응)
-            n2_fx.edge(self)
+            if BLADE_FX:
+                n2_fx.edge(self)
         else:
             origin_fx.burst_rings(cx, cy)                                # N1: 페이즈가 바뀌는 순간도 겹 고리 + 재
         effects.add_trauma(0.8)

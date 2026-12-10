@@ -38,6 +38,19 @@ SCAR_LIVE = 3.0                         # 그을음 시트(n2-scorch) 길이: �
 TAIL = 30.0                             # 검 가운데에서 꼬리(코등이 뒤)까지
 
 
+def _fx_only(default=None):
+    """origin.BLADE_FX를 끄면 N2 연출을 부르지 않는다 (예전 그대로: 비교판·프레임 시간 비교용)."""
+    def deco(fn):
+        def wrap(*a, **k):
+            import origin
+            if not origin.BLADE_FX:
+                return default
+            return fn(*a, **k)
+        wrap.__name__, wrap.__doc__ = fn.__name__, fn.__doc__
+        return wrap
+    return deco
+
+
 def v16(angle_deg):
     return int(round(angle_deg / 22.5)) % 16
 
@@ -197,14 +210,17 @@ class StuckGlow:
         effects.draw_loop('n2-stuck', self.x, self.y, self.t)
 
 
+@_fx_only()
 def stuck(x, floor_y, life=0.45):
     game_world.add_object(StuckGlow(x, floor_y, life), game_world.LAYER_EFFECT)
 
 
+@_fx_only()
 def pull(x, floor_y):
     effects.spawn('n2-pull', _g(x), _g(floor_y), duration=0.45)
 
 
+@_fx_only()
 def thorns(x, floor_y):
     effects.spawn('n2-thorns', _g(x), _g(floor_y), duration=0.5)
 
@@ -257,14 +273,17 @@ def prison_bolts(owner):
         enemy_fx.draw_segments('n1-arc', frame, x1, y1, ang + math.pi, ln * 0.5)
 
 
+@_fx_only()
 def rise_dust(x, floor_y):
     effects.spawn('n2-rise-dust', _g(x), _g(floor_y), duration=0.7)
 
 
+@_fx_only()
 def meteor_tail(x, y, t):
     effects.draw_loop('n2-meteor-tail', _g(x), _g(y), t)
 
 
+@_fx_only()
 def cast(owner, floor_y):
     """기술을 쓸 때 발밑에서 치솟는 기운."""
     effects.spawn('n2-cast', _g(owner.x), _g(floor_y), duration=0.5)
@@ -307,10 +326,12 @@ def _scars():
     return s
 
 
+@_fx_only()
 def scar(x, floor_y, big=False):
     _scars().add(x, floor_y, big)
 
 
+@_fx_only()
 def hero_cut(player, from_x):
     """주인공이 N-00에게 맞았다: 몸 위로 진홍 베인 줄 한 번 (주인공 공통 피격 연출 위에 겹친다)."""
     import config as c
@@ -370,6 +391,7 @@ def edge(owner):
     return e
 
 
+@_fx_only()
 def ceiling(owner, n=4, spread=900.0):
     """천장에서 먼지·조각이 떨어진다: 화면 위쪽 가장자리(천장 칸이 보이면 그 아랫면)에서."""
     import camera
@@ -383,6 +405,7 @@ def ceiling(owner, n=4, spread=900.0):
         effects.spawn('n2-ceiling', _g(x), _g(y), duration=1.1, variant=RNG.randrange(2))
 
 
+@_fx_only()
 def flicker(strength=0.35):
     """방 빛의 깜빡임: 아주 짧은 어둠 (타일 층, 보스·주인공·이펙트는 밝게 남는다)."""
     import weapon
@@ -390,6 +413,7 @@ def flicker(strength=0.35):
                           game_world.LAYER_TILES)
 
 
+@_fx_only()
 def room_hit(owner, weight, kick=(0.0, -1.0)):
     """큰 공격이 닿았을 때 방이 반응한다. weight: 'big' / 'ult'. kick = 카메라를 미는 방향 (아래로 꽂히면 (0, -1))."""
     big = weight == 'ult'
@@ -399,6 +423,7 @@ def room_hit(owner, weight, kick=(0.0, -1.0)):
     effects.add_kick(kick[0], kick[1], 14 if big else 9)
 
 
+@_fx_only()
 def pull_cam(dx, dy, px=6):
     """큰 것 직전의 아주 짧은 당김 (반대쪽으로 살짝)."""
     effects.add_kick(-dx, -dy, px)
@@ -426,6 +451,7 @@ class Fires:
                 effects.draw_loop('n2-fire', x, y, self.t + i * 0.13)
 
 
+@_fx_only()
 def burst(owner, cx, cy, radius):
     """오버로드 폭발: 찢어진 불길 덩어리가 겹으로 밀려 나가고(n2-burst), 지나간 바닥에 불이 남고, 바닥은 그을린다."""
     import origin
@@ -509,6 +535,7 @@ class UltCutIn:
             assets.draw_offset = off
 
 
+@_fx_only(False)
 def ult_cutin(owner, total):
     """멈춤과 함께 부른다 (origin_fx.ult_start 바로 뒤). 한 싸움에서 처음 한 번은 온전히."""
     full = not getattr(owner, '_n2_cut_seen', False)
@@ -524,6 +551,7 @@ def ult_cutin(owner, total):
 SHIFT_SPREAD = 2.1                      # 전환 중 검이 펼쳐지는 반지름 배율
 
 
+@_fx_only(1.0)
 def shift_radius(state_time):
     """SHIFT(0.8초) 동안 맴도는 반지름 배율: 0~0.35 펼쳐짐, 0.35~0.75 멈춘 듯 떨림(정적), 그 뒤 터지며 돌아온다."""
     if state_time < 0.35:
@@ -532,6 +560,7 @@ def shift_radius(state_time):
     return SHIFT_SPREAD
 
 
+@_fx_only()
 def shift_begin(owner):
     import weapon
     game_world.add_object(weapon.ExecDim(color=(14, 0, 4), strength=0.55 if not options.reduce_flash else 0.4, life=1.1),
@@ -539,6 +568,7 @@ def shift_begin(owner):
     assets.play_new('n2_phase')
 
 
+@_fx_only()
 def shift_burst(owner, cx, cy):
     """정적 뒤 터짐: 폭발(작게) + 가장자리 빛 + 천장 + 검마다 맺힘."""
     e = effects.SheetEffect('n2-burst', _g(cx), _g(cy), duration=0.9)

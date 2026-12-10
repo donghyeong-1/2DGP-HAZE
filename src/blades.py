@@ -675,12 +675,13 @@ class Blades(Pipe):
         floor = enemy.y
         fx = self._fx(False)
         share = self._damage(mu.RAIN_MULT / SLOTS)
-        assets.play_new('origin_rain_fall', 'chain_throw')
+        assets.play_new('mut_rain', 'chain_throw')                 # W3 주인공 쪽 소리 (N-00 검 비와 갈린다)
         rng = random.Random(int(ex) * 7 + int(floor))
         order = sorted(range(SLOTS), key=lambda k: rng.random())
 
         def land(x):
             effects.spawn('blades-rain', int(x), int(floor), duration=0.34)
+            assets.play_new('mut_rain_land')
             effects.add_trauma(0.18)
             for e in self._targets(lambda e: self._within(e, x, floor + 40, mu.RAIN_RADIUS), origin=(x, floor + 60)):
                 self._hit(e, share, 1, fx, shake=0.8, extra=False)
@@ -723,7 +724,7 @@ class Blades(Pipe):
         half = FAN_DEG + 14
         start, end = ang - half * side, ang + half * side
         fx = self._fx(False)
-        assets.play_new('origin_fan', 'swing_critical')
+        assets.play_new('mut_fan', 'swing_critical')
         for k, b in enumerate(self.rig.blades):
             r = (reach - TIP) * (0.64 + 0.072 * k)
             a0 = start - side * 5 * k
@@ -754,7 +755,7 @@ class Blades(Pipe):
                 ('wait', 0.05), ('home',))
         self._shard(o.x, o.y, ang)
         effects.spawn_flare(o.x, o.y, COLOR, small=True)
-        assets.play_new('origin_blade_hit', 'hit_crystal')
+        assets.play_new('mut_guard', 'hit_crystal')
         self.guard_left = mu.ORBIT_GUARD[1]
 
     def recall(self):
@@ -769,7 +770,7 @@ class Blades(Pipe):
             return
         cx, cy = p.center
         fx = self._fx(False)
-        assets.play_new('mut_recall', 'origin_blade_fly', 'chain_throw')
+        assets.play_new('mut_recall', 'chain_throw')
         for b in lodged:
             host = b.host
             hx, hy = b.x, b.y
@@ -793,7 +794,7 @@ class Blades(Pipe):
                 continue
             y = cy - 60 + 24 * k
             b.order(('to', cx + side * 56, y, 90, 0.08 + 0.01 * k, 'io'), ('wait', 0.16), ('home',))
-        assets.play_new('mut_veil_up', 'origin_blade_fly')
+        assets.play_new('mut_veil_up', 'swing_critical')
 
     def veil_block(self, source):
         """W3 '검 장막'이 한 대를 막았다: 맞은 쪽에 검이 벽처럼 서서 튕겨 낸다."""
@@ -813,7 +814,7 @@ class Blades(Pipe):
         effects.add_trauma(config.SHAKE_HIT * 2)
         effects.request_hit_stop(config.HIT_STOP)
         effects.float_text(cx, cy + 110, '막음', mu.FAMILIES['blades_orbit']['color'], life=0.6)
-        assets.play_new('mut_veil_block', 'origin_blade_hit', 'hit_crystal')
+        assets.play_new('mut_veil_block', 'hit_crystal')
 
     def whirl(self):
         """휘도는 검 (대시가 끝났다, mutations.on_dash_end가 부른다): 여섯 자루가 몸 둘레를 한 바퀴 돌며 둘레의 적을 벤다."""
@@ -841,7 +842,7 @@ class Blades(Pipe):
             self._hit(e, self._damage(mult), config.GAIN_HIT, fx, shake=1.1, extra=False)
             ex, ey = e.center
             self._shard(ex, ey, _deg(ex - cx, ey - cy))
-        assets.play_new('origin_fan', 'swing_critical')
+        assets.play_new('mut_fan', 'swing_critical')
 
     def _in_fan(self, e, cx, cy, ax, ay, reach, deg):
         left, bottom, right, top = e.rect()
@@ -1177,7 +1178,7 @@ class BladesPrison:
             self.spots.append(a)
             if weapon.rig.visible():
                 b.order(('wait', 0.02 * k), ('to', sx, sy, a + 180, 0.1, 'io'), ('wait', 2.0))
-        assets.play_new('origin_prison', 'chain_latch')
+        assets.play_new('mut_rain', 'chain_latch')                # W3: 여섯 자루가 둘러싸러 날아간다
 
     def update(self, dt):
         import mutations as mu
@@ -1193,7 +1194,7 @@ class BladesPrison:
             if getattr(e, 'alive', False):
                 effects.spawn('blades-prison', int(ex), int(ey), duration=0.42)
                 w._hit(e, w._damage(mu.PRISON[1]), config.GAIN_HIT, w._fx(False), big=True, shake=1.8, stop=1.5, extra=False)
-                assets.play_new('origin_blade_stick', 'chain_latch_heavy')
+                assets.play_new('mut_prison', 'chain_latch_heavy')
         if self.done and self.t >= self.wait + 0.1:
             game_world.remove_object(self)
 

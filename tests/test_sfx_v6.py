@@ -68,6 +68,8 @@ def test_most_names_are_elevenlabs_and_sources_are_recorded():
         ok = ('assets/sfx_src/elevenlabs', 'code:tools/make_sfx_e4.py') if s['origin'] in ('elevenlabs_e4', 'e4_synth') else ('assets/sfx_src/elevenlabs',)
         if s['origin'] == 's5_synth':                                     # S5: N-00 전용 소리는 코드 합성 (ElevenLabs 크레딧 0)
             ok = ('code:tools/make_sfx_s5.py',)
+        if s['origin'] == 'w3_synth':                                     # W3: 주인공 증강 소리도 코드 합성 (tools/make_sfx_w3.py)
+            ok = ('code:tools/make_sfx_w3.py',)
         assert s['sources'] and all(x.startswith(ok) for x in s['sources']), n   # E4: 차징·흡수는 코드 합성(e4_synth)
         assert len(s['files']) == s['variants'], n
         if s['origin'] == 'elevenlabs_derived':

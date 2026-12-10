@@ -886,6 +886,10 @@ SFX_LIMIT = {'origin_blade_fly': (0.06, 3, 0.3), 'origin_blade_hit': (0.05, 3, 0
              'origin_meteor': (0.1, 3, 0.55), 'origin_ally_throw': (0.05, 3, 0.3), 'origin_bolt_pop': (0.05, 3, 0.25),
              'origin_blink': (0.1, 2, 0.4), 'origin_summon': (0.15, 2, 0.6), 'origin_absorb_stream': (0.2, 2, 1.1),
              'origin_absorb': (0.15, 2, 0.7), 'origin_ally_fall': (0.1, 2, 0.5), 'origin_ally_windup': (0.08, 2, 0.4)}
+# W3 (2026-12-11): 주인공 증강 소리 mut_* (tools/make_sfx_w3.py). 검 비 꽂힘은 여섯이 이어 나고, 검 방패는 연달아 날 수 있다
+SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('mut_rain_land', 'mut_guard')
+SFX_LIMIT.update({'mut_rain_land': (0.07, 3, 0.36), 'mut_guard': (0.08, 2, 0.25), 'mut_leech': (0.12, 2, 0.5),
+                  'mut_seek': (0.05, 3, 0.25), 'mut_hover': (0.2, 1, 0.3)})
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

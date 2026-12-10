@@ -226,7 +226,7 @@ def test_sfx_room_lists_n00_and_credits_count():
     sfx_mode._catalog = None
     import credits_mode
     text = ' '.join(t for _, t in credits_mode.CREDITS)
-    assert '효과음 244종' in text
+    assert '효과음 260종' in text                  # W3(12/11): 주인공 증강 소리 16종을 더했다 (244 -> 260)
 
 
 if __name__ == '__main__':

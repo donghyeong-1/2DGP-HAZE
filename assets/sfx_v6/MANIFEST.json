@@ -1,5 +1,5 @@
 {
- "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3. S5(2026-12-10, tools/make_sfx_s5.py): 최종 보스 N-00 원형 전용 origin_* (origin s5_synth = 코드 합성. ElevenLabs 크레딧이 0이라 v5의 길로 만들었다).",
+ "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3. S5(2026-12-10, tools/make_sfx_s5.py): 최종 보스 N-00 원형 전용 origin_* (origin s5_synth = 코드 합성. ElevenLabs 크레딧이 0이라 v5의 길로 만들었다). W3(2026-12-11, tools/make_sfx_w3.py): 주인공 증강 소리 mut_* (origin w3_synth = 코드 합성).",
  "ceiling_db": -1.25,
  "rate": 44100,
  "sounds": {
@@ -11614,6 +11614,266 @@
    "situation": "쓰러진 N-00의 몸이 결정으로 산산이 부서짐(0.62초 뒤)",
    "borrowed": "hit_crystal",
    "design": "큰 유리 폭발: '팍' + 몸통 '쾅' + 깨짐(크게, 길게) + 결정 울림 다발 + 파편이 1.5초 동안 비처럼 떨어짐 + 잔향."
+  },
+  "mut_rain": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "mut_rain"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_rain"
+   ],
+   "situation": "검 비: 여섯 자루가 솟았다가 내리꽂히기 시작",
+   "borrowed": "origin_rain_fall",
+   "design": "주인공 쪽에서 솟는 '슈욱'(검 여섯이 위로 오름, 앞 0.14초) 뒤 낮은 쇠 휘파람이 내려감 + 쇠 울림 하나.\n    N-00 검 비(높은 휘파람 떼가 내려가기만 함)와 달리 오름 -> 내림 두 마디이고 한 옥타브 낮다."
+  },
+  "mut_rain_land": {
+   "group": "impact",
+   "target": -13.0,
+   "length": 0.3,
+   "variants": 3,
+   "files": [
+    "mut_rain_land",
+    "mut_rain_land_v2",
+    "mut_rain_land_v3"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_rain_land"
+   ],
+   "situation": "검 비: 한 자루가 적 둘레 바닥에 꽂힘",
+   "borrowed": "origin_blade_stick",
+   "design": "'탁' + 낮은 쇠 울림이 짧게 + 바닥 '툭' + 몸통. 결정 울림 꼬리 없이 끊어진다 (여섯이 이어 나도 맑게)."
+  },
+  "mut_prison": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.48,
+   "variants": 1,
+   "files": [
+    "mut_prison"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_prison"
+   ],
+   "situation": "검 감옥: 대시 공격에 맞은 적을 여섯 자루가 둘러싸 꿰뚫음",
+   "borrowed": "origin_prison",
+   "design": "여섯 '탁'이 24ms에 걸쳐 차례로(쇠창살 닫히듯) + 쇠끼리 긁힘 + 무게 '쿵'. 보스 것은 한 점에 15ms로 겹친다."
+  },
+  "mut_fan": {
+   "group": "swing",
+   "target": -12.0,
+   "length": 0.44,
+   "variants": 1,
+   "files": [
+    "mut_fan"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_fan"
+   ],
+   "situation": "부채 베기·휘도는 검: 여섯 자루가 넓게 되쓸음",
+   "borrowed": "origin_fan",
+   "design": "넓고 낮은 바람 '부웅'(몸통 100Hz) + 쇠 울림 여섯이 0.1초에 걸쳐 퍼짐 (높은 '싱' 없이). 보스 부채(높은 칼날 '싱' 여섯 + 결정 울림)와 갈린다."
+  },
+  "mut_guard": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.24,
+   "variants": 3,
+   "files": [
+    "mut_guard",
+    "mut_guard_v2",
+    "mut_guard_v3"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_guard"
+   ],
+   "situation": "검 방패: 떠 있는 검이 날아온 투사체를 쳐냄",
+   "borrowed": "origin_blade_hit",
+   "design": "짧은 '챙': 낮은 칼날 '싱' + 쇠 울림 + 작은 불꽃 딱딱. 보스 방벽 막기보다 가볍다."
+  },
+  "mut_recall": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.32,
+   "variants": 1,
+   "files": [
+    "mut_recall"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_recall"
+   ],
+   "situation": "검 거두기: 박힌 검이 뽑혀 주인공에게 돌아옴",
+   "borrowed": "origin_blade_fly",
+   "design": "칼날이 뽑히는 '스릉'(띠가 오름) + 가까워지는 바람(점점 커짐) + 제자리 '착'."
+  },
+  "mut_veil_up": {
+   "group": "gauge",
+   "target": -15.0,
+   "length": 0.36,
+   "variants": 1,
+   "files": [
+    "mut_veil_up"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_veil_up"
+   ],
+   "situation": "검 장막: E를 켜자 검이 몸 앞에 섬",
+   "borrowed": "origin_blade_fly",
+   "design": "낮은 쇠 울림 셋이 위로 차례로 (검이 줄지어 섬) + 짧은 바람."
+  },
+  "mut_veil_block": {
+   "group": "material",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "mut_veil_block"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_veil_block"
+   ],
+   "situation": "검 장막이 한 대를 막음",
+   "borrowed": "origin_blade_hit",
+   "design": "무겁게 막는 '쾅챙': 쇠 울림 여럿이 한꺼번에 + 몸통 + 낮은 '쿵' + 긴 쇠 꼬리."
+  },
+  "mut_air_reset": {
+   "group": "jump",
+   "target": -16.0,
+   "length": 0.22,
+   "variants": 1,
+   "files": [
+    "mut_air_reset"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_air_reset"
+   ],
+   "situation": "구름 밟기: 공중 적중으로 2단 점프가 다시 참",
+   "borrowed": "double_jump",
+   "design": "발밑 바람 '훅'이 위로 + 작은 쇠 '띵' (철파이프와 같은 낮은 쇠)."
+  },
+  "mut_seek": {
+   "group": "shot",
+   "target": -16.0,
+   "length": 0.22,
+   "variants": 1,
+   "files": [
+    "mut_seek"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_seek"
+   ],
+   "situation": "유도 도탄: 튕긴 총알이 적 쪽으로 꺾임",
+   "borrowed": "impact_pistol",
+   "design": "짧은 '틱'(벽) + 위로 꺾이는 휘파람 (총알이 방향을 바꿈)."
+  },
+  "mut_hover": {
+   "group": "jump",
+   "target": -17.0,
+   "length": 0.26,
+   "variants": 1,
+   "files": [
+    "mut_hover"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_hover"
+   ],
+   "situation": "반동 체공: 공중 사격 반동으로 떠오름",
+   "borrowed": "dash",
+   "design": "아래로 미는 짧은 바람 '푸' + 낮은 몸통 (반동으로 몸이 뜸)."
+  },
+  "mut_vent": {
+   "group": "big",
+   "target": -10.0,
+   "length": 0.8,
+   "variants": 1,
+   "files": [
+    "mut_vent"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_vent"
+   ],
+   "situation": "방열 주먹: 게이지를 태워 몸 둘레로 터짐",
+   "borrowed": "overload_zap",
+   "design": "압력이 빠지는 '치익'(밝은 잡음이 내려감) + 낮은 '쿵' + 몸통 + 잔불 딱딱."
+  },
+  "mut_rebound": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.34,
+   "variants": 1,
+   "files": [
+    "mut_rebound"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_rebound"
+   ],
+   "situation": "되튐: 벽에 부딪힌 적이 튕겨 나옴",
+   "borrowed": "impact_gauntlet",
+   "design": "벽 '쿵' + 튀어나오는 짧은 바람 (몸이 되돌아옴)."
+  },
+  "mut_link_pull": {
+   "group": "swing",
+   "target": -15.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "mut_link_pull"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_link_pull"
+   ],
+   "situation": "끌어 맞대기: 묶인 사슬이 팽팽해지며 적을 끎",
+   "borrowed": "chain_cinch",
+   "design": "사슬 고리가 촤르륵 감김 + 팽팽해지는 낮은 긁힘."
+  },
+  "mut_link_slam": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.4,
+   "variants": 1,
+   "files": [
+    "mut_link_slam"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_link_slam"
+   ],
+   "situation": "끌어 맞대기: 끌려온 적끼리 부딪힘",
+   "borrowed": "impact_gauntlet",
+   "design": "두 몸이 맞부딪는 둔한 '퍽'(두 겹 6ms 차이) + 사슬 짤랑 + 낮은 '쿵'."
+  },
+  "mut_leech": {
+   "group": "gauge",
+   "target": -15.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "mut_leech"
+   ],
+   "origin": "w3_synth",
+   "sources": [
+    "code:tools/make_sfx_w3.py#mut_leech"
+   ],
+   "situation": "흡혈: 체력이 참 (불길 포식·피 거름·처형의 숨)",
+   "borrowed": "potion",
+   "design": "낮고 젖은 '후읍'(띠가 오르는 숨) + 맥박 두 번 (쿵-쿵). 물약 소리(유리병)와 갈린다."
   }
  },
  "kept_v5": [
@@ -11742,5 +12002,23 @@
   "origin_roar",
   "origin_death",
   "origin_shatter"
+ ],
+ "w3_names": [
+  "mut_rain",
+  "mut_rain_land",
+  "mut_prison",
+  "mut_fan",
+  "mut_guard",
+  "mut_recall",
+  "mut_veil_up",
+  "mut_veil_block",
+  "mut_air_reset",
+  "mut_seek",
+  "mut_hover",
+  "mut_vent",
+  "mut_rebound",
+  "mut_link_pull",
+  "mut_link_slam",
+  "mut_leech"
  ]
 }

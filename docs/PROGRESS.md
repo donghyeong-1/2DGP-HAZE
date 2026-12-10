@@ -1,9 +1,8 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-12-11 [Claude Code N2]
+마지막 갱신: 2026-12-11 [Claude Code N2-fix]
 
 ## 진행 중
-- [Claude Code N2-fix] N-00 연출 다섯 손질(오버로드 밝은 순간, 눈 띠, 꽂힌 검, 붉은 가장자리, 프레임 시간) (브랜치 `donghyeong-1/n2-boss-blade-fx`): src/n2_fx.py, src/origin.py, src/origin_hazards.py, tools/fx_n2.py, tools/n2_*.py, tests/test_n2_*.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -587,3 +586,4 @@
 2026-12-11 [Claude Code] W3: 연습장에서 원형의 검 받기(저장 그대로), 무기 증강 열(무기마다 둘)·흡혈 셋(방마다 상한, 피 거름은 게이지가 대가), W2 약점 일곱 닫음(되돌아 베기 적마다 한 번, 대시 섞은 봇, 검 비·감옥을 섬광 위에, 박힌 검 3타, 철파이프 대시 갈래, 증강 소리 16종 합성, 실제 판 흐름 봇 네 판 모두 탈출: 원형의 검 증강 9·14·13개 + 번갈아 쥐기 교체 193번), 철파이프 회전 베기가 공중 타격 훅을 부르게 / src/practice.py, src/practice_mode.py, src/meta.py, src/mutations.py, src/blades.py, src/weapon.py, src/player.py, src/play_mode.py, src/config.py, src/sfx_mode.py, src/credits_mode.py, tests/test_w3_*.py 외 소리·증강 테스트, tools/flow_bot.py, tools/frame_check.py, tools/shoot_w3.py, tools/make_sfx_w3.py, tools/balance_sim.py, tools/branch_power.py, assets/sfx_v6/mut_*.wav, docs/*
 2026-12-11 [Claude Code] N1-fix: 검기 날리기 72x56(점프 여유 3배)·찢긴 꼬리·내리찍기·붉은 금, 3페이즈 0.32초 뒤 하나 더, 페이즈마다 한 번 보장(qi_owed)·주인공 바닥에 꽂기(qi_launch, 실제 싸움 0번 -> 평균 2.5번), 면 예고를 빛 장막·바닥 선으로, 오버로드 충격파, 칼끝 잔광·검 사이 불꽃, 검기 자국 가늘어짐 (봇 받은 피해 N1 전 대비 +7.3%/+9.2%) / src/origin.py, src/origin_fx.py, src/origin_hazards.py, src/config.py, tools/fx_n1.py, tools/fx_n1_atk.py, tools/n1_shots.py, tests/test_n1_qi.py, assets/effects/n1-*, assets/light/glow_n1-*, shots/review/N1fix_*, docs
 2026-12-11 [Claude Code] N2: N-00 원형의 검 이펙트 세 번째 손질 — 검을 감싸는 불길·심 박동·리본 꼬리, 나는·꽂힌·돌아가는 검의 빈틈(공기 원뿔·불티·금·파편·접힘과 다시 맺힘), 패턴마다 하나(검 비 빛줄기·가시, 감옥 번개, 관통 나선, 기둥·조각 먼지, 낙하 불꼬리, 조각 빛), 바닥 그을음 -> 자국, 주인공 위 베인 줄, 큰 공격의 방 반응·3페이즈 가장자리, 검기 예고 빛 장막, 오버로드 불덩이·남는 불, 궁극기 멈춤 안의 눈 띠, 페이즈 전환 펼침·정적·터짐, 소리 4종(코드 합성). 검만 떠 있는 장 thrust 35->1, chunk 22->2, meteor 43->12 등, 봇·실제 창 싸움 수치 전후 같음 / src/n2_fx.py, src/origin.py, src/origin_fx.py, src/origin_hazards.py, src/warn_fx.py, src/sfx_mode.py, src/credits_mode.py, tools/fx_n2.py, tools/make_sfx_n2.py, tools/n2_shots.py, tools/n2_window_fight.py, tests/test_n2_fx.py, tests/test_sfx_*.py, assets/effects·light/n2-*, assets/sfx_v6/n2_*, shots/review/N2_*, docs/*
+2026-12-11 [Claude Code] N2-fix: 지휘 쪽이 원래 크기 사진으로 고른 다섯 — 오버로드 밝은 순간에 깊이(작은 흰 심·분홍·진홍·짙은 가장자리, 찢긴 불혀·어두운 틈, 흰 면적 첫 장 14.6%), 눈 띠를 PixelLab 눈 가까이 그림(점 2px)·화면 위 1/4·찢긴 가장자리·양옆 빛줄기·눈 뜰 때 번쩍임으로, 오래 꽂힌 검의 불길·심 박동·뽑히기 0.2초 전 밝아짐, 화면 가장자리 붉은 기운을 없애고 닿은 자리에서 번지는 빛·3페이즈 배경 쪽 빛으로(붉은 가장자리는 주인공 신호만), 연출 켬·끔 A-B 프레임 시간(p95 차 +0.12~+0.43ms) / src/n2_fx.py, src/origin.py, src/origin_hazards.py, tools/fx_n2.py, tools/fxkit.py, tools/n2fix_shots.py, tools/n2fix_perf.py, tools/n2fix_burstlook.py, tests/test_n2_fx.py, assets/effects·light/n2-(burst|cutin|cutin-fx|flare), assets/sprites/pixellab/origin_v6/raw_cutin, shots/review/N2fix_*, docs/*

@@ -51,6 +51,13 @@ FAMILIES = {
                        'set': '진화: 연쇄 충돌'},
     'gauntlet_counter': {'name': '반격', 'zone': None, 'weapon': 'gauntlet', 'color': (235, 245, 255), 'icon': 'ui/mut_tide.png',
                          'set': '진화: 역류'},
+    # W2 (2026-12-10) 원형의 검 갈래 (원형의 검을 들고 있을 때만 효과가 있다). 규칙은 src/blades.py의 '증강' 칸
+    'blades_stick': {'name': '박힌 검', 'zone': None, 'weapon': 'blades', 'color': (255, 92, 118), 'icon': 'ui/mut_ember.png',
+                     'set': '진화: 검 비'},
+    'blades_return': {'name': '돌아오는 검', 'zone': None, 'weapon': 'blades', 'color': (255, 176, 168), 'icon': 'ui/mut_bloom.png',
+                      'set': '진화: 부채 베기'},
+    'blades_orbit': {'name': '맴도는 검', 'zone': None, 'weapon': 'blades', 'color': (226, 130, 255), 'icon': 'ui/mut_tide.png',
+                     'set': '진화: 검 감옥'},
     # 합성: 서로 다른 진화 둘이 만나면 나온다 (전설 카드)
     'duo': {'name': '합성', 'zone': None, 'weapon': None, 'color': (255, 214, 120), 'icon': 'ui/mut_ember.png',
             'set': '진화 둘이 합쳐진 기술'},
@@ -114,6 +121,22 @@ DUO_BOWL = 760.0          # 볼링 내려찍기: 낙뢰에 맞은 적이 옆으�
 DUO_FOCUS = (9.0, 640.0)  # 집중 탄막: (총알이 꺾이는 빠르기 rad/s, 묶인 적을 찾는 거리 px)
 DUO_STORM = (300, 0.6)    # 각인 폭풍: (번지는 거리 px, 번진 격발의 피해 비율)
 DUO_MIST = (0.5, 3.0, 8.0)   # 교체 연무: (교체기 쿨다운 초, 쓸 때마다 게이지 -%, 이 게이지 아래면 보통 쿨다운)
+# W2 원형의 검 갈래 수치 (balance-sim으로 맞춘 값, docs/opus/TASKS.md W2에 표)
+STICK_TIME = 4.0          # 박힌 검이 남는 시간(초)
+STICK_MAX = 3             # 적 하나에 박히는 검 수
+STICK_WOUND = 0.10        # 상처 벌리기: 박힌 검 하나마다 원형의 검에게 받는 피해 +
+STICK_BURST = 0.6         # 터뜨리기: 박힌 검 하나가 터지는 피해 (기본 피해 배율)
+RAIN_MULT = 3.0           # 검 비: 갇힌 적이 받는 합 (기본 피해 배율, 여섯 자루가 나눠 친다)
+RAIN_RADIUS = 120         # 검 비 한 자루가 꽂히는 자리 둘레 (px)
+RETURN_CUT = 0.2          # 되돌아 베기: 돌아오는 검의 피해 (그 타 피해 배율)
+RETURN_REACH = 1.15       # 긴 궤도: 기본 공격 사거리 배율
+QUAD_MULT = 1.25          # 네 자루: 2타 피해 배율
+QUAD_WIDE = 1.5           # 네 자루: 2타 판정 폭 배율
+FAN_BACK = (0.2, 1.3, 0.9)   # 부채 베기: (3타 뒤 초, 사거리 배율, 피해 배율)
+ORBIT_GUARD = (170, 1.2)  # 검 방패: (쳐내는 거리 px, 쉬는 시간 초)
+ORBIT_DASH = (150, 0.6)   # 휘도는 검: (반지름 px, 피해 배율)
+ORBIT_PULSE = (70, 30, -1, 2)   # 진홍 호흡: (이 위면, 이 아래면, 위일 때 적중 게이지 +, 아래일 때 +)
+PRISON = (0.55, 2.5, 3.0)  # 검 감옥: (가둔 뒤 꽂히기까지 초, 피해 배율, 다시 쓰기까지 초)
 OFFER_WEIGHTS = {'owned': 3.0, 'held': 2.0, 'common': 1.0}     # 2026-11-26: 안 든 무기의 갈래('other' 0.2)는 아예 나오지 않는다
 OFFER_PARTNER = 3.0       # 진화 하나를 가졌을 때, 그 진화와 짝인 합성의 다른 갈래가 나오는 무게 (가진 갈래 무게에 곱한다)
 
@@ -217,6 +240,24 @@ MUTATIONS = {
     'counter_gain': {'family': 'gauntlet_counter', 'name': '역습의 숨', 'desc': f'공격을 준비 중인 적을 치면 게이지 +{COUNTER_GAIN}%'},
     'counter_evo': {'family': 'gauntlet_counter', 'tier': 'evo', 'ready': True, 'name': '역류',
                     'desc': '반격하는 순간 충격파가 적의 투사체를 되돌려 보냅니다'},
+    # W2 원형의 검 갈래 (2026-12-10). 박힌 검 갈래가 하나라도 있으면 찌르기(1타)에 맞은 적에 검이 박혀 STICK_TIME초 남는다
+    'bstick_wound': {'family': 'blades_stick', 'name': '상처 벌리기',
+                     'desc': f'박힌 검 하나마다 그 적이 받는 피해 +{round(STICK_WOUND * 100)}%'},
+    'bstick_burst': {'family': 'blades_stick', 'name': '터뜨리기', 'desc': '3타가 박힌 검을 뽑아 터뜨립니다'},
+    'bstick_mark': {'family': 'blades_stick', 'name': '표식 검', 'desc': '검이 박힐 때마다 대시 표식이 쌓입니다'},
+    'bstick_evo': {'family': 'blades_stick', 'tier': 'evo', 'ready': True, 'name': '검 비',
+                   'desc': f'검이 {STICK_MAX}자루 박히면 그 적 위로 검 여섯이 쏟아집니다'},
+    'bret_cut': {'family': 'blades_return', 'name': '되돌아 베기', 'desc': '1·2타의 검이 돌아오며 한 번 더 벱니다'},
+    'bret_reach': {'family': 'blades_return', 'name': '긴 궤도', 'desc': f'기본 공격 사거리 +{round((RETURN_REACH - 1) * 100)}%'},
+    'bret_quad': {'family': 'blades_return', 'name': '네 자루', 'desc': f'2타에 검 네 자루가 나갑니다 (피해 +{round((QUAD_MULT - 1) * 100)}%)'},
+    'bret_evo': {'family': 'blades_return', 'tier': 'evo', 'ready': True, 'name': '부채 베기',
+                 'desc': '3타 뒤 검이 더 넓게 되쓸며 적을 밀어냅니다'},
+    'borbit_guard': {'family': 'blades_orbit', 'name': '검 방패', 'desc': '떠 있는 검이 가까이 온 투사체를 쳐냅니다'},
+    'borbit_dash': {'family': 'blades_orbit', 'name': '휘도는 검', 'desc': '대시가 끝나면 검이 몸 둘레를 돌며 벱니다'},
+    'borbit_pulse': {'family': 'blades_orbit', 'name': '진홍 호흡',
+                     'desc': f'게이지 {ORBIT_PULSE[0]}% 위에서는 덜, {ORBIT_PULSE[1]}% 아래에서는 더 오릅니다'},
+    'borbit_evo': {'family': 'blades_orbit', 'tier': 'evo', 'ready': True, 'name': '검 감옥',
+                   'desc': '대시 공격에 맞은 적을 검 여섯이 가두고 꿰뚫습니다'},
     # v7 합성 (진화 둘)
     'duo_echo_combo': {'family': 'duo', 'tier': 'duo', 'ready': True, 'requires': ('combo_evo', 'dash_evo'),
                        'name': '분신 연타', 'desc': '잔영 대시의 분신이 회전 베기를 합니다'},
@@ -567,6 +608,8 @@ def on_dash_end(player):
     w = getattr(player, 'weapon', None)
     if has(player, 'dshot_evo') and getattr(w, 'weapon_id', None) == 'pistol':   # v7 진화 '탄막 회피'
         w.ring_burst()
+    if has(player, 'borbit_dash') and getattr(w, 'weapon_id', None) == 'blades':   # W2 '휘도는 검'
+        w.whirl()
     path = getattr(player, 'last_dash_path', None)
     if has(player, 'dash_evo') and path is not None:
         import weapon
@@ -633,7 +676,7 @@ def on_linked_hit(player, enemy, damage, killed):
 
 
 # ----- 카드·일시정지 화면에 보일 정보 -----
-WEAPON_NAMES = {'pipe': '철파이프', 'pistol': '쌍권총', 'gauntlet': '건틀릿', 'chain': '사슬'}
+WEAPON_NAMES = {'pipe': '철파이프', 'pistol': '쌍권총', 'gauntlet': '건틀릿', 'chain': '사슬', 'blades': '원형의 검'}
 RARITY = {'base': 'common', 'evo': 'rare', 'duo': 'legendary'}
 
 
@@ -686,6 +729,8 @@ def card_info(player, mid):
             hot = bool(pair and has(player, pair[1]))      # 가진 진화의 합성 짝 갈래: 금색으로 눈에 띄게
     if fam_id == 'chain_gather' and t == 'base' and family_count(player, 'chain_gather') == 0:
         note = '사슬이 적을 끌어오게 됩니다'      # v8: 사슬의 기본은 타격, 당기기는 이 갈래부터 (U1: 무기 줄이 붙어도 두 줄)
+    if fam_id == 'blades_stick' and t == 'base' and family_count(player, 'blades_stick') == 0:
+        note = '찌르기가 적에게 검을 박게 됩니다'  # W2: 박히는 것은 이 갈래부터
     weapon = fam.get('weapon')
     if weapon and weapon not in _held_weapons(player):
         note = f'{WEAPON_NAMES.get(weapon, weapon)} 장착 시 적용 · ' + note

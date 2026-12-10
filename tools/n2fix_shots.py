@@ -120,9 +120,64 @@ def cutin_board(a):
     sheet(tiles, 2, os.path.join(a.review, 'N2fix_cutin_screen.png'))
 
 
+def edge(a):
+    """붉은 가장자리 헷갈림: 화면 전체를 찍어 --raw에 <tag>_edge_<i>.png.
+    0 주인공 체력 낮음(20%)만 (보스 1페이즈, 공격 없음) / 1 보스 3페이즈 서 있음, 주인공 멀쩡 /
+    2 보스 3페이즈 서 있음 + 주인공 체력 낮음 / 3 주인공 체력 낮음 + 게이지 페이드(10%) 상태에서 대검이 닿은 직후 +0.05s /
+    4 같은 상황 +0.3s."""
+    import json
+    s = _shooter(a.display)
+    step = s.step
+    s.step = lambda n=1, god=False: step(n, god=False)   # 촬영기는 매 프레임 체력을 채운다: 이 장면만 끈다 (테스트 모드라 맞아도 줄지 않음)
+    os.makedirs(a.raw, exist_ok=True)
+    labels = []
+
+    def low(p, k=0.2):
+        p.hp = max(1, int(p.max_hp * k))
+
+    def snap(text):
+        s.grab().save(os.path.join(a.raw, f'{a.tag}_edge_{len(labels)}.png'))
+        labels.append(text)
+    random.seed(11)
+    st, b = N1._origin_setup(s, 1, 470)
+    low(s.p)
+    s.step(40)
+    snap('주인공 체력 20% (보스 1페이즈, 공격 없음)')
+    st, b = N1._origin_setup(s, 3, 470)
+    s.step(40)
+    snap('보스 3페이즈 서 있음 (주인공 체력 가득)')
+    low(s.p)
+    s.step(40)
+    snap('보스 3페이즈 + 주인공 체력 20%')
+    st, b = N1._origin_setup(s, 3, 430, gauge=10)
+    low(s.p)
+    b.start_pattern('greatblade')
+    N1._until(s, lambda: any(g.stage == 'stuck' for g in N1._hz('GreatBlade')), 600)
+    s.step(3)
+    snap('체력 20% + 게이지 10%(페이드), 대검 닿음 +0.05s')
+    s.step(15)
+    snap('같은 상황 +0.3s')
+    json.dump(labels, open(os.path.join(a.raw, f'{a.tag}_edge.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    s.close()
+
+
+def edge_board(a):
+    """N2fix_edge.png: 화면 전체 반 크기. 윗줄 전(N2), 아랫줄 후."""
+    import json
+    from PIL import Image
+    from x4_shots import label, sheet
+    tiles = []
+    for tag, word in (('before', '전(N2)'), ('after', '후(N2-fix)')):
+        labels = json.load(open(os.path.join(a.raw, f'{tag}_edge.json'), encoding='utf-8'))
+        for i, t in enumerate(labels):
+            img = Image.open(os.path.join(a.raw, f'{tag}_edge_{i}.png')).convert('RGB')
+            tiles.append(label(img.resize((img.width // 2, img.height // 2), Image.NEAREST), f'{word} {t}'))
+    sheet(tiles, len(tiles) // 2, os.path.join(a.review, 'N2fix_edge.png'))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('burst', 'cutin', 'cutin_board'))
+    ap.add_argument('what', choices=('burst', 'cutin', 'cutin_board', 'edge', 'edge_board'))
     ap.add_argument('--tag', default='after')
     ap.add_argument('--raw', default=os.path.join(REVIEW, 'n2_raw'))
     ap.add_argument('--old', help='N2 커밋의 시트를 꺼내 둔 폴더 (effects/, light/)')

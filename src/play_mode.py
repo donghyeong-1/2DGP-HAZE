@@ -341,6 +341,7 @@ def _test_jump(target):
         stage.enter_room(coord, 'L')
     else:
         stage = stage_mod.jump_to(stage, target)
+        player.no_death = False                  # W3: 연습장에서 바로 건너왔으면 연습장의 '쓰러지지 않음'을 풀어 둔다
         _begin_run()                             # W1
     import postfx
     postfx.clear()                               # U1-3

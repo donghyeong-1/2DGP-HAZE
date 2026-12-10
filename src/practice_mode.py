@@ -25,7 +25,7 @@ ROW_H, ROW_STEP = 64, 76
 TOP_Y = H - 250
 ENEMY_NAMES = {'slum': '슬럼 폐인', 'thrower': '고철 투척병', 'hound': '사냥개', 'guard': '간수', 'rat': '헤이즈 쥐', 'shaman': '누더기 무당',
                'drone': '용접 드론', 'cart': '자폭 수레', 'eye': '감시 눈', 'knight': '결정 기사', 'wraith': '헤이즈 망령'}
-WEAPON_NAMES = {'pistol': '쌍권총', 'gauntlet': '건틀릿', 'chain': '사슬'}
+WEAPON_NAMES = {'pipe': '철파이프', 'pistol': '쌍권총', 'gauntlet': '건틀릿', 'chain': '사슬', 'blades': '원형의 검'}
 
 stage = None
 player = None

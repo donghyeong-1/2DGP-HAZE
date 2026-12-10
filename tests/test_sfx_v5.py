@@ -48,7 +48,7 @@ def new_event_names():
         if f.endswith('.py'):
             text = open(os.path.join(ROOT, 'src', f), encoding='utf-8').read()
             found |= set(re.findall(r"play_new\('([a-z0-9_]+)'", text))
-    found = {n for n in found if not n.startswith(('origin_', 'n1_', 'n2_', 'mut_'))}   # S5: 최종 보스 N-00 전용 소리는 v6에만 (tests/test_sfx_s5.py), N1 궁극기·검기 소리, N2 눈 띠·페이즈·폭발 소리, W3 증강 소리도
+    found = {n for n in found if not n.startswith(('origin_', 'n1_', 'n2_', 'mut_', 'b1_'))}   # S5: 최종 보스 N-00 전용 소리는 v6에만 (tests/test_sfx_s5.py), N1 궁극기·검기 소리, N2 눈 띠·페이즈·폭발 소리, W3 증강 소리도
     found |= {f'punch_{k}' for k in (1, 2, 3)} | {f'chain_swing_{k}' for k in (1, 2, 3)}
     found |= {'ult_chain_volley', 'gauntlet_rush', 'charge_gauntlet', 'charge_dive'}
     return found

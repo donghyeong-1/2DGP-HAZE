@@ -1,0 +1,18 @@
+{
+ "id": "fx/b1-ult-crack",
+ "frames": 32,
+ "frameSize": [
+  420,
+  40
+ ],
+ "columns": 32,
+ "fps": 20,
+ "loop": false,
+ "pivot": [
+  210,
+  10
+ ],
+ "scale": 2,
+ "duration": 1.6,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

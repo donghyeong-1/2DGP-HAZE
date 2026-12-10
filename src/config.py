@@ -890,6 +890,9 @@ SFX_LIMIT = {'origin_blade_fly': (0.06, 3, 0.3), 'origin_blade_hit': (0.05, 3, 0
 SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('mut_rain_land', 'mut_guard')
 SFX_LIMIT.update({'mut_rain_land': (0.07, 3, 0.36), 'mut_guard': (0.08, 2, 0.25), 'mut_leech': (0.12, 2, 0.5),
                   'mut_seek': (0.05, 3, 0.25), 'mut_hover': (0.2, 1, 0.3)})
+# B1 (2026-12-11): 원형의 검 새 기술 소리 b1_* (tools/make_sfx_b1.py). 폭풍 베기는 네 번 이어 나고, 쏟아짐은 네 번
+SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('b1_storm_cut',)
+SFX_LIMIT.update({'b1_storm_cut': (0.08, 2, 0.25), 'b1_ult_rain': (0.09, 2, 0.3), 'b1_air_shot': (0.08, 2, 0.3)})
 MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 # S5 (2026-11-29, 사용자 "배경음악도 코드로 새로 만들어줘"): 배경음악 묶음. 'v3' = 코드로 작곡·합성한 새 곡(assets/music_v3,
 # tools/make_music_v3.py), 'v2' = 예전 OpenGameArt 곡(assets/music). 고른 묶음의 폴더만 쓴다(없는 곡은 조용하다, 넘어가지 않는다).

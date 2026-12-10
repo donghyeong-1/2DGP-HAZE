@@ -1,0 +1,19 @@
+{
+ "id": "fx/b1-fan",
+ "frames": 108,
+ "frameSize": [
+  380,
+  380
+ ],
+ "columns": 12,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  190,
+  190
+ ],
+ "scale": 2,
+ "duration": 0.4,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 9
+}

@@ -101,13 +101,14 @@ def test_first_hit_is_a_narrow_thrust_and_misses_above():
 
 
 def test_enhanced_levels_converge_and_the_second_is_stronger():
+    """B1: 1단계 '모여 터지기'(0.13초에 한 방), 2단계 '검 폭풍'(0.6초 동안 다섯 번). 끝난 뒤에 잰다."""
     out = []
     for stages, gauge in ((1, 65), (2, 90)):
         room, p, (e,) = tu.stacked(gauge, stages, [200])
         tu.give(p, 'blades')
         p.mouse_x, p.mouse_y = p.x + 400, p.center[1]
         p.request_attack()
-        settle(40)
+        settle(90)
         out.append(e.max_hp - e.hp)
         assert p.gauge.enhance_level == 0
     assert out[0] > 0 and out[1] > out[0] * 1.3, out
@@ -126,12 +127,15 @@ def test_ground_charge_pierces_a_long_line_and_cuts_again_on_return():
 
 
 def test_air_attack_rains_blades_below():
-    room, p, (e,) = world([60])
-    p.y += 260                                                             # 적 머리 위
+    """B1 (12/11 사용자 \"공중 공격시 항상 아래로만 공격\"): 공중 평타는 조준한 쪽으로 쏜다. 적 쪽으로 비스듬히 아래를 겨누면 맞는다
+    (오른쪽 수평을 겨누면 아래 적은 맞지 않는다: tests/test_b1_air.py)."""
+    room, p, (e,) = world([280])
+    p.y += 160                                                             # 적보다 위 (가파른 아래는 내려찍기)
     p.on_ground = False
     p.state = 'FALL'
     p.vy = 0.0
-    p.mouse_x, p.mouse_y = p.x + 400, p.center[1]
+    ex, ey = e.center
+    p.mouse_x, p.mouse_y = ex, ey
     assert p.weapon.current_kind() == 'spin'
     p.weapon.try_attack()
     assert dealt([e])[0] > 0
@@ -204,12 +208,14 @@ def test_ultimate_deals_the_same_total_and_respects_the_boss_cap():
 
 def test_ultimate_draws_before_it_starts():
     """12/10 사용자 "궁극기 사용시 게임이 꺼진다": 시전 정지 동안(_start 전) draw가 불려도 죽지 않는다."""
-    room, p, (e,), u = tu.cast('blades', [300])
-    u.draw()                                   # 시전 직후, 아직 한 걸음도 안 간 때
-    for _ in range(12):
-        tc.step(1)
-        for o in tu.ultimates():
-            o.draw()
+    from test_b1_ladder import no_window           # B1: 궁극기가 첫 장면부터 하늘의 검을 그린다 (창 없이 그리기만 돌려 본다)
+    with no_window():
+        room, p, (e,), u = tu.cast('blades', [300])
+        u.draw()                                   # 시전 직후, 아직 한 걸음도 안 간 때
+        for _ in range(12):
+            tc.step(1)
+            for o in tu.ultimates():
+                o.draw()
 
 
 def test_ultimate_boss_cap():

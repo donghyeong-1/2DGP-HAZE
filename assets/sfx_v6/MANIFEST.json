@@ -1,5 +1,5 @@
 {
- "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3. S5(2026-12-10, tools/make_sfx_s5.py): 최종 보스 N-00 원형 전용 origin_* (origin s5_synth = 코드 합성. ElevenLabs 크레딧이 0이라 v5의 길로 만들었다). N1(2026-12-11, tools/make_sfx_n1.py): N-00 궁극기·검기 날리기 연출 n1_* (코드 합성, S5 재료). W3(2026-12-11, tools/make_sfx_w3.py): 주인공 증강 소리 mut_* (origin w3_synth = 코드 합성). N2(2026-12-11, tools/make_sfx_n2.py): N-00 눈 띠·페이즈 정적·오버로드 폭발 n2_* (코드 합성, S5 재료).",
+ "about": "효과음 v6: ElevenLabs Sound Effects(elevenlabs.io)로 만든 원본을 다듬은 묶음. E2(tools/make_sfx_v6.py) 위에 E3(tools/make_sfx_e3.py)가 합격 소리만 남기고 다시 만들었고, E4(tools/make_sfx_e4.py, 같은 날)가 사용자 말에 따라 쌍권총 기본 발사·기탄포, 사슬 궁극기, 철파이프 평타·궁극기, 차징, 게이지 흡수를 보완했다(크레딧이 0이라 있는 원본 + 코드 합성 층). origin elevenlabs_user/api/mixed/derived = E2 그대로, elevenlabs_e3(_derived) = E3, elevenlabs_e4 = E4 겹쳐 구움, e4_synth = E4 코드 합성만. E2판은 assets/sfx_v6_e2, E3판(E4가 바꾼 이름)은 assets/sfx_v6_e3. S5(2026-12-10, tools/make_sfx_s5.py): 최종 보스 N-00 원형 전용 origin_* (origin s5_synth = 코드 합성. ElevenLabs 크레딧이 0이라 v5의 길로 만들었다). N1(2026-12-11, tools/make_sfx_n1.py): N-00 궁극기·검기 날리기 연출 n1_* (코드 합성, S5 재료). W3(2026-12-11, tools/make_sfx_w3.py): 주인공 증강 소리 mut_* (origin w3_synth = 코드 합성). N2(2026-12-11, tools/make_sfx_n2.py): N-00 눈 띠·페이즈 정적·오버로드 폭발 n2_* (코드 합성, S5 재료). B1(2026-12-11, tools/make_sfx_b1.py): 원형의 검 새 기술 소리 b1_* (origin b1_synth = 코드 합성).",
  "ceiling_db": -1.25,
  "rate": 44100,
  "sounds": {
@@ -12018,6 +12018,152 @@
    "situation": "N-00 오버로드 폭발: 불덩이가 겹으로 밀려 나간다",
    "borrowed": "",
    "design": "찢어지는 '콰'(팍 + 몸통 + 쿵) -> 겹으로 밀려 나가는 굉음(우르릉 둘, 조금씩 늦게) -> 남는 불이 타닥이는 꼬리 + 결정 부스러기."
+  },
+  "b1_air_shot": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.28,
+   "variants": 1,
+   "files": [
+    "b1_air_shot"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_air_shot"
+   ],
+   "situation": "공중 평타 검 쏘기: 여섯 자루가 조준한 쪽으로 잇달아 쏘아짐",
+   "borrowed": "origin_blade_fly",
+   "design": "'틱' 여섯이 18ms 간격으로(자루마다 출발) + 앞으로 뻗는 '슈웅'(띠가 내려감) + 짧은 쇠 울림. 검 비(오름->내림)와 달리 한 방향."
+  },
+  "b1_enh1_gather": {
+   "group": "swing",
+   "target": -15.0,
+   "length": 0.16,
+   "variants": 1,
+   "files": [
+    "b1_enh1_gather"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_enh1_gather"
+   ],
+   "situation": "강화 1단계: 여섯 자루가 조준점 둘레로 흩어져 모임",
+   "borrowed": "origin_volley_out",
+   "design": "짧게 빨려 드는 '스읍'(잡음 띠가 올라가며 커짐) + 높은 쇠 울림 하나가 맺힘. 0.13초 뒤 터짐으로 이어진다."
+  },
+  "b1_enh1_burst": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "b1_enh1_burst"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_enh1_burst"
+   ],
+   "situation": "강화 1단계 모여 터지기: 한가운데로 꽂히며 한 번 터짐",
+   "borrowed": "swing_critical",
+   "design": "여섯 '탁'이 6ms 안에 한 점으로(거의 한 소리) + 맑은 칼날 '싱'(보라: 조금 높고 짧다) + 낮은 '쿵' + 몸통. 한 방에 끝난다."
+  },
+  "b1_storm_spin": {
+   "group": "swing",
+   "target": -13.0,
+   "length": 0.66,
+   "variants": 1,
+   "files": [
+    "b1_storm_spin"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_storm_spin"
+   ],
+   "situation": "강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎",
+   "borrowed": "swing_enh3",
+   "design": "낮은 바람이 두 바퀴 울렁임(0.27초 주기로 커졌다 작아짐, 띠도 함께 오르내림) + 쇠 긁힘이 얇게. 1단계의 짧은 '스읍'과 갈린다."
+  },
+  "b1_storm_cut": {
+   "group": "material",
+   "target": -15.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "b1_storm_cut",
+    "b1_storm_cut_v2",
+    "b1_storm_cut_v3"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_storm_cut"
+   ],
+   "situation": "검 폭풍: 도는 검이 한 번 벰 (네 번)",
+   "borrowed": "origin_blade_hit",
+   "design": "짧고 가벼운 '챙' (쇠 울림 + 작은 딱). 네 번 이어도 흐려지지 않게 꼬리가 없다."
+  },
+  "b1_storm_end": {
+   "group": "big",
+   "target": -10.0,
+   "length": 0.7,
+   "variants": 1,
+   "files": [
+    "b1_storm_end"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_storm_end"
+   ],
+   "situation": "검 폭풍 끝: 여섯 자루가 한가운데로 꽂히며 크게 터짐",
+   "borrowed": "swing_critical",
+   "design": "여섯 '탁'이 30ms에 걸쳐 차례로 조여 듦 + 금빛 쇠 울림 넷(길게) + 깊은 '쿵' + 바람이 빠져나감."
+  },
+  "b1_ult_swell": {
+   "group": "big",
+   "target": -12.0,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "b1_ult_swell"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_ult_swell"
+   ],
+   "situation": "궁극기: 머리 위 하늘에 수십 자루가 맺힘",
+   "borrowed": "origin_prison",
+   "design": "쇠 울림 열둘이 아래에서 위로 40ms 간격으로 겹쳐 쌓임(합창처럼) + 커지는 바람 + 낮은 웅. N-00 감옥(한 점 '착')과 갈린다."
+  },
+  "b1_ult_rain": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "b1_ult_rain"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_ult_rain"
+   ],
+   "situation": "궁극기: 하늘의 검이 화면 안 적 모두에게 한 번 쏟아짐 (네 번)",
+   "borrowed": "origin_blade_hit",
+   "design": "빽빽한 '타타타탁'(80ms 안에 열 번쯤) + 바닥 '툭' 여럿 + 쇠 울림 낮게. 한 번에 여러 자루가 꽂힌다."
+  },
+  "b1_ult_great": {
+   "group": "big",
+   "target": -9.0,
+   "length": 1.1,
+   "variants": 1,
+   "files": [
+    "b1_ult_great"
+   ],
+   "origin": "b1_synth",
+   "sources": [
+    "code:tools/make_sfx_b1.py#b1_ult_great"
+   ],
+   "situation": "궁극기 마무리: 주인공의 대검이 떨어져 꽂히고 빛기둥이 섬",
+   "borrowed": "origin_great_impact",
+   "design": "무거운 '콰앙': 날카로운 터짐 + 아주 낮은 '쿵'(긴 꼬리) + 낮은 쇠 울림 셋이 길게 + 바닥이 갈라지는 잔해. N-00 대검보다 한 옥타브 낮은 쇠."
   }
  },
  "kept_v5": [
@@ -12177,5 +12323,16 @@
   "n2_cutin_short",
   "n2_phase",
   "n2_burst"
+ ],
+ "b1_names": [
+  "b1_air_shot",
+  "b1_enh1_gather",
+  "b1_enh1_burst",
+  "b1_storm_spin",
+  "b1_storm_cut",
+  "b1_storm_end",
+  "b1_ult_swell",
+  "b1_ult_rain",
+  "b1_ult_great"
  ]
 }

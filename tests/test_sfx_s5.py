@@ -228,7 +228,7 @@ def test_sfx_room_lists_n00_and_credits_count():
     text = ' '.join(t for _, t in credits_mode.CREDITS)
     assert 'n1_qi_slash' in cats['N-00 원형'], cats['N-00 원형']   # N1: 궁극기·검기 소리도 같은 묶음
     assert 'n2_burst' in cats['N-00 원형'], cats['N-00 원형']      # N2: 눈 띠·페이즈·폭발 소리도 같은 묶음
-    assert '효과음 269종' in text                                  # 244 + N1 n1_* 5종 + W3 mut_* 16종 + N2 n2_* 4종
+    assert '효과음 278종' in text                                  # 244 + N1 n1_* 5종 + W3 mut_* 16종 + N2 n2_* 4종 + B1 b1_* 9종
 
 
 if __name__ == '__main__':

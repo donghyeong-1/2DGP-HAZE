@@ -1,0 +1,205 @@
+{
+ "seed": 3,
+ "weapons": [
+  "blades"
+ ],
+ "policy": "blades",
+ "owned": [
+  "bstick_mark",
+  "bstick_burst",
+  "bstick_evo",
+  "bstick_recall",
+  "borbit_veil",
+  "bstick_wound",
+  "borbit_pulse",
+  "borbit_evo",
+  "bret_cut",
+  "borbit_dash",
+  "borbit_guard",
+  "bret_quad",
+  "bret_evo",
+  "bloom_dash"
+ ],
+ "blades_count": 13,
+ "by_weapon": {
+  "blades": 13,
+  "공통": 1
+ },
+ "picks": [
+  [
+   "stage1",
+   "bstick_mark",
+   [
+    "bstick_mark",
+    "dash_recharge",
+    "hollow_leech"
+   ]
+  ],
+  [
+   "stage1",
+   "event:deal:blood",
+   [
+    "event:deal:blood",
+    "event:deal:heal",
+    "event:deal:shards",
+    "event:deal:skip"
+   ]
+  ],
+  [
+   "stage1",
+   "bstick_burst",
+   [
+    "bstick_burst",
+    "dash_recharge",
+    "bloom_gain"
+   ]
+  ],
+  [
+   "stage1",
+   "bstick_evo",
+   [
+    "bstick_evo",
+    "bret_reach",
+    "borbit_guard"
+   ]
+  ],
+  [
+   "stage1",
+   "bstick_recall",
+   [
+    "bstick_recall",
+    "borbit_guard",
+    "curse:lowcap"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_veil",
+   [
+    "ember_feast",
+    "tide_chain",
+    "borbit_veil"
+   ]
+  ],
+  [
+   "stage1",
+   "bstick_wound",
+   [
+    "tide_chain",
+    "bstick_wound",
+    "borbit_dash"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_pulse",
+   [
+    "borbit_pulse",
+    "bloom_gain",
+    "curse:lowcap"
+   ]
+  ],
+  [
+   "stage2",
+   "borbit_evo",
+   [
+    "curse:thirst",
+    "ember_guard",
+    "borbit_evo"
+   ]
+  ],
+  [
+   "stage2",
+   "event:spring:normal",
+   [
+    "event:spring:normal",
+    "event:spring:awake",
+    "event:spring:critical"
+   ]
+  ],
+  [
+   "stage2",
+   "bret_cut",
+   [
+    "bret_cut",
+    "ember_burst",
+    "hollow_dash"
+   ]
+  ],
+  [
+   "stage2",
+   "borbit_dash",
+   [
+    "hollow_floor",
+    "borbit_dash",
+    "bret_quad"
+   ]
+  ],
+  [
+   "stage2",
+   "borbit_guard",
+   [
+    "bloom_dash",
+    "tide_cost",
+    "borbit_guard"
+   ]
+  ],
+  [
+   "stage2",
+   "bret_quad",
+   [
+    "ember_burst",
+    "bloom_crit",
+    "bret_quad"
+   ]
+  ],
+  [
+   "stage3",
+   "bret_evo",
+   [
+    "bret_evo",
+    "hollow_dash",
+    "bloom_feast"
+   ]
+  ],
+  [
+   "stage3",
+   "bloom_dash",
+   [
+    "dash_extra",
+    "curse:lowcap",
+    "bloom_dash"
+   ]
+  ]
+ ],
+ "log": {
+  "runs": 1,
+  "zone:hideout": 1,
+  "zone:stage1": 223,
+  "nav_assist": 72,
+  "shot_cards": 4,
+  "pedestal_shop": 7,
+  "event": 2,
+  "potion": 4,
+  "downs_hp": 4,
+  "fight_assist": 6,
+  "downs_gauge": 16,
+  "pedestal_rift": 2,
+  "zone:stage2": 26432,
+  "zone:stage3": 58777
+ },
+ "notes": [
+  "전투 도움 stage1 (5, 0) Enemy (1958,600)",
+  "전투 도움 stage1 (6, 0) Enemy (536,120)",
+  "전투 도움 stage2 (2, 0) Enemy (2255,360)",
+  "전투 도움 stage2 (5, 1) Enemy (1193,120)",
+  "전투 도움 stage3 (1, 0) Eye (2754,1070)",
+  "전투 도움 stage3 (2, 1) Eye (126,770)"
+ ],
+ "save_blades_out": false,
+ "frames": 80534,
+ "ended": "clear",
+ "crashes": 0,
+ "zone": "stage3",
+ "hp": 2
+}

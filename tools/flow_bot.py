@@ -7,6 +7,8 @@
 - 무기 교체는 Tab 키 입력, 물약은 Q 키 입력. 등장씬·구역 카드는 Enter로 넘긴다.
 - 방을 다 깨면 아직 안 간 방(갈림길에서 닫힌 길 빼고)으로, 다 갔으면 끝 방으로 걷는다. 오르기·떨어지기 길찾기는 단순해서
   6초 넘게 문에 다가가지 못하면 그 문 문턱으로 옮겨 준다('길 도움' 횟수로 센다. 문을 지나는 판정은 게임 그대로).
+  가려던 문이 아닌 곳(바닥 구멍)으로 두 번 빠지면 그 문으로 1.5초에 한 번 옮긴다('잘못 빠짐', 길 도움에도 센다).
+  15초 동안 적에게 피해를 못 주면 적 옆으로 옮긴다('전투 도움'). 같은 방 60초마다 상태를 notes에, 방 이동 40번을 trail에.
 - 봇이 쓰러질 때(die)는 판을 끝내지 않고 '쓰러짐'으로 세고 체력을 채운다 (증강을 끝까지 모아 보려는 판이라서. 횟수는 출력에 적는다).
 - 저장·설정은 임시 폴더 (사용자 저장 파일을 건드리지 않는다). 저장의 '원형의 검을 가졌음'은 임시 저장에만 켠다.
 
@@ -81,9 +83,10 @@ inject = []                                      # 다음 프레임에 넣을 �
 log = collections.Counter()
 picks = []                                       # [(구역, 고른 id, 내놓인 카드들)]
 notes = []
+trail = collections.deque(maxlen=40)          # 마지막 방 옮김 40번 (구역, 방, 들어선 자리)
 state = dict(blocked=0, dodged=None, last_x=0.0, stuck_t=0.0, best=None, target=None, swap_t=0.0, want=0, open_age=0.0,
              visit_peds=set(), ev_done=set(), mode_t=0.0, enter_t=0.0, room=None, room_t=0.0, foe_hp=None, calm_t=0.0,
-             bad=set())
+             bad=set(), wrong=collections.Counter(), wrong_cool=0.0)
 
 
 def press(key):
@@ -328,6 +331,11 @@ def explore(p, st, dt):
     x, y = pt
     if d == 'U':
         y = room.height
+    state['wrong_cool'] = max(0.0, state['wrong_cool'] - dt)
+    if state['wrong'][(st.coord, d)] >= 2 and state['wrong_cool'] <= 0:     # 이 문으로 가다 두 번 딴 데로 빠졌다
+        state['wrong_cool'] = 1.5
+        assist_to_door(p, room, d)
+        return
     if not walk_to(p, x, y, dt):
         assist_to_door(p, room, d)
 
@@ -382,12 +390,35 @@ def handle_cards(p, mm, st):
 
 
 # ----- 한 프레임 -----
+def watch(top, p, st):
+    """멈춤 살피기: 같은 방에서 60초가 지날 때마다 그때 상태를 notes에 적는다 (봇이 왜 서 있는지 보려고)."""
+    key = (getattr(top, '__name__', '?'), getattr(st, 'name', None), getattr(st, 'coord', None))
+    if state.get('watch') != key[1:]:
+        state['watch'], state['watch_t'] = key[1:], 0.0
+        import play_mode
+        trail.append((key[1], key[2], int(getattr(p, 'x', 0)), int(getattr(p, 'y', 0)),
+                      path_dir(st) if top is play_mode and st is not None and st.name != 'hideout' else None))
+        return
+    state['watch_t'] += DT
+    if state['watch_t'] < 60.0 or st is None or p is None:
+        return
+    state['watch_t'] = 0.0
+    import play_mode
+    es = foes()
+    d = path_dir(st) if top is play_mode else None
+    notes.append(f'멈춤 {key} 문={d} 잠김={st.room.locked} 적={[(type(e).__name__, int(e.x), int(e.y)) for e in es][:4]} '
+                 f'보상대기={st.pending_reward} 끝보상={st.end_reward} 플레이어=({int(p.x)},{int(p.y)}) '
+                 f'이웃={sorted(st.links_of(st.coord))} 끝방={stage_mod.boss_room(st)}')
+    log['stall'] += 1
+
+
 def bot_frame(top):
     import boss_intro
     import mutation_mode
     import play_mode
     import zone_card
     p, st = play_mode.player, play_mode.stage
+    watch(top, p, st)
     if top is mutation_mode:
         handle_cards(p, mutation_mode, st)
         return
@@ -443,6 +474,11 @@ def bot_frame(top):
         return
     key = (st.name, st.coord)
     if state['room'] != key:
+        tg = state['target']                          # 가려던 문이 아닌 곳(바닥 구멍 등)으로 빠졌다 -> 두 번째부터는 그 문으로 옮겨 준다
+        if tg and state['room'] and state['room'][0] == st.name and tg[0] == state['room'][1] \
+                and st.neighbour(tg[0], tg[1]) != st.coord:
+            state['wrong'][tg] += 1
+            log['wrong_exit'] += 1
         state['room'], state['room_t'] = key, 0.0
     state['room_t'] += DT
     if state['room_t'] > 30.0 and state['target'] and state['target'][0] == st.coord:   # 길 건너뛰기: 30초 넘게 이 문을 못 지난다
@@ -458,7 +494,7 @@ def summary(p):
     blades = [m for m in own if mu.FAMILIES.get(mu.MUTATIONS[m]['family'], {}).get('weapon') == 'blades']
     by_w = collections.Counter(mu.FAMILIES.get(mu.MUTATIONS[m]['family'], {}).get('weapon') or '공통' for m in own)
     return dict(seed=args.seed, weapons=args.weapons, policy=args.policy, owned=own, blades_count=len(blades),
-                by_weapon=dict(by_w), picks=len(picks), log=dict(log), notes=notes,
+                by_weapon=dict(by_w), picks=len(picks), log=dict(log), notes=notes, trail=list(trail),
                 save_blades_out=meta.state.get('blades_out'))
 
 

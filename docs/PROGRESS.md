@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-10 [Claude Code W2]
 
 ## 진행 중
-- [Claude Code W3] 연습방 원형의 검·무기 증강 추가·흡혈 증강·W2 약점 (src/practice*.py, src/mutations.py, src/blades.py, src/weapon.py 일부, tools/balance_sim.py, tests/test_w3_*.py)
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -45,6 +44,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- **(사용자) W3 증강·흡혈 확인 (12/11)**: ① 새 무기 증강 열(무기마다 둘)과 흡혈 셋(불길 포식 4·방마다 12 / 피 거름 게이지 6%를 체력 5로·10 / 처형의 숨 5·10)의 이름·수치는 지휘 쪽 판단. ② 예전 카드 '체공'이 철파이프 점프 공격(회전 베기)에도 걸리게 바뀜(설명대로 고친 것). ③ 새 소리 16종(효과음 듣기 '증강' 묶음)을 아무도 듣지 않음. 표·촬영은 `docs/opus/TASKS.md` 'W3'.
 - **(사용자) 원형의 검 증강 12개·사거리 (12/10 W2)**: 갈래 셋(박힌 검·돌아오는 검·맴도는 검)과 이름·수치, 진화 셋(검 비·부채 베기·검 감옥), 게이지에 묶인 '진홍 호흡', 사거리 = 칼끝 = 판정 끝 320·320·340px. 모두 작업 에이전트 판단이라 사용자 확인 필요. 표와 숫자 `docs/opus/TASKS.md` 'W2', 판 `shots/review/W2_*.png`. 궁극기 이름 위 게이지 숫자(-25%)를 지운 것은 모든 무기에 해당.
 - **(사용자) 원형의 검 이름·잃는 규칙·세기 (12/10 W1)**: ① 이름 '원형의 검', 궁극기 '진홍 심판', 교체기 '검 날리기'(지휘 쪽 판단). ② 잃는 규칙: 들고 나간 판에서 죽거나, 판을 포기(은신처로·타이틀로)하거나, 게임을 끄면 잃는다. 걸이에 두고 나가거나 탈출하면 남는다. 사망 화면 '잃은 무기' 줄, 포기는 은신처 알림 '잃은 무기: 원형의 검 (판을 포기했습니다)'(지휘 쪽 안 '원형의 검을 잃었습니다'를 조사 규칙 때문에 바꿈). ③ 세기: 처치 시간이 가장 센 건틀릿보다 약 11% 빠르고 잃은 HP도 가장 적다(봇). 아크 싸움만 약하다(88%). 숫자표 `docs/opus/TASKS.md` 'W1 원형의 검'. ④ 검 색이 N-00 검과 같아 보스전에서 주인공 검과 보스 검이 비슷해 보인다(`shots/review/W1_vs_boss.png`). 해 보는 법: `tools/shoot_w1.py`처럼 `meta.take_relic()` 뒤 무기 걸이에서 고르거나, 코드에서 `play_mode.player.give_weapon('blades')`(연습장 '무기 받기' 목록에는 넣지 않았다).
 - **(사용자) N-00 효과음 귀로 확인 (12/10 S5)**: 아무도 듣지 않았다. 연습실 F -> '효과음 듣기' -> 'N-00 원형' 묶음(34종, 변주는 같은 이름을 여러 번). 표·그림 `shots/review/S5_sfx_table.md`, `S5_sfx_wave.png`(빌린 소리와 나란히), `S5_timeline.png`. 확신이 낮은 것: 포효 `origin_roar`(합성 목소리), 방어 자세 `origin_guard`(2.4초 윙윙), 되살리기 `origin_revive`, 오버로드 폭발 `origin_burst`(주인공 오버로드와 갈리는지), 막기 셋째 변주(밝음). 별로면 그 이름만 `tools/make_sfx_s5.py`에서 고쳐 다시 굽거나, MANIFEST에서 빼고 파일을 지우면 예전 빌린 소리로 돌아간다(`assets.play_new`).
@@ -579,3 +579,4 @@
 2026-12-10 [Claude Code] M3 haze: 구역 3 탑의 구운 방 22조합(균열방·고농도 방 포함)을 pixelcore 장면 room_haze(다듬은 청록 석재·강철 리브·천장 들보·강철 격자 통로·결정 등·방마다 다른 것 2~3, 빨강 없음)로 굽고 실제 창 6바퀴 고친 뒤 ROOM_ART_THEMES에 haze를 켬, m2_shots에 M2_THEME / tools/pixelcore/room_haze/, assets/rooms/*_haze*, assets/backgrounds/{far,mid}_haze_pc.png, src/config.py, tools/m2_shots.py, tools/pixelcore/README.md, docs/(opus/TASKS, ASSETS, DECISIONS, PROGRESS)
 2026-12-10 [Claude Code] 원형의 검 궁극기를 쓰면 게임이 꺼지던 것 고침(시전 정지 동안 _start 전에 draw가 불려 great_y가 없었다. 클래스 기본값 + 테스트 먼저) / src/blades.py, tests/test_w1_moves.py, docs/PROGRESS.md
 2026-12-10 [Claude Code] W2 원형의 검: 실제 게임 프레임 순서로 모든 동작·궁극기를 그려 보는 점검(tools/frame_check.py, 증강 12개를 든 채로도), 사거리 칼끝 = 판정 끝 320·320·340(처치 시간 0.863 -> 0.822), 증강 갈래 셋 x (기본 3 + 진화 1) = 12개와 진화 이펙트 blades-rain·blades-prison, 철판 갈래 아이콘 셋(PixelLab, 없으면 카드에서 꺼지던 것), 무기 이름·꼬리표 겹침, 궁극기 이름·게이지 숫자 겹침(모든 무기), 휘도는 검 타원 / src/(blades, mutations, weapon, weapon_panel, hud_kit), tests/(test_w2_frames, test_w2_mutations, test_w2_reach, test_ui_skin), tools/(frame_check, shoot_w2, fx_w2_blades, make_fx2, make_ui_plate, balance_sim), assets/(effects/blades-rain·prison, light/glow_blades-*, ui/up_mut_blades_*, sprites/pixellab/ui_plate_v1), docs/*
+2026-12-11 [Claude Code] W3: 연습장에서 원형의 검 받기(저장 그대로), 무기 증강 열(무기마다 둘)·흡혈 셋(방마다 상한, 피 거름은 게이지가 대가), W2 약점 일곱 닫음(되돌아 베기 적마다 한 번, 대시 섞은 봇, 검 비·감옥을 섬광 위에, 박힌 검 3타, 철파이프 대시 갈래, 증강 소리 16종 합성, 실제 판 흐름 봇 네 판 모두 탈출: 원형의 검 증강 9·14·13개 + 번갈아 쥐기 교체 193번), 철파이프 회전 베기가 공중 타격 훅을 부르게 / src/practice.py, src/practice_mode.py, src/meta.py, src/mutations.py, src/blades.py, src/weapon.py, src/player.py, src/play_mode.py, src/config.py, src/sfx_mode.py, src/credits_mode.py, tests/test_w3_*.py 외 소리·증강 테스트, tools/flow_bot.py, tools/frame_check.py, tools/shoot_w3.py, tools/make_sfx_w3.py, tools/balance_sim.py, tools/branch_power.py, assets/sfx_v6/mut_*.wav, docs/*

@@ -1,0 +1,127 @@
+{
+ "pipe": {
+  "none": {
+   "abs": 1.0,
+   "hp_lost": 16.5,
+   "dead": 0.004
+  },
+  "pipe_combo": {
+   "abs": 0.926,
+   "rel": 0.926,
+   "hp_lost": 15.6,
+   "dead": 0.004
+  },
+  "pipe_air": {
+   "abs": 0.97,
+   "rel": 0.97,
+   "hp_lost": 16.4,
+   "dead": 0.0
+  },
+  "pipe_dash": {
+   "abs": 0.932,
+   "rel": 0.932,
+   "hp_lost": 16.0,
+   "dead": 0.0
+  }
+ },
+ "pistol": {
+  "none": {
+   "abs": 0.939,
+   "hp_lost": 13.0,
+   "dead": 0.004
+  },
+  "pistol_rapid": {
+   "abs": 0.607,
+   "rel": 0.647,
+   "hp_lost": 9.5,
+   "dead": 0.0
+  },
+  "pistol_ricochet": {
+   "abs": 0.853,
+   "rel": 0.909,
+   "hp_lost": 12.5,
+   "dead": 0.008
+  },
+  "pistol_dash": {
+   "abs": 0.814,
+   "rel": 0.867,
+   "hp_lost": 9.5,
+   "dead": 0.0
+  }
+ },
+ "gauntlet": {
+  "none": {
+   "abs": 0.997,
+   "hp_lost": 17.4,
+   "dead": 0.012
+  },
+  "gauntlet_charge": {
+   "abs": 0.997,
+   "rel": 1.0,
+   "hp_lost": 17.4,
+   "dead": 0.012
+  },
+  "gauntlet_crash": {
+   "abs": 0.982,
+   "rel": 0.985,
+   "hp_lost": 17.2,
+   "dead": 0.012
+  },
+  "gauntlet_counter": {
+   "abs": 0.847,
+   "rel": 0.85,
+   "hp_lost": 16.7,
+   "dead": 0.008
+  }
+ },
+ "chain": {
+  "none": {
+   "abs": 1.2,
+   "hp_lost": 17.8,
+   "dead": 0.021
+  },
+  "chain_gather": {
+   "abs": 1.204,
+   "rel": 1.004,
+   "hp_lost": 18.0,
+   "dead": 0.021
+  },
+  "chain_pierce": {
+   "abs": 1.068,
+   "rel": 0.89,
+   "hp_lost": 17.5,
+   "dead": 0.017
+  },
+  "chain_link": {
+   "abs": 1.199,
+   "rel": 0.999,
+   "hp_lost": 17.1,
+   "dead": 0.008
+  }
+ },
+ "blades": {
+  "none": {
+   "abs": 0.812,
+   "hp_lost": 11.6,
+   "dead": 0.0
+  },
+  "blades_stick": {
+   "abs": 0.752,
+   "rel": 0.925,
+   "hp_lost": 11.4,
+   "dead": 0.0
+  },
+  "blades_return": {
+   "abs": 0.696,
+   "rel": 0.857,
+   "hp_lost": 10.6,
+   "dead": 0.0
+  },
+  "blades_orbit": {
+   "abs": 0.763,
+   "rel": 0.94,
+   "hp_lost": 9.0,
+   "dead": 0.0
+  }
+ }
+}

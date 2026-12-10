@@ -70,6 +70,8 @@ def test_most_names_are_elevenlabs_and_sources_are_recorded():
             ok = ('code:tools/make_sfx_s5.py',)
         if s['origin'] == 'n1_synth':                                     # N1: N-00 궁극기·검기 날리기 소리도 코드 합성 (ElevenLabs 안 씀)
             ok = ('code:tools/make_sfx_n1.py',)
+        if s['origin'] == 'n2_synth':                                     # N2: N-00 눈 띠·페이즈 정적·오버로드 폭발도 코드 합성
+            ok = ('code:tools/make_sfx_n2.py',)
         if s['origin'] == 'w3_synth':                                     # W3: 주인공 증강 소리도 코드 합성 (tools/make_sfx_w3.py)
             ok = ('code:tools/make_sfx_w3.py',)
         assert s['sources'] and all(x.startswith(ok) for x in s['sources']), n   # E4: 차징·흡수는 코드 합성(e4_synth)
@@ -94,7 +96,7 @@ def test_files_format_peak_lead_length_and_loudness():
         assert m['lead_ms'] <= lead, (f, m['lead_ms'], s['group'])
         if n in config.SFX_VARIANTS or n in config.SFX_VARIANTS_NEW or n in config.SFX_VARIANT_COUNT:
             assert 0.1 <= m['length'] <= 0.45, (f, m['length'])
-        top = 2.5 if s['origin'].startswith(('elevenlabs_e3', 'elevenlabs_e4', 's5_synth', 'n1_synth')) else 1.0   # E3·E4: 궁극기·큰 소리는 꼬리를 길게 (make_sfx_e3.LONG_OK), S5 방벽 2.4초, N1 N-00 궁극기·오버로드 모음 1.7초
+        top = 2.5 if s['origin'].startswith(('elevenlabs_e3', 'elevenlabs_e4', 's5_synth', 'n1_synth', 'n2_synth')) else 1.0   # E3·E4: 궁극기·큰 소리는 꼬리를 길게 (make_sfx_e3.LONG_OK), S5 방벽 2.4초, N1 N-00 궁극기·오버로드 모음 1.7초
         assert 0.05 <= m['length'] <= top, (f, m['length'])
         assert abs(m['length'] - s['length']) < 0.002, (f, m['length'], s['length'])   # v5와 같은 게임 길이
         assert abs(m['loud_db'] - s['target']) <= 1.5, (f, m['loud_db'], s['target'])

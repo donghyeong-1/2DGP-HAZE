@@ -184,7 +184,7 @@ ORIGIN_PLAN = {
     'meteor': (3, 470, [('날아감', lambda b: any(m.stage == 'fall' for m in _hz('Meteor')), 6),
                         ('닿음', lambda b: any(m.stage == 'rest' for m in _hz('Meteor')), 1), ('남음 +0.4s', None, 24)]),
     'burst': (1, 300, [('터짐', lambda b: b.pd.get('done'), 1), ('퍼짐 +0.15s', None, 9), ('남음 +0.5s', None, 21)]),
-    'qi': (2, 470, [('날아감', lambda b: bool(_hz('QiWave')), 6), ('닿음/지나감', lambda b: bool(_hz('QiWave')), 22),
+    'qi': (2, -420, [('날아감', lambda b: bool(_hz('QiWave')), 6), ('닿음/지나감', lambda b: bool(_hz('QiWave')), 22),
                     ('남음', lambda b: not _hz('QiWave'), 4)]),
 }
 
@@ -254,14 +254,14 @@ def _seq(s, b, n, every, w=1300, h=760, center=None, label=''):
 def scene_ult_great(s):
     st, b = _origin_setup(s, 3, 430)
     b.start_pattern('greatblade')
-    return _seq(s, b, 12, 9, label='대검')
+    return _seq(s, b, 16, 9, label='대검')            # N1: 시작 멈춤(0.45초)만큼 길게 (떨어짐·닿음까지)
 
 
 def scene_ult_burst(s):
     st, b = _origin_setup(s, 1, 300)
     b.self_gauge = 100.0
     b.start_pattern('burst')
-    return _seq(s, b, 12, 10, label='오버로드 폭발')
+    return _seq(s, b, 16, 9, label='오버로드 폭발')
 
 
 def scene_phase(s):

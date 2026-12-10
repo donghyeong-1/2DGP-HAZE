@@ -27,6 +27,8 @@ import game_world
 import projectile
 import room as room_module
 import sprites
+import options
+import origin_fx
 import warn_fx
 from body import fit_body, fits
 from boss_brain import LEVEL_DY, STALL_LIMIT, BossBrain
@@ -38,6 +40,7 @@ WARN = config.FALL_WARN_COLOR          # 적 공격 예고 노랑
 GAUGE_NAME = '헤이즈 게이지'          # 보스 체력 막대 아래 자기 게이지 이름 (O4 사용자 "헤이즈 게이지로 하자")
 BURST_WORD = '오버로드'               # 100%에서 터질 때 뜨는 글: 주인공의 100%와 같은 말 (N-00도 같은 실험체, O4 지휘 쪽 판단)
 DEATH_SCENE = 5.0                      # 쓰러지는 장면(마지막 말·결정이 깨짐·몸이 사라짐) 길이. 끝나야 안내와 엔딩 (O3-fix, stage.final_scene_left)
+ULT_FREEZE = 0.45                      # N1: 대검·오버로드 시작의 멈춤(초). 멈춘 동안 예고 시간이 흐르지 않아 피할 시간은 줄지 않는다
 LIGHT_COLOR = (255, 42, 90)            # 움직이는 빛(L2) 번쩍임 색: 진홍 띠의 밝은 붉음 (tools/fx_o3_origin.py ruby #ff2a5a)
 CRIMSON = (255, 58, 84)                # 보스 빛 (밝은 심이 있는 보석 진홍)
 PREFIX = {1: 'v6_origin', 2: 'v6_origin_p2', 3: 'v6_origin_p3'}
@@ -57,17 +60,20 @@ PATTERNS = {
     'greatblade': dict(gesture='spread', phase=3, blades=0, name='대검'),
     'meteor':     dict(gesture='raise',  phase=3, blades=0, name='결정 낙하'),
     'burst':      dict(gesture='cross',  phase=1, blades=0, name='오버로드 폭발'),
+    'qi':         dict(gesture='sweep',  phase=2, blades=6, name='검기 날리기'),     # N1 (2026-12-11) 새 기술
 }
 WEIGHTS = {1: dict(thrust=3, rain=2, fan=2, guard=1, prison=2, volley=2),
-           2: dict(thrust=2, rain=2, fan=2, guard=1, prison=2, volley=2, pillar=3, chunk=3),
-           3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3)}
-DRAINS = ('fan', 'greatblade')         # 게이지를 더 깎는 패턴 (주인공 게이지가 낮으면 덜 고른다)
+           2: dict(thrust=2, rain=2, fan=2, guard=1, prison=2, volley=2, pillar=3, chunk=3, qi=2),
+           3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3, qi=1)}
+DRAINS = ('fan', 'greatblade', 'qi')         # 게이지를 더 깎는 패턴 (주인공 게이지가 낮으면 덜 고른다)
 FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin-wake', 'origin-shard-hit', 'origin-blade-dock',
       'origin-great-ghost', 'origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
       'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
       'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
       'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low',
-      'n1-mark', 'n1-column', 'n1-aim', 'n1-prison-warn', 'n1-burst-warn', 'n1-fan-warn', 'n1-charge')   # N1: 예고 시트 (tools/fx_n1.py)
+      'n1-mark', 'n1-column', 'n1-aim', 'n1-prison-warn', 'n1-burst-warn', 'n1-fan-warn', 'n1-charge',   # N1: 예고 시트 (tools/fx_n1.py)
+      'n1-qi', 'n1-fan-qi', 'n1-crack', 'n1-dust', 'n1-blade-glow', 'n1-floor-glow', 'n1-pillar', 'n1-burst-ring', 'n1-ash',
+      'n1-qi-wave')                                                                                    # N1: 공격 연출 (tools/fx_n1_atk.py)
 
 
 def phase_sets(phase):
@@ -216,6 +222,7 @@ class Blade:
         self.wake_gap = self.fx_rng.uniform(*WAKE_GAP)
         self.mv = (1.0, 0.0)               # 지난 프레임의 움직인 방향
         self.last = (self.x, self.y)       # O4: 지난 갱신이 끝난 자리
+        self.qis = []                      # N1: 곧게 빨리 난 길마다 검기 꼬리 (origin_fx.QiPath)
 
     @property
     def home(self):
@@ -304,6 +311,9 @@ class Blade:
             cb(self, tx, ty)
             return
         self.hit_fx(tx, ty)
+        o = self.o
+        if o.room.tile_at_world(tx, ty - 10) == room_module.SOLID and o.room.tile_at_world(tx, ty + 14) != room_module.SOLID:
+            origin_fx.impact(tx, floor_at(o.room, tx, ty + 14), 'small')     # N1: 바닥에 꽂히면 금·먼지
         assets.play_new('origin_blade_hit', 'hit_crystal')     # S5: N-00 전용 소리 (v6에 없으면 예전에 빌리던 소리)
         self.back(0.12)
 
@@ -324,8 +334,33 @@ class Blade:
         else:
             effects.spawn('origin-blade-hit', x, y, duration=0.3)
 
+    def _qi_track(self, dt, px, py):
+        """N1: 곧게 빨리 나는 동안(날기·쥔 채 곧게: 찌르기·검 비·관통) 지나간 길에 검기 꼬리. 휘면(부채) 새 길, 느려지면 끝."""
+        now = self.o.time
+        cur = self.qis[-1] if self.qis and self.qis[-1].end_t is None else None
+        mx, my = self.x - px, self.y - py
+        step = math.hypot(mx, my)
+        v = step / dt if dt > 0 else 0.0
+        straight = self.mode == 'fly' or (self.mode == 'held' and self.o.pattern == 'volley')   # 휘두르는 부채는 겹 검기가 맡는다
+        if BLADE_FX and straight and v >= origin_fx.QI_MIN_SPEED and step <= WARP_STEP:
+            ang = math.degrees(math.atan2(my, mx))
+            if cur is not None and abs((ang - cur.ang + 180.0) % 360.0 - 180.0) > 5.0:
+                cur.end_t, cur = now, None
+            if cur is None:
+                flash = self.mode == 'fly' and (self.hurt or {}).get('tag') == 'thrust'
+                cur = origin_fx.QiPath(px, py, ang, v, now - dt, flash=flash)
+                self.qis.append(cur)
+            run = math.hypot(self.x - cur.x0, self.y - cur.y0)
+            cur.length = max(0.0, run - 18.0)                  # 검 몸 아래까지 (검 그림이 꼬리 끝을 덮는다)
+            cur.speed = run / max(now - cur.t0, 1e-3)
+        elif cur is not None and dt > 0:
+            cur.end_t = now
+        if self.qis and self.qis[0].done(now):
+            self.qis = [q for q in self.qis if not q.done(now)]
+
     def _fx(self, dt, px, py):
         """O4: 실제로 움직인 만큼 잔상·출발 터짐·스미어·지나간 길 빛줄기를 남긴다."""
+        self._qi_track(dt, px, py)
         for g in self.ghosts:
             g[3] += dt
         if self.ghosts and self.ghosts[0][3] >= GHOST_LIFE:
@@ -395,6 +430,8 @@ class Blade:
         return GHOST_ALPHA[0] if fast <= 2 else GHOST_ALPHA[1]
 
     def draw_ghosts(self):
+        for q in self.qis:                                 # N1: 검기 꼬리는 잔상보다도 뒤
+            origin_fx.draw_qi(q, self.o.time)
         if not self.ghosts:
             return
         base = self.ghost_alpha()
@@ -420,7 +457,12 @@ class Blade:
             k = 0.25 if self.smear > SMEAR_TIME * 0.5 else 0.75
             effects.draw_sheet_frame('origin-blade-smear', int(self.x) // 2 * 2, int(self.y) // 2 * 2, k, variant=v16(self.angle))
             # 검 그림은 그 위에 그대로: 여럿이 한꺼번에 날아도 살아 있는 검은 파란 윤곽으로 늘 가장 또렷하다
-        sprites.draw(sprites.origin_blade(self.angle), 1, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1)
+        k = self.o.blade_charge(self)
+        dx = dy = 0
+        if k > 0:                                          # N1 모음: 예고 동안 검이 달아오르고 막바지에 떤다
+            origin_fx.blade_gather(self, k, self.o.time)
+            dx, dy = origin_fx.tremble(k, self.o.time, self.i)
+        sprites.draw(sprites.origin_blade(self.angle), 1, int(self.x) // 2 * 2 + dx, int(self.y) // 2 * 2 + dy, 1)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -742,6 +784,8 @@ class Origin(BossBrain, Enemy):
             opts.pop('fan')
         if 'guard' in opts and self.history[-1:] == ['guard']:
             opts.pop('guard')
+        if 'qi' in opts and not self._reaches('qi'):                 # 검기는 바닥을 탄다: 같은 바닥에 서 있을 때만
+            opts.pop('qi')
         return self._balanced(opts)
 
     def _reaches(self, name):
@@ -751,6 +795,10 @@ class Origin(BossBrain, Enemy):
             return self.fan_spot() is not None
         if name in ('rain', 'meteor', 'greatblade', 'pillar', 'prison'):
             return True
+        if name == 'qi':
+            f = self.qi_floor()
+            p = self.player
+            return abs(p.y - f) < 40 and not self.room.line_blocked(self.x, f + 24, p.x, f + 24)
         if name == 'burst':
             cx, cy = self.body_center()
             px, py = self.player.center
@@ -821,6 +869,41 @@ class Origin(BossBrain, Enemy):
     def _wm(self):
         return O['windup_mult'][self.phase]
 
+    def blade_charge(self, blade):
+        """N1 모음: 이 검이 지금 예고 중인 공격에 쓰이면 그 예고의 진행 0~1, 아니면 0."""
+        if self.state != 'ATTACK' or not self.alive:
+            return 0.0
+        t, wm, pd, name = self.attack_time, self._wm(), self.pd, self.pattern
+
+        def k(a, d):
+            return max(0.0, min(1.0, (t - a) / max(d, 1e-3))) if t >= a else 0.0
+        if name == 'thrust':
+            gap, aim = O['thrust_gap'] * wm, O['thrust_aim'] * wm
+            for i, b in enumerate(pd.get('blades', ())):
+                if b is blade and i >= pd['launched']:
+                    t0 = 0.2 + i * gap
+                    return k(t0, aim) if t < t0 + aim else 0.0
+            return 0.0
+        if name in ('rain', 'prison', 'volley', 'qi') and blade not in pd.get('blades', ()):
+            return 0.0
+        if name == 'rain':
+            end = O['rain_rise'] + O['rain_warn'] * wm
+            return k(0.0, end) if t < end else 0.0
+        if name == 'prison':
+            return k(O['prison_form'], O['prison_warn'] * wm) if not pd.get('closed') else 0.0
+        if name == 'volley':
+            if 't0' not in pd:
+                return 0.0
+            st, kk = self.volley_phase(t)
+            return kk if st == 'align' else 0.0
+        if name == 'fan':
+            if not blade.home or pd.get('struck'):
+                return 0.0
+            return k(O['fan_vanish'], O['fan_appear'] * wm)
+        if name == 'qi':
+            return k(0.0, O['qi_warn'] * wm) if not pd.get('fired') else 0.0
+        return 0.0
+
     def _windup_time(self):
         """지금 패턴의 예고 시간 = 시작부터 처음 맞을 수 있는 때까지(초). 일반 적처럼 이 값을 읽는 것(봇의 피하기 등)이 쓴다."""
         wm = self._wm()
@@ -829,7 +912,7 @@ class Origin(BossBrain, Enemy):
                 'fan': O['fan_vanish'] + O['fan_appear'] * wm, 'prison': O['prison_form'] + O['prison_warn'] * wm,
                 'volley': O['volley_align'] * wm, 'pillar': O['pillar_warn'] * wm, 'chunk': O['chunk_flight'] + 0.2,
                 'greatblade': O['great_warn'] * wm + 0.25, 'meteor': O['meteor_warn'] * wm + 0.3,
-                'burst': O['burst_warn']}.get(name, 99.0)
+                'burst': O['burst_warn'], 'qi': O['qi_warn'] * wm}.get(name, 99.0)
 
     def _st_attack(self, dt):
         self.attack_time += dt
@@ -882,9 +965,22 @@ class Origin(BossBrain, Enemy):
                 pd['launched'] += 1
                 b.x, b.y = sx, sy
                 b.fly(pd['aims'][k], O['thrust_speed'], O['thrust_range'], dict(damage=O['thrust_damage'], tag='thrust'))
+                origin_fx.line_flash(sx, sy, pd['aims'][k], self._ray(sx, sy, pd['aims'][k], O['thrust_range']))   # N1
                 assets.play_new('origin_blade_fly', 'swing_critical')
                 effects.add_trauma(0.12)
         return pd['launched'] >= len(pd['blades']) and t >= 0.2 + (len(pd['blades']) - 1) * gap + aim + 0.25
+
+    def _ray(self, x, y, ang, reach):
+        """(x, y)에서 ang 방향으로 벽 칸·방 밖까지의 거리 (최대 reach)."""
+        a = math.radians(ang)
+        ca, sa = math.cos(a), math.sin(a)
+        d = 0.0
+        while d < reach:
+            tx, ty = x + ca * d, y + sa * d
+            if not (0 <= tx <= self.room.width and 0 <= ty <= self.room.height) or self.room.tile_at_world(tx, ty) == room_module.SOLID:
+                break
+            d += 16.0
+        return d
 
     def thrust_aims(self):
         """그리기·테스트: 지금 겨누는 (검, 각도, 고정됐나) 목록."""
@@ -956,7 +1052,7 @@ class Origin(BossBrain, Enemy):
         effects.spawn('origin-rain-impact', blade.x, land, duration=0.4)
         if BLADE_FX:                                                 # O4: 꽂히는 자리에서 결정 파편이 위로 튄다
             blade.hit_fx(blade.x, land)
-        effects.add_trauma(0.18)
+        origin_fx.impact(blade.x, land, 'small')                     # N1: 바닥 금·먼지·불티 (흔들림 포함)
         assets.play_new('origin_blade_stick', 'hit_crystal')
         game_world.add_object(hz.StuckBlade(self, blade, blade.x, land, O['rain_stay'][self.phase - 1]), game_world.LAYER_EFFECT)
 
@@ -1009,7 +1105,9 @@ class Origin(BossBrain, Enemy):
     def _fan_strike(self):
         cx, cy = self.body_center()
         effects.spawn('origin-fan', cx, cy, flip=self.face_dir < 0, duration=0.4)
+        origin_fx.fan_layers(cx, cy, self.face_dir < 0)               # N1: 어긋난 겹 검기 셋
         effects.add_trauma(0.4)
+        effects.request_hit_stop(0.03)
         assets.play_new('origin_fan', 'swing_enh3')
         p = self.player
         if self._player_alive() and p.hit_test(self.fan_box(), self):
@@ -1237,8 +1335,11 @@ class Origin(BossBrain, Enemy):
     # 9. 대검 (3페이즈): 화면 높이 절반짜리 대검이 표시된 세로 줄에 내리꽂힌다 (줄은 track초 동안 주인공을 따라간 뒤 고정)
     def _start_greatblade(self):
         self.pd = dict(x=self.player.x, dropped=False)
-        effects.add_trauma(0.2)
+        cx, cy = self.body_center()
+        origin_fx.ult_start(cx, cy, freeze=ULT_FREEZE, dim_life=O['great_warn'] * self._wm() + 0.6)   # N1 궁극기: 멈춤 + 어둠
+        effects.spawn('origin-phase', cx, cy, duration=0.6)
         assets.play_new('origin_great_warn', 'ark_field')
+        assets.play_new('n1_ult_start')
 
     def _run_greatblade(self, t, dt):
         import origin_hazards as hz
@@ -1287,10 +1388,48 @@ class Origin(BossBrain, Enemy):
     def _run_meteor(self, t, dt):
         return t >= O['meteor_warn'] * self._wm() + self.pd['n'] * O['meteor_gap'] + 0.5
 
+    # 11. 검기 날리기 (N1, 2페이즈~): 검 여섯이 앞 위에 모여 떨며 달아오른다(바닥에 노란 화살 띠) -> 한꺼번에 바닥을 내리찍고
+    #     진홍 검기 물결(origin_hazards.QiWave)이 바닥을 타고 주인공 쪽으로 달린다. 높이 qi_h라 뛰어넘거나 대시로 지나칠 수 있다.
+    def qi_floor(self):
+        return floor_at(self.room, self.x, self.y + 4)
+
+    def _start_qi(self):
+        d = 1 if self.player.x >= self.x else -1
+        self.face_dir = d
+        f = self.qi_floor()
+        self.pd = dict(floor=f, dir=d, x0=self.x + d * 70, fired=False, blades=self.ready_blades(6))
+        assets.play_sound('warn_low')
+        assets.play_new('n1_qi_charge')
+
+    def _run_qi(self, t, dt):
+        import origin_hazards as hz
+        pd = self.pd
+        warn = O['qi_warn'] * self._wm()
+        x0, f, d = pd['x0'], pd['floor'], pd['dir']
+        if not pd['fired']:
+            n = len(pd['blades'])
+            for i, b in enumerate(pd['blades']):                      # 모음: 내리찍을 자리 위로 부채꼴로 모인다 (칼끝이 바닥 쪽)
+                a = math.radians(90 + d * (-50 + 100 * i / max(1, n - 1)) * 0.6)
+                r = 150 + 18 * (i % 2)
+                b.go(x0 + math.cos(a) * r * 0.8, f + 40 + math.sin(a) * r, 2000.0,
+                     math.degrees(math.atan2(-(math.sin(a) * r + 40), -math.cos(a) * r * 0.8)))
+            if t >= warn:
+                pd['fired'] = True
+                for b in pd['blades']:
+                    ang = math.degrees(math.atan2(f + 6 - b.y, x0 - b.x))
+                    b.fly(ang, 2600.0, max(20.0, math.hypot(x0 - b.x, f + 6 - b.y) - 30), None)
+                game_world.add_object(hz.QiWave(self, x0, f, d), game_world.LAYER_EFFECT)
+                origin_fx.impact(x0, f, 'big')
+                assets.play_new('n1_qi_slash', 'swing_enh3')
+        return pd['fired'] and t >= warn + 0.45
+
     # 오버로드 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
     def _start_burst(self):
         self.pd = dict(done=False)
+        cx, cy = self.body_center()
+        origin_fx.ult_start(cx, cy, freeze=ULT_FREEZE * 0.8, dim_life=O['burst_warn'] + 0.8)       # N1 궁극기: 멈춤 + 어둠
         assets.play_new('origin_burst_charge', 'ark_field')
+        assets.play_new('n1_burst_suck')
         effects.float_text(self.x, self.y + self.hb_h + 90, BURST_WORD, CRIMSON, big=True, life=1.2)
 
     def _run_burst(self, t, dt):
@@ -1300,8 +1439,10 @@ class Origin(BossBrain, Enemy):
             pd['done'] = True
             cx, cy = self.body_center()
             effects.spawn('origin-burst', cx, cy, duration=0.9)
+            origin_fx.burst_rings(cx, cy)                                # N1: 겹 고리 셋 + 재
             effects.add_trauma(1.0)
             effects.request_flash(0.18)
+            effects.request_hit_stop(0.09 if not options.reduce_flash else 0.05)
             assets.play_new('origin_burst', 'overload')
             p = self.player
             px, py = p.center
@@ -1360,6 +1501,7 @@ class Origin(BossBrain, Enemy):
         self.phase = nxt
         cx, cy = self.body_center()
         effects.spawn('origin-phase', cx, cy, duration=0.6)
+        origin_fx.burst_rings(cx, cy)                                    # N1: 페이즈가 바뀌는 순간도 겹 고리 + 재
         effects.add_trauma(0.8)
         word = '공명' if nxt == 2 else '해방'
         effects.float_text(self.x, self.y + self.hb_h + 90, word, CRIMSON, big=True, life=1.2)
@@ -1535,6 +1677,12 @@ class Origin(BossBrain, Enemy):
         if not alive_or_fading:
             return
         alpha = 1.0 if self.alive else max(0.0, 1.0 - max(0.0, self.dead_time - 3.5) / 1.5)
+        if not self.hidden and self.alive:                # N1: 발밑 진홍 바닥 빛 (평소 숨 쉬고, 예고 중에는 짙어진다)
+            boost = 0.0
+            if self.state == 'ATTACK':
+                wt = self._windup_time()
+                boost = min(1.0, self.attack_time / wt) if wt < 90 and self.attack_time < wt else 0.0
+            origin_fx.floor_glow(self, floor_at(self.room, self.x, self.y + 4), boost)
         if not self.hidden and (self.alive or self.dead_time < 0.62):
             effects.draw_loop(self.aura_name(), x, y, self.time, flip=self.face_dir < 0)
         for b in self.blades:
@@ -1607,6 +1755,17 @@ class Origin(BossBrain, Enemy):
                 if b.home:
                     tx, ty = b.tip()
                     warn_fx.draw('n1-charge', tx, ty, t - O['fan_vanish'], total)
+        elif self.pattern == 'qi' and not self.pd.get('fired'):
+            total = O['qi_warn'] * wm
+            k = min(1.0, t / max(total, 1e-3))
+            import enemy_fx
+            d, x0, f = self.pd['dir'], self.pd['x0'], self.pd['floor']
+            reach = self._ray(x0, f + 24, 0.0 if d > 0 else 180.0, O['qi_range'])
+            enemy_fx.draw_rush(x0, f, reach * min(1.0, k * 1.4), d, t)       # 바닥을 타고 달려올 길 (노란 화살 띠)
+            warn_fx.draw('n1-mark', x0, f, t, total, row=1)                  # 내리찍을 자리
+            for b in self.pd['blades']:
+                tx, ty = b.tip()
+                warn_fx.draw('n1-charge', tx, ty, t, total)
         elif self.pattern == 'rain':
             rise = O['rain_rise'] + O['rain_warn'] * wm
             for b in self.pd['blades']:

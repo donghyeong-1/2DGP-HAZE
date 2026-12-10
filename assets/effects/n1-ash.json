@@ -1,0 +1,17 @@
+{
+ "id": "fx/n1-ash",
+ "frames": 30,
+ "frameSize": [
+  160,
+  120
+ ],
+ "columns": 30,
+ "fps": 15,
+ "loop": true,
+ "pivot": [
+  80,
+  60
+ ],
+ "scale": 2,
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

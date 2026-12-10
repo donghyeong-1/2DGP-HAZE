@@ -1,0 +1,17 @@
+{
+ "id": "fx/n1-qi-wave",
+ "frames": 6,
+ "frameSize": [
+  112,
+  72
+ ],
+ "columns": 6,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  80,
+  66
+ ],
+ "scale": 2,
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

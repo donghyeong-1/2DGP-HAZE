@@ -415,7 +415,7 @@ def _thorns(p, t, o):
 
 
 # 11. 세로 빛줄기 타일 (n2-shaft): 폭 14 논리 px, 길이 24 타일. 장: open / full0 / full1 / fade
-SHAFT_TILE = 24
+SHAFT_TILE = 96                         # 길게: 떨어지는 검 여섯 x 빛줄기 타일 수를 줄인다 (프레임 시간)
 SHAFT_FRAMES = ('open', 'full0', 'full1', 'fade')
 
 

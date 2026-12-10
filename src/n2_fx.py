@@ -29,8 +29,8 @@ AURA_ROWS = 4                           # n2-blade-aura 줄 = 방향 x 4 (1·2·
 CORE_ALPHA = (0.28, 0.4, 0.55)          # 심 박동의 세기 (페이즈)
 RIB_LIFE = (0.07, 0.22)                 # 리본 길이(초): 천천히 돌 때 ~ 쏘아질 때
 RIB_FAST = 1400.0                       # 이 빠르기에서 리본이 가장 길다
-RIB_STEP = 12.0                         # 리본 조각 간격(px)
-RIB_MAX = 26                            # 검 하나의 리본 조각 상한 (속도)
+RIB_STEP = 16.0                         # 리본 조각 간격(px). 조각은 80px라 이만큼 띄워도 겹쳐 이어진다 (프레임 시간)
+RIB_MAX = 18                            # 검 하나의 리본 조각 상한 (프레임 시간: 검 여섯 x 18)
 BOW_V = 900.0                           # 이보다 빠르면 앞머리 공기 원뿔
 SPARK_EVERY = 0.07
 SCAR_CAP = 40                           # 방에 남는 자국 상한 (오래된 것부터 지운다)
@@ -169,7 +169,7 @@ def draw_ribbon(blade):
         else:
             out.append((x, y, v32(dx, -dy), lv))
     for x, y, v, lv in reversed(out):                               # 꼬리부터 (머리가 위)
-        effects.draw_sheet_frame('n2-ribbon', _g(x), _g(y), (lv + 0.5) / 5, variant=v, glow=0.7 if lv < 2 else 0.0)
+        effects.draw_sheet_frame('n2-ribbon', _g(x), _g(y), (lv + 0.5) / 5, variant=v, glow=0.7 if lv == 0 else 0.0)
 
 
 def draw_bow(blade):

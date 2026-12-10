@@ -77,8 +77,8 @@ FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin
       'n1-qi', 'n1-fan-qi', 'n1-crack', 'n1-dust', 'n1-blade-glow', 'n1-floor-glow', 'n1-pillar', 'n1-burst-ring', 'n1-ash',
       'n1-qi-wave', 'n1-qi-slam', 'n1-qi-scar', 'n1-orbit-glow', 'n1-arc',
       'n2-blade-aura', 'n2-blade-core', 'n2-ribbon', 'n2-bow', 'n2-sparks', 'n2-fold', 'n2-reform', 'n2-stuck', 'n2-pull',   # N2 (tools/fx_n2.py)
-      'n2-thorns', 'n2-shaft', 'n2-rise-dust', 'n2-meteor-tail', 'n2-scorch', 'n2-hero-cut', 'n2-ceiling', 'n2-vignette', 'n2-cast',
-      'n2-qi-warn', 'n2-burst', 'n2-fire', 'n2-cutin')                                                                                    # N1: 공격 연출 (tools/fx_n1_atk.py)
+      'n2-thorns', 'n2-shaft', 'n2-rise-dust', 'n2-meteor-tail', 'n2-scorch', 'n2-hero-cut', 'n2-ceiling', 'n2-flare', 'n2-cast',
+      'n2-qi-warn', 'n2-burst', 'n2-fire', 'n2-cutin', 'n2-cutin-fx')                                                                                    # N1: 공격 연출 (tools/fx_n1_atk.py)
 
 
 def phase_sets(phase):
@@ -699,7 +699,7 @@ class Origin(BossBrain, Enemy):
                 self._arrived()
             return
         if BLADE_FX and self.phase >= 3 and getattr(self, '_n2_edge', None) is None:
-            self._n2_edge = n2_fx.edge(self)                   # N2: 3페이즈는 화면 가장자리에 옅은 진홍·재가 늘 깔린다
+            self._n2_edge = n2_fx.edge(self)                   # N2: 3페이즈는 재가 날리고 배경 쪽 빛이 숨 쉰다 (N2-fix: 가장자리 아님)
         self._track_alt(dt)
         self.brain_tick(dt)
         getattr(self, '_st_' + self.state.lower())(dt)
@@ -1526,7 +1526,7 @@ class Origin(BossBrain, Enemy):
                 origin_fx.qi_slam(x0, f, d)                          # N1-fix: 여섯 자루가 한꺼번에 떨어지는 무게
                 n2_fx.scar(x0, f, big=True)
                 if self.phase >= 3:
-                    n2_fx.room_hit(self, 'big', (0.0, -1.0))         # N2: 3페이즈 검기는 방이 반응한다
+                    n2_fx.room_hit(self, 'big', (0.0, -1.0), x0, f)  # N2: 3페이즈 검기는 방이 반응한다
                 else:
                     effects.add_kick(0.0, -1.0, 7)
                 assets.play_new('n1_qi_slash', 'swing_enh3')

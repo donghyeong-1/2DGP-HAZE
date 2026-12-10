@@ -9,7 +9,7 @@
      기둥·조각 먼지 기둥, 낙하 불길 꼬리).
   ③ 남음: 닿은 자리의 그을음·잔불·연기(n2-scorch) 3초, 그 뒤 어두운 자국으로 남아 방이 싸운 흔적으로 덮인다(최대 SCAR_CAP개).
      주인공이 N-00에게 맞으면 몸 위로 진홍 베인 줄(n2-hero-cut).
-  ④ 방: 큰 공격에 천장 먼지·조각(n2-ceiling), 가장자리 붉은 기운(n2-vignette), 방 빛의 깜빡임, 방향이 있는 카메라 킥.
+  ④ 방: 큰 공격에 천장 먼지·조각(n2-ceiling), 닿은 자리에서 번지는 빛(n2-flare, N2-fix: 화면 가장자리는 주인공 신호라 쓰지 않음), 방 빛의 깜빡임, 방향이 있는 카메라 킥.
      3페이즈는 서 있을 때도 가장자리에 옅은 진홍과 재.
   ⑤ 약점 넷: 검기 예고(warn_fx.draw_run), 오버로드 폭발(n2-burst + 남는 불 n2-fire), 궁극기 컷인(n2-cutin, 멈춤 안에서만), 페이즈 전환.
 모든 그림은 구운 시트(tools/fx_n2.py). 실행 중 사각형·선 이펙트 없음(컷인 띠는 cut_in과 같은 UI 띠). 난수는 이 모듈의 RNG만 쓴다
@@ -387,18 +387,32 @@ def hero_cut(player, from_x):
 
 # ----------------------------------------------------------------------------------------------------------------
 # ④ 방
+FLARE_LIFE = 0.35                       # N2-fix 4: 큰 공격의 빛은 닿은 자리에서 번지고 이만큼만 (예전: 화면 가장자리 전체, 0.6초)
+
+
 class Edge:
-    """화면 가장자리의 붉은 기운 (빛 층, 화면 좌표). base = 늘 깔린 세기(3페이즈), pulse = 큰 공격의 번쩍 (곧 줄어든다).
-    3페이즈면 재가 화면을 가로질러 날린다. 이펙트 층의 맨 끝에 한 번만 둔다."""
+    """방의 반응 (이펙트 층의 맨 끝에 한 번만). 이름은 N2 그대로지만 N2-fix부터 화면 가장자리는 붉히지 않는다:
+    붉은 가장자리가 심장 박자로 뛰는 것은 주인공의 체력 낮음·기절 신호(atmosphere·ui의 붉은 비네트 그림)라서.
+    - 큰 공격: 내려친 자리에서 바닥을 따라 번지는 빛(n2-flare, FLARE_LIFE초).
+    - 3페이즈: 재가 화면을 가로질러 날리고, N-00 뒤 배경 쪽에 진홍 빛이 천천히 숨 쉰다(BackGlow, 캐릭터 아래).
+    base() = 그 배경 빛의 세기."""
 
     def __init__(self, owner):
         self.owner = owner
-        self.pulse = 0.0
+        self.flares = []                # [x, y, 지난 시간, 세기]
         self.t = 0.0
+        self.back = BackGlow(self)
+        game_world.add_object(self.back, game_world.LAYER_BACKGROUND)
+
+    def flare(self, x, y, k):
+        self.flares.append([x, y, 0.0, k])
+        del self.flares[:-4]
 
     def update(self, dt):
         self.t += dt
-        self.pulse = max(0.0, self.pulse - dt * 1.6)
+        for f in self.flares:
+            f[2] += dt
+        self.flares = [f for f in self.flares if f[2] < FLARE_LIFE]
         o = self.owner
         if not o.alive and o.dead_time > 2.0:
             game_world.remove_object(self)
@@ -411,20 +425,38 @@ class Edge:
 
     def draw(self):
         import camera
-        a = min(1.0, self.base() + self.pulse) * (0.5 if options.reduce_flash else 1.0)
-        left, bottom = camera.to_world(0, 0)
-        sx, sy = effects.shake_offset()
-        left, bottom = left - sx, bottom - sy
-        if a > 0.02:
-            info = effects.sheet_info('n2-vignette')
-            fw, fh = info['frameSize']
-            g = assets.image('light/glow_n2-vignette.png')
-            assets.draw_clip_added(g, 0, 0, fw, fh, left, bottom, '', info.get('scale', 2), a)
+        for x, y, t, k in self.flares:
+            a = k * (1 - t / FLARE_LIFE) ** 1.5
+            if a > 0.02:
+                effects.draw_sheet_frame('n2-flare', _g(x), _g(y), 0.0, glow=a)
         if self.owner.alive and self.owner.phase >= 3:                 # 재가 날린다 (화면 좌표에 묶인 몇 자리)
+            left, bottom = camera.to_world(0, 0)
+            sx, sy = effects.shake_offset()
+            left, bottom = left - sx, bottom - sy
             for i, (fx_, fy_) in enumerate(((0.12, 0.8), (0.36, 0.55), (0.62, 0.85), (0.85, 0.4), (0.5, 0.2))):
                 x = left + (fx_ * config.SCREEN_W + self.t * (22 + i * 5)) % config.SCREEN_W
                 y = bottom + (fy_ * config.SCREEN_H - self.t * (14 + i * 3)) % config.SCREEN_H
                 effects.draw_loop('n1-ash', _g(x), _g(y), self.t + i * 0.4)
+
+
+class BackGlow:
+    """3페이즈: N-00 뒤 바닥에서 배경 벽으로 번지는 옅은 진홍 빛 (배경 층, 방 그림 바로 뒤 = 캐릭터·이펙트 아래)."""
+
+    def __init__(self, edge):
+        self.edge = edge
+
+    def update(self, dt):
+        if self.edge not in game_world.world[game_world.LAYER_EFFECT]:
+            game_world.remove_object(self)
+
+    def draw(self):
+        a = self.edge.base()
+        o = self.edge.owner
+        if a <= 0.02 or not o.alive:
+            return
+        import origin
+        f = origin.floor_at(o.room, o.x, o.y)
+        effects.draw_sheet_frame('n2-flare', _g(o.x), _g(f), 0.0, glow=a * 1.4)
 
 
 def edge(owner):
@@ -459,10 +491,14 @@ def flicker(strength=0.35):
 
 
 @_fx_only()
-def room_hit(owner, weight, kick=(0.0, -1.0)):
-    """큰 공격이 닿았을 때 방이 반응한다. weight: 'big' / 'ult'. kick = 카메라를 미는 방향 (아래로 꽂히면 (0, -1))."""
+def room_hit(owner, weight, kick=(0.0, -1.0), x=None, y=None):
+    """큰 공격이 닿았을 때 방이 반응한다. weight: 'big' / 'ult'. kick = 카메라를 미는 방향 (아래로 꽂히면 (0, -1)).
+    (x, y) = 닿은 자리(바닥): 거기서 빛이 번진다 (없으면 N-00 발밑)."""
     big = weight == 'ult'
-    edge(owner).pulse = max(edge(owner).pulse, 1.0 if big else 0.7)
+    if x is None:
+        import origin
+        x, y = owner.x, origin.floor_at(owner.room, owner.x, owner.y)
+    edge(owner).flare(x, y, 1.0 if big else 0.7)
     ceiling(owner, 5 if big else 3)
     flicker(0.4 if big else 0.25)
     effects.add_kick(kick[0], kick[1], 14 if big else 9)
@@ -517,7 +553,7 @@ def burst(owner, cx, cy, radius):
         if i % 2 == 0:
             scar(x, f, big=abs(i - 4) < 2)
     game_world.add_object(Fires(spots), game_world.LAYER_EFFECT)
-    room_hit(owner, 'ult', (0.0, 0.0))
+    room_hit(owner, 'ult', (0.0, 0.0), cx, origin.floor_at(room, cx, cy + 20))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -525,7 +561,9 @@ def burst(owner, cx, cy, radius):
 class UltCutIn:
     """대검·오버로드 시작의 멈춤(0.45·0.36초) 안에 N-00의 눈 띠. 처음 한 번은 온전히(띠가 열리고, 눈이 미끄러지고, 닫힘),
     그 뒤로는 짧게(띠가 얇고 눈만 한 번 번쩍). 멈춤이 끝나면 사라진다: 예고 시간은 멈춘 동안 흐르지 않는다(지금 규칙 그대로)."""
-    SCALE = 5
+    SCALE = 2                                   # N2-fix: PixelLab 눈 가까이 그림(1배 396x112)을 점 2px로 (예전: 얼굴 초상을 4~5배)
+    IRIS = ((135, 57), (252, 57))               # 1배 그림의 두 눈동자 (tools/fx_n2.py CUT_IRIS)
+    TOP = 30                                    # 띠는 화면 위 1/4 (위에서 30~270px): 노란 기둥 예고의 바닥 쪽·주인공 자리를 가리지 않는다
 
     def __init__(self, phase, total, full):
         self.row = 1 if phase >= 3 else 0
@@ -539,6 +577,25 @@ class UltCutIn:
     def update(self, dt):
         game_world.remove_object(self)              # 세계가 다시 움직이면 (멈춤이 끝나면) 사라진다
 
+    def _fill(self, k, cy, cut_px):
+        """띠를 채우는 시트(n2-cutin-fx): 찢긴 가장자리 빛·양옆 빛줄기·눈 뜰 때 번쩍임. 띠가 열린 만큼 가운데만."""
+        info = effects.sheet_info('n2-cutin-fx')
+        fw, fh = info['frameSize']
+        n = info['columns']
+        if options.reduce_flash and 0.12 < k < 0.4:                       # 번쩍임 줄이기: 흰 빛줄기 장을 건너뛴다
+            k = 0.45
+        i = min(n - 1, int(k * n))
+        img = assets.image('effects/n2-cutin-fx.png')
+        cut = min(fh, max(2, cut_px // self.SCALE))
+        top = (fh - cut) // 2
+        left, bottom = i * fw, img.h - (self.row + 1) * fh + top
+        x, y = config.SCREEN_W // 2 - fw * self.SCALE // 2, cy - cut * self.SCALE // 2
+        g = effects.glow_of('n2-cutin-fx')
+        if g is not None:
+            assets.draw_clip_added(assets.image(g), left, bottom, fw, cut, x, y, '', self.SCALE,
+                                   effects.GLOW_ALPHA * (0.5 if options.reduce_flash else 1.0))
+        assets.draw_clip(img, left, bottom, fw, cut, x, y, '', self.SCALE)
+
     def draw(self):
         if effects.hit_stop_left <= 0:
             return
@@ -546,10 +603,10 @@ class UltCutIn:
         W, H = config.SCREEN_W, config.SCREEN_H
         info = effects.sheet_info('n2-cutin')
         fw, fh = info['frameSize']
-        s = self.SCALE if self.full else 4
-        band = fh * s + 24
+        s = self.SCALE
+        band = (effects.sheet_info('n2-cutin-fx')['frameSize'][1] * s) if self.full else 150
         if self.full:
-            open_k = min(1.0, k / 0.18) if k < 0.82 else max(0.0, (1.0 - k) / 0.18)
+            open_k = min(1.0, k / 0.16) if k < 0.82 else max(0.0, (1.0 - k) / 0.18)
         else:
             open_k = min(1.0, k / 0.12) if k < 0.6 else max(0.0, (1.0 - k) / 0.4)
         h = int(band * open_k) // 2 * 2
@@ -558,24 +615,21 @@ class UltCutIn:
         off = assets.draw_offset
         assets.draw_offset = (0, 0)
         try:
-            cy = H * 62 // 100
+            cy = H - self.TOP - band // 2
             y0 = cy - h // 2
             assets.draw_rect_color(-16, y0, W + 32, h, (8, 2, 6))                   # 띠 (cut_in의 닫히는 띠와 같은 UI)
-            assets.draw_rect_color(-16, y0 + h - 4, W + 32, 4, (200, 24, 70))
-            assets.draw_rect_color(-16, y0, W + 32, 4, (200, 24, 70))
+            self._fill(k, cy, h)
             slide = (1 - (1 - min(1.0, k / 0.7)) ** 3) * 60 if self.full else 0
             x = W // 2 - fw * s // 2 + int(90 - slide) // 2 * 2
             img = assets.image('effects/n2-cutin.png')
-            fy = cy - fh * s // 2
-            if h >= band - 2:
-                assets.draw_clip(img, 0, img.h - (self.row + 1) * fh, fw, fh, x, fy, '', s)
-            else:
-                cut = max(1, (h - 8) // s)                                        # 열리는 동안은 가운데 줄만
-                top = (fh - cut) // 2
-                assets.draw_clip(img, 0, img.h - (self.row + 1) * fh + top, fw, cut, x, cy - cut * s // 2, '', s)
-            if not options.reduce_flash and 0.3 < k < 0.5:                       # 눈이 번쩍 (흰 섬광 대신 진홍 빛만)
-                effects.draw_sheet_frame('n1-orbit-glow', x + int(fw * s * 0.62) // 2 * 2, fy + int(fh * s * 0.5) // 2 * 2, 0.0,
-                                         variant=2)
+            cut = min(fh, max(1, (h - 8) // s))                                     # 열리는 동안은 가운데 줄만 (눈꺼풀이 열리듯)
+            top = (fh - cut) // 2
+            assets.draw_clip(img, 0, img.h - fh + top, fw, cut, x, cy - cut * s // 2, '', s)
+            lo, hi = (0.14, 0.36) if self.full else (0.1, 0.3)
+            if not options.reduce_flash and lo < k < hi and h >= 60:              # 눈을 뜨는 순간 두 눈동자가 번쩍 (진홍 빛)
+                fy = cy - fh * s // 2
+                for ix, iy in self.IRIS:
+                    effects.draw_sheet_frame('n1-orbit-glow', x + ix * s, fy + (fh - iy) * s, 0.0, variant=2)
         finally:
             assets.draw_offset = off
 

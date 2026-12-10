@@ -70,9 +70,61 @@ def burst(a):
     s.close()
 
 
+def cutin(a):
+    """눈 띠: 대검(처음, 온전히)과 오버로드(두 번째, 짧게)의 멈춤 안을 원래 크기 화면으로 찍어 --raw 폴더에 <tag>_cutin_<i>.png.
+    전(N2) 그림은 N2 커밋을 꺼낸 폴더에서 이 파일을 돌려 찍는다 (UltCutIn 코드가 달라서 시트만 바꿔 끼울 수 없다)."""
+    import json
+    import effects
+    s = _shooter(a.display)
+    random.seed(11)
+    st, b = N1._origin_setup(s, 3, 430)
+    os.makedirs(a.raw, exist_ok=True)
+    labels = []
+    for name, word, ks in (('greatblade', '처음·대검', (0.08, 0.2, 0.3, 0.6)), ('burst', '두 번째·오버로드', (0.15, 0.25))):
+        if name == 'burst':
+            b.self_gauge = 100.0
+        b.start_pattern(name)
+        total = effects.hit_stop_left
+        for kk in ks:
+            N1._until(s, lambda: 1.0 - effects.hit_stop_left / max(total, 1e-3) >= kk or effects.hit_stop_left <= 0, 120)
+            k = 1.0 - effects.hit_stop_left / max(total, 1e-3)
+            s.grab().save(os.path.join(a.raw, f'{a.tag}_cutin_{len(labels)}.png'))
+            labels.append(f'{word} 멈춤 {k * 100:.0f}% ({total:.2f}초)')
+        N1._until(s, lambda: b.state != 'ATTACK', 900)
+        s.step(30)
+    json.dump(labels, open(os.path.join(a.raw, f'{a.tag}_cutin.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    s.close()
+
+
+def cutin_board(a):
+    """N2fix_cutin.png: 띠 둘레 원래 크기(화면 위쪽 1920x600), 윗줄 전·아랫줄 후.
+    N2fix_cutin_screen.png: 화면 전체 반 크기, 눈이 다 뜬 장 (노란 기둥 예고의 바닥 쪽·주인공이 보이는지)."""
+    import json
+    from PIL import Image
+    from x4_shots import label, sheet
+    rows = {}
+    for tag in ('before', 'after'):
+        labels = json.load(open(os.path.join(a.raw, f'{tag}_cutin.json'), encoding='utf-8'))
+        rows[tag] = [(Image.open(os.path.join(a.raw, f'{tag}_cutin_{i}.png')).convert('RGB'), t) for i, t in enumerate(labels)]
+    word = {'before': '전(N2)', 'after': '후(N2-fix)'}
+    tiles = []
+    for tag in ('before', 'after'):
+        for img, t in rows[tag][:4]:
+            tiles.append(label(img.crop((0, 0, img.width, 600)), f'{word[tag]} {t}'))
+    sheet(tiles, 4, os.path.join(a.review, 'N2fix_cutin.png'))
+    tiles = []
+    for tag in ('before', 'after'):
+        for i in (2, 5):
+            img, t = rows[tag][i]
+            tiles.append(label(img.resize((img.width // 2, img.height // 2), Image.NEAREST), f'{word[tag]} {t} · 화면 전체 반 크기'))
+    sheet(tiles, 2, os.path.join(a.review, 'N2fix_cutin_screen.png'))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('burst',))
+    ap.add_argument('what', choices=('burst', 'cutin', 'cutin_board'))
+    ap.add_argument('--tag', default='after')
+    ap.add_argument('--raw', default=os.path.join(REVIEW, 'n2_raw'))
     ap.add_argument('--old', help='N2 커밋의 시트를 꺼내 둔 폴더 (effects/, light/)')
     ap.add_argument('--review', default=REVIEW)
     ap.add_argument('--display', type=int)

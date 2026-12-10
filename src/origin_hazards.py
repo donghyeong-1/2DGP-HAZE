@@ -283,7 +283,7 @@ class GreatBlade:
                 origin_fx.impact(self.x, self.floor, 'ult')                  # N1: 큰 바닥 금(오래 남는다)·먼지 고리·멈춤
                 import n2_fx
                 if _owner_alive(o):
-                    n2_fx.room_hit(o, 'ult', (0.0, -1.0))                   # N2: 천장 먼지·빛 흔들림·화면 가장자리·아래로 밀림
+                    n2_fx.room_hit(o, 'ult', (0.0, -1.0), self.x, self.floor)   # N2: 천장 먼지·빛 흔들림·닿은 자리에서 번지는 빛·아래로 밀림
                 assets.play_new('n1_great_crack')
                 effects.ground_slam(self.x, self.floor, 1.2, (255, 120, 140))
                 assets.play_new('origin_great_impact', 'ult_final_gauntlet')

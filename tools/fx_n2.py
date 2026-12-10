@@ -22,12 +22,13 @@
   n2-scorch       닿은 자리의 그을음 + 잔불 + 연기 (한 번 3초, 마지막 장은 남는 자국). 줄 0 작음 / 1 큼
   n2-hero-cut     주인공 몸 위를 스치는 진홍 베인 줄 (한 번, 줄 2)
   n2-ceiling      천장에서 떨어지는 먼지·조각 (한 번, 줄 2)
-  n2-vignette     화면 가장자리의 붉은 기운 (빛 층만, 960x540 논리 = 화면 전체)
+  n2-flare        큰 공격이 닿은 자리에서 바닥을 따라 번지는 빛 (빛 층만. N2-fix: 화면 가장자리 붉은 기운 n2-vignette를 대신)
   n2-cast         기술을 쓸 때 발밑에서 치솟는 기운 (한 번)
   n2-qi-warn      검기 예고: 바닥을 따라 달려올 길의 빛 장막 (가로 타일, 장 dim/fill0/fill1/lock0/lock1/calm, 높이 = 판정 72px)
   n2-burst        오버로드 폭발: 찢어진 불길 덩어리가 여러 겹으로 밀려 나간다 (한 번, 반지름 = 판정 400px)
   n2-fire         폭발이 지나간 자리에 남는 불 (반복 6장)
-  n2-cutin        궁극기 컷인: N-00의 눈 띠 (origin_v6/face_a·face_b를 64색으로, 줄 = P1·P2 / P3)
+  n2-cutin        궁극기 컷인: N-00의 눈 띠 (N2-fix: PixelLab 눈 가까이 그림 origin_v6/raw_cutin/eyes_1x.png, 2배로 놓음)
+  n2-cutin-fx     눈 띠를 채우는 찢긴 가장자리 빛·양옆 빛줄기·눈 뜰 때 번쩍임 (진행도 12장, 줄 = P1·2 / P3)
 
   python tools/fx_n2.py --look [이름...]   모아 보기 (shots/fx/<이름>.png)
   python tools/fx_n2.py [이름...]          assets/effects/<이름>.png·json, assets/light/glow_<이름>.png
@@ -612,34 +613,51 @@ def _ceil_create(o):
     return F()
 
 
-# 17. 화면 가장자리 붉은 기운 (n2-vignette): 빛 층만 (색 층은 비움). 960x540 논리 = 1920x1080. 가장자리가 들쭉날쭉 (불길처럼)
-def build_vignette(look):
-    w, h = 960, 540
-    p = fx.Painter(w, h, 0, 0, seed=2261)
-    X, Y = p.X, p.Y
-    dx = np.minimum(X, w - X)
-    dy = np.minimum(Y, h - Y)
-    ang = np.arctan2(Y - h / 2, X - w / 2)
-    wob = 1 + 0.35 * np.sin(ang * 7 + 1.3) * np.sin(ang * 3 - 0.4) + 0.15 * np.sin(ang * 17)
-    d = np.minimum(dx, dy * 1.4) / (70 * wob)
-    f = np.clip(1 - d, 0, 1) ** 2.2
-    p.light += (f * 150)[..., None] * np.array(C[1], np.float32) / 255.0
-    p.light += (np.clip(1 - d * 2.2, 0, 1) ** 2 * 90)[..., None] * np.array(C[2], np.float32) / 255.0
+# 17b. 내려친 자리에서 번지는 빛 (n2-flare, N2-fix 4): 빛 층만. 바닥(기준점) 위로 넓게 반달 모양, 바닥을 따라 더 멀리,
+#      가장자리는 찢긴 빛살. 화면 가장자리 빛(주인공의 체력 낮음 신호와 같은 꼴)을 대신한다. 게임이 0.35초에 걸쳐 알파를 줄인다.
+FLARE_W, FLARE_H, FLARE_OY = 560, 220, 200
+
+
+def _flare_painter(seed=2265):
+    w, h = FLARE_W, FLARE_H
+    p = fx.Painter(w, h, w // 2, FLARE_OY, seed=seed)
+    X, Y = p.X, -p.Y                                        # Y: 위로 +
+    ang = np.arctan2(np.maximum(Y, 0) + 0.5, X)             # 0 = 오른쪽 바닥, pi/2 = 위, pi = 왼쪽 바닥
+    rng = np.random.default_rng(seed)
+    k = np.arange(1, 9)[:, None, None]
+    ph = rng.uniform(0, 2 * np.pi, (8, 1, 1))
+    amp = rng.uniform(0.3, 1.0, (8, 1, 1)) / k ** 0.8
+    torn = (amp * np.sin(ang[None] * k * 5.3 + ph)).sum(0)  # 불규칙한 빛살 (고른 해살이 아니게)
+    rays = 0.82 + 0.16 * torn
+    flat = 1 + 1.6 * np.cos(ang) ** 4                       # 바닥을 따라 훨씬 멀리
+    r = np.hypot(X / (175 * flat), Y / 165) / rays
+    up = np.clip((Y + 6) / 6, 0, 1)                         # 바닥 아래로는 거의 안 번진다
+    body = np.clip(1 - r, 0, 1) ** 1.5 * up
+    p.light += (body * 160)[..., None] * np.array(C[1], np.float32) / 255.0
+    p.light += (np.clip(1 - r * 1.6, 0, 1) ** 1.6 * up * 150)[..., None] * np.array(C[2], np.float32) / 255.0
+    p.light += (np.clip(1 - r * 4.0, 0, 1) ** 2 * up * 120)[..., None] * np.array(C[3], np.float32) / 255.0   # 닿은 점의 뜨거운 심
+    floor = np.clip(1 - np.abs(Y) / 6, 0, 1) * np.clip(1 - np.abs(X) / 275, 0, 1) ** 1.2   # 바닥 윗면을 달리는 얇은 빛
+    p.light += (floor * 150)[..., None] * np.array(C[3], np.float32) / 255.0
+    return p
+
+
+def build_flare(look):
+    p = _flare_painter()
     frames = [p.images()]
     if look:
         from PIL import Image
-        img = Image.new('RGB', (w, h), (20, 24, 34))
-        light = frames[0][1]
-        base = np.asarray(img, np.float32)
-        lg = np.asarray(light, np.float32)
-        out = np.clip(base + lg[..., :3] * lg[..., 3:] / 255.0, 0, 255).astype(np.uint8)
-        path = os.path.join(fx.ROOT, 'shots', 'fx', 'n2-vignette.png')
-        Image.fromarray(out).save(path)
+        w, h = FLARE_W, FLARE_H
+        base = np.zeros((h, w, 3), np.float32) + np.array((20, 16, 28), np.float32)
+        base[FLARE_OY:] = (70, 22, 30)                       # 바닥 칸 자리
+        lg = np.asarray(frames[0][1], np.float32)
+        out = np.clip(base + lg[..., :3] * lg[..., 3:] / 255.0 * 0.85, 0, 255).astype(np.uint8)
+        path = os.path.join(fx.ROOT, 'shots', 'fx', 'n2-flare.png')
+        Image.fromarray(out).resize((w * 2, h * 2), Image.NEAREST).save(path)
         print('본다', path)
         return
-    fx.export('n2-vignette', dict(size=[w, h], origin=[0, 0], duration=1 / 30, fps=30), [frames])
-    export_json('n2-vignette', {})
-    print('구움 n2-vignette')
+    fx.export('n2-flare', dict(size=[FLARE_W, FLARE_H], origin=[FLARE_W // 2, FLARE_OY], duration=1 / 30, fps=30), [frames])
+    export_json('n2-flare', {})
+    print('구움 n2-flare')
 
 
 # 18. 발밑에서 치솟는 기운 (n2-cast): 바닥 기준. 진홍 혀 여럿이 솟아 흩어진다 (0.5초)
@@ -837,39 +855,149 @@ def _fire(p, ph, o):
     p.glow(0, -6, 16, C[2], 60)
 
 
-# 22. 궁극기 컷인 눈 띠 (n2-cutin): face_a(1·2페이즈)·face_b(3페이즈)의 눈 둘레를 잘라 64색으로. 게임이 정수 배로 키워 띠 안에 놓는다.
-CUT_BOX = {'face_a': (10, 22, 94, 46), 'face_b': (10, 24, 94, 48)}
+# 22. 궁극기 컷인 눈 띠 (n2-cutin): N2-fix 2부터 PixelLab으로 새로 만든 눈 가까이 그림(1배 396x112, 간수 화풍 기준)을
+#     게임이 2배(점 2px)로 놓는다. 예전(N2)은 얼굴 초상(face_a·face_b)의 눈 둘레를 4~5배로 키워 뭉개졌다.
+#     양옆 끝은 찢긴 모양으로 지워 띠에 녹아들게 한다 (네모난 끝이 보이지 않게).
+CUT_SRC = os.path.join('assets', 'sprites', 'pixellab', 'origin_v6', 'raw_cutin', 'eyes_1x.png')
+CUT_IRIS = ((135, 57), (252, 57))         # 1배 그림에서 두 눈동자 가운데 (번쩍임·빛줄기가 여기서 나간다)
 
 
 def build_cutin(look):
     from PIL import Image
-    crops = [Image.open(os.path.join(fx.ROOT, 'assets', 'sprites', 'pixellab', 'origin_v6', name + '.png')).convert('RGBA').crop(CUT_BOX[name])
-             for name in ('face_a', 'face_b')]
-    w, h = crops[0].size
-    sheet = Image.new('RGBA', (w, h * 2), (0, 0, 0, 0))
-    for i, r in enumerate(crops):
-        sheet.paste(r, (0, i * h))
-    a = np.asarray(sheet)                                         # 두 줄을 한꺼번에 64색 안으로 (따로 하면 합이 넘는다)
+    src = Image.open(os.path.join(fx.ROOT, CUT_SRC)).convert('RGBA')
+    w, h = src.size
+    a = np.asarray(src).copy()
+    xs = np.arange(w)[None, :].repeat(h, 0)
+    ys = np.arange(h)[:, None].repeat(w, 1)
+    edge = np.minimum(xs, w - 1 - xs).astype(np.float32)            # 양옆 끝까지의 거리
+    tear = 10 + 18 * hash01(ys // 3 * 7 + (xs < w // 2) * 1000) + 6 * np.sin(ys * 0.35)
+    keep = edge > tear
+    keep &= ~((edge < tear + 14) & (hash01(xs // 2 * 131 + ys // 2 * 17) < 0.45))   # 끝 가까이는 조각조각
+    a[..., 3] = np.where(keep & (a[..., 3] > 127), 255, 0)
     rgb = Image.fromarray(a[..., :3]).quantize(colors=60, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     out = np.zeros(a.shape, np.uint8)
     out[..., :3] = np.asarray(rgb)
-    out[..., 3] = np.where(a[..., 3] > 127, 255, 0)
+    out[..., 3] = a[..., 3]
     sheet = Image.fromarray(out, 'RGBA')
     if look:
         path = os.path.join(fx.ROOT, 'shots', 'fx', 'n2-cutin.png')
-        big = Image.new('RGB', (w * 5, h * 2 * 5), (9, 14, 24))
-        big.paste(sheet.resize((w * 5, h * 2 * 5), Image.NEAREST), (0, 0), sheet.resize((w * 5, h * 2 * 5), Image.NEAREST))
+        big = Image.new('RGB', (w * 2 + 80, h * 2 + 40), (8, 2, 6))
+        sb = sheet.resize((w * 2, h * 2), Image.NEAREST)
+        big.paste(sb, (40, 20), sb)
         big.save(path)
         print('본다', path)
         return
     sheet.save(os.path.join(fx.ROOT, 'assets', 'effects', 'n2-cutin.png'))
-    info = {'id': 'fx/n2-cutin', 'frames': 2, 'frameSize': [w, h], 'columns': 1, 'fps': 1, 'loop': False, 'pivot': [w // 2, h // 2],
-            'scale': 4, 'variants': 2, 'source': 'tools/fx_n2.py: assets/sprites/pixellab/origin_v6/face_a·face_b (PixelLab) 눈 띠를 64색으로'}
+    info = {'id': 'fx/n2-cutin', 'frames': 1, 'frameSize': [w, h], 'columns': 1, 'fps': 1, 'loop': False, 'pivot': [w // 2, h // 2],
+            'scale': 2, 'source': 'tools/fx_n2.py: ' + CUT_SRC.replace(os.sep, '/') + ' (PixelLab create_image_pro, 간수 화풍 기준) 양옆 끝을 찢어 64색으로'}
     json.dump(info, open(os.path.join(fx.ROOT, 'assets', 'effects', 'n2-cutin.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     gp = os.path.join(fx.ROOT, 'assets', 'light', 'glow_n2-cutin.png')
     if os.path.exists(gp):
         os.remove(gp)
     print('구움 n2-cutin')
+
+
+# 22b. 눈 띠를 채우는 것 (n2-cutin-fx, N2-fix 2): 띠 전체(960x120 논리 = 1920x240)에 진행도(0~1)에 따라 12장, 줄 = P1·2 / P3.
+#      - 띠 위아래 가장자리: 찢긴 진홍 빛 (곧은 테두리 대신)
+#      - 눈에서 양옆으로 달려 나가는 진홍 빛줄기·속도선 (눈 그림 밖의 빈 띠를 채운다)
+#      - 눈을 뜨는 순간(진행 0.16~0.36) 두 눈동자 높이에서 흰·분홍 빛줄기가 띠 끝까지 번쩍 뻗는다
+#      게임은 띠(검은 판) -> 이 시트 -> 눈 그림 -> 눈동자 번쩍임 순서로 그린다.
+CUTFX_W, CUTFX_H, CUTFX_N = 960, 120, 12
+CUTFX_META = dict(size=[CUTFX_W, CUTFX_H], origin=[CUTFX_W // 2, CUTFX_H // 2], duration=1.0, fps=12)
+
+
+def _cutfx_frame(t, p3, seed):
+    w, h = CUTFX_W, CUTFX_H
+    p = fx.Painter(w, h, w // 2, h // 2, seed=seed)
+    X, Y = p.X, p.Y
+    rng = fx.Rng(seed)
+    idx = np.full(X.shape, -1, np.int64)
+    lum = np.zeros(X.shape, np.float32)
+    life = min(1.0, t / 0.16) * (1.0 if t < 0.82 else max(0.0, (1.0 - t) / 0.18))   # 띠가 열리고 닫히는 것과 같은 박자
+    # 1) 위아래 가장자리의 찢긴 빛 (혀가 안쪽으로)
+    k = 1.5 if p3 else 1.0
+    step = int(t * 24)                                        # 혀는 두 장마다 다시 솟는다 (일렁임)
+    cell = np.floor((X + 4 * np.sin(Y * 0.3 + step)) / 9).astype(np.int64)
+    for sgn in (-1, 1):
+        hsh = hash01(cell * 13 + step * 7 + p3 * 3 + (sgn > 0) * 101)
+        hgt = (3 + 11 * hsh ** 1.6 * k) * (0.5 + 0.5 * life)
+        cx = (cell + 0.5 + (hash01(cell * 5 + (sgn > 0) * 77) - 0.5) * 0.5) * 9
+        hw = 2.5 + 2.5 * hash01(cell * 3 + step)
+        d = h / 2 - sgn * Y                                   # 그 가장자리에서 안쪽으로 잰 거리
+        f = d / np.maximum(hgt, 1)
+        lean = (hash01(cell * 11) - 0.5) * 6 * f              # 혀 끝이 옆으로 눕는다
+        on = (d >= 0) & ((f < 1) & (np.abs(X - cx - lean) < hw * np.clip(1 - f, 0, 1) ** 0.8 + 0.3) | (d < 1.5))
+        ci = np.where(f < 0.2, 3, np.where(f < 0.55, 2, 1))
+        idx = np.where(on & (ci > idx), ci, idx)
+        lum += on * np.clip(1 - f, 0, 1) * 0.8
+    # 2) 눈에서 양옆으로 달려 나가는 빛줄기 (눈 그림 밖, |x| > 150부터 보인다)
+    n = 96 if p3 else 72
+    for i in range(n):
+        side = 1 if i % 2 else -1
+        y = round(rng.range(-50, 50))
+        t0 = rng.range(-0.3, 0.75)
+        v = rng.range(900, 1600)
+        L = rng.range(40, 200) * (1.3 if p3 else 1.0)
+        thick = 1.0 if rng.range(0, 1) < 0.3 else 0.5             # 셋에 하나는 두 줄 굵기
+        head = 150 + (t - t0) * v
+        if head < 150 or head - L > w / 2 + 20:
+            continue
+        x1, x0 = head, max(150.0, head - L)
+        u = side * X
+        seg = (np.abs(Y - 0.5 - y) < thick) & (u >= x0) & (u <= x1)
+        if not seg.any():
+            continue
+        q = (u - x0) / max(1.0, x1 - x0)                      # 0 = 꼬리, 1 = 머리
+        ci = np.where(q > 0.85, 3, np.where(q > 0.45, 2, 1))
+        idx = np.where(seg & (ci > idx), ci, idx)
+        lum += seg * (0.6 + 1.2 * q) * life
+    # 3) 눈을 뜨는 순간: 두 눈동자 높이(y 1)에서 흰·분홍 빛줄기가 띠 끝까지
+    fl = max(0.0, 1 - abs(t - 0.24) / 0.12) if t < 0.4 else 0.0
+    if fl > 0:
+        reach = 150 + (w / 2 - 150) * min(1.0, (t - 0.12) / 0.14)
+        for dy, wid in ((1, 1.6), (-5, 0.6), (7, 0.6)):
+            u = np.abs(X)
+            q = np.clip(1 - (u - 120) / max(1.0, reach - 120), 0, 1)
+            seg = (np.abs(Y - dy) < wid * (0.4 + 0.6 * q) + 0.2) & (u >= 120) & (u <= reach)   # 끝으로 갈수록 가늘게
+            ci = np.where(q > 0.6, 4, np.where(q > 0.25, 3, 2))
+            idx = np.where(seg & (ci > idx), ci, idx)
+            lum += seg * fl * 2.0
+        p.light += (np.clip(1 - np.abs(Y - 1) / 26, 0, 1) ** 2 * np.clip(1 - np.abs(X) / (w / 2), 0, 1) * 150 * fl)[..., None] \
+            * np.array(C[2], np.float32) / 255.0
+    p.put_ramp(full(p), idx, C)
+    p.light += (np.clip(lum, 0, 2) * 70)[..., None] * np.array(C[2], np.float32) / 255.0
+    return p.images()
+
+
+def build_cutin_fx(look):
+    rows = [[_cutfx_frame((i + 0.5) / CUTFX_N, p3, 2291 + p3 * 7) for i in range(CUTFX_N)] for p3 in (0, 1)]
+    if look:
+        from PIL import Image
+        eye = Image.open(os.path.join(fx.ROOT, 'shots', 'fx', 'n2-cutin.png')) if os.path.exists(os.path.join(fx.ROOT, 'shots', 'fx', 'n2-cutin.png')) else None
+        tiles = []
+        for r, frames in enumerate(rows):
+            for i in (1, 2, 3, 5, 8, 10):
+                c, l = frames[i]
+                c = np.asarray(c, np.float32)
+                l = np.asarray(l, np.float32)
+                base = np.zeros((CUTFX_H, CUTFX_W, 3), np.float32) + np.array((8, 2, 6), np.float32)
+                al = c[..., 3:] / 255.0
+                img = base * (1 - al) + c[..., :3] * al + l[..., :3] * l[..., 3:] / 255.0 * 0.85
+                im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((CUTFX_W * 2, CUTFX_H * 2), Image.NEAREST)
+                if eye is not None:
+                    e = eye.crop((40, 20, eye.width - 40, eye.height - 20))
+                    im.paste(e, (CUTFX_W - e.width // 2, CUTFX_H - e.height // 2))
+                tiles.append(im)
+        out = Image.new('RGB', (CUTFX_W * 2, len(tiles) * (CUTFX_H * 2 + 6)), (40, 40, 40))
+        for i, t in enumerate(tiles):
+            out.paste(t, (0, i * (CUTFX_H * 2 + 6)))
+        path = os.path.join(fx.ROOT, 'shots', 'fx', 'n2-cutin-fx.png')
+        out.save(path)
+        print('본다', path)
+        return
+    fx.export('n2-cutin-fx', CUTFX_META, rows)
+    export_json('n2-cutin-fx', {})
+    print('구움 n2-cutin-fx')
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -932,7 +1060,7 @@ def _with_blade(color, light, v, name):
     return out, light
 
 
-OTHER = {'n2-shaft': build_shaft, 'n2-vignette': build_vignette, 'n2-qi-warn': build_qiw, 'n2-cutin': build_cutin}
+OTHER = {'n2-shaft': build_shaft, 'n2-flare': build_flare, 'n2-cutin-fx': build_cutin_fx, 'n2-qi-warn': build_qiw, 'n2-cutin': build_cutin}
 ALL = list(LOOPS) + list(ONCE) + list(OTHER)
 
 

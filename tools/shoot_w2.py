@@ -89,11 +89,20 @@ class Grab:
 
 
 # ----------------------------------------------------------------------------------------------------------------
-def shoot_frames(win):
+def shoot_frames12(win):
+    """증강 12개를 모두 든 채로 원형의 검 장면 전부 (실제 창). W2_frames_all12.png"""
+    fc.GIVE[:] = fc.blade_mutations()
+    try:
+        shoot_frames(win, fc.BLADES_SCENES, 'W2_frames_all12.png', '증강 12개를 모두 든 채로, ')
+    finally:
+        fc.GIVE[:] = []
+
+
+def shoot_frames(win, scenes=None, out='W2_frames_all.png', head=''):
     """frame_check의 장면을 모두 실제 창에서 (매 프레임 그린다). 장면마다 넷을 잘라 한 판에."""
     import play_mode
     rows, notes = [], []
-    for name, scene in fc.BLADES_SCENES + fc.OTHER_ULTS:
+    for name, scene in (scenes or fc.BLADES_SCENES + fc.OTHER_ULTS):
         grabs = {}
 
         def on_draw(r, grabs=grabs):
@@ -112,8 +121,8 @@ def shoot_frames(win):
         rows += shots
         notes += [f'{name} {k}' for k in sorted(grabs)][:4] + [''] * (4 - len(grabs))
     half = [t.resize((t.width // 2, t.height // 2)) for t in rows]
-    strip(half, os.path.join(OUT, 'W2_frames_all.png'), cols=8, notes=notes,
-          label='실제 창, 입력 -> draw -> update -> draw, 정지 그대로: 모든 장면이 끝까지 돌았다 (절반 크기)')
+    strip(half, os.path.join(OUT, out), cols=8, notes=notes,
+          label=head + '실제 창, 입력 -> draw -> update -> draw, 정지 그대로: 모든 장면이 끝까지 돌았다 (절반 크기)')
 
 
 def shoot_reach(win, tag='after'):
@@ -285,7 +294,7 @@ def shoot_cards(win):
     game_framework.stack[:] = [play_mode]
 
 
-SCENES = dict(frames=shoot_frames, reach=shoot_reach, muts=shoot_muts, cards=shoot_cards)
+SCENES = dict(frames=shoot_frames, frames12=shoot_frames12, reach=shoot_reach, muts=shoot_muts, cards=shoot_cards)
 
 
 def main():

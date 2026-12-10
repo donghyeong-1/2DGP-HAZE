@@ -110,6 +110,14 @@ class Runner:
             self.step((act_at or {}).get(i), god=god)
 
 
+GIVE = []          # fresh_play가 판마다 주는 증강 (장면을 증강을 든 채로 돌릴 때: blade_mutations())
+
+
+def blade_mutations():
+    import mutations
+    return [mid for mid, m in mutations.MUTATIONS.items() if mutations.FAMILIES[m['family']].get('weapon') == 'blades']
+
+
 def fresh_play(stage=1, weapon='blades', relic=False):
     """새 판: 은신처에서 시작해 stage까지 넘기고 방의 적을 지운다 (shoot_w1과 같은 순서)."""
     import camera
@@ -140,6 +148,10 @@ def fresh_play(stage=1, weapon='blades', relic=False):
             game_world.remove_object(o)
     if weapon and weapon != 'pipe':
         p.give_weapon(weapon)
+    if GIVE:
+        import mutations
+        for mid in GIVE:
+            mutations.give(p, mid)
     camera.snap(p, st.room)
     transition.reveal(0.0)
     return play_mode, st, p

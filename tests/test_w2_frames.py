@@ -52,6 +52,35 @@ def test_every_blades_move_survives_real_frame_order():
     _run(fc.BLADES_SCENES)
 
 
+def test_every_blades_move_with_all_12_mutations_survives():
+    """증강 12개(박힌 검·돌아오는 검·맴도는 검, 진화 셋 포함)를 모두 든 채로 같은 장면들 (진화가 부르는 검 비·부채 베기·검 감옥이 그리기를 거친다)."""
+    ids = fc.blade_mutations()
+    assert len(ids) == 12, ids
+    fc.GIVE[:] = ids
+    try:
+        _run([(n, s) for n, s in fc.BLADES_SCENES if n in ('combo', 'enh1', 'charge', 'air', 'plunge', 'dash', 'exec', 'swap', 'ult1', 'ult_room', 'ult_death')])
+    finally:
+        fc.GIVE[:] = []
+
+
+def test_ult_name_is_not_covered_by_the_gauge_number():
+    """궁극기를 쓴 E의 게이지 숫자(-25%)가 머리 위에서 솟아 기술 이름 글자('진홍 심판')와 겹쳤다 (실제 창 W2_frames_all.png).
+    궁극기가 시작되면 머리 위 게이지 숫자는 지운다 (모든 무기 같은 Ultimate.__init__)."""
+    import drama
+    import game_world
+    import play_mode
+    for w in ('blades', 'pipe'):
+        seen = set()
+
+        def on_draw(r):
+            p = play_mode.player
+            if p is not None and p.active_ult is not None:
+                seen.update(o.text for o in game_world.world[game_world.LAYER_EFFECT]
+                            if isinstance(o, drama.DamageNumber) and o.size == 'tiny')
+        assert (fc.scene_ult(1) if w == 'blades' else fc.scene_ult(1, w))(fc.Runner(thin=True, on_draw=on_draw)), w
+        assert not seen, (w, seen)
+
+
 def test_other_weapon_ultimates_survive_real_frame_order():
     _run(fc.OTHER_ULTS)
 

@@ -81,6 +81,9 @@ def v16(angle):
     return int(round(angle / 22.5)) % 16
 
 
+WHIRL_RY, WHIRL_STEPS = 62, 16               # 휘도는 검 타원의 세로 반지름, 한 바퀴를 나눈 토막 수
+
+
 def _ease_out(t):
     return 1.0 - (1.0 - t) ** 3
 
@@ -744,11 +747,18 @@ class Blades(Pipe):
         cx, cy = p.center
         radius, mult = mu.ORBIT_DASH
         side = p.face_dir or 1
+        # 가로로 긴 타원 (가로 반지름 = 판정 거리, 세로는 낮게): 원이면 아래쪽 검이 바닥 속으로 들어간다. 땅에서는 타원 아래 끝이 발밑
+        ry = WHIRL_RY
+        oy = p.y + ry if p.on_ground else cy
         for k, b in enumerate(self.rig.blades):
             a0 = 90 + 60 * k
-            r = radius - 24 + 6 * (k % 2)
-            b.order(('to', cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r, a0 + 90 * side, 0.04, 'io'),
-                    ('arc', cx, cy, r, a0, a0 - 360 * side, 0.24), ('home',))
+            rx = radius - 24 + 6 * (k % 2)
+            pts = [(cx + math.cos(math.radians(a)) * rx, oy + math.sin(math.radians(a)) * ry)
+                   for a in (a0 - side * 360 * i / WHIRL_STEPS for i in range(WHIRL_STEPS + 1))]
+            steps = [('to', pts[0][0], pts[0][1], a0 - 90 * side, 0.04, 'io')]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                steps.append(('to', x1, y1, _deg(x1 - x0, y1 - y0), 0.24 / WHIRL_STEPS, 'lin'))
+            b.order(*steps, ('home',))
         fx = self._fx(False)
         for e in self._targets(lambda e: self._within(e, cx, cy, radius)):
             self._hit(e, self._damage(mult), config.GAIN_HIT, fx, shake=1.1, extra=False)

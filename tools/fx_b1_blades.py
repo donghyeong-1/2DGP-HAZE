@@ -689,7 +689,9 @@ def build_greatblade():
     rows = np.nonzero(col)[0]
     if len(rows):
         top, bot = rows.min(), rows.max()
-        for y in range(top + int((bot - top) * 0.18), bot - int((bot - top) * 0.1)):
+        y0 = (top + int((bot - top) * 0.18)) // 2 * 2                 # 2px 격자 (docs/pixel_rules.md: 1배 원본을 최근접 2배)
+        y1 = (bot - int((bot - top) * 0.1)) // 2 * 2
+        for y in range(y0, y1):
             im[y, cx - 2:cx, :3] = (255, 255, 255) if (y // 2) % 9 else (255, 176, 196)
     dst = os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', 'b1_greatblade_1.png')
     Image.fromarray(im, 'RGBA').save(dst)

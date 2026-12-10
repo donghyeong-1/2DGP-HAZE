@@ -78,8 +78,8 @@ def dash(p):
 
 
 # 칸: 이름 -> (설명, 준비(st, p) -> {프레임: 입력}, 찍을 프레임 셋 (시작·한창·닿음), 자른 가운데 (p 기준 dx, dy))
-def cell(desc, prep, frames, at=(160, 110), muts=(), weapon='blades'):
-    return dict(desc=desc, prep=prep, frames=frames, at=at, muts=muts, weapon=weapon)
+def cell(desc, prep, frames, at=(160, 110), muts=(), weapon='blades', size=None, cols=3):
+    return dict(desc=desc, prep=prep, frames=frames, at=at, muts=muts, weapon=weapon, size=size or (W, H), cols=cols)
 
 
 def _ground(xs=(230, 420)):
@@ -215,6 +215,12 @@ def _ult(kind):
     return prep
 
 
+def _ult_wide(st, p):
+    foes(p, st, (260, 520, 760, -300))
+    fc.aim(p, 400)
+    return {0: chain(fc.ult_ready, fc.press), 1: fc.release}
+
+
 def _rain_evo(st, p):
     foes(p, st, (220,))
     fc.aim(p, 400)
@@ -285,6 +291,8 @@ CELLS = {
     'ult_basic': cell('궁극기 (지상)', _ult('basic'), (2, 30, 60), at=(120, 160)),
     'ult_jump': cell('궁극기 (공중)', _ult('jump'), (2, 30, 60), at=(120, 200)),
     'ult_dash': cell('궁극기 (대시)', _ult('dash'), (2, 30, 60), at=(120, 160)),
+    'ult_seq': cell('궁극기 차례 (맺힘 -> 쏟아짐 -> 대검)', _ult_wide, (4, 16, 26, 34, 44, 54, 64, 68, 74), at=(330, 300),
+                    size=(1400, 760), cols=3),
     'mut_rain': cell('증강 검 비 (박힌 검 진화)', _rain_evo, (74, 84, 96),
                      muts=('bstick_wound', 'bstick_evo')),
     'mut_prison': cell('증강 검 감옥', _prison_evo, (8, 30, 46), muts=('borbit_evo',), at=(200, 110)),
@@ -316,19 +324,19 @@ def shoot(win, name, tag):
         if n in c['frames']:
             dx, dy = c['at']
             pl = play_mode.player
-            grabs[n] = fc_crop(win.read(), x0 + dx * (1 if pl is None else 1), y0 + dy)
+            grabs[n] = fc_crop(win.read(), x0 + dx * (1 if pl is None else 1), y0 + dy, *c['size'])
     base = [r.frame]
     r.on_draw = on_draw
     r.run((last + 2) / 60, acts)
     tiles = [grabs[k] for k in sorted(grabs)]
     out = os.path.join(OUT, 'b1', tag, f'{name}.png')
     import shoot_w2 as sw
-    sw.strip(tiles, out, cols=3, label=f'{tag} | {name}: {c["desc"]} | 프레임 {", ".join(str(k) for k in sorted(grabs))} (원래 크기)')
+    sw.strip(tiles, out, cols=c['cols'], label=f'{tag} | {name}: {c["desc"]} | 프레임 {", ".join(str(k) for k in sorted(grabs))} (원래 크기)')
 
 
-def fc_crop(img, wx, wy):
+def fc_crop(img, wx, wy, w=None, h=None):
     import shoot_w2 as sw
-    return sw.crop_at(img, wx, wy, W, H)
+    return sw.crop_at(img, wx, wy, w or W, h or H)
 
 
 def pair(names):

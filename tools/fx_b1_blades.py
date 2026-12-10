@@ -632,7 +632,7 @@ SHEETS = {
     'b1-flow': dict(size=[150, 150], origin=[75, 75], duration=0.22, fps=30, dirs=16, make=_flow_create),
     'b1-ult-swell': dict(size=[340, 160], origin=[170, 80], duration=0.55, fps=30, make=_swell_create),
     'b1-ult-beam': dict(size=[150, 380], origin=[75, 380], duration=0.6, fps=30, make=_beam_create, height=380),
-    'b1-ult-crack': dict(size=[380, 60], origin=[190, 10], duration=1.6, fps=30, make=_crack_create),
+    'b1-ult-crack': dict(size=[380, 60], origin=[190, 10], duration=1.6, fps=20, make=_crack_create),   # 30fps면 18240px로 텍스처 한도(16384)를 넘는다
 }
 NAMES = tuple(SHEETS)
 SEEDS = {name: 900 + i * 11 for i, name in enumerate(SHEETS)}

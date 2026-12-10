@@ -19,6 +19,29 @@ FLASHY = ('b1-burst', 'b1-storm', 'b1-ult-swell', 'b1-ult-beam')    # 번쩍임 
 FLASH_SKIP = 0.12
 
 
+SHEETS = ('b1-slash', 'b1-lance', 'b1-pierce', 'b1-fan', 'b1-burst', 'b1-storm', 'b1-hit', 'b1-stick', 'b1-flow',
+          'b1-ult-swell', 'b1-ult-beam', 'b1-ult-crack')
+_warm = [False]
+
+
+def warm():
+    """b1 시트의 빛 시트(assets/light, assets.preload가 읽지 않는다)와 떠 있는 검 빛 그림을 미리 읽는다 (처음 쓰는 프레임이 끊기지 않게).
+    창(렌더러)이 없으면(창 없는 시험·봇) 읽지 않는다. 한 번만."""
+    import pico2d.pico2d as p2
+    if _warm[0] or getattr(p2, 'renderer', None) is None:
+        return
+    _warm[0] = True
+    import assets
+    for name in SHEETS:
+        effects.sheet_info(name)
+        assets.image(f'effects/{name}.png')
+        g = effects.glow_of(name)
+        if g is not None:
+            assets.image(g)
+    for path in ('light/bloom_128.png', 'light/dot_48.png', 'sprites/unified/b1_greatblade_1.png'):
+        assets.image(path)
+
+
 def v16(angle):
     return int(round(angle / 22.5)) % 16
 
@@ -130,10 +153,21 @@ def _first_solid(weapon, cx, cy, ax, ay, length):
 
 
 def aura_glow(blade, color, k):
-    """떠 있는 검에 맺힌 단계 색 기운 (빛 층 그림 bloom, 검 뒤에 더하기). 칼끝에는 옅은 잔광."""
+    """떠 있는 검에 맺힌 단계 색 기운 (빛 층 그림 bloom, 검 뒤에 더하기)."""
     import assets
     g = assets.image('light/bloom_128.png')
     g.opacify(k)
     x, y = int(blade.x) // 2 * 2, int(blade.y) // 2 * 2
+    assets.draw_image_added(g, x, y - g.h // 2, color=color, times=1)
+    g.opacify(1.0)
+
+
+def tip_glow(blade, color, k):
+    """칼끝의 옅은 잔광 (빛 층 그림 dot_48). 떠 있는 동안 늘 (강화 단계면 그 색)."""
+    import assets
+    g = assets.image('light/dot_48.png')
+    g.opacify(k)
+    x, y = blade.tip()
+    x, y = int(x) // 2 * 2, int(y) // 2 * 2
     assets.draw_image_added(g, x, y - g.h // 2, color=color, times=1)
     g.opacify(1.0)

@@ -202,6 +202,16 @@ def test_ultimate_deals_the_same_total_and_respects_the_boss_cap():
     assert u.nova_count >= 2
 
 
+def test_ultimate_draws_before_it_starts():
+    """12/10 사용자 "궁극기 사용시 게임이 꺼진다": 시전 정지 동안(_start 전) draw가 불려도 죽지 않는다."""
+    room, p, (e,), u = tu.cast('blades', [300])
+    u.draw()                                   # 시전 직후, 아직 한 걸음도 안 간 때
+    for _ in range(12):
+        tc.step(1)
+        for o in tu.ultimates():
+            o.draw()
+
+
 def test_ultimate_boss_cap():
     from boss import Boss
     room, p, _ = tu.stacked(99, 3, [])

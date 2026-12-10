@@ -837,6 +837,12 @@ GREAT_HEIGHT = 900                  # 대검이 떨어지기 시작하는 높이
 
 
 class BladesUlt(Ultimate):
+    # 시전 정지 동안(_start 전)에도 draw가 불린다: 그때 쓸 값 (12/10 사용자 "궁극기 사용시 게임이 꺼진다")
+    great_y = None
+    fell = False
+    stabs = 0
+    targets = ()
+
     def _cast_fx(self, p):
         """시전 순간: 철파이프·건틀릿 K3와 같은 짧은 정지 + 어둠 + 진홍 폭발 (N-00 페이즈 폭발 시트)."""
         self.nova_name = 'origin-phase'

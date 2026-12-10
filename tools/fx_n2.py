@@ -734,42 +734,72 @@ BURST_META = dict(size=[480, 480], origin=[240, 240], duration=0.9, fps=30, opti
 BURST_R = 200.0
 
 
+def _band(*hexes):
+    """불덩이가 식어 가는 색 띠를 직접 고른다 (흰색에서 시작하지 않는 겹: 가장자리·몸통·그늘)."""
+    return [fx.hexc(h) for h in hexes]
+
+
+BURST_CORE = _band('#ffffff', '#fff0f0', '#ffb4b4', '#ec3a48', '#a81430', '#4a0a1c', '#2a0612')
+BURST_PINK = _band('#ffd0d4', '#ffb4b4', '#f46a78', '#ec3a48', '#a81430', '#4a0a1c', '#2a0612')
+BURST_BODY = _band('#f2505e', '#ec3a48', '#c82238', '#a81430', '#6e0c24', '#4a0a1c', '#2a0612')
+BURST_RIM = _band('#c82238', '#a81430', '#7c0e28', '#4a0a1c', '#33081a', '#2a0612', '#1c0410')
+def _shift(band, k):
+    """색 띠를 k단 어둡게 시작 (같은 나이의 불덩이라도 색이 갈리게)."""
+    return band[k:] + [band[-1]] * k
+
+
+BURST_SHADE = _band('#5a0c20', '#4a0a1c', '#33081a', '#2a0612', '#1c0410', '#1c0410', '#14030c')
+
+
 def _burst_create(o):
-    """make_fx2.over_create(오버로드 폭발, 사용자가 받아들인 입자 폭발)의 짜임을 따르되 진홍으로, 혀를 세 겹(어긋난 시각)으로 민다.
-    고리 테두리는 그리지 않는다 (N1-fix의 충격파가 고리로 읽혔다): 띠는 비슷한 속도로 퍼진 작은 불덩이들이 만든다."""
+    """make_fx2.over_create의 짜임(불덩이가 겹쳐 몸통·혀를 만든다)을 따르되, N2-fix: 가장 밝은 순간에도 깊이가 있게.
+    겹마다 색 띠를 따로 준다: 흰 심(작게, 덩어리의 1/5 안) -> 밝은 분홍 -> 진홍 몸통 -> 어두운 진홍 가장자리.
+    가장자리는 둥근 덩이가 아니라 찢어진 혀(지름 방향으로 작아지는 불덩이 줄), 몸통 안에 어두운 그늘 덩이(불길 사이의 틈).
+    빛은 작게 (큰 빛 원판이 '솜'처럼 보였다). 고리 테두리는 그리지 않는다."""
     rng = fx.Rng(o['seed'])
     ps = fx.Particles(rng, C)
     ps.cool_pow = 1.0
+    ps.flame_glow = 0.55                                         # 불덩이 빛을 줄여 그늘·어두운 가장자리가 씻기지 않게
     lights = fx.Lights()
-    white = [fx.hexc('#ffffff'), fx.hexc('#fff0f0'), fx.hexc('#ffd0d0'), fx.hexc('#ffb4b4'), fx.hexc('#ec3a48'), fx.hexc('#a81430'),
-             fx.hexc('#4a0a1c')]
-    lights.add(0, 0, 230, C[2], 150, 0.7)
-    lights.add(0, 0, 140, C[3], 140, 0.4)
-    lights.add(0, 0, 110, WHITE, 190, 0.2)
-    for _ in range(16):                                          # 팡: 가운데 흰 불덩이 무더기
-        ps.spawn(fx.FLAME, rng.range(-30, 30), rng.range(-30, 30), rng.range(-280, 280), rng.range(-280, 280), rng.range(0.12, 0.22),
-                 rng.range(60, 100), ramp=white)
-    for _ in range(50):                                          # 몸통: 찢어진 불길 덩어리가 밀려난다
+    lights.add(0, 0, 90, C[2], 70, 0.4)
+    lights.add(0, 0, 34, C[3], 50, 0.12)
+    for i in range(90):                                          # 판정 반지름까지 닿는 들쭉날쭉한 어두운 가장자리 (작은 불덩이)
         a = rng.range(0, TAU)
-        sp = rng.range(180, 1200)
-        ps.spawn(fx.FLAME, math.cos(a) * 10, math.sin(a) * 10, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.24, 0.55),
-                 rng.range(16, 46), rng.range(0.0, 0.06))
-    for wave, (d0, n, sp0) in enumerate(((0.0, 9, 640), (0.08, 8, 560), (0.16, 7, 480))):   # 겹 셋: 혀가 어긋난 시각에 밀려 나간다
-        for j in range(n):
-            a = TAU * (j + wave * 0.37) / n + rng.range(-0.22, 0.22)
-            reach = rng.range(0.7, 1.25) * (1 - wave * 0.12)
-            for k in range(14):
-                spd = (sp0 + 100 * k + rng.range(-40, 40)) * reach
-                bb = a + rng.range(-0.06, 0.06)
-                ps.spawn(fx.FLAME, 0, 0, math.cos(bb) * spd, math.sin(bb) * spd, rng.range(0.24, 0.42),
-                         max(3.0, (28 - 1.8 * k) * reach * (1 - wave * 0.15)), d0 + 0.004 * k)
-    for i in range(140):                                         # 판정 반지름까지 닿는 들쭉날쭉한 띠 (작은 불덩이, 비슷한 속도)
-        a = rng.range(0, TAU)
-        spd = rng.range(1400, 1950)
+        spd = rng.range(1300, 1950)
         ps.spawn(fx.FLAME, math.cos(a) * 24, math.sin(a) * 24, math.cos(a) * spd, math.sin(a) * spd, rng.range(0.2, 0.4),
-                 rng.range(4, 15), rng.range(0.02, 0.05))
+                 rng.range(4, 12), rng.range(0.02, 0.05), ramp=BURST_RIM)
+    for wave, (d0, n, sp0) in enumerate(((0.0, 11, 700), (0.06, 9, 600), (0.13, 8, 500))):   # 혀 세 겹: 끝은 어둡고 찢긴다
+        for j in range(n):
+            a = TAU * (j + wave * 0.37) / n + rng.range(-0.25, 0.25)
+            reach = rng.range(0.65, 1.3) * (1 - wave * 0.12)
+            bend = rng.range(-0.18, 0.18)
+            for k in range(16):
+                spd = (sp0 + 95 * k + rng.range(-50, 50)) * reach
+                bb = a + bend * k / 16 + rng.range(-0.05, 0.05)
+                ramp = _shift(BURST_BODY, rng.int(0, 2)) if k < 6 else _shift(BURST_RIM, rng.int(0, 2))
+                ps.spawn(fx.FLAME, 0, 0, math.cos(bb) * spd, math.sin(bb) * spd, rng.range(0.22, 0.4),
+                         max(2.5, (26 - 1.6 * k) * reach * (1 - wave * 0.15)), d0 + 0.004 * k, ramp=ramp)
+    for _ in range(58):                                          # 진홍 몸통 (색 띠를 0~2단 어긋나게 시작: 같은 순간에도 명암이 갈린다)
+        a = rng.range(0, TAU)
+        sp = rng.range(140, 900)
+        ps.spawn(fx.FLAME, math.cos(a) * 8, math.sin(a) * 8, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.26, 0.55),
+                 rng.range(14, 34), rng.range(0.0, 0.03), ramp=_shift(BURST_BODY, rng.int(0, 2)))
+    for _ in range(26):                                          # 그늘: 몸통 안 불길 사이의 어두운 틈
+        a = rng.range(0, TAU)
+        sp = rng.range(120, 640)
+        r0 = rng.range(10, 40)
+        ps.spawn(fx.FLAME, math.cos(a) * r0, math.sin(a) * r0, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.3, 0.6),
+                 rng.range(9, 20), rng.range(0.01, 0.05), ramp=BURST_SHADE)
+    for _ in range(14):                                          # 밝은 분홍: 가운데 둘레
+        a = rng.range(0, TAU)
+        sp = rng.range(60, 420)
+        ps.spawn(fx.FLAME, math.cos(a) * 6, math.sin(a) * 6, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.16, 0.3),
+                 rng.range(12, 22), rng.range(0.0, 0.03), ramp=BURST_PINK)
+    for _ in range(6):                                           # 흰 심: 작게, 금방 분홍으로 식는다
+        ps.spawn(fx.FLAME, rng.range(-8, 8), rng.range(-8, 8), rng.range(-120, 120), rng.range(-120, 120), rng.range(0.08, 0.14),
+                 rng.range(7, 12), ramp=BURST_CORE)
     ps.burst(fx.SPARK, 0, 0, 50, (600, 1700), (0.3, 0.6), up=60, size=(1.4, 2.4))
-    ps.burst(fx.CHUNK, 0, 0, 36, (300, 1100), (0.4, 0.75), up=160, size=(2.0, 3.0))
+    ps.burst(fx.CHUNK, 0, 0, 36, (300, 1100), (0.4, 0.75), up=160, size=(2.0, 3.0), ramp=D)
     ps.burst(fx.EMBER, 0, 0, 30, (80, 320), (0.45, 0.8), delay=(0.15, 0.4))
     st = [0.0]
 

@@ -1158,8 +1158,9 @@ class Pipe:
         return [e for e in list(game_world.world[game_world.LAYER_ENEMY])
                 if e.alive and test(e) and self._visible(e, cx, cy)]
 
-    def _hit(self, enemy, damage, gain, fx, big=False, color=None, shake=1.0, stop=1.0, blast=False, extra=True):
-        """적 하나에게 피해와 모든 맞는 반응(게이지, 불꽃, 숫자, 흔들림, 멈춤)을 준다. 죽였으면 True."""
+    def _hit(self, enemy, damage, gain, fx, big=False, color=None, shake=1.0, stop=1.0, blast=False, extra=True, quiet=False):
+        """적 하나에게 피해와 모든 맞는 반응(게이지, 불꽃, 숫자, 흔들림, 멈춤)을 준다. 죽였으면 True.
+        quiet(W3): 별 섬광·충격 방사선·베기 자국을 빼고 빛 번짐도 줄인다 (검 비처럼 검 자체가 보여야 하는 타격)."""
         p = self.owner
         import combo
         import drama
@@ -1186,16 +1187,20 @@ class Pipe:
         ex, ey = enemy.center
         effects.spawn(fx['spark'], ex, ey, duration=fx['spark_time'])
         rays = config.IMPACT_RAYS['enhanced' if fx.get('enhanced') else p.gauge.zone]
-        effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], rays, fx['damage_color'], big=big)       # 충격 방사선
-        if big:                                          # 강한 공격: X자 베기 자국 두 개 + 퍼지는 고리 + 별 섬광(v8)
+        if quiet:                                        # W3 검 비·검 감옥: 검이 섬광에 가리지 않게 (큰 타격은 주인공 색 고리 하나)
+            if big:
+                effects.spawn_ring(ex, ey, effects.zone_glow(p))      # 무기 색이 아니라 주인공 구간 색
+        elif big:                                        # 강한 공격: 충격 방사선 + X자 베기 자국 두 개 + 퍼지는 고리 + 별 섬광(v8)
+            effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], rays, fx['damage_color'], big=big)
             effects.spawn_slash_marks(ex, ey, ex - p.x, ey - p.center[1], fx['damage_color'], big=True, count=2)
             effects.spawn_ring(ex, ey, fx['damage_color'])
             effects.spawn_flare(ex, ey, color or effects.zone_glow(p))
         else:                                            # 맞을 때마다 적을 가로지르는 베기 자국 (다단 히트가 하나하나 보이게)
+            effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], rays, fx['damage_color'], big=big)       # 충격 방사선
             effects.spawn_slash_marks(ex, ey, ex - p.x, ey - p.center[1], fx['damage_color'])
             effects.spawn_flare(ex, ey, color or effects.zone_glow(p), small=True)      # v8: 작은 별 섬광 (대시 화풍)
         effects.request_hit_stop(config.HIT_STOP * stop * fx['stop'])
-        effects.spawn_bloom(ex, ey, fx['damage_color'], big=big, strength=0.9 if big else 0.6)   # v7 빛 번짐
+        effects.spawn_bloom(ex, ey, fx['damage_color'], big=big, strength=(0.9 if big else 0.6) * (0.4 if quiet else 1.0))   # v7 빛 번짐
         p.swing_connected = True                         # 이번 휘두르기가 맞았다: 몸은 젖힘으로 되돌아가지 않는다
         effects.add_trauma(config.SHAKE_HIT * shake * fx['shake'])
         if killed:

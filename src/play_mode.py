@@ -371,6 +371,9 @@ def _apply_shake(layer):
         room.draw_foreground()                     # 전경 실루엣: 타일 위, 적·보스·주인공 아래 (캐릭터가 가장 위, 11/22)
     if layer == game_world.LAYER_UI:
         import postfx
+        w = getattr(player, 'weapon', None)
+        if w is not None and hasattr(w, 'draw_over'):  # W3 검 비·검 감옥: 이펙트 층 다음, 세계 좌표 그대로 (섬광 위)
+            w.draw_over()
         postfx.end()                               # 세계 층까지만 왜곡한다: UI는 화면에 그대로
         if player is not None:                     # X4: 머리 위 차징 바는 세계 층 맨 위(이펙트 다음, UI 아래)에 카메라 좌표로
             import charge

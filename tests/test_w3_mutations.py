@@ -403,6 +403,92 @@ def test_return_cut_hits_each_enemy_once_per_swing():
     assert len(hits) == 2, f'2타(네 자루)가 한 적을 {len(hits)}번 벴다 (나갈 때 1 + 돌아올 때 1이어야 한다)'
 
 
+# ----- 4.3 검 비·검 감옥이 섬광에 가리지 않고 주인공 것으로 읽힌다 -----
+def _spy_hits(w):
+    calls = []
+    orig = w._hit
+
+    def spy(enemy, damage, gain, fx, **kw):
+        calls.append(kw)
+        return orig(enemy, damage, gain, fx, **kw)
+    w._hit = spy
+    return calls
+
+
+def test_rain_blades_rise_from_the_hero_and_draw_over_the_flashes():
+    room, p, (e,) = setup('blades', gaps=(260,), muts=('bstick_wound', 'bstick_burst', 'bstick_evo'))
+    p.mouse_x, p.mouse_y = e.center
+    w = p.weapon
+    for _ in range(2):
+        w.combo, w.combo_left, w.cooldown = 0, 0.0, 0.0
+        p.request_attack()
+        frames(14)
+    calls = _spy_hits(w)
+    w.combo, w.combo_left, w.cooldown = 0, 0.0, 0.0
+    p.request_attack()
+    first = None
+    for _ in range(40):
+        frames(1)
+        if any(b.over for b in w.rig.blades):
+            first = [(b.step, list(b.script)) for b in w.rig.blades]
+            break
+    assert first is not None, '검 비가 섬광 위 층(over)으로 그려지지 않는다'
+    assert all(b.over for b in w.rig.blades), '여섯 자루 모두 섬광 위에 그려야 한다'
+    hx = p.x
+    for step, script in first:                                   # 첫 걸음: 주인공 머리 위로 솟는다 (주인공에서 나온다)
+        to = step if step and step.get('kind') == 'to' else None
+        x, y = (to['x'], to['y']) if to else (script[0][1], script[0][2])
+        assert abs(x - hx) < 90 and y > p.y + config.PLAYER_HB_H, (x, y, hx)
+    frames(70)
+    rain = [kw for kw in calls if kw.get('shake') == 0.8]          # 검 비가 꽂히는 타격 (찌르기·터뜨리기 빼고)
+    assert rain and all(kw.get('quiet') for kw in rain), '검 비 타격은 섬광을 줄인 조용한 타격이어야 한다'
+    assert not any(b.over for b in w.rig.blades if b.home)
+
+
+def test_prison_blades_draw_over_and_the_lock_hit_is_quiet():
+    room, p, (e,) = setup('blades', gaps=(160,), muts=('borbit_evo',))
+    w = p.weapon
+    calls = _spy_hits(w)
+    p.face_dir = 1
+    p.request_dash()
+    p.request_attack()
+    seen = False
+    for _ in range(40):
+        frames(1)
+        seen = seen or all(b.over for b in w.rig.blades)
+    assert seen, '검 감옥의 검이 섬광 위 층에 그려지지 않는다'
+    frames(40)
+    lock = [kw for kw in calls if kw.get('big')]
+    assert lock and all(kw.get('quiet') for kw in lock), '감옥이 꽂히는 타격의 큰 별 섬광이 검을 가린다'
+
+
+def test_play_mode_draws_the_weapon_over_layer_at_the_top_of_the_world():
+    import play_mode
+    room, p, (e,) = setup('blades', gaps=(220,))
+    drawn = []
+    p.weapon.draw_over = lambda: drawn.append(1)
+    old = play_mode.player
+    play_mode.player = p
+    try:
+        play_mode._apply_shake(game_world.LAYER_UI)
+    finally:
+        play_mode.player = old
+    assert drawn == [1]
+
+
+def test_quiet_hit_spawns_no_star_flare():
+    room, p, (e,) = setup('blades', gaps=(220,))
+    w = p.weapon
+
+    def flares():
+        return sum(1 for o in game_world.world[game_world.LAYER_EFFECT] if type(o).__name__ == 'TintFx' and o.name.startswith('flare'))
+    n0 = flares()
+    w._hit(e, 1, 0, w._fx(False), quiet=True)
+    assert flares() == n0
+    w._hit(e, 1, 0, w._fx(False))
+    assert flares() > n0
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     fails = 0

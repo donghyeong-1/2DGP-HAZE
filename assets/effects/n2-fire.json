@@ -1,0 +1,17 @@
+{
+ "id": "fx/n2-fire",
+ "frames": 6,
+ "frameSize": [
+  40,
+  56
+ ],
+ "columns": 6,
+ "fps": 15,
+ "loop": true,
+ "pivot": [
+  20,
+  50
+ ],
+ "scale": 2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

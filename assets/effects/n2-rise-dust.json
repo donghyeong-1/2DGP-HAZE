@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-rise-dust",
+ "frames": 21,
+ "frameSize": [
+  120,
+  150
+ ],
+ "columns": 21,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  60,
+  140
+ ],
+ "scale": 2,
+ "duration": 0.7,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

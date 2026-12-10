@@ -1,0 +1,19 @@
+{
+ "id": "fx/n2-fold",
+ "frames": 96,
+ "frameSize": [
+  72,
+  72
+ ],
+ "columns": 6,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  36,
+  36
+ ],
+ "scale": 2,
+ "duration": 0.2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

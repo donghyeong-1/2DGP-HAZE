@@ -69,6 +69,8 @@ class StuckBlade:
         game_world.remove_object(self)
         b = self.blade
         effects.spawn('origin-blade-hit', self.x, self.y + 40, duration=0.3)
+        import n2_fx
+        n2_fx.pull(self.x, self.y)                                     # N2: 뽑힐 때 파편·불티가 딸려 올라온다
         if b.mode == 'stuck':
             b.x, b.y = self.x, self.y + 60
             b.angle = 90.0
@@ -79,6 +81,7 @@ class StuckBlade:
 
     def draw(self):
         sink = 0 if self.time > 0.06 else 10
+        effects.draw_loop('n2-stuck', int(self.x) // 2 * 2, int(self.y) // 2 * 2, self.time)   # N2: 꽂힌 자리의 금·새는 빛
         sprites.draw('origin_blade_stuck', 1, int(self.x) // 2 * 2, int(self.y - sink) // 2 * 2, 1)
 
 
@@ -100,6 +103,8 @@ class Pillar:
         effects.spawn('origin-pillar-rise', self.x, self.y, duration=0.4)
         import origin_fx
         origin_fx.impact(self.x, self.y, 'small', crack=False)          # N1: 솟는 자리 먼지·파편
+        import n2_fx
+        n2_fx.rise_dust(self.x, self.y)                                 # N2: 돌 파편과 위로 솟는 먼지 기둥
 
     @property
     def solid(self):
@@ -270,6 +275,9 @@ class GreatBlade:
                 effects.spawn('origin-great-impact', self.x, self.floor, duration=0.8)
                 import origin_fx
                 origin_fx.impact(self.x, self.floor, 'ult')                  # N1: 큰 바닥 금(오래 남는다)·먼지 고리·멈춤
+                import n2_fx
+                if _owner_alive(o):
+                    n2_fx.room_hit(o, 'ult', (0.0, -1.0))                   # N2: 천장 먼지·빛 흔들림·화면 가장자리·아래로 밀림
                 assets.play_new('n1_great_crack')
                 effects.ground_slam(self.x, self.floor, 1.2, (255, 120, 140))
                 assets.play_new('origin_great_impact', 'ult_final_gauntlet')
@@ -336,6 +344,8 @@ class Meteor:
 
     def draw(self):
         if self.stage == 'fall':
+            import n2_fx
+            n2_fx.meteor_tail(self.x, self.y + 110, self.time)             # N2: 떨어지는 결정 위(지나온 쪽)로 진홍 불꼬리, 밑동은 결정에 가린다
             sprites.draw('origin_meteor', 1, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1)
         elif self.stage == 'rest':
             a = max(0.0, 1.0 - max(0.0, self.time - 0.8) / 0.4)

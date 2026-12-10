@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-thorns",
+ "frames": 15,
+ "frameSize": [
+  100,
+  72
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  50,
+  64
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

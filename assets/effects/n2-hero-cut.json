@@ -1,0 +1,19 @@
+{
+ "id": "fx/n2-hero-cut",
+ "frames": 14,
+ "frameSize": [
+  100,
+  100
+ ],
+ "columns": 7,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  50,
+  50
+ ],
+ "scale": 2,
+ "duration": 0.22,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 2
+}

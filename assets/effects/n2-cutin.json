@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-cutin",
+ "frames": 2,
+ "frameSize": [
+  84,
+  24
+ ],
+ "columns": 1,
+ "fps": 1,
+ "loop": false,
+ "pivot": [
+  42,
+  12
+ ],
+ "scale": 4,
+ "variants": 2,
+ "source": "tools/fx_n2.py: assets/sprites/pixellab/origin_v6/face_a·face_b (PixelLab) 눈 띠를 64색으로"
+}

@@ -1,0 +1,17 @@
+{
+ "id": "fx/n2-meteor-tail",
+ "frames": 4,
+ "frameSize": [
+  80,
+  140
+ ],
+ "columns": 4,
+ "fps": 15,
+ "loop": true,
+ "pivot": [
+  40,
+  128
+ ],
+ "scale": 2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

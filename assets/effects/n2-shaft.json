@@ -1,0 +1,24 @@
+{
+ "id": "fx/n2-shaft",
+ "frames": 4,
+ "frameSize": [
+  16,
+  24
+ ],
+ "columns": 4,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  8,
+  0
+ ],
+ "scale": 2,
+ "duration": 0.13333333333333333,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "beam_frames": [
+  "open",
+  "full0",
+  "full1",
+  "fade"
+ ]
+}

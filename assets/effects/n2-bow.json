@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-bow",
+ "frames": 64,
+ "frameSize": [
+  56,
+  56
+ ],
+ "columns": 4,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  28,
+  28
+ ],
+ "scale": 2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

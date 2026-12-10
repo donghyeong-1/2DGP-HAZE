@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-cast",
+ "frames": 15,
+ "frameSize": [
+  120,
+  160
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  60,
+  150
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

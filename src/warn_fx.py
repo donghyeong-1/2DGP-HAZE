@@ -200,3 +200,51 @@ def outline_alpha(t, total):
     if st == 'lock':
         return 1.0
     return min(1.0, 0.45 + 0.5 * k) * pulse(t, 3.0 + 5.0 * k)
+
+
+# ----- N2 (2026-12-11) 검기 길: 노란 화살 띠 대신 바닥을 따라 달려올 길의 빛 장막 (n2-qi-warn 가로 타일) -----
+def draw_run(x0, floor_y, reach, d, t, total):
+    """x0에서 d(+1/-1) 쪽으로 reach px. 장막의 높이 = 검기 판정 높이(qi_h). 진행 k만큼 x0 쪽부터 '찬 타일'이 달려 나가고
+    나머지는 옅은 타일, 끝에는 머리 타일, 마지막 0.1초는 잠김 타일(번쩍임 줄이기면 calm)."""
+    import assets
+    info = effects.sheet_info('n2-qi-warn')
+    names = info['beam_frames']
+    fw, fh = info['frameSize']
+    s = info.get('scale', config.EFFECT_SCALE)
+    py = info['pivot'][1]
+    st, k = stage(t, total)
+    img = assets.image('effects/n2-qi-warn.png')
+    glow = assets.image('light/glow_n2-qi-warn.png')
+    ga = effects.GLOW_ALPHA * (0.5 if options.reduce_flash else 1.0)
+    flip = '' if d > 0 else 'h'
+    reach = int(reach) // 2 * 2
+    fill_to = reach * (k ** 0.8) if st == 'prog' else reach
+    dy = int(floor_y) // 2 * 2 - (fh - py) * s
+    x0 = int(x0) // 2 * 2
+    spots = []
+    dist, i = 0, 0
+    while dist < reach:
+        cols = min(fw, (reach - dist) // s)
+        if cols <= 0:
+            break
+        if st == 'lock':
+            nm = 'calm' if options.reduce_flash else ('lock0' if k < 0.5 else 'lock1')
+        elif dist + cols * s * 0.5 <= fill_to:
+            nm = 'fill0' if (i + int(t * 10)) % 2 == 0 else 'fill1'
+        else:
+            nm = 'dim'
+        x = x0 + dist if d > 0 else x0 - dist - cols * s
+        left = names.index(nm) * fw
+        spots.append((left, cols, x))
+        dist += cols * s
+        i += 1
+    for left, cols, x in spots:
+        assets.draw_clip_added(glow, left, 0, cols, fh, x, dy, flip, s, ga)
+    for left, cols, x in spots:
+        assets.draw_clip(img, left, 0, cols, fh, x, dy, flip, s)
+    if st == 'prog' and spots:                                   # 차오르는 끝의 머리 (달려오는 검기의 앞)
+        hx = x0 + int(fill_to) * d
+        f = names.index('head')
+        x = hx - fw * s if d > 0 else hx
+        assets.draw_clip_added(glow, f * fw, 0, fw, fh, x // 2 * 2, dy, flip, s, ga)
+        assets.draw_clip(img, f * fw, 0, fw, fh, x // 2 * 2, dy, flip, s)

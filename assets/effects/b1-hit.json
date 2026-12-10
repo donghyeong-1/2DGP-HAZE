@@ -1,0 +1,19 @@
+{
+ "id": "fx/b1-hit",
+ "frames": 128,
+ "frameSize": [
+  96,
+  96
+ ],
+ "columns": 8,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  48,
+  48
+ ],
+ "scale": 2,
+ "duration": 0.28,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

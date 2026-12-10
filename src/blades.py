@@ -47,7 +47,7 @@ FAN_DEG = 62                   # 3타 부채꼴 반각
 MULT = (1.0, 1.0, 1.5)         # 1·2·3타 배율
 COOLDOWN = (0.30, 0.30, 0.55)  # 1·2·3타 뒤 기다림 (철파이프와 같다)
 CHARGE = dict(length=560, half=46, out=1.9, back=1.3, back_delay=0.3)   # 지상 차징: 꿰뚫기 + 돌아오며 한 번 더
-RAIN = dict(width=170, top=60, length=370, mult=1.25)                    # 공중 평타: 몸 아래 검 비 (가로 반폭·위·아래 길이)
+RAIN = dict(length=460, half=120, mult=1.25)                             # 공중 평타 '검 쏘기': 조준선 띠 길이·반폭 (B1, 예전 몸 아래 상자 340x430)
 PLUNGE = dict(length=400, half=70, mult=1.6)                             # 내려찍기
 LAND = dict(radius=230, mult=2.6)                                        # 점프 차징 착지
 SWAP = dict(mult=1.3, range=520, whiff=340)                              # 교체기 '검 날리기' (whiff: 적이 없을 때 날아가는 거리)
@@ -121,6 +121,7 @@ class HeroBlade:
         self.stuck = None            # (x, 땅 y): 땅에 꽂혀 있다
         self.host = None             # W2 박힌 검: 박혀 있는 적 (그 적을 따라 다닌다)
         self.over = False            # W3: 이 일을 하는 동안 섬광 위(세계 층 맨 위)에 주인공 빛과 함께 그린다 (검 비·검 감옥)
+        self.glow = None             # B1: over일 때 뒤에 받치는 빛 색 (None = 주인공 구간 색, 강화 기술은 단계 색)
 
     @property
     def home(self):
@@ -130,13 +131,14 @@ class HeroBlade:
         a = math.radians(self.angle)
         return self.x + math.cos(a) * TIP, self.y + math.sin(a) * TIP
 
-    def order(self, *steps, over=False):
-        """새 할 일 (하던 일은 버린다). over면 자리로 돌아올 때까지 섬광 위에 그린다."""
+    def order(self, *steps, over=False, glow=None):
+        """새 할 일 (하던 일은 버린다). over면 자리로 돌아올 때까지 섬광 위에 그린다 (glow: 뒤에 받치는 빛 색)."""
         self.script = list(steps)
         self.step = None
         self.stuck = None
         self.host = None
         self.over = over
+        self.glow = glow
 
     def then(self, *steps):
         self.script.extend(steps)
@@ -144,6 +146,7 @@ class HeroBlade:
     def snap_home(self):
         self.script, self.step, self.stuck, self.host = [], None, None, None
         self.over = False
+        self.glow = None
         self.x, self.y = self.rig.slot(self.i)
         self.angle = self.rig.slot_angle(self.i)
         self.ghosts.clear()
@@ -160,6 +163,7 @@ class HeroBlade:
         if not self.script:
             self.step = None
             self.over = False                                      # W3: 일을 다 했으면 다시 몸 뒤·앞 층으로
+            self.glow = None
             return
         s = self.script.pop(0)
         kind = s[0]
@@ -188,6 +192,9 @@ class HeroBlade:
                 return
             self.host = enemy
             self.step = dict(kind='lodge', e=enemy, ox=ox, oy=oy, ang=ang, left=dur)
+        elif kind == 'drive':                                       # B1 검 폭풍: 시간 -> (x, y, 각도) 함수가 자리를 정한다
+            _, fn, dur = s
+            self.step = dict(kind='drive', fn=fn, dur=dur, t=0.0)
         elif kind == 'call':
             s[1]()
             self._next()
@@ -209,7 +216,7 @@ class HeroBlade:
         if k == 'to':
             st['t'] += dt
             u = min(1.0, st['t'] / st['dur'])
-            e = _ease_out(u) if st['ease'] == 'out' else _ease_in_out(u) if st['ease'] == 'io' else u
+            e = _ease_out(u) if st['ease'] == 'out' else _ease_in_out(u) if st['ease'] == 'io' else u * u if st['ease'] == 'in' else u
             nx = st['x0'] + (st['x'] - st['x0']) * e
             ny = st['y0'] + (st['y'] - st['y0']) * e
             if st['ang'] is None and math.hypot(nx - self.x, ny - self.y) > 0.5:
@@ -237,6 +244,11 @@ class HeroBlade:
                 return
             ex, ey = e.center
             self.x, self.y, self.angle = ex + st['ox'], ey + st['oy'], st['ang']
+        elif k == 'drive':
+            st['t'] += dt
+            self.x, self.y, self.angle = st['fn'](min(st['t'], st['dur']))
+            if st['t'] >= st['dur']:
+                self._next()
         elif k in ('wait', 'stick'):
             st['left'] -= dt
             if st['left'] <= 0:
@@ -435,7 +447,7 @@ class Rig:
         glow.opacify(OVER_GLOW)
         for b in over:
             x, y = (b.stuck[0], b.stuck[1] + 30) if b.stuck is not None else (b.x, b.y)
-            assets.draw_image_added(glow, int(x) // 2 * 2, int(y) // 2 * 2 - glow.h // 2, color=color, times=1)
+            assets.draw_image_added(glow, int(x) // 2 * 2, int(y) // 2 * 2 - glow.h // 2, color=b.glow or color, times=1)
         glow.opacify(1.0)
         base = GHOST_ALPHA[0]
         for b in over:
@@ -458,6 +470,7 @@ class Blades(Pipe):
         self.rig = Rig(self)
         self.guard_left = 0.0                # W2 검 방패: 다시 쳐낼 수 있을 때까지
         self.prison_left = 0.0               # W2 검 감옥: 다시 가둘 수 있을 때까지
+        self.epoch = 0                       # B1: 넣어 두기·방 옮기기마다 하나씩 (도중의 강화 기술은 이 값이 바뀌면 멈춘다)
 
     # ----- 공통 -----
     def update(self, dt):
@@ -479,10 +492,12 @@ class Blades(Pipe):
 
     def on_put_away(self):
         super().on_put_away()
+        self.epoch += 1
         self.rig.reset()
 
     def on_room_change(self):
         super().on_room_change()
+        self.epoch += 1
         self.rig.reset()
 
     def draw_back(self):
@@ -518,7 +533,7 @@ class Blades(Pipe):
         if kind == 'dash':
             return '대시 공격: 앞서 베기 · 표식 3개 처형', hot
         if kind == 'spin':
-            return '점프 공격: 검 비', (170, 225, 255)
+            return '공중 공격: 검 쏘기', (170, 225, 255)
         if kind == 'plunge':
             return '내려찍기: 모아 찍기', (170, 225, 255)
         nxt = self.combo % 3 + 1 if self.combo_left > 0 else 1
@@ -555,7 +570,7 @@ class Blades(Pipe):
         fx = self._fx(enhanced)
         self._pose()
         if enhanced:
-            self._converge(ax, ay, fx)
+            self._enh_skill(ax, ay)
             return
         import mutations as mu
         self.combo = self.combo % 3 + 1
@@ -891,48 +906,23 @@ class Blades(Pipe):
             return True
         return (dx * ax + dy * ay) / d >= math.cos(math.radians(deg))
 
-    def _converge(self, ax, ay, fx):
-        """강화: 조준점(사거리 끝 쪽, 가장 가까운 적이 있으면 그 적)으로 여섯 자루가 둘레에서 모여 꽂힌다. 2단계는 한 번 더."""
+    def _enh_skill(self, ax, ay):
+        """강화 (땅·공중 같은 기술, B1): 1단계 '모여 터지기'(BladesBurst), 2단계 '검 폭풍'(BladesStorm).
+        조준점 = 사거리 끝 쪽 부채꼴 안의 가장 가까운 적 (없으면 조준선 위 사거리 0.7). 맞을 적은 누르는 순간 정한다."""
         p = self.owner
         cx, cy = p.center
         level = max(1, min(self.level, 2))
         self.combo = 0
         self.cooldown = self.cooldown_max = config.ENHANCE_STRIKE_COOLDOWN
+        self.hit_kind = 'finisher'
         reach = REACH[2] * self._reach() * self._enh('reach') / config.ENHANCE_REACH_MULT
         foes = self._targets(lambda e: self._in_fan(e, cx, cy, ax, ay, reach, FAN_DEG + 10))
         if foes:
             tx, ty = min(foes, key=lambda e: math.hypot(e.center[0] - cx, e.center[1] - cy)).center
         else:
             tx, ty = cx + ax * reach * 0.7, cy + ay * reach * 0.7
-        assets.play_new('origin_volley_out', 'swing_enh3' if level >= 2 else 'swing_critical')
-        radius = 150 if level == 1 else 190
-        struck = [e for e in self._targets(lambda e: self._within(e, tx, ty, radius))]
-        total = self._enh('damage')
-        waves = (1.0,) if level == 1 else (0.5, 0.5)
-
-        def hit(share, last):
-            for e in struck:
-                if e.alive:
-                    self._hit(e, self._damage(total * share), config.PIPE_FINISHER_GAIN, fx, big=last, shake=2.0 if last else 1.2,
-                              stop=2 if last else 1, blast=last)
-            effects.spawn('blades-pierce', int(tx), int(ty), duration=0.4)
-            effects.add_trauma(config.SHAKE_FINISHER * (1.0 if last else 0.6))
-        for k, b in enumerate(self.rig.blades):
-            a = 90 + 360.0 * k / SLOTS + 15
-            r = radius + 40
-            sx, sy = tx + math.cos(math.radians(a)) * r, ty + math.sin(math.radians(a)) * r
-            ang = a + 180                                                  # 칼끝이 안쪽
-            steps = [('to', sx, sy, ang, 0.07 + 0.01 * k, 'io'),
-                     ('to', tx + math.cos(math.radians(a)) * 26, ty + math.sin(math.radians(a)) * 26, ang, 0.06, 'out')]
-            if level >= 2:
-                a2 = a + 30
-                sx2, sy2 = tx + math.cos(math.radians(a2)) * r, ty + math.sin(math.radians(a2)) * r
-                steps += [('wait', 0.05), ('to', sx2, sy2, a2 + 180, 0.07, 'io'),
-                          ('to', tx + math.cos(math.radians(a2)) * 26, ty + math.sin(math.radians(a2)) * 26, a2 + 180, 0.06, 'out')]
-            b.order(*steps, ('wait', 0.08), ('home',))
-        hit(waves[0], level == 1)
-        if level >= 2:
-            self.followup = (0.24, lambda: hit(waves[1], True))
+        kind = BladesBurst if level == 1 else BladesStorm
+        game_world.add_object(kind(self, tx, ty), game_world.LAYER_EFFECT)
         self._finish(True)
 
     # ----- 지상 차징: 일렬로 꿰뚫고 돌아오며 한 번 더 -----
@@ -981,37 +971,46 @@ class Blades(Pipe):
             sweep(CHARGE['back'], config.GAIN_HIT, True)
         self.followup = (CHARGE['back_delay'], back)
 
-    # ----- 공중 평타: 몸 아래 검 비 -----
+    # ----- 공중 평타 '검 쏘기': 조준선을 따라 여섯 자루가 좁은 부채로 차례로 쏘아져 나간다 -----
+    # B1 (12/11 사용자 "공중 공격시 항상 아래로만 공격"): 예전 '검 비'는 마우스와 상관없이 몸 아래 상자만 쳤다.
+    # 판정은 누르는 순간 조준선 위 길쭉한 띠(길이 RAIN['length'], 반폭 RAIN['half']: 예전 상자 340x430과 비슷한 넓이).
+    # 가파르게 아래(config.PLUNGE_AIM)면 current_kind가 내려찍기를 고른다 (무기 공통 규칙). 강화 1·2단계는 땅과 같은 기술.
     def _attack_spin(self, enhanced):
         p = self.owner
-        self.cooldown = config.ENHANCE_STRIKE_COOLDOWN if enhanced else config.AIR_COOLDOWN
-        cx, cy = p.center
-        fx = self._fx(enhanced)
-        self.hit_kind = 'air'
-        assets.play_new('origin_rain_fall', 'swing_enh3' if enhanced else 'chain_throw')
-        p.vy = max(p.vy, config.AIR_HOP)
-        k = (self._enh('reach') if enhanced else 1.0) * self._reach()
-        w, top, length = RAIN['width'] * k, RAIN['top'], RAIN['length'] * k
-        damage = self._damage(self._enh('damage') if enhanced else self._special(RAIN['mult']))
-
-        def inside(e):
-            left, bottom, right, tp = e.rect()
-            return right >= cx - w and left <= cx + w and tp >= cy - length and bottom <= cy + top
-        struck = self._targets(inside)
-        floor = self._floor_below(cx, cy, length)
-        for j, b in enumerate(self.rig.blades):
-            x = cx + (j - 2.5) * (w * 2 / SLOTS) + (8 if j % 2 else -8)
-            y_top = cy + 70 + (j % 3) * 14
-            y_end = max(floor + 30, cy - length + (j % 2) * 30)
-            b.order(('to', x, y_top, 270, 0.04 + 0.012 * j, 'io'), ('to', x, y_end, 270, 0.09, 'out'),
-                    ('call', (lambda xx=x, yy=y_end: self._shard(xx, yy - TIP, 270)) if y_end <= floor + 31 else (lambda: None)),
-                    ('wait', 0.05), ('home',))
-        for e in struck:
-            self._hit(e, damage, config.PIPE_FINISHER_GAIN if enhanced else config.GAIN_HIT, fx, big=enhanced,
-                      shake=1.8 if enhanced else 1.1, blast=enhanced)
+        ax, ay = self._aim()
         if enhanced:
-            effects.add_trauma(config.SHAKE_FINISHER)
-        self._finish(enhanced)
+            p.vy = max(p.vy, config.AIR_HOP * 0.6)
+            self._enh_skill(ax, ay)
+            return
+        self.cooldown = config.AIR_COOLDOWN
+        cx, cy = p.center
+        fx = self._fx(False)
+        self.hit_kind = 'air'
+        assets.play_new('b1_air_shot', 'origin_blade_fly')
+        p.vy = max(p.vy, config.AIR_HOP)
+        k = self._reach()
+        length, half = RAIN['length'] * k, RAIN['half'] * k
+        damage = self._damage(self._special(RAIN['mult']))
+        struck = self._targets(lambda e: self._seg(e, cx, cy, ax, ay, length - half, half))
+        ang = _deg(ax, ay)
+        order = (2, 3, 1, 4, 0, 5)                                   # 가운데 자루부터 바깥으로
+        for n, j in enumerate(order):
+            b = self.rig.blades[j]
+            a = ang + (j - 2.5) * 4.0
+            ra = math.radians(a)
+            d = length - TIP - abs(j - 2.5) * 18
+            x0, y0 = cx + math.cos(ra) * 34, cy + math.sin(ra) * 34
+            b.order(('wait', 0.018 * n), ('to', x0, y0, a, 0.03, 'io'),
+                    ('to', cx + math.cos(ra) * d, cy + math.sin(ra) * d, a, 0.08, 'out'), ('wait', 0.05), ('home',))
+        import blades_fx
+        blades_fx.air_shot(self, cx, cy, ax, ay, length, bool(struck))
+        for e in struck:
+            self._hit(e, damage, config.GAIN_HIT, fx, shake=1.1)
+            ex, ey = e.center
+            self._shard(ex, ey, ang)
+        if struck and not p.on_ground:
+            import mutations
+            mutations.on_air_hit(p)                                  # '체공' 같은 공중 적중 연결 (철파이프 회전 베기와 같다)
 
     def _floor_below(self, x, y, length):
         """(x, y) 아래 length 안의 바닥 윗면 y (없으면 y - length)."""
@@ -1168,6 +1167,204 @@ class Blades(Pipe):
 
     def charge_ready(self):
         return self.ready
+
+
+# =====================================================================================================
+# B1 (2026-12-11) 강화 기술 (사용자 "궁극기랑 강화단계에 따른 스킬들의 차별점", 참고 docs/reference/B1_blades.md).
+# 1단계 '모여 터지기': 한 점, 짧게(0.13초), 한 방, 보라.   2단계 '검 폭풍': 넓게, 0.6초 머물며 다섯 번, 끌어당김, 금.
+# 피해 합은 예전 모여 꽂힘과 같다 (_enh('damage') + 추가 타격). 땅과 공중이 같은 기술이다.
+# =====================================================================================================
+BURST = dict(radius=150, at=0.13, gather=190, life=0.5)
+STORM = dict(radius=190, hits=(0.10, 0.22, 0.34, 0.46, 0.60), shares=(0.12, 0.12, 0.12, 0.14, 0.50), gain=1.5,
+             pull=220.0, pull_max=70.0, rx=170.0, ry=70.0, turns=2.0, life=0.9, dim=0.35)
+
+
+class _EnhSkill:
+    """강화 기술 공통. 무기를 넣어 두거나 방을 옮기거나 주인공이 죽으면 그 자리에서 멈춘다 (검은 Rig.reset이 제자리로).
+    시전 정지 중(update 전)에 그려도 되게 모든 값에 클래스 기본값을 둔다."""
+    t = 0.0
+    tx = ty = 0.0
+    level = 1
+    color = COLOR
+    struck = ()
+    total = 0.0
+    extra = 0
+    epoch = -1
+    room = None
+    fx = None
+
+    def __init__(self, weapon, tx, ty, radius):
+        self.weapon = weapon
+        p = weapon.owner
+        self.tx, self.ty = tx, ty
+        self.level = max(1, min(weapon.level, 2))
+        self.color = config.ENHANCE_LEVEL_COLOR.get(self.level, COLOR)
+        self.total = weapon._enh('damage')
+        self.extra = weapon._enh('extra')
+        self.epoch = weapon.epoch
+        self.fx = weapon._fx(True)
+        self.room = p.room
+        self.struck = list(weapon._targets(lambda e: weapon._within(e, tx, ty, radius)))
+
+    def live(self):
+        w = self.weapon
+        p = w.owner
+        return p is not None and p.state != 'DEAD' and p.weapon is w and w.epoch == self.epoch and p.room is self.room
+
+    def update(self, dt):
+        if not self.live():
+            game_world.remove_object(self)
+            return
+        self.t += dt
+        self._step(dt)
+
+    def _step(self, dt):
+        pass
+
+    def _deal(self, share, gain, big, last, extra=True, quiet=False):
+        """맞을 적 모두에게 몫(share)만큼. 이 기술의 강화 단계로 친다 (도중에 다른 공격이 단계를 바꿔도)."""
+        w = self.weapon
+        keep_level, keep_frame = w.level, w.quiet_frame
+        w.level = self.level
+        w.quiet_frame = not big
+        hit = []
+        try:
+            for e in self.struck:
+                if not e.alive:
+                    continue
+                killed = w._hit(e, w._damage(self.total * share), gain, self.fx, big=big, shake=2.0 if last else 0.6,
+                                stop=2 if last else 0.4, blast=last, extra=extra, quiet=quiet)
+                hit.append((e, killed))
+        finally:
+            w.level, w.quiet_frame = keep_level, keep_frame
+        return hit
+
+    def _blades(self):
+        rig = self.weapon.rig
+        return rig.blades if rig.visible() else []
+
+    def draw(self):
+        pass
+
+
+class BladesBurst(_EnhSkill):
+    """1단계 '모여 터지기' (Adele 게더링 + 마커): 여섯 자루가 조준점 둘레로 흩어졌다가 BURST['at']초에 한가운데로 모여 꽂히고,
+    한 번 터지며 꽃잎 쪽으로 튕겨 나간다 (b1-burst, 보라 테)."""
+    fired = False
+
+    def __init__(self, weapon, tx, ty):
+        super().__init__(weapon, tx, ty, BURST['radius'])
+        import blades_fx
+        at, r = BURST['at'], BURST['gather']
+        for k, b in enumerate(self._blades()):
+            a = 90 + 60 * k + 15
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            sx, sy = tx + ca * r, ty + sa * r * 0.8
+            go = at - 0.045 - 0.004 * k
+            b.order(('to', sx, sy, a + 180, go, 'io'), ('wait', 0.004 * k), ('to', tx + ca * 24, ty + sa * 20, a + 180, 0.045, 'in'),
+                    ('wait', 0.05), ('to', tx + ca * (r + 30), ty + sa * (r + 30) * 0.8, a, 0.09, 'out'), ('wait', 0.04), ('home',),
+                    over=True, glow=self.color)
+        p = weapon.owner
+        blades_fx.flow(p.center[0], p.center[1], _deg(tx - p.center[0], ty - p.center[1]))
+        blades_fx.sheet('b1-burst', tx, ty)
+        assets.play_new('b1_enh1_gather', 'origin_volley_out')
+
+    def _step(self, dt):
+        if not self.fired and self.t >= BURST['at']:
+            self.fired = True
+            self._deal(1.0, config.PIPE_FINISHER_GAIN, big=True, last=True)
+            effects.add_trauma(config.SHAKE_FINISHER)
+            effects.spawn_bloom(self.tx, self.ty, self.color, big=True, life=0.18, strength=0.8)
+            assets.play_new('b1_enh1_burst', 'swing_critical')
+        if self.t >= BURST['life']:
+            game_world.remove_object(self)
+
+
+class BladesStorm(_EnhSkill):
+    """2단계 '검 폭풍' (Adele 블로섬 + 스톰): 여섯 자루가 조준점 둘레 타원을 두 바퀴 돌며 네 번 베고(가벼운 적은 가운데로 조금 끌린다),
+    STORM['hits'][-1]초에 한가운데로 모여 꽂혀 크게 한 번 (b1-storm, 금빛 바람 + 진홍 끝). 배경이 잠깐 어두워진다."""
+    hits = 0
+    pulled = None
+
+    def __init__(self, weapon, tx, ty):
+        super().__init__(weapon, tx, ty, STORM['radius'])
+        import blades_fx
+        self.pulled = {}
+        p = weapon.owner
+        side = 1 if tx >= p.center[0] else -1
+        hit_at = STORM['hits']
+        rx, ry, turns = STORM['rx'], STORM['ry'], STORM['turns']
+        arrive, spin = 0.08, hit_at[-1] - 0.05 - 0.08
+
+        def ring(phase):
+            def at(t):
+                u = t / spin
+                a = phase + side * turns * math.tau * u
+                k = 1.0 - 0.25 * u                                  # 끝으로 갈수록 조금 좁혀 든다
+                return (tx + math.cos(a) * rx * k, ty + math.sin(a) * ry * k,
+                        _deg(-math.sin(a) * rx * side, math.cos(a) * ry * side))
+            return at
+        for k, b in enumerate(self._blades()):
+            fn = ring(math.tau * k / SLOTS)
+            x0, y0, a0 = fn(0.0)
+            ca, sa = (x0 - tx) / rx, (y0 - ty) / ry
+            a_in = _deg(-ca, -sa)
+            b.order(('to', x0, y0, a0, arrive, 'io'), ('drive', fn, spin),
+                    ('to', tx + ca * 26, ty + sa * 20, a_in, 0.05, 'in'), ('wait', 0.05),
+                    ('to', tx + ca * (rx + 50), ty + sa * (ry + 50), a_in + 180, 0.1, 'out'), ('wait', 0.04), ('home',),
+                    over=True, glow=self.color)
+        blades_fx.flow(p.center[0], p.center[1], _deg(tx - p.center[0], ty - p.center[1]))
+        blades_fx.sheet('b1-storm', tx, ty)
+        game_world.add_object(wp.ExecDim(color=(22, 14, 2), strength=STORM['dim'], life=0.75), game_world.LAYER_TILES)
+        assets.play_new('b1_storm_spin', 'swing_enh3')
+
+    def _step(self, dt):
+        hit_at, shares = STORM['hits'], STORM['shares']
+        if self.t < hit_at[-1]:
+            self._pull(dt)
+        while self.hits < len(hit_at) and self.t >= hit_at[self.hits]:
+            n = self.hits
+            self.hits += 1
+            if n < len(hit_at) - 1:
+                for e, _ in self._deal(shares[n], 0, big=False, last=False, extra=False, quiet=True):
+                    self.weapon.owner.gauge.add(STORM['gain'], 'hit')
+                    import blades_fx
+                    ex, ey = e.center
+                    blades_fx.hit(ex, ey, (n * 67 + 20) % 360)
+                assets.play_new('b1_storm_cut', 'origin_blade_fly')
+            else:
+                self._last(shares[n])
+        if self.t >= STORM['life']:
+            game_world.remove_object(self)
+
+    def _last(self, share):
+        """마지막 한가운데 꽂힘: 큰 타격 + 폭발. 추가 타격은 기술 전체 피해로 한 번 (예전 두 번 꽂힘의 추가 타격 합과 같다)."""
+        w = self.weapon
+        p = w.owner
+        for e, killed in self._deal(share, config.PIPE_FINISHER_GAIN, big=True, last=True, extra=False):
+            count = max(config.EXTRA_HITS.get(p.gauge.zone, 0), self.extra)
+            if count and not killed and e.alive:
+                keep = w.level
+                w.level = self.level
+                dmg = w._damage(self.total)
+                w.level = keep
+                game_world.add_object(wp.ExtraHits(p, e, dmg * config.EXTRA_HIT_RATIO, self.fx, count, True), game_world.LAYER_EFFECT)
+        effects.add_trauma(config.SHAKE_FINISHER * 1.1)
+        effects.spawn_bloom(self.tx, self.ty, self.color, big=True, life=0.2, strength=0.9)
+        assets.play_new('b1_storm_end', 'swing_critical')
+
+    def _pull(self, dt):
+        """가벼운 적은 가운데로 조금 (STORM['pull_max']까지, 벽에 막히면 멈춘다). 보스·끌 수 없는 적은 그대로."""
+        for e in self.struck:
+            if not e.alive or not getattr(e, 'pullable', True) or getattr(e, 'BOSS', False):
+                continue
+            done = self.pulled.get(id(e), 0.0)
+            gap = self.tx - e.center[0]
+            room = STORM['pull_max'] - done
+            if abs(gap) <= 24 or room <= 0:
+                continue
+            step = math.copysign(min(STORM['pull'] * dt, room, abs(gap) - 24), gap)
+            self.pulled[id(e)] = done + abs(e.pull_step(step))
 
 
 class BladesExecution(DashExecution):

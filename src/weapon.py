@@ -1005,6 +1005,7 @@ class Pipe:
     PIPE_IMPACTS = {'finisher': 'impact_pipe_heavy', 'dash': 'impact_pipe_dash', 'air': 'impact_pipe_air',
                     'plunge': 'impact_pipe_plunge'}
     hit_kind = 'normal'
+    quiet_frame = False             # B1: True인 동안 강화 타격이어도 임팩트 프레임(흰 실루엣)을 띄우지 않는다 (원형의 검 폭풍 중간 타)
     name = '철파이프'
     weapon_id = 'pipe'
     form_state = None            # v8 무기 형태의 진행 중인 동작 (src/forms.py). 없으면 None
@@ -1170,7 +1171,7 @@ class Pipe:
             killed = enemy.take_damage(damage, from_x=p.x, knock=(config.KNOCK_BIG if big else 1.0) * self.knock_mult())
         combo.juggle(enemy)                                          # v8 공중 연타: 떠 있는 적은 맞으면 조금 다시 뜬다
         import impact_frame
-        if fx.get('enhanced') or (killed and impact_frame.is_boss(enemy)):   # v8 4-2 임팩트 프레임: 강화 일격·보스 막타
+        if (fx.get('enhanced') and not self.quiet_frame) or (killed and impact_frame.is_boss(enemy)):   # v8 4-2 임팩트 프레임: 강화 일격·보스 막타
             impact_frame.trigger(p, enemy, p.x, snap)
         if big:
             ecx, ecy = enemy.center

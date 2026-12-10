@@ -215,10 +215,33 @@ def stuck(x, floor_y, life=0.45):
     game_world.add_object(StuckGlow(x, floor_y, life), game_world.LAYER_EFFECT)
 
 
+STUCK_UP = 4                             # 꽂힌 검의 불길은 위(+90도) 방향 줄로: 혀가 바닥에서 솟아 손잡이 위로 찢겨 오른다
+STUCK_MID = 14                           # 그 줄의 기운 띠 아래 끝(u -7 논리 px)이 바닥에 닿는 높이 (꽂힌 검 그림 34x54, 발 = 바닥)
+STUCK_WARN = 0.2                         # 뽑히기 전 이만큼은 밝아진다 (곧 돌아간다는 신호)
+
+
+def _stuck_hot(sb):
+    return sb.life - sb.time < STUCK_WARN
+
+
 @_fx_only()
-def stuck_glow(x, floor_y, t):
-    """검 비로 오래 꽂힌 검(StuckBlade): 꽂힌 동안 금과 새는 빛."""
-    effects.draw_loop('n2-stuck', _g(x), _g(floor_y), t)
+def stuck_under(sb):
+    """검 비로 오래 꽂힌 검(StuckBlade) 그림 아래: 꽂힌 자리의 금·새는 빛 + 검 몸을 감싸는 불길(꽂혀 있는 내내).
+    뽑히기 직전 STUCK_WARN초는 hot 줄."""
+    o = sb.owner
+    lv = 3 if _stuck_hot(sb) else max(0, min(2, o.phase - 1))
+    effects.draw_loop('n2-stuck', _g(sb.x), _g(sb.y), sb.time)
+    effects.draw_loop('n2-blade-aura', _g(sb.x), _g(sb.y + STUCK_MID), sb.time + sb.x * 0.003,
+                      variant=STUCK_UP * AURA_ROWS + lv)
+
+
+@_fx_only()
+def stuck_over(sb):
+    """꽂힌 검 그림 위: 칼날의 심이 박동한다 (새는 빛이 뛰는 박자). 뽑히기 직전엔 세고 빠르게."""
+    hot = _stuck_hot(sb)
+    beat = 0.5 + 0.5 * math.sin(sb.time * (14.0 if hot else 5.0))
+    a = 0.95 if hot else 0.25 + 0.35 * beat
+    _draw_loop_added_variant('n2-blade-core', _g(sb.x), _g(sb.y + STUCK_MID), sb.time * (2.5 if hot else 1.0), STUCK_UP, a)
 
 
 @_fx_only()

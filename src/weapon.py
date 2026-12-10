@@ -1735,6 +1735,9 @@ class Pipe:
         for enemy in struck:
             self._hit(enemy, damage, config.PIPE_FINISHER_GAIN if enhanced else config.GAIN_HIT, fx, big=enhanced,
                       shake=1.8 if enhanced else 1.1, blast=enhanced)
+        if struck and not p.on_ground:
+            import mutations
+            mutations.on_air_hit(p)                                       # W3: 점프 공격도 공중 타격 ('체공'·'구름 밟기')
         if enhanced:
             effects.add_trauma(config.SHAKE_FINISHER)
             self._enh2_blur(struck)                                       # W-D: 강화 2단계 점프 공격이 맞으면 블러

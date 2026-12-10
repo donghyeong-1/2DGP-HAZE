@@ -489,6 +489,44 @@ def test_quiet_hit_spawns_no_star_flare():
     assert flares() > n0
 
 
+def _jump_attack(muts):
+    """실제 점프 공격: JUMP/FALL 상태에서 누르면 철파이프는 회전 베기(spin)가 나간다 (땅 연타가 공중에 걸린 것이 아니라)."""
+    room, p, (e,) = setup('pipe', gaps=(70,), muts=muts)
+    p.y += 60
+    p.on_ground = False
+    p.state = 'FALL'
+    p.vy = 0.0
+    p.jump_count = 2
+    p.mouse_x, p.mouse_y = e.x, p.center[1]                       # 옆으로 겨눈다 (아래로 겨누면 내려찍기)
+    p.weapon.cooldown = 0.0
+    assert p.weapon.current_kind() == 'spin'
+    hp = e.hp
+    p.request_attack()
+    frames(2)
+    assert e.hp < hp, '점프 공격이 맞지 않았다'
+    return p
+
+
+def test_air_cards_fire_on_the_real_jump_attack():
+    """W3 frame_check가 찾음: 회전 베기(점프 공격)가 on_air_hit을 부르지 않아 '구름 밟기'·'체공'이 점프 공격으로는 걸리지 않았다."""
+    p = _jump_attack(('air_reset',))
+    assert p.jump_count == config.MAX_JUMPS - 1, '점프 공격으로 맞혔는데 2단 점프가 돌아오지 않았다'
+    p = _jump_attack(('air_hang',))
+    assert p.hang_left > 0, '점프 공격으로 맞혔는데 체공이 걸리지 않았다'
+    p = _jump_attack(())
+    assert p.jump_count == config.MAX_JUMPS and p.hang_left <= 0
+
+
+def test_leech_stays_small_per_room():
+    """W3 봇 구역 통판(shots/review/w3/leech_each.txt·leech_bloom.txt): 피 거름 (6%, 7, 방마다 21)이면 구역 2 원형의 검 통과가
+    0%에서 80%로 뛰었다 (게이지만 깎는 대조군은 10%: 효과는 체력 쪽). 셋을 다 가져도 한 방에서 채우는 양이 기본 체력의 1/3을 넘지 않게."""
+    caps = mu.EMBER_FEAST[1] + mu.BLOOM_FEAST[2] + mu.DASH_FEAST[1]
+    assert caps <= config.PLAYER_HP // 3, caps
+    assert mu.BLOOM_FEAST[1] < mu.BLOOM_FEAST[0], '피 거름은 내는 게이지(%)보다 받는 체력이 적어야 대가가 된다'
+    for mid in NEW_LEECH:
+        assert '방마다' in mu.MUTATIONS[mid]['desc'], (mid, '방마다 상한이 카드에 보여야 한다')
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     fails = 0

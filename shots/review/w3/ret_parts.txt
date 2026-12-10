@@ -1,0 +1,7 @@
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+['bret_cut'] 0.912
+['bret_reach'] 0.993
+['bret_quad'] 0.959
+['bret_evo'] 0.941
+['bret_cut', 'bret_reach', 'bret_quad'] 0.847
+['blades_return'] 0.818

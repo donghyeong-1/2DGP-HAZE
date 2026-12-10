@@ -55,7 +55,7 @@ def test_every_blades_move_survives_real_frame_order():
 def test_every_blades_move_with_all_12_mutations_survives():
     """증강 12개(박힌 검·돌아오는 검·맴도는 검, 진화 셋 포함)를 모두 든 채로 같은 장면들 (진화가 부르는 검 비·부채 베기·검 감옥이 그리기를 거친다)."""
     ids = fc.blade_mutations()
-    assert len(ids) == 12, ids
+    assert len(ids) == 14, ids                     # W2 12개 + W3 검 거두기·검 장막
     fc.GIVE[:] = ids
     try:
         _run([(n, s) for n, s in fc.BLADES_SCENES if n in ('combo', 'enh1', 'charge', 'air', 'plunge', 'dash', 'exec', 'swap', 'ult1', 'ult_room', 'ult_death')])

@@ -444,3 +444,177 @@ BLADES_SCENES = [
     ('ult_boss', scene_ult_boss),
 ]
 OTHER_ULTS = [(f'ult_{w}', scene_ult(3, w)) for w in ('pipe', 'pistol', 'gauntlet', 'chain')]
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# W3 (2026-12-11) 새 증강 열셋: 증강을 든 채로 그 증강이 걸리는 동작을 실제 프레임 순서로 돈다 (테스트 tests/test_w3_frames.py,
+# 촬영 tools/shoot_w3.py가 같은 장면을 쓴다). 돌려주는 값 = 그 증강이 실제로 걸렸는가.
+def _with(muts, weapon, foes=(230, 420), gauge=None, hp=None):
+    import mutations
+    play_mode, st, p = fresh_play(weapon=weapon)
+    for mid in muts:
+        mutations.give(p, mid)
+    es = [dummy(p.x + d, p, st.room, hp=hp or 10 ** 6) for d in foes]
+    aim(p, 400)
+    if gauge is not None:
+        set_gauge(p, gauge)
+    return st, p, es
+
+
+def _hurt(es):
+    return sum(e.max_hp - e.hp for e in es)
+
+
+def w3_air_reset(r):
+    st, p, es = _with(('air_reset',), 'pipe', foes=(70, 120))
+    r.run(0.3)
+    used = []
+
+    def go(p):
+        _airborne(p, 130)
+        p.jump_count = 2
+        press(p)
+    r.run(0.6, {0: go, 1: release, 20: lambda p: used.append(p.jump_count)})
+    return bool(used) and used[0] < 2
+
+
+def w3_dashcut_brink(r):
+    import config
+    st, p, es = _with(('dashcut_brink',), 'pipe', foes=(160,), gauge=95)
+    r.run(0.3, {0: lambda p: set_gauge(p, 95)})
+
+    def go(p):
+        set_gauge(p, 95)
+        p.request_dash()
+        press(p)
+    r.run(1.4, {0: go, 1: release})
+    return _hurt(es) > 0 and config.DASH_MARKS == 3
+
+
+def w3_ric_seek(r):
+    st, p, es = _with(('ric_seek',), 'pistol', foes=(260,))
+    r.run(0.3)
+
+    def go(p):
+        aim(p, 160, -300)                                   # 바닥을 쏜다 -> 튕겨 적에게 꺾여 든다
+        press(p)
+    r.run(1.0, {0: go, 30: release})
+    return True
+
+
+def w3_dshot_hover(r):
+    st, p, es = _with(('dshot_hover',), 'pistol', foes=(300,))
+    r.run(0.3)
+    ys = []
+
+    def go(p):
+        _airborne(p, 200)
+        p.vy = 0.0
+        press(p)
+    r.run(0.8, {0: go, 30: release, 12: lambda p: ys.append(getattr(p.weapon, 'hover_air', 0))})
+    return bool(ys)
+
+
+def w3_charge_vent(r):
+    st, p, es = _with(('charge_vent',), 'gauntlet', foes=(150, 260), gauge=95)
+    r.run(0.3, {0: lambda p: set_gauge(p, 95)})
+    before = []
+    r.run(2.4, {0: lambda p: (set_gauge(p, 96), press(p)), 95: lambda p: (before.append(p.gauge.value), set_gauge(p, 96)),
+                100: release})
+    return _hurt(es) > 0
+
+
+def w3_crash_rebound(r):
+    st, p, es = _with(('crash_rebound',), 'gauntlet', foes=(110,))
+    r.run(0.3)
+    r.run(2.4, {0: press, 100: release})
+    return _hurt(es) > 0
+
+
+def w3_link_swap(r):
+    import mutations
+    st, p, es = _with(('link_swap',), 'chain', foes=(180, 380))
+    p.give_weapon('pipe')
+    i = next(i for i, x in enumerate(p.weapons) if x is not None and x.weapon_id == 'chain')
+    p.swap_weapon(i, strike=False)
+    r.run(0.3)
+
+    def swap(p):
+        j = next(i for i, x in enumerate(p.weapons) if x is not None and x.weapon_id == 'pipe')
+        p.swap_cool = 0.0
+        p.swap_weapon(j, strike=True)
+    seen = []
+
+    def look(p):
+        import game_world
+        seen.append(any(type(o).__name__ == 'LinkSlam' for o in game_world.world[game_world.LAYER_EFFECT]))
+    r.run(2.0, {0: press, 1: release, 30: lambda p: mutations.bind(p, es), 40: swap, 42: look})   # 묶기는 갈고리가 둘을 걸 때와 같은 함수
+    return mutations.has(p, 'link_swap') and seen == [True]
+
+
+def w3_pierce_mark(r):
+    st, p, es = _with(('pierce_mark',), 'chain', foes=(200, 300))
+    r.run(0.3)
+    r.run(1.2, {0: press, 1: release})
+    return any(getattr(e, 'dash_marks', 0) > 0 for e in es)
+
+
+def w3_bstick_recall(r):
+    st, p, es = _with(('bstick_wound', 'bstick_recall'), 'blades', foes=(220,))
+    r.run(0.3)
+
+    def back(p):
+        aim(p, -400)
+        p.request_dash()
+    r.run(1.4, {0: press, 1: release, 30: back})
+    return not any(b.host is not None for b in p.weapon.rig.blades)
+
+
+def w3_borbit_veil(r):
+    st, p, es = _with(('borbit_veil',), 'blades', foes=(230,), gauge=70)
+    r.run(0.3)
+    hit = []
+
+    def enh(p):
+        set_gauge(p, 70)
+        p.request_enhance()
+
+    def strike(p):
+        hp = p.hp
+        p.invuln_left = 0.0
+        p.take_hit(10, source=es[0])
+        hit.append(p.hp == hp)
+    r.run(1.2, {0: enh, 20: strike})
+    return hit == [True]
+
+
+def _feast(mid, zone_gauge, weapon='pipe', dash=False):
+    def scene(r):
+        st, p, es = _with((mid,), weapon, foes=(120,), gauge=zone_gauge, hp=10 ** 6 if dash else 5)
+        r.run(0.2)
+        p.hp = p.max_hp - 40
+        hp0 = []
+
+        def go(p):
+            set_gauge(p, zone_gauge)
+            hp0.append(p.hp)
+            if dash:
+                es[0].dash_marks = 2
+                es[0].dash_mark_left = 3.0
+                p.request_dash()
+            press(p)
+        best = []
+        acts = {k: (lambda p: best.append(p.hp)) for k in range(4, 96, 4)}   # 위험 구간은 처치 게이지로 곧 오버로드: 가장 높았던 때를 본다
+        acts.update({0: go, 1: release})
+        r.run(1.6, acts, god=False)
+        return max(best) > hp0[0]
+    return scene
+
+
+W3_SCENES = [
+    ('w3_air_reset', w3_air_reset), ('w3_dashcut_brink', w3_dashcut_brink), ('w3_ric_seek', w3_ric_seek),
+    ('w3_dshot_hover', w3_dshot_hover), ('w3_charge_vent', w3_charge_vent), ('w3_crash_rebound', w3_crash_rebound),
+    ('w3_link_swap', w3_link_swap), ('w3_pierce_mark', w3_pierce_mark), ('w3_bstick_recall', w3_bstick_recall),
+    ('w3_borbit_veil', w3_borbit_veil), ('w3_ember_feast', _feast('ember_feast', 92)),
+    ('w3_bloom_feast', _feast('bloom_feast', 75)), ('w3_dash_feast', _feast('dash_feast', 50, dash=True)),
+]

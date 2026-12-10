@@ -1,9 +1,8 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-12-10 [Claude Code W2]
+마지막 갱신: 2026-12-11 [Claude Code N1]
 
 ## 진행 중
-- [Claude Code N1, 브랜치 `donghyeong-1/n1-boss-force`] 보스 공격 예고(노랑) 다시 + N-00 공격 연출(세 겹·궁극기·검기 새 기술·소리). 고치는 파일: `src/origin*.py`, `src/enemy.py`(예고 부분), `src/enemy_fx.py`, `src/effects.py`(draw_warn), `src/boss.py`·`gatekeeper.py`·`ark.py`(예고 부분), `tools/fx_n1*.py`, `tools/make_sfx_n1.py`, `tests/test_n1*.py`, `assets/effects/n1-*`·`warn-*`
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -45,6 +44,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- **(사용자) N1 보스 예고·N-00 연출 확인 (12/11)**: 손으로 해 보지 않았다(봇·사진만). ① 노란 예고 세 박자(시작 흰 번쩍·'!' → 판정 모양으로 차오름 → 마지막 0.1초 잠금)가 읽히는지 ② N-00 새 기술 '검기 날리기'(2페이즈부터, 뛰어넘어 피함, 피해 6·게이지 -8)가 너무 쉽거나 어렵지 않은지 ③ 대검·오버로드 폭발 시작의 0.45초 멈춤 + 붉은 어둠이 답답하지 않은지 ④ 새 소리 5종(`n1_*`) 귀로 확인. 사진 `shots/review/N1_*.png`(위가 전, 아래가 후), 자세한 내용 `docs/opus/TASKS.md` N1.
 - **(사용자) 원형의 검 증강 12개·사거리 (12/10 W2)**: 갈래 셋(박힌 검·돌아오는 검·맴도는 검)과 이름·수치, 진화 셋(검 비·부채 베기·검 감옥), 게이지에 묶인 '진홍 호흡', 사거리 = 칼끝 = 판정 끝 320·320·340px. 모두 작업 에이전트 판단이라 사용자 확인 필요. 표와 숫자 `docs/opus/TASKS.md` 'W2', 판 `shots/review/W2_*.png`. 궁극기 이름 위 게이지 숫자(-25%)를 지운 것은 모든 무기에 해당.
 - **(사용자) 원형의 검 이름·잃는 규칙·세기 (12/10 W1)**: ① 이름 '원형의 검', 궁극기 '진홍 심판', 교체기 '검 날리기'(지휘 쪽 판단). ② 잃는 규칙: 들고 나간 판에서 죽거나, 판을 포기(은신처로·타이틀로)하거나, 게임을 끄면 잃는다. 걸이에 두고 나가거나 탈출하면 남는다. 사망 화면 '잃은 무기' 줄, 포기는 은신처 알림 '잃은 무기: 원형의 검 (판을 포기했습니다)'(지휘 쪽 안 '원형의 검을 잃었습니다'를 조사 규칙 때문에 바꿈). ③ 세기: 처치 시간이 가장 센 건틀릿보다 약 11% 빠르고 잃은 HP도 가장 적다(봇). 아크 싸움만 약하다(88%). 숫자표 `docs/opus/TASKS.md` 'W1 원형의 검'. ④ 검 색이 N-00 검과 같아 보스전에서 주인공 검과 보스 검이 비슷해 보인다(`shots/review/W1_vs_boss.png`). 해 보는 법: `tools/shoot_w1.py`처럼 `meta.take_relic()` 뒤 무기 걸이에서 고르거나, 코드에서 `play_mode.player.give_weapon('blades')`(연습장 '무기 받기' 목록에는 넣지 않았다).
 - **(사용자) N-00 효과음 귀로 확인 (12/10 S5)**: 아무도 듣지 않았다. 연습실 F -> '효과음 듣기' -> 'N-00 원형' 묶음(34종, 변주는 같은 이름을 여러 번). 표·그림 `shots/review/S5_sfx_table.md`, `S5_sfx_wave.png`(빌린 소리와 나란히), `S5_timeline.png`. 확신이 낮은 것: 포효 `origin_roar`(합성 목소리), 방어 자세 `origin_guard`(2.4초 윙윙), 되살리기 `origin_revive`, 오버로드 폭발 `origin_burst`(주인공 오버로드와 갈리는지), 막기 셋째 변주(밝음). 별로면 그 이름만 `tools/make_sfx_s5.py`에서 고쳐 다시 굽거나, MANIFEST에서 빼고 파일을 지우면 예전 빌린 소리로 돌아간다(`assets.play_new`).
@@ -579,3 +579,4 @@
 2026-12-10 [Claude Code] M3 haze: 구역 3 탑의 구운 방 22조합(균열방·고농도 방 포함)을 pixelcore 장면 room_haze(다듬은 청록 석재·강철 리브·천장 들보·강철 격자 통로·결정 등·방마다 다른 것 2~3, 빨강 없음)로 굽고 실제 창 6바퀴 고친 뒤 ROOM_ART_THEMES에 haze를 켬, m2_shots에 M2_THEME / tools/pixelcore/room_haze/, assets/rooms/*_haze*, assets/backgrounds/{far,mid}_haze_pc.png, src/config.py, tools/m2_shots.py, tools/pixelcore/README.md, docs/(opus/TASKS, ASSETS, DECISIONS, PROGRESS)
 2026-12-10 [Claude Code] 원형의 검 궁극기를 쓰면 게임이 꺼지던 것 고침(시전 정지 동안 _start 전에 draw가 불려 great_y가 없었다. 클래스 기본값 + 테스트 먼저) / src/blades.py, tests/test_w1_moves.py, docs/PROGRESS.md
 2026-12-10 [Claude Code] W2 원형의 검: 실제 게임 프레임 순서로 모든 동작·궁극기를 그려 보는 점검(tools/frame_check.py, 증강 12개를 든 채로도), 사거리 칼끝 = 판정 끝 320·320·340(처치 시간 0.863 -> 0.822), 증강 갈래 셋 x (기본 3 + 진화 1) = 12개와 진화 이펙트 blades-rain·blades-prison, 철판 갈래 아이콘 셋(PixelLab, 없으면 카드에서 꺼지던 것), 무기 이름·꼬리표 겹침, 궁극기 이름·게이지 숫자 겹침(모든 무기), 휘도는 검 타원 / src/(blades, mutations, weapon, weapon_panel, hud_kit), tests/(test_w2_frames, test_w2_mutations, test_w2_reach, test_ui_skin), tools/(frame_check, shoot_w2, fx_w2_blades, make_fx2, make_ui_plate, balance_sim), assets/(effects/blades-rain·prison, light/glow_blades-*, ui/up_mut_blades_*, sprites/pixellab/ui_plate_v1), docs/*
+2026-12-11 [Claude Code] N1 보스 공격 예고(노랑)를 세 박자로 다시(모든 보스·적, 판정 모양과 같게), N-00 열 패턴에 모음·쏨·닿음 세 겹, 대검·오버로드 폭발 궁극기 멈춤, 새 기술 검기 날리기(2페이즈부터, 봇 측정 뒤 피해 8→6·3페이즈 비중 2→1), 바닥 빛, 소리 5종 코드 합성 / src/origin.py·origin_fx.py(새)·origin_hazards.py·warn_fx.py·enemy.py·enemy_fx.py·effects.py·boss.py·gatekeeper.py·ark.py·config.py·credits_mode.py(효과음 249종)·sfx_mode.py(n1_*를 'N-00 원형' 묶음에), tools/fx_n1.py·fx_n1_atk.py·make_sfx_n1.py·n1_shots.py·n1_fight.py·n1_perf.py(새), tests/test_n1_warn.py·test_n1_qi.py·test_n1_ult.py(새)·test_o3_fix.py·test_sfx_v6.py·test_sfx_v5.py·test_sfx_e4.py·test_sfx_s5.py, assets/effects/n1-*·light/glow_n1-*·sfx_v6/n1_*, shots/review/N1_*, docs/*

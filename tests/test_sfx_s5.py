@@ -226,7 +226,8 @@ def test_sfx_room_lists_n00_and_credits_count():
     sfx_mode._catalog = None
     import credits_mode
     text = ' '.join(t for _, t in credits_mode.CREDITS)
-    assert '효과음 244종' in text
+    assert 'n1_qi_slash' in cats['N-00 원형'], cats['N-00 원형']   # N1: 궁극기·검기 소리도 같은 묶음
+    assert '효과음 249종' in text                                  # N1: 244 + n1_* 5종
 
 
 if __name__ == '__main__':

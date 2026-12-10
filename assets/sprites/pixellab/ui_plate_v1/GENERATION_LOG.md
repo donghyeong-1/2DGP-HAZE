@@ -29,9 +29,12 @@
 | gauntlet_counter 반격 | a small round shield with a curved arrow bouncing back | s11 |
 | duo 합성 | two interlocking cog gears | s11 |
 | (저주 카드) | a cracked skull with a small chain wrapped across it | s11 |
+| blades_stick 박힌 검 (2026-12-10) | a short sword stabbed diagonally deep into a cracked stone block, small crack lines around the blade | s11 |
+| blades_return 돌아오는 검 (2026-12-10) | a short sword with a bold curved arrow looping around it and pointing back to the hilt | s11 |
+| blades_orbit 맴도는 검 (2026-12-10) | s11 three small swords circling around a center dot / s12 a ring made of three curved daggers chasing each other in a circle | **s12** (s11은 흩어져 고리로 읽히지 않는다) |
 
 색: 갈래 색(`mutations.FAMILIES[...]['color']`) 그대로. 단 청록 계열인데 헤이즈가 아닌 이동 베기·연사는 철판 스킨에서 파랑·흰색으로(`ICON_COLOR`). 저주는 빨강.
-사용 횟수: 5회 x 21장 = 105회 (2026-11-26 남은 횟수 1146.7 -> 약 1041).
+사용 횟수: 5회 x 21장 = 105회 (2026-11-26 남은 횟수 1146.7 -> 약 1041). 2026-12-10 원형의 검 갈래 셋: 5회 x 4장 = 20회 (화풍 기준은 base64로 chain_link_s11).
 
 ## 판·틀·막대·카드 틀 (2026-11-26 재시험, 기획 세션 지시: 코드 그림 대신 PixelLab)
 - 도구: `create_ui_asset`. 부품 판 512x512(25회)에 `pieces` 12개(창 판, 작은 판, 키, 이름표, 버튼, 고른 버튼, 무기 칸, 고른 칸, 체력 막대, 게이지 관, 보스 막대, 간판),

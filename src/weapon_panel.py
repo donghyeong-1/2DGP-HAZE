@@ -593,7 +593,8 @@ def draw_row(u):
     _row_meter(w, hx, hy, hw, hh_)
     # 늘 떠 있는 글은 무기 이름(든 칸 위, 든 칸을 따라간다)과 '강화' 꼬리표뿐. 공격 설명 줄은 이름 바로 아래(든 칸 윗변과의 틈)에 잠깐만
     name_dy, level = _row_hint_state(u)
-    kit.text(hx, top + name_dy, w.name, WHITE, small=True)
+    name_x = min(hx, tag_x - 18 - assets.text_width(w.name, True))   # 2번 칸의 긴 이름('원형의 검')도 '강화' 꼬리표 앞에서 끝나게 (설명 줄과 같은 규칙)
+    kit.text(name_x, top + name_dy, w.name, WHITE, small=True)
     lx, ly, _lw, lh = spots[0]
     draw_ammo(w, lx - 16, ly + lh // 2)                    # W-C: 쌍권총 탄창 (무기 칸 줄 왼쪽, 오른쪽 맞춤. 이름 줄은 '강화' 꼬리표와 겹친다)
     _row_hint(u, hx, top + ROW_HINT_DY, tag_x - 18, level)      # 꼬리표 글자와 붙어 보이지 않게 18px 띄운다

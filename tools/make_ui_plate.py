@@ -591,7 +591,7 @@ def kit_frame():
 
 # ----- 증강 갈래 아이콘 (PixelLab 기호 + 코드 원판) -----
 RAW = os.path.join(ROOT, 'assets', 'sprites', 'pixellab', 'ui_plate_v1', 'raw')
-ICON_PICK = {'hollow': 'hollow_s13'}           # 갈래 -> 고른 원본 (없으면 <갈래>_s11). 고른 이유는 ui_plate_v1/GENERATION_LOG.md
+ICON_PICK = {'hollow': 'hollow_s13', 'blades_orbit': 'blades_orbit_s12'}   # 갈래 -> 고른 원본 (없으면 <갈래>_s11). 고른 이유는 ui_plate_v1/GENERATION_LOG.md
 CURSE_ICON_COLOR = RED
 ICON_COLOR = {'pipe_dash': (150, 190, 255), 'pistol_rapid': (226, 230, 238)}   # 갈래 색이 청록 계열인데 헤이즈가 아닌 갈래 (청록은 헤이즈에만)
 GREYS = {(12, 14, 19): 0, (90, 98, 114): 1, (167, 175, 189): 2, (238, 241, 246): 3}   # PixelLab 팔레트 4단 -> 윤곽·어두움·가운데·밝음

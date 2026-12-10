@@ -121,7 +121,9 @@ def test_every_family_has_its_own_icon_in_the_plate_skin():
         seen[h] = fid
         assert Image.open(os.path.join(ROOT, 'assets', path)).size == (64, 64)
         del data
-    assert len(seen) == len(mu.FAMILIES) == 18
+    assert len(seen) == len(mu.FAMILIES) == 21               # 2026-12-10 원형의 검 갈래 셋 추가
+    for fid in mu.FAMILIES:                                     # 대체 경로(예전 아이콘)로 빠지지 않고 제 그림이 있다
+        assert _with_skin('plate', lambda: hud_kit.family_icon(fid, mu.FAMILIES[fid])) == f'ui/up_mut_{fid}.png', fid
     assert _with_skin('crystal', lambda: hud_kit.family_icon('bloom', mu.FAMILIES['bloom'])) == mu.FAMILIES['bloom']['icon']
 
 

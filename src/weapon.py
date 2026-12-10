@@ -4998,6 +4998,16 @@ ULT_NAMES = {'pipe': '안개 난무', 'pistol': '기탄 포격', 'gauntlet': '�
 ULT_NAME_METEOR = '유성 돌진'      # K3: config.ULT_GAUNTLET_STYLE = 'meteor'로 되돌리면 예전 이름
 
 
+def _drop_head_gauge_numbers(p):
+    """W2 (12/10): 궁극기를 쓴 E의 게이지 숫자(-25%)가 머리 위에서 솟아 기술 이름 글자와 겹쳤다 (모든 무기).
+    이름이 그 자리를 차지하므로, 방금 머리 위에 뜬 게이지 숫자(작은 '%' 글자)는 지운다. 피해 숫자·다른 자리 글자는 그대로."""
+    import drama
+    for o in list(game_world.world[game_world.LAYER_EFFECT]):
+        if (isinstance(o, drama.DamageNumber) and o.size == 'tiny' and o.text.endswith('%') and o.time < 0.3
+                and abs(o.x - p.x) < 24 and abs(o.y0 - (p.y + config.PLAYER_HB_H + 40)) < 4):
+            game_world.remove_object(o)
+
+
 def ult_name(wid):
     """지금 설정에서 그 무기의 궁극기 이름 (건틀릿은 ULT_GAUNTLET_STYLE을 따른다)."""
     if wid == 'gauntlet' and config.ULT_GAUNTLET_STYLE == 'meteor':
@@ -5442,6 +5452,7 @@ class Ultimate:
         # E3 (11/30 사용자 "궁극기도 너무 웅장하지도 않고", 쌍권총은 합격): 철파이프·건틀릿·사슬은 제 시전 소리 ult_cast_<무기>,
         # 쌍권총(과 그 파일이 없는 예전 묶음)은 공통 ult_cast 그대로
         assets.play_new(f'ult_cast_{self.weapon.weapon_id}', 'ult_cast')
+        _drop_head_gauge_numbers(p)
         effects.float_text(p.x, p.y + config.PLAYER_HB_H + self.NAME_LIFT, self.name, self.color, big=True, life=0.9)
         self._cast_fx(p)
 

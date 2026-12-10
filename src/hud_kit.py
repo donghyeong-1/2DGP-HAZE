@@ -168,7 +168,8 @@ def panel(kind, x, y, w, h):
 
 def family_icon(fid, fam):
     """증강 갈래 아이콘 경로. 철판: 갈래마다 다른 그림 ui/up_mut_<갈래>.png (18개 + 저주) / 결정형: 예전 넷을 돌려쓴 fam['icon']."""
-    return f'ui/up_mut_{fid}.png' if is_plate() else fam['icon']
+    path = f'ui/up_mut_{fid}.png'
+    return path if is_plate() and _has(path) else fam['icon']   # 그림이 아직 없는 새 갈래는 예전 아이콘으로 (카드에서 꺼지지 않게)
 
 
 EVENT_ICONS = {'ui/mut_tide.png': 'tide', 'ui/mut_bloom.png': 'bloom', 'ui/mut_ember.png': 'ember'}   # 헤이즈 샘 카드 (구간 갈래와 같은 뜻)

@@ -84,7 +84,7 @@ ALL_SCENARIOS = list(SCENARIOS) + list(ZONE_SCENARIOS)
 WEAPONS = ('pipe', 'pistol', 'gauntlet', 'chain', 'blades')     # W1: blades = 원형의 검 (N-00을 쓰러뜨리면 얻는 무기)
 BOTS = ('stand', 'dodge')
 # 무기마다 봇이 서는 거리(px): 철파이프는 붙고, 식칼은 떨어져 던지고, 건틀릿은 중간에서 충전
-KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 95, 'chain': 260, 'blades': 200}   # W1: 검 사거리(1타 250) 안 중거리   # W-A 11/29: 건틀릿 평타는 주먹(근접), W-B 11/29: 사슬 휘두르기 사거리(290) 안
+KEEP = {'pipe': 95, 'pistol': 420, 'gauntlet': 95, 'chain': 260, 'blades': 260}   # W2: 검 사거리(1타 320, 예전 250에 200) 안 중거리   # W-A 11/29: 건틀릿 평타는 주먹(근접), W-B 11/29: 사슬 휘두르기 사거리(290) 안
 # 건틀릿 봇이 철파이프로 바꾸는/돌아오는 게이지(%): 충전 하한보다 조금 위에서 바꾼다
 
 
@@ -229,6 +229,21 @@ def spawn_wave(wave, room, p, rng):
     return count
 
 
+GIVE_MUTS = []       # W2 --muts: 싸움을 시작할 때 가진 증강 (갈래 이름이면 그 갈래 넷 모두)
+
+
+def muts_of(tokens):
+    import mutations
+    out = []
+    for t in tokens:
+        if t in mutations.FAMILIES:
+            out += [m for m, d in mutations.MUTATIONS.items() if d['family'] == t and d.get('tier', 'base') != 'duo']
+        else:
+            assert t in mutations.MUTATIONS, t
+            out.append(t)
+    return out
+
+
 def run_one(scenario, weapon_id, bot, seed, gauge=None, meta_levels=None, hp=None):
     random.seed(seed)
     game_world.clear()
@@ -246,6 +261,10 @@ def run_one(scenario, weapon_id, bot, seed, gauge=None, meta_levels=None, hp=Non
         game_world.update(DT)
     if weapon_id != 'pipe':
         p.give_weapon(weapon_id)
+    if GIVE_MUTS:
+        import mutations
+        for m in GIVE_MUTS:
+            mutations.give(p, m)
     p.attack_held = False
     if hp is not None:                                   # 구역 통판(--run): 앞 싸움에서 남은 체력으로 시작
         p.hp = max(1, min(p.max_hp, int(hp)))
@@ -446,7 +465,9 @@ def main():
     ap.add_argument('--run', nargs='*', choices=list(RUN_ORDER), help='구역 통판: 체력·게이지를 이어 끝 싸움까지 (구역 생략 시 모두)')
     ap.add_argument('--potions', type=int, help='--run 시작 물약 수 (기본 config.POTION_START)')
     ap.add_argument('--heal', type=int, help='--run 회복 보상 양 (기본 mutations.REWARD_HEAL)')
+    ap.add_argument('--muts', nargs='*', default=[], help='W2: 증강을 가진 채로 싸운다 (증강 id 또는 갈래 이름, 갈래면 기본 셋 + 진화)')
     a = ap.parse_args()
+    GIVE_MUTS[:] = muts_of(a.muts)
     import options
     options.easy_mode = bool(a.easy)                     # 저장 파일은 건드리지 않는다
     if a.run is not None:

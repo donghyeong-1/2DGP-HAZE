@@ -2,14 +2,14 @@
  "id": "fx/b1-ult-crack",
  "frames": 32,
  "frameSize": [
-  380,
-  60
+  420,
+  40
  ],
  "columns": 32,
  "fps": 20,
  "loop": false,
  "pivot": [
-  190,
+  210,
   10
  ],
  "scale": 2,

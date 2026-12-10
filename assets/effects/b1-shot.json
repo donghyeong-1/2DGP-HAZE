@@ -1,0 +1,19 @@
+{
+ "id": "fx/b1-shot",
+ "frames": 128,
+ "frameSize": [
+  290,
+  290
+ ],
+ "columns": 8,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  145,
+  145
+ ],
+ "scale": 2,
+ "duration": 0.26,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

@@ -78,8 +78,48 @@ def dash(p):
 
 
 # 칸: 이름 -> (설명, 준비(st, p) -> {프레임: 입력}, 찍을 프레임 셋 (시작·한창·닿음), 자른 가운데 (p 기준 dx, dy))
-def cell(desc, prep, frames, at=(160, 110), muts=(), weapon='blades', size=None, cols=3):
-    return dict(desc=desc, prep=prep, frames=frames, at=at, muts=muts, weapon=weapon, size=size or (W, H), cols=cols)
+def cell(desc, prep, frames, at=(160, 110), muts=(), weapon='blades', size=None, cols=3, band=False):
+    return dict(desc=desc, prep=prep, frames=frames, at=at, muts=muts, weapon=weapon, size=size or (W, H), cols=cols, band=band)
+
+
+def watch_band(seen):
+    """B1-fix 디버그 판: 공중 평타·내려찍기를 누른 순간의 판정 띠 (시작점, 방향, 길이, 반폭)를 seen에 적는다."""
+    import blades
+    spin, plunge = blades.Blades._attack_spin, blades.Blades._attack_plunge
+
+    def spin2(self, enhanced):
+        if not enhanced:
+            (cx, cy), (ax, ay), k = self.owner.center, self._aim(), self._reach()
+            seen.append((cx, cy, ax, ay, blades.RAIN['length'] * k - blades.RAIN['half'] * k, blades.RAIN['half'] * k))
+        return spin(self, enhanced)
+
+    def plunge2(self, enhanced):
+        if not enhanced:
+            (cx, cy), k = self.owner.center, self._reach()
+            seen.append((cx, cy, 0.0, -1.0, blades.PLUNGE['length'] * k, blades.PLUNGE['half'] * k))
+        return plunge(self, enhanced)
+    blades.Blades._attack_spin, blades.Blades._attack_plunge = spin2, plunge2
+    return lambda: (setattr(blades.Blades, '_attack_spin', spin), setattr(blades.Blades, '_attack_plunge', plunge))
+
+
+def draw_band(img, band):
+    """판정 띠를 초록 테두리로 겹친다 (판정은 선 위 점마다 반폭만큼 넓힌 상자: 끝도 반폭만큼 나온다)."""
+    import camera
+    from PIL import Image, ImageDraw
+    cx, cy, ax, ay, length, half = band
+    nx, ny = -ay, ax
+    pts = []
+    for along, side in ((-half, -1), (length + half, -1), (length + half, 1), (-half, 1)):
+        wx, wy = cx + ax * along + nx * half * side, cy + ay * along + ny * half * side
+        sx, sy = camera.to_screen(wx, wy)
+        pts.append((sx, img.height - sy))
+    over = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(over)
+    d.polygon(pts, fill=(60, 255, 120, 38), outline=(60, 255, 120, 255), width=2)
+    sx0, sy0 = camera.to_screen(cx, cy)
+    sx1, sy1 = camera.to_screen(cx + ax * (length + half), cy + ay * (length + half))
+    d.line([(sx0, img.height - sy0), (sx1, img.height - sy1)], fill=(60, 255, 120, 160), width=1)
+    return Image.alpha_composite(img.convert('RGBA'), over).convert('RGB')
 
 
 def _ground(xs=(230, 420)):
@@ -271,6 +311,8 @@ CELLS = {
     'combo2': cell('2타 엇갈려 베기', _taps(2), (24, 28, 34)),
     'combo3': cell('3타 부채꼴 쓸기', _taps(3), (46, 52, 60)),
     'enh1': cell('강화 1단계 (지상)', _enh_ground(1), (2, 8, 16)),
+    'enh1_burst': cell('강화 1단계 터짐 (임팩트 프레임 뒤 멈춤 -> 가시)', _enh_ground(1), (12, 18, 22)),
+    'enh2_end': cell('강화 2단계 끝 꽂힘 (임팩트 프레임 뒤)', _enh_ground(2), (47, 50, 54)),
     'enh2': cell('강화 2단계 (지상)', _enh_ground(2), (2, 12, 30)),
     'enh1_air': cell('강화 1단계 (공중)', _enh_air(1), (2, 8, 16), at=(140, 160)),
     'enh2_air': cell('강화 2단계 (공중)', _enh_air(2), (2, 12, 30), at=(140, 160)),
@@ -293,6 +335,15 @@ CELLS = {
     'ult_dash': cell('궁극기 (대시)', _ult('dash'), (2, 30, 60), at=(120, 160)),
     'ult_seq': cell('궁극기 차례 (맺힘 -> 쏟아짐 -> 대검)', _ult_wide, (4, 16, 26, 34, 44, 54, 64, 68, 74), at=(330, 300),
                     size=(1400, 760), cols=3),
+    # B1-fix: 하늘이 화면 가로 전체에 걸치는지 보려고 화면 너비 그대로 (원래 크기). 쏟아지는 박자 사이를 두 프레임 간격으로 두 판
+    'ult_full': cell('궁극기 차례 (화면 너비, 맺힘 -> 쏟아짐 -> 빛 -> 대검)', _ult_wide, (4, 18, 26, 34, 44, 54, 68, 73, 80), at=(330, 260),
+                     size=(1920, 880), cols=3),
+    'ult_rain_a': cell('궁극기 쏟아짐 두 프레임 간격 (앞)', _ult_wide, tuple(range(30, 46, 2)), at=(330, 260), size=(1920, 880), cols=2),
+    'ult_rain_b': cell('궁극기 쏟아짐 두 프레임 간격 (뒤)', _ult_wide, tuple(range(46, 62, 2)), at=(330, 260), size=(1920, 880), cols=2),
+    'air_band': cell('공중 평타 판정 띠 (오른쪽, 초록 = 판정)', _air(300, 0, xs=(200, 330), ys=(150, 150)), (2, 6, 12), at=(150, 170), band=True),
+    'air_up_band': cell('판정 띠 (위)', _air(0, 400, xs=(0,), ys=(420,)), (2, 6, 12), at=(0, 330), band=True),
+    'air_diag_band': cell('판정 띠 (오른쪽 위)', _air(300, 300, xs=(220, 0), ys=(380, 0)), (2, 6, 12), at=(140, 260), band=True),
+    'air_down_band': cell('판정 띠 (아래 = 내려찍기)', _plunge, (2, 6, 12), at=(40, 60), band=True),
     'mut_rain': cell('증강 검 비 (박힌 검 진화)', _rain_evo, (74, 84, 96),
                      muts=('bstick_wound', 'bstick_evo')),
     'mut_prison': cell('증강 검 감옥', _prison_evo, (8, 30, 46), muts=('borbit_evo',), at=(200, 110)),
@@ -317,17 +368,33 @@ def shoot(win, name, tag):
     acts = {k: f for k, f in acts.items() if k >= 0}
     x0, y0 = p.x, p.y
     grabs = {}
+    bands = []
+    undo = watch_band(bands) if c.get('band') else None
     last = max(c['frames'])
 
     def on_draw(rr):
         n = rr.frame - base[0]
+        if os.environ.get('B1_LOG_ULT'):
+            import game_world
+            us = [o for o in game_world.world[game_world.LAYER_EFFECT] if getattr(o, 'is_ultimate', False)]
+            print('frame', n, ['%.3f' % u.time for u in us])
+        if os.environ.get('B1_LOG_FX') and n in c['frames']:
+            import game_world
+            print('fx', n, sorted(set((type(o).__name__, getattr(o, 'name', '')) for o in game_world.world[game_world.LAYER_EFFECT])))
         if n in c['frames']:
             dx, dy = c['at']
             pl = play_mode.player
-            grabs[n] = fc_crop(win.read(), x0 + dx * (1 if pl is None else 1), y0 + dy, *c['size'])
+            img = win.read()
+            if bands:
+                img = draw_band(img, bands[0])
+            grabs[n] = fc_crop(img, x0 + dx * (1 if pl is None else 1), y0 + dy, *c['size'])
     base = [r.frame]
     r.on_draw = on_draw
-    r.run((last + 2) / 60, acts)
+    try:
+        r.run((last + 2) / 60, acts)
+    finally:
+        if undo:
+            undo()
     tiles = [grabs[k] for k in sorted(grabs)]
     out = os.path.join(OUT, 'b1', tag, f'{name}.png')
     import shoot_w2 as sw

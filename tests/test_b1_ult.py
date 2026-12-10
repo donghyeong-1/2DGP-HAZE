@@ -135,6 +135,129 @@ def _ultimate_survives_bad_timing():
         assert not tu.ultimates(), what
 
 
+# ----- B1-fix (12/11 지휘 쪽이 B1_ult.png 원래 크기로 보고 "아직 검 그림만 움직인다") -----
+def _sheets_during(u, gaps=None):
+    import blades_fx
+    seen = []
+    real = blades_fx.sheet
+
+    def spy(name, x, y, variant=0, flip=False):
+        seen.append((round(u.time, 4), name, x, y, variant, flip))
+        return real(name, x, y, variant, flip)
+    blades_fx.sheet = spy
+    try:
+        tu.run_out_ultimate()
+    finally:
+        blades_fx.sheet = real
+    return seen
+
+
+def test_sky_spans_the_screen_in_a_bow_and_grows_outward():
+    import blades
+    room, p, foes, u = tu.cast('blades', [300, 600])
+    tc.step(1)
+    sky = u.sky
+    assert len(sky) == blades.ULT['sky']
+    xs = [b['x'] for b in sky]
+    assert max(xs) - min(xs) >= config.SCREEN_W * 0.75, (min(xs), max(xs))   # 화면 가로 전체 (머리 위 한 덩어리가 아니다)
+    assert len({b['row'] for b in sky}) >= 2                                 # 여러 줄
+    mid = [b for b in sky if b['row'] == 0 and abs(b['x'] - (min(xs) + max(xs)) / 2) < 200]
+    ends = [b for b in sky if b['row'] == 0 and (b['x'] < min(xs) + 200 or b['x'] > max(xs) - 200)]
+    assert mid and ends and min(b['y'] for b in mid) > max(b['y'] for b in ends)   # 활 꼴: 가운데가 높다
+    near = min(sky, key=lambda b: abs(b['x'] - u.gx))
+    far = max(sky, key=lambda b: abs(b['x'] - u.gx))
+    assert near['born'] < far['born']                                        # 모이는 점에서 먼 쪽으로 번진다
+    tu.run_out_ultimate()
+
+
+def test_six_blades_melt_into_the_sky_not_standing_aside():
+    room, p, foes, u = tu.cast('blades', [300])
+    for _ in range(int(0.3 * 60)):
+        effects.hit_stop_left = 0.0
+        tc.step(1)
+    rig = p.weapon.rig
+    assert all(b.hidden for b in rig.blades), [b.hidden for b in rig.blades]   # 여섯 자루는 하늘의 검 무리가 된다
+    tu.run_out_ultimate()
+    tc.step(30)
+    assert all(b.home and not b.hidden for b in rig.blades)
+
+
+def test_every_falling_blade_leaves_a_light_ray_and_waves_come_at_different_angles():
+    import blades
+    room, p, foes, u = tu.cast('blades', [300, 600, 900])
+    seen = _sheets_during(u)
+    rays = [s for s in seen if s[1] == 'b1-ult-ray']
+    falling = [b for b in u.sky if b['go'] is not None]
+    assert len(rays) == len(falling) >= 32, (len(rays), len(falling))
+    per_wave = {}
+    for b in falling:
+        per_wave.setdefault(round(b['go'], 3), set()).add(round(b['ang'], 1))
+    angles = [sorted(v)[0] for _, v in sorted(per_wave.items())]
+    assert len(per_wave) == len(blades.ULT['rain']) and len(set(angles)) >= 3, per_wave   # 박자마다 다른 각도
+
+
+def test_rain_blades_stay_stuck_in_the_enemy_body():
+    import blades
+    room, p, (e,), u = tu.cast('blades', [300])
+    while u.time < blades.ULT['rain'][1] + 0.02:
+        effects.hit_stop_left = 0.0
+        tc.step(1)
+    stuck = [b for b in u.sky if b['go'] is not None and u.time >= b['go'] + blades.ULT['fall']]
+    assert stuck
+    left, bottom, right, top = e.rect()
+    for b in stuck:
+        x, y = u._stuck_at(b)
+        assert left - 30 <= x <= right + 30 and bottom <= y <= top + 30, (x, y, e.rect())   # 발치가 아니라 몸에
+    tu.run_out_ultimate()
+
+
+def test_great_blade_falls_on_the_crowd_after_a_light_and_a_hush():
+    import blades
+    room, p, foes, u = tu.cast('blades', [200, 640, 700, 760])
+    tc.step(1)
+    assert u.great is foes[1] or u.great in foes[1:], u.great        # 몰린 곳 (혼자 선 가까운 적이 아니다)
+    seen = []
+    ys = []
+
+    def each():
+        if u.great_y is not None and not u.fell:
+            ys.append((u.time, u.great_y))
+    import blades_fx
+    real = blades_fx.sheet
+    blades_fx.sheet = lambda name, x, y, variant=0, flip=False: (seen.append((u.time, name)), real(name, x, y, variant, flip))[1]
+    try:
+        tu.run_out_ultimate(each=each)
+    finally:
+        blades_fx.sheet = real
+    mark = [t for t, n in seen if n == 'b1-ult-mark']
+    great = [t for t, n in seen if n == 'b1-ult-great']
+    assert mark and great and mark[0] < blades.ULT['great'][0] < great[0]     # 세로 빛이 먼저 선다
+    hush = [y for t, y in ys if blades.ULT['great'][1] + 1e-6 < t < blades.ULT['great'][1] + blades.ULT['hush'] - 1e-6]
+    assert hush and max(hush) - min(hush) < 1e-6, hush                         # 닿기 직전 멈춤
+    assert great[0] >= blades.ULT['great'][1] + blades.ULT['hush'] - 1e-6
+
+
+def test_great_blade_prefers_the_boss_and_is_screen_tall():
+    from boss import Boss
+    from PIL import Image
+    import blades
+    room, p, foes = tu.stacked(90, 3, [200, 260])
+    tu.give(p, 'blades')
+    boss = Boss(p.x + 650, tu.FLOOR, room, p)
+    boss.stats = dict(boss.stats, speed=0.0, sight=0)
+    boss.cooldown = 99.0
+    game_world.add_object(boss, game_world.LAYER_ENEMY)
+    p.mouse_x, p.mouse_y = p.x + 400, p.center[1]
+    assert p.request_attack()
+    u = tu.ultimates()[0]
+    tc.step(1)
+    assert u.great is boss
+    tu.run_out_ultimate()
+    path = os.path.join(HERE, '..', 'assets', 'sprites', 'unified', 'b1_greatblade_1.png')
+    h = Image.open(path).size[1]
+    assert h == blades.GREAT_SPRITE_H and h >= config.SCREEN_H * 0.8, h      # 화면 높이에 가깝다 (예전 534 = 주인공 세 배쯤)
+
+
 if __name__ == '__main__':
     import inspect
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith('test_') and inspect.isfunction(f)]

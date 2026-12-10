@@ -140,6 +140,44 @@ def test_enhanced_air_goes_where_you_aim():
         assert hurt(below) == 0, stages
 
 
+# ----- B1-fix (12/11 지휘 쪽 B1_air.png '오른쪽': 줄기는 가늘게 지나가는데 160px 아래 바닥의 적이 맞았다) -----
+def test_band_is_narrow_and_long_so_what_you_see_is_what_hits():
+    import blades
+    assert blades.RAIN['half'] <= 95 and blades.RAIN['length'] >= 520
+    room, p = airborne()
+    far = foe(p, room, blades.RAIN['length'] - 60, 0)              # 조준선 끝 가까이: 맞는다
+    low = foe(p, room, 220, -160)                                  # 조준선 160px 아래 (예전 반폭 120이면 맞았다)
+    aim(p, 400, 0)
+    p.weapon.try_attack()
+    assert hurt(far) > 0, '조준선 끝의 적이 안 맞았다'
+    assert hurt(low) == 0, '조준선에서 160px 아래 적이 맞았다 (그림이 닿지 않는 곳)'
+
+
+def test_drawn_lanes_cover_the_band_width():
+    import blades
+    import blades_fx
+    seen = []
+    real = blades_fx.slash
+    blades_fx.slash = lambda x0, y0, x1, y1, name='b1-slash', delay=0.0: seen.append((x0, y0, x1, y1, name))
+    try:
+        room, p = airborne()
+        aim(p, 300, 300)
+        cx, cy = p.center
+        p.weapon.try_attack()
+    finally:
+        blades_fx.slash = real
+    shots = [s for s in seen if s[4] == 'b1-shot']
+    assert len(shots) == 6, seen                                   # 여섯 자루 = 여섯 줄기
+    half = blades.RAIN['half']
+    ax = ay = 2 ** -0.5
+    offs = sorted((x0 - cx) * -ay + (y0 - cy) * ax for x0, y0, x1, y1, _ in shots)
+    assert offs[0] <= -half * 0.75 and offs[-1] >= half * 0.75, offs   # 띠 양 가장자리까지 줄기가 덮는다
+    assert all(abs(o) <= half for o in offs), offs
+    for x0, y0, x1, y1, _ in shots:                                # 줄기 길이 = 판정 길이, 방향 = 조준
+        assert abs(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 - blades.RAIN['length']) < 1.0
+        assert abs((x1 - x0) - (y1 - y0)) < 1.0
+
+
 if __name__ == '__main__':
     import inspect
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith('test_') and inspect.isfunction(f)]

@@ -214,6 +214,28 @@ def _skill_objects_survive_bad_timing():
             assert o not in game_world.world[game_world.LAYER_EFFECT], (stages, what)
 
 
+def test_stage_skills_paint_their_own_color_not_the_cyan_blast():
+    """B1-fix (12/11 지휘 쪽 B1_ladder.png 첫 칸 '가운데가 흰 덩어리, 보라는 거의 안 보인다'): 1·2단계는 청록 안개 폭발(haze-blast)·
+    흰 별 섬광을 쓰지 않고 자기 시트가 그린다. 고리는 단계 색. 폭발 피해(옆 적)는 그대로."""
+    for stages, gauge, name in ((1, 65, 'BladesBurst'), (2, 90, 'BladesStorm')):
+        room, p, (e, other) = setup(stages, gauge, [220, 300])
+        sheets, rings = [], []
+        real_spawn, real_ring = effects.spawn, effects.spawn_ring
+        effects.spawn = lambda n, *a, **k: (sheets.append(n), real_spawn(n, *a, **k))[1]
+        effects.spawn_ring = lambda x, y, color, *a, **k: (rings.append(tuple(color)), real_ring(x, y, color, *a, **k))[1]
+        try:
+            assert p.request_attack()
+            settle(90)
+        finally:
+            effects.spawn, effects.spawn_ring = real_spawn, real_ring
+        color = tuple(config.ENHANCE_LEVEL_COLOR[stages])
+        assert 'haze-blast' not in sheets, (name, sheets)
+        assert rings and all(r == color for r in rings), (name, rings, color)
+        assert other.max_hp - other.hp > 0                          # 옆 적도 맞는다 (폭발·범위)
+    w = p.weapon
+    assert w.blast_sheet == 'haze-blast' and w.quiet_ring is None    # 기술이 끝나면 되돌린다
+
+
 if __name__ == '__main__':
     import inspect
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith('test_') and inspect.isfunction(f)]

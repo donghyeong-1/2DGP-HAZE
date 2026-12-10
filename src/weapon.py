@@ -1005,7 +1005,9 @@ class Pipe:
     PIPE_IMPACTS = {'finisher': 'impact_pipe_heavy', 'dash': 'impact_pipe_dash', 'air': 'impact_pipe_air',
                     'plunge': 'impact_pipe_plunge'}
     hit_kind = 'normal'
-    quiet_frame = False             # B1: True인 동안 강화 타격이어도 임팩트 프레임(흰 실루엣)을 띄우지 않는다 (원형의 검 폭풍 중간 타)
+    quiet_frame = False
+    quiet_ring = None                # quiet 큰 타격의 고리 색 (None = 주인공 구간 색). B1-fix 원형의 검 강화 기술은 단계 색
+    blast_sheet = 'haze-blast'       # 강화 폭발(_blast)의 그림. B1-fix 원형의 검 강화 기술은 잠깐 None (자기 시트가 그린다)             # B1: True인 동안 강화 타격이어도 임팩트 프레임(흰 실루엣)을 띄우지 않는다 (원형의 검 폭풍 중간 타)
     name = '철파이프'
     weapon_id = 'pipe'
     form_state = None            # v8 무기 형태의 진행 중인 동작 (src/forms.py). 없으면 None
@@ -1190,7 +1192,7 @@ class Pipe:
         rays = config.IMPACT_RAYS['enhanced' if fx.get('enhanced') else p.gauge.zone]
         if quiet:                                        # W3 검 비·검 감옥: 검이 섬광에 가리지 않게 (큰 타격은 주인공 색 고리 하나)
             if big:
-                effects.spawn_ring(ex, ey, effects.zone_glow(p))      # 무기 색이 아니라 주인공 구간 색
+                effects.spawn_ring(ex, ey, self.quiet_ring or effects.zone_glow(p))      # 무기 색이 아니라 주인공 구간 색 (B1-fix: 강화 기술은 단계 색)
         elif big:                                        # 강한 공격: 충격 방사선 + X자 베기 자국 두 개 + 퍼지는 고리 + 별 섬광(v8)
             effects.spawn_impact(ex, ey, ex - p.x, ey - p.center[1], rays, fx['damage_color'], big=big)
             effects.spawn_slash_marks(ex, ey, ex - p.x, ey - p.center[1], fx['damage_color'], big=True, count=2)
@@ -1589,7 +1591,8 @@ class Pipe:
         """강화된 공격에 맞은 적 주위로 안개 폭발이 퍼져 주변 적에게 피해를 준다 (벽 너머에는 닿지 않는다)."""
         p = self.owner
         bx, by = hit.center
-        effects.spawn('haze-blast', bx, by, duration=0.45)
+        if self.blast_sheet:                             # B1-fix: 원형의 검 강화 기술은 자기 시트가 폭발을 그린다 (None)
+            effects.spawn(self.blast_sheet, bx, by, duration=0.45)
         effects.add_trauma(config.SHAKE_FINISHER)
         for other in list(game_world.world[game_world.LAYER_ENEMY]):
             if other.alive and other is not hit:

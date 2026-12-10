@@ -18,7 +18,11 @@ haze-fx 절차: 도형이 아니라 입자·칸 계산(shade)으로, 색은 fxki
   b1-flow      출발: 손 쪽 번쩍 + 조준 쪽으로 흐르는 기운 (16방향)
   b1-ult-swell 궁극기: 머리 위에서 여섯 자루가 수십 자루로 불어나는 순간의 빛
   b1-ult-beam  궁극기: 화면을 세로로 가르는 빛 (기준점 = 아래 가운데, 높이 380도트 = 화면 760px)
-  b1-ult-crack 궁극기: 대검이 꽂힌 바닥이 갈라져 오래 남는 자국
+  b1-ult-crack 궁극기: 대검이 꽂힌 자리에서 바닥 윗면을 따라 좌우로 번지는 금 (B1-fix)
+  b1-ult-ray   궁극기: 검마다 하늘에서 적까지 빛줄기 + 꽂힌 자리 터짐 (기울기 0·22.5·45도, 반대쪽은 뒤집기, B1-fix)
+  b1-ult-mark  궁극기: 대검이 떨어질 자리에 먼저 서는 화면 높이의 가는 세로 빛 (B1-fix)
+  b1-ult-great 궁극기: 대검이 꽂힐 때 굵은 빛기둥 + 바닥을 따라 번지는 띠 (B1-fix)
+  b1-shot      공중 평타 '검 쏘기'의 줄기 하나 (길이 270도트 = 화면 540px, 가늘다. 여섯 줄기가 띠 폭에 나란히, B1-fix)
   (그림) b1_greatblade: 궁극기 대검. N-00 대검 그림을 읽어 테두리를 밝게 다시 칠한 무기용 사본 (보스 그림은 건드리지 않는다)
 """
 import json
@@ -199,79 +203,7 @@ def _fan_create(o):
 BURST_AT = 0.13                     # 꽂히는 순간 (blades.py의 1단계 타격 시각과 같다)
 
 
-def _burst_create(o):
-    rng = Rng(o['seed'])
-    ps = Particles(rng, CR)
-    lights = Lights()
-    angles = [math.radians(90 + 60 * k + 15) for k in range(6)]
-    for a in angles:                                            # 모이는 기운: 바깥에서 안으로 빨려 드는 점선
-        for j in range(3):
-            r0 = rng.range(80, 110)
-            sp = r0 / BURST_AT
-            aa = a + rng.range(-0.25, 0.25)
-            ps.spawn(STREAK, math.cos(aa) * r0, -math.sin(aa) * r0, -math.cos(aa) * sp, math.sin(aa) * sp, BURST_AT * 0.95,
-                     ramp=VI)
-    for a in angles:                                            # 터지는 꽃잎 방향으로 파편·불티 (각도는 조금씩 흔든다)
-        pa = a + math.radians(30)
-        for j in range(4):
-            aa = pa + rng.range(-0.22, 0.22)
-            sp = rng.range(140, 320)
-            ps.spawn(SHARD if j % 2 else SPARK, 0, 0, math.cos(aa) * sp, -math.sin(aa) * sp, rng.range(0.14, 0.3), rng.range(0.6, 1.1),
-                     delay=BURST_AT + rng.range(0, 0.03), ramp=CR if j % 2 else None)
-    ps.burst(MOTE, 0, 0, 14, (40, 160), (0.2, 0.4), delay=(BURST_AT, BURST_AT + 0.06), ramp=VI)
-    ps.burst(FLAME, 0, 0, 8, (40, 140), (0.05, 0.09), size=(1.2, 2.0), delay=(BURST_AT, BURST_AT + 0.02), ramp=fx.heat_ramp(CR)[:5])
-    lights.add(0, 0, 60, VI[2], 90, 0.4)
-    petals = [(rng.range(-9, 9), rng.range(0.72, 1.12), rng.range(-0.35, 0.35), rng.range(0.8, 1.2)) for _ in range(6)]
-    t = [0.0]
-    seed = rng.range(0, 9)
-
-    class F:
-        def update(self, dt):
-            t[0] += dt
-            if abs(t[0] - BURST_AT) < dt * 0.6:
-                lights.add(0, 0, 46, CR[3], 160, 0.2)
-            ps.update(dt)
-            lights.update(dt)
-
-        def draw(self, p):
-            tt = t[0]
-            if tt < BURST_AT:                                       # 모임: 여섯 줄기가 바깥에서 가운데로 좁혀 든다
-                v = tt / BURST_AT
-                for k, a in enumerate(angles):
-                    r1 = 100 * (1 - v) + 10
-                    r2 = r1 * 0.45 + 4
-                    p.needle(math.cos(a) * r1, -math.sin(a) * r1, math.cos(a) * r2, -math.sin(a) * r2, VI[2], 2.0, tip=VI[3])
-                p.glow(0, 0, 18 + 20 * v, VI[2], 60 + 90 * v)
-                return_ = None
-            else:
-                v = (tt - BURST_AT) / (o['dur'] - BURST_AT)
-                if v < 0.12:                                        # 흰 덩이
-                    p.blob(0, 0, 13 * (1 - v / 0.12) + 5, WHITE, seed=seed, rough=0.16)
-                    p.glow(0, 0, 40, CR[3], 170)
-                ext = 82 * out_expo(min(1.0, v * 1.6))
-                for k, a in enumerate(angles):                      # 꽃잎 여섯: 길이·굵기·휨이 저마다 다른 눈물방울, 끝은 찢어진다
-                    jit, ln, bend, wd = petals[k]
-                    pa = math.degrees(a) + 30 + jit
-                    along, perp, ux, uy = _rot(p, pa)
-                    e = max(ext * ln, 1.0)
-                    s = along / e
-                    sc = np.clip(s, 0, 1)
-                    perp = perp - bend * e * sc * sc * 0.25
-                    w = 11.0 * wd * (sc ** 0.5) * ((1 - sc) ** 0.8) / 0.4 * (1.0 - 0.6 * v) * (0.8 + 0.4 * _n1(sc * 6, seed + k))
-                    r = np.abs(perp) / np.maximum(w, 0.3)
-                    cool = 0 if v < 0.35 else 1 if v < 0.7 else 2
-                    torn = (sc > 0.8) & (_n1(perp * 1.5 + k, seed + 3) < (sc - 0.8) / 0.2 + 0.1)
-                    idx = np.where((s > 0.08 + 0.7 * max(0.0, v - 0.4)) & (s < 1.0) & ~torn, _band(r, cool), -1)
-                    p.put_ramp((slice(None), slice(None)), idx, PETAL1, a=1.0 if v < 0.5 else max(0.0, 1.0 - (v - 0.5) / 0.5))
-                    if v < 0.5:
-                        p.glow(ux * ext * 0.6, uy * ext * 0.6, 16, VI[2], 50 * (1 - v / 0.5))
-                if v < 0.35:                                        # 꽂힌 자리: 가운데가 붉게 달아 있다
-                    p.blob(0, 0, 9 * (1 - v / 0.35) + 3, CR[3] if v < 0.18 else CR[2], seed=seed + 1, rough=0.3)
-                if v < 0.7:                                         # 보라 기운이 꽃잎 사이로 번진다
-                    p.glow(0, 0, 70, VI[1], 70 * (1 - v / 0.7))
-            ps.draw(p)
-            lights.draw(p)
-    return F()
+# (B1-fix: 1단계 시트는 아래 _burst_create로 다시 그렸다)
 
 
 # =====================================================================================================
@@ -292,11 +224,11 @@ def _storm_create(o):
         sp = rng.range(150, 380)
         ps.spawn(FLAME if k % 3 == 0 else SHARD if k % 3 == 1 else SPARK, math.cos(a) * 30, math.sin(a) * 14,
                  math.cos(a) * sp, math.sin(a) * sp * 0.5, rng.range(0.14, 0.34), rng.range(0.8, 1.6), delay=end + rng.range(0, 0.03),
-                 ramp=fx.heat_ramp(GO) if k % 3 == 0 else CR if k % 3 == 1 else None)
+                 ramp=fx.heat_ramp(GO) if k % 3 == 0 else CR if k % 3 == 1 else GO[:4])      # B1-fix: 불티 머리가 희지 않게 (금)
     for at, ang, ln in cuts:                                     # 베일 때마다 끝에서 튀는 불티
         a = math.radians(ang)
         ps.burst(SPARK, math.cos(a) * 60, -math.sin(a) * 26, 4, (100, 260), (0.06, 0.14), spread=0.8, aim=math.atan2(-math.sin(a), math.cos(a)),
-                 delay=(at, at + 0.02))
+                 delay=(at, at + 0.02), ramp=GO[:4])
     for k in range(24):                                          # 바깥에서 안으로 감겨 드는 금빛 물살 알갱이
         a = rng.range(0, TAU)
         r = rng.range(0.8, 1.15)
@@ -314,7 +246,7 @@ def _storm_create(o):
         def update(self, dt):
             t[0] += dt
             if abs(t[0] - end) < dt * 0.6:
-                lights.add(0, 0, 90, GO[3], 170, 0.3)
+                lights.add(0, 0, 60, GO[2], 140, 0.3)
             ps.update(dt)
             lights.update(dt)
 
@@ -343,9 +275,10 @@ def _storm_create(o):
                     p.put_ramp((slice(None), slice(None)), idx, CR, a=1.0 if v < 0.6 else 1 - (v - 0.6) / 0.4)
                     p.glow_line(-ux * L * 0.4, -uy * L * 0.4, ux * L * 0.4, uy * L * 0.4, 10, CR[3], 90 * (1 - v))
             v = (tt - end) / 0.1
-            if 0 <= v < 1:                                          # 끝: 흰 덩이 + 금빛 번쩍
-                p.blob(0, 0, 13 * (1 - v) + 4, WHITE, seed=seed, rough=0.22)
-                p.glow(0, 0, 90, GO[3], 160 * (1 - v))
+            if 0 <= v < 1:                                          # 끝: 작은 흰 심을 금이 감싼다 (B1-fix: 흰 덩이를 줄였다)
+                p.blob(0, 0, 9 * (1 - v) + 3, GO[2], seed=seed, rough=0.22)
+                p.disc(0, 0, 4 * (1 - v) + 1, WHITE)
+                p.glow(0, 0, 44, GO[2], 110 * (1 - v))
             ps.draw(p)
             lights.draw(p)
     return F()
@@ -572,28 +505,197 @@ def _beam_create(o):
     return F()
 
 
+# =====================================================================================================
+# B1-fix 궁극기 빛줄기: 하늘에서 적까지 (기준점 = 꽂히는 자리, 줄기는 위로 뻗는다. 기울기 0·22.5·45도, 반대쪽은 좌우 뒤집기).
+# 떨어지는 동안: 가는 안내선 + 내려오는 흰 머리 -> 꽂힘: 굵어졌다가 위에서부터 찢기며 걷히고, 꽂힌 자리는 흰 점 + 진홍 가시로 터진다
+# =====================================================================================================
+RAY_FALL = 0.09                     # blades.py ULT['fall']과 같다
+RAY_TILTS = (0.0, 22.5, 45.0)
+
+
+def _ray_create(o):
+    rng = Rng(o['seed'])
+    ps = Particles(rng, CR)
+    lights = Lights()
+    tilt = math.radians(o.get('dir', 0.0))
+    bx, by = math.sin(tilt), -math.cos(tilt)                    # 꽂힌 자리에서 줄기를 거슬러 올라가는 쪽 (그림판 y는 아래)
+    L = 600.0
+    H0 = 330.0                                                  # 안내선 머리가 내려오기 시작하는 거리 (도트)
+    for k in range(10):                                         # 꽂힌 자리 터짐: 위·옆으로 튀는 불티와 결정 조각
+        a = rng.range(math.pi * 0.05, math.pi * 0.95)
+        sp = rng.range(90, 240)
+        ps.spawn(SPARK if k % 2 else SHARD, 0, 0, math.cos(a) * sp, -math.sin(a) * sp, rng.range(0.1, 0.24), rng.range(0.6, 1.0),
+                 delay=RAY_FALL + rng.range(0, 0.02), ramp=None if k % 2 else CR)
+    spikes = [(rng.range(0, 180) + (180 if k % 3 == 2 else 0), rng.range(16, 30)) for k in range(6)]   # 위·옆으로 많이
+    seed = rng.range(0, 9)
+    t = [0.0]
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+            if abs(t[0] - RAY_FALL) < dt * 0.6:
+                lights.add(0, 0, 26, CR[3], 150, 0.16)
+            ps.update(dt)
+            lights.update(dt)
+
+        def draw(self, p):
+            tt = t[0]
+            along = p.X * bx + p.Y * by
+            perp = -p.X * by + p.Y * bx
+            ap = np.abs(perp)
+            if tt < RAY_FALL:                                   # 안내선 (흰 심, 진홍 가장자리) + 내려오는 흰 머리
+                u = tt / RAY_FALL
+                head = H0 * (1.0 - u * u)
+                w = 1.1 + 0.9 * u
+                r = ap / w
+                vis = (along >= head - 1) & (along <= L)
+                top_fade = along < L * (0.55 + 0.45 * u)
+                idx = np.where(vis & top_fade & (r < 1.0), np.where(r < 0.5, 4 if u > 0.3 else 3, 2), -1)
+                p.put_ramp((slice(None), slice(None)), idx, CR)
+                s = (along - head) / 56.0
+                hw = 3.6 * np.clip(1.0 - s, 0, 1) ** 0.7
+                hr = ap / np.maximum(hw, 0.3)
+                hidx = np.where((s >= -0.04) & (s <= 1.0) & (hr < 1.0), np.where(hr < 0.5, 4, 3), -1)
+                p.put_ramp((slice(None), slice(None)), hidx, CR)
+                p.glow_line(bx * head, by * head, bx * (head + 160), by * (head + 160), 9, CR[2], 70)
+                p.glow(bx * head, by * head, 14, CR[3], 120)
+            else:
+                v = min(1.0, (tt - RAY_FALL) / (o['dur'] - RAY_FALL))
+                top = L * max(0.0, 1.0 - v * 1.3)                # 위에서부터 걷힌다
+                w = (6.5 * (1.0 - v) ** 1.2 + 1.0) * (0.75 + 0.5 * _n1(along * 0.07 + v * 5, seed))
+                r = ap / np.maximum(w, 0.3)
+                torn = along > top - 34 * _n1(perp * 0.9 + along * 0.05, seed + 2)   # 찢어진 끝
+                cool = 0 if v < 0.25 else 1 if v < 0.6 else 2
+                idx = np.where((along >= -2) & ~torn, _band(r, cool), -1)
+                p.put_ramp((slice(None), slice(None)), idx, CR, a=1.0 if v < 0.6 else max(0.0, 1.0 - (v - 0.6) / 0.4))
+                if v < 0.45:                                    # 꽂힌 자리: 가시 다섯 갈래
+                    k = v / 0.45
+                    for ang, ln in spikes:
+                        a = math.radians(ang)
+                        r1 = ln * (0.5 + 0.8 * out_expo(min(1.0, k * 2)))
+                        p.needle(math.cos(a) * 3, -math.sin(a) * 3, math.cos(a) * r1, -math.sin(a) * r1,
+                                 CR[3] if k < 0.4 else CR[2], 3.2 * (1 - k) + 1.0, tip=WHITE if k < 0.3 else CR[3])
+                if v < 0.16:
+                    p.disc(0, 0, 5.5 * (1 - v / 0.16) + 2, WHITE)
+                p.glow(0, 0, 22, CR[3], 140 * (1 - v))
+                if v < 0.5:
+                    p.glow_line(0, 0, bx * top * 0.8, by * top * 0.8, 9, CR[2], 70 * (1 - v / 0.5))
+            ps.draw(p)
+            lights.draw(p)
+    return F()
+
+
+# =====================================================================================================
+# B1-fix 대검이 떨어질 자리: 화면 위에서 아래까지 먼저 서는 가는 세로 빛 (기준점 = 아래 가운데). 닿기 직전 밝고 굵어진다
+# =====================================================================================================
+def _mark_create(o):
+    H = o['height']
+    seed = Rng(o['seed']).range(0, 9)
+    t = [0.0]
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+
+        def draw(self, p):
+            tt = t[0]
+            Y = -p.Y
+            grow = min(1.0, tt / 0.06)
+            late = max(0.0, min(1.0, (tt - o['dur'] * 0.62) / (o['dur'] * 0.38)))
+            vis = (Y >= H * (1.0 - grow)) & (Y <= H) & (Y >= -1)
+            w = (1.0 + 2.6 * late) * (0.8 + 0.4 * _n1(Y * 0.05 + tt * 30, seed))
+            r = np.abs(p.X) / np.maximum(w, 0.3)
+            idx = np.where(vis & (r < 1.0), np.where(r < 0.5, 4, np.where(r < 0.8, 3, 2)), -1)
+            p.put_ramp((slice(None), slice(None)), idx, CR)
+            flick = 0.85 + 0.3 * float(_n1(tt * 40.0, seed))
+            p.glow_line(0, -H, 0, -H * (1.0 - grow), 6 + 6 * late, CR[2], (40 + 80 * late) * flick)
+            if grow >= 1.0:
+                p.glow(0, 0, 18 + 22 * late, CR[3], 70 + 90 * late)
+    return F()
+
+
+# =====================================================================================================
+# B1-fix 대검 꽂힘: 화면 높이의 굵은 빛기둥 (다른 대상의 b1-ult-beam보다 세 배 굵다) + 바닥을 따라 좌우로 번지는 흰 띠 + 솟는 불티
+# =====================================================================================================
+def _great_create(o):
+    rng = Rng(o['seed'])
+    ps = Particles(rng, CR)
+    lights = Lights()
+    H = o['height']
+    for k in range(40):
+        ps.spawn(SPARK if k % 2 else MOTE, rng.range(-24, 24), -rng.range(0, H * 0.4), rng.range(-90, 90), -rng.range(260, 760),
+                 rng.range(0.2, 0.5), delay=rng.range(0, 0.25), ramp=None if k % 2 else ROSE)
+    for side in (-1, 1):
+        ps.burst(CHUNK, side * 10, -2, 10, (120, 320), (0.3, 0.6), spread=0.7, aim=math.atan2(-0.5, side), ramp=RAMPS['dust'])
+    ps.burst(FLAME, 0, -4, 16, (60, 260), (0.12, 0.26), size=(1.6, 3.0), ramp=fx.heat_ramp(CR))
+    for k in range(10):
+        lights.add(0, -H * (k + 0.5) / 10, 70, CR[3], 150, 0.35)
+    lights.add(0, 0, 110, WHITE, 120, 0.18)
+    seed = rng.range(0, 9)
+    t = [0.0]
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+            ps.update(dt)
+            lights.update(dt)
+
+        def draw(self, p):
+            u = t[0] / o['dur']
+            Y = -p.Y
+            inside = (Y >= 0) & (Y <= H)
+            if u < 0.09:                                        # 첫 장면: 굵은 흰 기둥 (위로 갈수록 조금 가늘다, 가장자리는 찢겼다)
+                w = (56.0 - 16.0 * Y / H) * (0.8 + 0.4 * _n1(Y * 0.08, seed + 3))
+                r = np.abs(p.X) / np.maximum(w, 0.3)
+                idx = np.where(inside & (r < 1), np.where(r < 0.62, 4, np.where(r < 0.85, 3, 2)), -1)
+                p.put_ramp((slice(None), slice(None)), idx, CR)
+            else:
+                v = (u - 0.09) / 0.91
+                w = (60.0 * (1 - v) ** 1.6 + 3.0) * (0.8 + 0.4 * _n1(Y * 0.06 + v * 6, seed))
+                r = np.abs(p.X) / np.maximum(w, 0.3)
+                gone = Y > H * max(0.0, 1.0 - v * 1.5) + 30 * (_n1(p.X * 0.3, seed + 5) - 0.5)   # 위에서부터 찢기며 걷힌다
+                idx = np.where(inside & ~gone, _band(r, 0 if v < 0.3 else 1 if v < 0.65 else 2), -1)
+                p.put_ramp((slice(None), slice(None)), idx, CR, a=1.0 if v < 0.6 else max(0.0, 1 - (v - 0.6) / 0.4))
+            if u < 0.5:                                         # 바닥을 따라 좌우로 번지는 띠
+                v = u / 0.5
+                ext = 30 + 100 * out_expo(v)
+                th = 6.0 * (1 - v) + 1.0
+                s = np.abs(p.X) / ext
+                r = np.abs(p.Y + th * 0.5) / np.maximum(th * (1 - s ** 2), 0.3)
+                idx = np.where((s < 1) & (r < 1), np.where(r < 0.45, 4 if v < 0.4 else 3, 2), -1)
+                p.put_ramp((slice(None), slice(None)), idx, CR, a=1.0 if v < 0.6 else 1 - (v - 0.6) / 0.4)
+                p.glow_line(-ext, 0, ext, 0, 14, CR[3], 110 * (1 - v))
+            ps.draw(p)
+            lights.draw(p)
+    return F()
+
+
+# =====================================================================================================
+# B1-fix 대검이 꽂힌 바닥: 꽂힌 자리에서 바닥 윗면을 따라 좌우로 번지는 금 (기준점 = 바닥 윗면, 그림판 y + 는 바닥 속).
+# 금은 윗면에서 몇 도트 안을 오르내리며 양쪽으로 뻗고, 짧은 곁가지만 아래로 내려간다. 붉게 달았다가 천천히 식는다
+# =====================================================================================================
 def _crack_create(o):
-    """대검이 꽂힌 바닥: 양옆으로 갈라지는 금 (빠르게 퍼진다) -> 붉게 오래 남아 천천히 식는다 -> 잿불·연기."""
     rng = Rng(o['seed'])
     ps = Particles(rng, CR)
     lights = Lights()
     cracks = []
     for side in (-1, 1):
-        for k in range(4):
-            pts = [(side * rng.range(0, 6), 0.0)]
-            x, y = pts[0]
-            n = rng.int(7, 12) if k < 2 else rng.int(3, 6)
+        for k in range(3):
+            x, y = side * rng.range(1, 6), rng.range(1.0, 3.0)
+            pts = [(x, y)]
+            n = rng.int(12, 16) if k == 0 else rng.int(6, 11)
             for j in range(n):
-                x += side * rng.range(8, 16)
-                y += rng.range(-1.5, 3.0) + (k - 1.5) * 0.9
-                y = max(-1.0, min(26.0, y))
+                x += side * rng.range(7, 14)
+                y = min(9.0, max(1.0, y + rng.range(-2.4, 2.4)))
                 pts.append((x, y))
-            cracks.append(pts)
-    for k in range(18):
-        ps.spawn(EMBER, rng.range(-140, 140), rng.range(-2, 2), rng.range(-12, 12), -rng.range(15, 45), rng.range(0.6, 1.2),
-                 delay=rng.range(0.1, 1.0))
-    ps.burst(CHUNK, 0, -2, 12, (80, 260), (0.3, 0.6), spread=1.8, aim=-math.pi / 2, ramp=RAMPS['dust'])
-    lights.add(0, 0, 80, CR[2], 120, 0.6)
+                if j > 1 and rng.chance(0.28):                     # 아래로 짧은 곁가지
+                    cracks.append(([(x, y), (x + side * rng.range(2, 6), y + rng.range(3, 7))], abs(x)))
+            cracks.append((pts, 0.0))
+    reach = max(abs(px) for pts, _ in cracks for px, _ in pts)
+    for k in range(22):
+        ps.spawn(EMBER, rng.range(-reach * 0.8, reach * 0.8), rng.range(-1, 2), rng.range(-12, 12), -rng.range(15, 45),
+                 rng.range(0.6, 1.2), delay=rng.range(0.1, 1.0))
+    lights.add(0, -2, 60, CR[2], 110, 0.5)
     t = [0.0]
 
     class F:
@@ -605,15 +707,105 @@ def _crack_create(o):
         def draw(self, p):
             tt = t[0]
             u = tt / o['dur']
-            grow = min(1.0, tt / 0.18)
+            front = reach * min(1.0, out_expo(min(1.0, tt / 0.22)))     # 가운데에서 바깥으로 번진다
             col = CR[4] if tt < 0.06 else CR[3] if u < 0.2 else CR[2] if u < 0.5 else CR[1] if u < 0.78 else CR[0]
             fade = 1.0 if u < 0.8 else max(0.0, 1 - (u - 0.8) / 0.2)
-            for pts in cracks:
-                n = max(1, int(round((len(pts) - 1) * grow)))
-                for (x0, y0), (x1, y1) in zip(pts[:n], pts[1:n + 1]):
-                    p.line(x0, y0, x1, y1, col, 2.2 if abs(x0) < 40 else 1.4, a=fade)
-                    if u < 0.55 and (int(x0) // 9) % 2 == 0:
-                        p.glow((x0 + x1) / 2, (y0 + y1) / 2, 9, CR[2], 45 * (1 - u / 0.55))
+            if tt < 0.3:                                            # 윗면의 달아오른 솔기
+                k = tt / 0.3
+                p.line(-front * (1 - 0.5 * k), 0.5, front * (1 - 0.5 * k), 0.5, CR[3] if k < 0.5 else CR[2], 1.4, a=1.0 - k)
+            for pts, start in cracks:
+                if start > front:
+                    continue
+                for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+                    if abs(x1) > front:
+                        break
+                    near = abs(x0) < 50
+                    p.line(x0, y0, x1, y1, col if near else (CR[2] if col == CR[4] else col), 2.0 if near else 1.3, a=fade)
+                    if u < 0.55 and (int(abs(x0)) // 10) % 2 == 0:
+                        p.glow((x0 + x1) / 2, min(y0, y1) - 2, 9, CR[2], 50 * (1 - u / 0.55))
+            ps.draw(p)
+            lights.draw(p)
+    return F()
+
+
+# =====================================================================================================
+# B1-fix 1단계 '모여 터지기': 여섯 줄기 모임 -> 작은 흰 심(지름 40px 안팎)을 보라 단계 색이 감싸고 ->
+# 검이 꽂혀 온 여섯 방향으로 길게 뻗는 보라-진홍 가시가 실루엣이 된다 (2단계의 금 타원과 꼴·색이 갈린다)
+# =====================================================================================================
+SPIKE1 = [VI[0], VI[1], VI[2], CR[2], CR[3]]           # 가시: 가장자리 어두운 보라 -> 보라 -> 진홍 심
+
+
+def _burst_create(o):
+    rng = Rng(o['seed'])
+    ps = Particles(rng, VI)
+    lights = Lights()
+    angles = [math.radians(90 + 60 * k + 15) for k in range(6)]     # blades.py BladesBurst: 검이 날아오는 여섯 방향
+    for a in angles:                                            # 모이는 기운: 바깥에서 안으로 빨려 드는 점선
+        for j in range(3):
+            r0 = rng.range(80, 110)
+            sp = r0 / BURST_AT
+            aa = a + rng.range(-0.25, 0.25)
+            ps.spawn(STREAK, math.cos(aa) * r0, -math.sin(aa) * r0, -math.cos(aa) * sp, math.sin(aa) * sp, BURST_AT * 0.95,
+                     ramp=VI)
+    for a in angles:                                            # 가시 방향으로 보라 불티·진홍 조각
+        for j in range(4):
+            aa = a + rng.range(-0.14, 0.14)
+            sp = rng.range(160, 340)
+            ps.spawn(SHARD if j % 2 else SPARK, 0, 0, math.cos(aa) * sp, -math.sin(aa) * sp, rng.range(0.14, 0.3), rng.range(0.6, 1.1),
+                     delay=BURST_AT + rng.range(0, 0.03), ramp=CR if j % 2 else VI)
+    ps.burst(MOTE, 0, 0, 16, (40, 160), (0.2, 0.4), delay=(BURST_AT, BURST_AT + 0.06), ramp=VI)
+    lights.add(0, 0, 44, VI[2], 120, 0.35)
+    spikes = [(rng.range(-5, 5), rng.range(0.85, 1.15), rng.range(-0.25, 0.25), rng.range(0.85, 1.15)) for _ in range(6)]
+    t = [0.0]
+    seed = rng.range(0, 9)
+
+    class F:
+        def update(self, dt):
+            t[0] += dt
+            if abs(t[0] - BURST_AT) < dt * 0.6:
+                lights.add(0, 0, 30, VI[3], 140, 0.16)
+            ps.update(dt)
+            lights.update(dt)
+
+        def draw(self, p):
+            tt = t[0]
+            if tt < BURST_AT:                                       # 모임: 여섯 줄기가 바깥에서 가운데로 좁혀 든다
+                v = tt / BURST_AT
+                for k, a in enumerate(angles):
+                    r1 = 100 * (1 - v) + 10
+                    r2 = r1 * 0.45 + 4
+                    p.needle(math.cos(a) * r1, -math.sin(a) * r1, math.cos(a) * r2, -math.sin(a) * r2, VI[2], 2.0, tip=VI[3])
+                p.glow(0, 0, 14 + 14 * v, VI[2], 50 + 70 * v)
+            else:
+                v = (tt - BURST_AT) / (o['dur'] - BURST_AT)
+                ext = 100 * out_expo(min(1.0, v * 2.2))
+                for k, a in enumerate(angles):                      # 가시 여섯: 검이 꽂혀 온 방향으로 길고 가늘게, 끝은 찢어진다
+                    jit, ln, bend, wd = spikes[k]
+                    pa = math.degrees(a) + jit
+                    along, perp, ux, uy = _rot(p, pa)
+                    e = max(ext * ln, 1.0)
+                    s = along / e
+                    sc = np.clip(s, 0, 1)
+                    perp = perp - bend * e * sc * sc * 0.2
+                    w = 7.0 * wd * ((1 - sc) ** 0.9) * np.clip(sc * 6, 0, 1) * (1.0 - 0.55 * v) * (0.8 + 0.4 * _n1(sc * 6, seed + k))
+                    r = np.abs(perp) / np.maximum(w, 0.3)
+                    cool = 0 if v < 0.35 else 1 if v < 0.7 else 2
+                    torn = (sc > 0.78) & (_n1(perp * 1.5 + k, seed + 3) < (sc - 0.78) / 0.22 + 0.1)
+                    base = 0.06 + 0.8 * max(0.0, v - 0.45)                    # 뿌리부터 걷힌다
+                    idx = np.where((s > base) & (s < 1.0) & ~torn, _band(r, cool), -1)
+                    p.put_ramp((slice(None), slice(None)), idx, SPIKE1, a=1.0 if v < 0.55 else max(0.0, 1.0 - (v - 0.55) / 0.45))
+                    if v < 0.5:
+                        p.glow(ux * ext * 0.55, uy * ext * 0.55, 14, VI[2], 46 * (1 - v / 0.5))
+                if v < 0.4:                                         # 보라 테 -> 작은 흰 심 (지름 40px = 20도트 안팎)
+                    k = v / 0.4
+                    p.blob(0, 0, 17 * (1 - 0.5 * k), VI[1], seed=seed, rough=0.22)
+                    p.blob(0, 0, 13 * (1 - 0.5 * k), VI[2], seed=seed + 1, rough=0.2)
+                    if k < 0.6:
+                        p.blob(0, 0, 9 * (1 - k / 0.6) + 1.5, VI[3], seed=seed + 2, rough=0.15)
+                    if k < 0.35:
+                        p.disc(0, 0, 5 * (1 - k / 0.35) + 1, WHITE)
+                if v < 0.7:                                         # 보라 기운 (빛 층)
+                    p.glow(0, 0, 40, VI[2], 90 * (1 - v / 0.7))
             ps.draw(p)
             lights.draw(p)
     return F()
@@ -632,7 +824,11 @@ SHEETS = {
     'b1-flow': dict(size=[150, 150], origin=[75, 75], duration=0.22, fps=30, dirs=16, make=_flow_create),
     'b1-ult-swell': dict(size=[340, 160], origin=[170, 80], duration=0.55, fps=30, make=_swell_create),
     'b1-ult-beam': dict(size=[150, 380], origin=[75, 380], duration=0.6, fps=30, make=_beam_create, height=380),
-    'b1-ult-crack': dict(size=[380, 60], origin=[190, 10], duration=1.6, fps=20, make=_crack_create),   # 30fps면 18240px로 텍스처 한도(16384)를 넘는다
+    'b1-ult-crack': dict(size=[420, 40], origin=[210, 10], duration=1.6, fps=20, make=_crack_create),   # 30fps면 텍스처 한도(16384)를 넘는다
+    'b1-ult-ray': dict(size=[400, 450], origin=[60, 430], duration=0.4, fps=30, tilts=RAY_TILTS, make=_ray_create),
+    'b1-ult-mark': dict(size=[64, 560], origin=[32, 548], duration=0.26, fps=30, make=_mark_create, height=545),
+    'b1-ult-great': dict(size=[260, 560], origin=[130, 548], duration=0.7, fps=30, make=_great_create, height=545),
+    'b1-shot': dict(size=[290, 290], origin=[145, 145], duration=0.26, fps=30, dirs=16, make=_streak_create(270, 7)),
 }
 NAMES = tuple(SHEETS)
 SEEDS = {name: 900 + i * 11 for i, name in enumerate(SHEETS)}
@@ -648,7 +844,10 @@ def build(name, look):
     meta = dict(size=m['size'], origin=m['origin'], duration=m['duration'], fps=m['fps'],
                 options=dict(seed=SEEDS[name], dur=m['duration'], height=m.get('height', 0)))
     make = m['make']
-    if m.get('dirs') == 9:
+    if m.get('tilts'):
+        variants = [fx.render(meta, make, dir=v) for v in m['tilts']]
+        show_rows = tuple(range(len(variants)))
+    elif m.get('dirs') == 9:
         variants = [fx.render(meta, make, dir=fan_dir(v)) for v in range(9)]
         show_rows = (0, 2, 4, 6, 8)
     elif m.get('dirs'):
@@ -674,12 +873,19 @@ def build(name, look):
     print('구움', name, info['frames'], '프레임', len(variants), '줄')
 
 
+GREAT_H = 908                       # 대검 높이 (화면 px, blades.py GREAT_SPRITE_H와 같다)
+
+
 def build_greatblade():
     """궁극기 대검 그림(무기용 사본): N-00 대검을 읽어(파일은 그대로) 가장자리 한 칸을 밝은 장밋빛으로 다시 칠한다.
     주인공 기술이라는 표시로 칼날 가운데 줄에 흰 심을 하나 더 넣는다. 크기·기준점은 그대로."""
     from PIL import Image
     src = os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', 'origin_greatblade_1.png')
-    im = np.asarray(Image.open(src).convert('RGBA')).copy()
+    one = Image.open(src).convert('RGBA')
+    one = one.resize((one.width // 2, one.height // 2), Image.NEAREST)                     # 1배 원본 (도트 하나 = 1칸)
+    k = GREAT_H / one.height / 2
+    one = one.resize((int(round(one.width * k)), GREAT_H // 2), Image.NEAREST)            # B1-fix: 화면 높이에 가깝게 (도트 단위로 늘린다)
+    im = np.asarray(one.resize((one.width * 2, one.height * 2), Image.NEAREST)).copy()     # 최근접 2배 (도트 2px)
     a = im[..., 3] > 0
     edge = a & ~(np.roll(a, 2, 0) & np.roll(a, -2, 0) & np.roll(a, 2, 1) & np.roll(a, -2, 1))
     im[edge, :3] = (255, 176, 196)
@@ -697,6 +903,7 @@ def build_greatblade():
     Image.fromarray(im, 'RGBA').save(dst)
     with open(os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', 'skin_origin.json'), encoding='utf-8') as f:
         piv = json.load(f)['frames']['origin_greatblade']
+    piv = [piv[0], w // 2, h]                                           # 기준점: 아래 가운데 (칼끝)
     with open(os.path.join(fx.ROOT, 'assets', 'sprites', 'unified', 'skin_b1.json'), 'w', encoding='utf-8') as f:
         json.dump({'frames': {'b1_greatblade': piv}, 'skin': {}}, f, ensure_ascii=False, indent=1)
     print('구움 b1_greatblade', w, 'x', h)

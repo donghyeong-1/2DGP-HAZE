@@ -14,13 +14,16 @@ import effects
 import game_world
 import options
 
-SLASH_LEN = {'b1-slash': 300, 'b1-lance': 460, 'b1-pierce': 560}    # 시트 자국 길이 (화면 px)
-FLASHY = ('b1-burst', 'b1-storm', 'b1-ult-swell', 'b1-ult-beam')    # 번쩍임 줄이기면 흰 첫 장면을 건너뛴다
+SLASH_LEN = {'b1-slash': 300, 'b1-lance': 460, 'b1-pierce': 560, 'b1-shot': 540}    # 시트 자국 길이 (화면 px)
+FLASHY = ('b1-burst', 'b1-storm', 'b1-ult-swell', 'b1-ult-beam', 'b1-ult-great')    # 번쩍임 줄이기면 흰 첫 장면을 건너뛴다
 FLASH_SKIP = 0.12
 
 
 SHEETS = ('b1-slash', 'b1-lance', 'b1-pierce', 'b1-fan', 'b1-burst', 'b1-storm', 'b1-hit', 'b1-stick', 'b1-flow',
-          'b1-ult-swell', 'b1-ult-beam', 'b1-ult-crack')
+          'b1-ult-swell', 'b1-ult-beam', 'b1-ult-crack', 'b1-ult-ray', 'b1-ult-mark', 'b1-ult-great', 'b1-shot')
+# B1-fix: 원형의 검 기술이 함께 띄우는 공통 시트 (처음 쓸 때 빛 시트를 읽느라 궁극기 첫 시전이 90ms 끊겼다, shots/review/B1_frame_time.json)
+SHARED = ('origin-phase', 'blades-launch', 'blades-smear', 'blades-wake', 'blades-ghost', 'blades-shard', 'hit-enhanced', 'hit-enhanced2',
+          'hit-enhanced3', 'impact-rays-big', 'cut-mark-big', 'haze-blast', 'flare', 'quake-blast', 'fin-burst', 'shock-ring-m', 'surge')
 _warm = [False]
 
 
@@ -32,7 +35,8 @@ def warm():
         return
     _warm[0] = True
     import assets
-    for name in SHEETS:
+    import sprites
+    for name in SHEETS + SHARED:
         effects.sheet_info(name)
         assets.image(f'effects/{name}.png')
         g = effects.glow_of(name)
@@ -40,6 +44,12 @@ def warm():
             assets.image(g)
     for path in ('light/bloom_128.png', 'light/dot_48.png', 'sprites/unified/b1_greatblade_1.png'):
         assets.image(path)
+    for name in [f'blades_blade_{v:02d}' for v in range(16)] + ['blades_blade_stuck', 'b1_greatblade']:   # 검은 테두리 판 (처음 그릴 때 만든다)
+        try:
+            black, rim = (0, sprites.OWN_RIM) if name in sprites.OWN_OUTLINE else (sprites.OUTLINE_WIDTH, sprites.RIM_WIDTH)
+            assets.outline_image(sprites.path(name, 1), black, sprites.OUTLINE_COLOR, rim, sprites.RIM_COLOR)
+        except Exception:                                           # 테두리 미리 읽기는 덤이다: 못 해도 게임은 그대로
+            pass
 
 
 def v16(angle):
@@ -122,11 +132,15 @@ def stick(x, y, normal=0):
     sheet('b1-stick', x, y, normal)
 
 
-def air_shot(weapon, cx, cy, ax, ay, length, struck):
-    """공중 평타 '검 쏘기': 손 쪽 출발 + 조준선 따라 긴 자국 하나, 끝이 벽·바닥에 닿으면 꽂힌 자리."""
+def air_shot(weapon, cx, cy, ax, ay, length, lanes, delays):
+    """공중 평타 '검 쏘기' (B1-fix): 손 쪽 출발 + 판정 띠 폭에 나란한 줄기 여섯(lanes = 조준선에서 옆으로 비킨 px, delays = 늦춤).
+    보이는 줄기들이 덮는 곳이 맞는 곳이다. 가운데 줄기 끝이 벽·바닥에 닿으면 꽂힌 자리."""
     ang = deg(ax, ay)
+    nx, ny = -ay, ax
     flow(cx + ax * 30, cy + ay * 30, ang)
-    slash(cx, cy, cx + ax * length, cy + ay * length, 'b1-lance', delay=0.05)
+    for off, dl in zip(lanes, delays):
+        x0, y0 = cx + nx * off, cy + ny * off
+        slash(x0, y0, x0 + ax * length, y0 + ay * length, 'b1-shot', delay=0.04 + dl)
     wall = _first_solid(weapon, cx, cy, ax, ay, length)
     if wall is not None:
         x, y, normal = wall

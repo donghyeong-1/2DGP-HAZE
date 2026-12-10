@@ -496,3 +496,8 @@ OpenAI 내장 이미지 생성 도구로 직접 생성(모델명 미제공, 이�
 - 2026-12-11: N1-fix 새 시트 4종(`n1-qi-slam`, `n1-qi-scar`, `n1-orbit-glow`, `n1-arc`)과 다시 구운 시트(`n1-qi-wave`, `n1-burst-ring`, `n1-fan-warn`, `n1-mark`, `n1-prison-warn`, `n1-burst-warn`): **code-drawn**(`tools/fx_n1.py`, `tools/fx_n1_atk.py`, fxkit). 이용 조건 없음(우리 것).
 - 2026-12-11: N1 보스 공격 예고(노랑)와 N-00 공격 연출 시트 `assets/effects/n1-*`(23종)·`assets/light/glow_n1-*`: **code-drawn**(`tools/fx_n1.py`, `tools/fx_n1_atk.py`, fxkit). 효과음 `assets/sfx_v6/n1_*.wav` 5종: **코드 합성**(`tools/make_sfx_n1.py`), 외부 소리 없음, ElevenLabs 쓰지 않음. 이용 조건 없음(우리 것).
 - 2026-12-11: B1 원형의 검(주인공 무기) 이펙트 시트 `assets/effects/b1-*.png·json` 12종(slash·lance·pierce·fan·burst·storm·hit·stick·flow·ult-swell·ult-beam·ult-crack)과 빛 시트 `assets/light/glow_b1-*.png`: **code-drawn**(`tools/fx_b1_blades.py` + `tools/fxkit.py`, numpy, 이미지 모델 없음). 궁극기 대검 `assets/sprites/unified/b1_greatblade_1.png`(+`skin_b1.json`)는 우리 N-00 대검 그림(`origin_greatblade`)의 색만 바꿔(장미색 테두리·흰 가운데 줄) 같은 도구가 만든다. 이용 조건 없음(우리 것).
+- 2026-12-11 B1-fix: 원형의 검 시트를 더하고 다시 구웠다. 모두 **code-drawn**이다(`tools/fx_b1_blades.py` + `tools/fxkit.py`).
+  - 새 시트: `b1-ult-ray`(빛줄기, 기울기 3줄), `b1-ult-mark`(대검 자리 세로 빛), `b1-ult-great`(대검 빛기둥), `b1-shot`(공중 검 쏘기 줄기, 16방향).
+  - 다시 그린 시트: `b1-burst`(1단계), `b1-storm`(가운데 흰 덩이 줄임), `b1-ult-crack`(바닥 윗면 좌우 금).
+  - 대검 `b1_greatblade_1.png`를 120x534 → 204x908로 늘렸다. 1배 도트 그림을 최근접으로 1.7배 늘린 뒤 2배 했다. 테두리는 늘린 뒤 다시 칠했다.
+  - 이용 조건 없음(우리 것).

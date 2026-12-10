@@ -182,6 +182,76 @@ BOARDS = dict(air=board_air, ladder=board_ladder, ult=board_ult, float=board_flo
 NEED_WINDOW = ('float', 'busy', 'bright', 'reduce')
 
 
+# ----- B1-fix (12/11): 지휘 쪽이 원래 크기 사진으로 고른 셋의 전(B1) / 후. shots/review/b1/b1/ = B1, b1/fix/ = 고친 뒤 -----
+B1DIR = os.path.join(OUT, 'b1', 'b1')
+FIXDIR = os.path.join(OUT, 'b1', 'fix')
+
+
+def _tile_of(folder, cell, k, w=TW, h=TH):
+    from PIL import Image
+    im = Image.open(os.path.join(folder, cell + '.png'))
+    return im.crop((k * w, 24, (k + 1) * w, 24 + h))
+
+
+def _stack(paths, out, label):
+    from PIL import Image, ImageDraw, ImageFont
+    ims = [Image.open(p) for p in paths]
+    w = max(i.width for i in ims)
+    board = Image.new('RGB', (w, sum(i.height for i in ims) + 6 * (len(ims) - 1) + 24), (10, 10, 14))
+    y = 24
+    for i in ims:
+        board.paste(i, (0, y))
+        y += i.height + 6
+    font = ImageFont.truetype(os.path.join(ROOT, 'assets', 'fonts', 'Galmuri11.ttf'), 12)
+    ImageDraw.Draw(board).text((6, 5), label, fill=(230, 230, 230), font=font)
+    board.save(os.path.join(OUT, out))
+    print('저장 shots/review/' + out)
+
+
+def board_fix_air(win=None):
+    import shoot_w2 as sw
+    tiles, notes = [], []
+    for cell, name in (('air', '오른쪽'), ('air_up', '위'), ('air_diag', '오른쪽 위'), ('air_down', '아래 = 내려찍기')):
+        tiles += [_tile_of(B1DIR, cell, 1), _tile_of(FIXDIR, cell + '_band', 1)]
+        notes += [f'B1 {name}', f'B1-fix {name} (초록 = 판정 띠)']
+    sw.strip(tiles, os.path.join(OUT, 'B1fix_air.png'), cols=2,
+             label='B1-fix 공중 검 쏘기: 왼쪽 B1(반폭 120, 한 줄기) / 오른쪽 고친 뒤(540x90, 여섯 줄기가 띠 폭에 나란히, 초록 = 실제 판정) 가운데 장면, 원래 크기',
+             notes=notes)
+    _stack([os.path.join(FIXDIR, c + '_band.png') for c in ('air', 'air_up', 'air_diag', 'air_down')], 'B1fix_air_band.png',
+           'B1-fix 공중 판정 띠 디버그 판: 네 방향, 프레임 2·6·12 (초록 = 누른 순간의 판정 띠, 원래 크기)')
+
+
+def board_fix_ladder(win=None):
+    import shoot_w2 as sw
+    picks = [('enh1', 2, '1단계 모여 터지기'), ('enh2', 1, '2단계 검 폭풍')]
+    tiles = [_tile_of(B1DIR, c, k) for c, k, _ in picks] + [_tile_of(B1DIR, 'ult_basic', 1)]
+    tiles += [_tile_of(FIXDIR, c, k) for c, k, _ in picks]
+    # 궁극기: 하늘이 화면 위쪽 전체로 올라가 760x470 칸에 다 들어오지 않는다 -> 화면 너비 판(ult_full)의 프레임 44(빛줄기가 꽂히는 순간)를 원래 크기로 잘라 쓴다
+    from PIL import Image
+    full = Image.open(os.path.join(FIXDIR, 'ult_full.png'))
+    fw, fh = 1920, 880
+    k = 4
+    x0, y0 = (k % 3) * fw, 24 + (k // 3) * fh
+    tiles.append(full.crop((x0 + 380, y0 + fh - TH, x0 + 380 + TW, y0 + fh)))
+    notes = ['B1 ' + n for _, _, n in picks] + ['B1 궁극기'] + ['B1-fix ' + n for _, _, n in picks] + ['B1-fix 궁극기 (B1fix_ult.png 프레임 44 일부)']
+    sw.strip(tiles, os.path.join(OUT, 'B1fix_ladder.png'), cols=3, label='B1-fix 단계 사다리: 위 B1 / 아래 고친 뒤 (같은 프레임, 원래 크기)',
+             notes=notes)
+    _stack([os.path.join(B1DIR, 'enh1.png'), os.path.join(FIXDIR, 'enh1.png'), os.path.join(FIXDIR, 'enh1_burst.png'),
+            os.path.join(B1DIR, 'enh2.png'), os.path.join(FIXDIR, 'enh2.png'), os.path.join(B1DIR, 'enh2_end.png'),
+            os.path.join(FIXDIR, 'enh2_end.png')], 'B1fix_enh.png',
+           'B1-fix 강화 1·2단계: B1 1단계 / 고친 1단계 / 고친 1단계 터짐(임팩트 프레임 뒤) / B1 2단계 / 고친 2단계 / B1 2단계 끝 / 고친 2단계 끝 (원래 크기)')
+
+
+def board_fix_ult(win=None):
+    import shutil
+    for src, dst in (('ult_full', 'B1fix_ult.png'), ('ult_rain_a', 'B1fix_ult_rain_a.png'), ('ult_rain_b', 'B1fix_ult_rain_b.png')):
+        shutil.copy(os.path.join(FIXDIR, src + '.png'), os.path.join(OUT, dst))
+        print('저장 shots/review/' + dst)
+
+
+BOARDS.update(fix_air=board_fix_air, fix_ladder=board_fix_ladder, fix_ult=board_fix_ult)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('boards', nargs='*', default=list(BOARDS))

@@ -1,9 +1,8 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-12-11 [Claude Code B1]
+마지막 갱신: 2026-12-11 [Claude Code B1-fix]
 
 ## 진행 중
-- [Claude Code B1-fix] 원형의 검 궁극기 하늘·빛줄기·대검, 공중 검 쏘기 판정·그림, 1단계 흰 덩어리. 파일: `src/blades.py`, `src/blades_fx.py`, `tools/fx_b1_blades.py`, `tools/shoot_b1.py`, `tools/boards_b1.py`, `tests/test_b1*.py`, `assets/effects/b1-*`
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -46,6 +45,7 @@
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
 
 ## 열린 질문
+- **(사용자) B1-fix 확인 (12/11)**: 손으로 해 보지 않았다. ① 대검은 몰린 곳(보스가 있으면 보스)에 떨어진다. 세로 빛 → 0.07초 멈춤 → 꽂힘 순서이고, 궁극기 길이는 1.4 → 1.6초다. ② 공중 검 쏘기 띠는 540x90이고, 여섯 줄기가 띠 폭에 나란히 나간다(`shots/review/B1fix_air_band.png`, 초록 = 판정). ③ 1·2단계 큰 타격에서 청록 안개 폭발 그림과 흰 별 섬광을 뺐다(피해는 같다). 사진은 `shots/review/B1fix_*.png`, 자세한 것은 `docs/opus/TASKS.md` 'B1-fix'.
 - **(사용자) B1 원형의 검 확인 (12/11)**: 손으로 해 보지 않았다(봇·사진만). 새 소리 9종(`b1_*`)도 아무도 듣지 않았다. ① 이름: 공중 평타 '검 쏘기', 강화 1단계 '모여 터지기', 2단계 '검 폭풍'(작업 에이전트 판단). ② 공중 배율 1.25 -> 1.0(지휘 결정). 그래도 봇 처치 시간이 ±3%를 넘는다(30시드 dodge: 보스 11.2->10.7초 -4.5%, 게이트키퍼 12.9->12.1초 -6.2%, dash-mix 0.5 보스 10.1->9.7초 -4%). 조준한 적을 더 자주 맞혀서 생긴 차이라 배율로는 거의 줄지 않는다. 이대로 둘지. ③ 궁극기가 화면 안 적 모두(최대 8)에게 쏟아지고, 화면 밖 적은 맞지 않는다(예전 520px). ④ 단계 색: 1 보라는 사진에서 흰빛·진홍에 묻혀 약하게 보인다. 사진은 `shots/review/B1_ladder.png`(셋 나란히), 자세한 내용은 `docs/opus/TASKS.md` 'B1'.
 - **(사용자) N1-fix 확인 (12/11)**: 손으로 해 보지 않았다(봇·사진만). ① 검기(72px)를 한 번 점프로 넘는 맛, 3페이즈 두 줄(0.32초 간격). ② 2·3페이즈에 들어서면 검기를 한 번은 꼭 쓴다(지휘 결정), 높은 단 위에서도 아래 바닥으로 꽂는다. ③ 부채·기둥·낙하 예고가 상자 대신 바닥 선과 빛 장막. ④ 서 있는 N-00 칼끝 잔광·검 사이 불꽃이 시끄럽지 않은지. 사진 `shots/review/N1fix_*.png`, 자세한 것은 `docs/opus/TASKS.md` 'N1-fix'.
 - **(사용자) N1 보스 예고·N-00 연출 확인 (12/11)**: 손으로 해 보지 않았다(봇·사진만). ① 노란 예고 세 박자(시작 흰 번쩍·'!' → 판정 모양으로 차오름 → 마지막 0.1초 잠금)가 읽히는지 ② N-00 새 기술 '검기 날리기'(2페이즈부터, 뛰어넘어 피함, 피해 6·게이지 -8)가 너무 쉽거나 어렵지 않은지 ③ 대검·오버로드 폭발 시작의 0.45초 멈춤 + 붉은 어둠이 답답하지 않은지 ④ 새 소리 5종(`n1_*`) 귀로 확인. 사진 `shots/review/N1_*.png`(위가 전, 아래가 후), 자세한 내용 `docs/opus/TASKS.md` N1.
@@ -589,3 +589,4 @@
 2026-12-11 [Claude Code] N1-fix: 검기 날리기 72x56(점프 여유 3배)·찢긴 꼬리·내리찍기·붉은 금, 3페이즈 0.32초 뒤 하나 더, 페이즈마다 한 번 보장(qi_owed)·주인공 바닥에 꽂기(qi_launch, 실제 싸움 0번 -> 평균 2.5번), 면 예고를 빛 장막·바닥 선으로, 오버로드 충격파, 칼끝 잔광·검 사이 불꽃, 검기 자국 가늘어짐 (봇 받은 피해 N1 전 대비 +7.3%/+9.2%) / src/origin.py, src/origin_fx.py, src/origin_hazards.py, src/config.py, tools/fx_n1.py, tools/fx_n1_atk.py, tools/n1_shots.py, tests/test_n1_qi.py, assets/effects/n1-*, assets/light/glow_n1-*, shots/review/N1fix_*, docs
 2026-12-11 [Claude Code] B1 원형의 검 1차: 공중 평타를 조준한 쪽으로 '검 쏘기'(길이 460·반폭 120 띠, 배율 그대로, 가파른 아래는 내려찍기, 공중 적중 연결), 강화 1단계 '모여 터지기'(0.13초 한 방, 보라)·2단계 '검 폭풍'(0.6초 다섯 번, 가벼운 적 끌기, 금, 배경 어둡게)로 나눔(피해 합 그대로), b1-* 시트 12종, 칸별 촬영 도구 / src/blades.py, src/blades_fx.py, src/weapon.py(quiet_frame 한 줄), tools/fx_b1_blades.py, tools/shoot_b1.py, tests/test_b1_air.py, tests/test_b1_ladder.py, tests/test_w1_moves.py, docs/reference/B1_blades.md, assets/effects/b1-*, assets/light/glow_b1-*
 2026-12-11 [Claude Code] B1 마무리: 궁극기 '진홍 심판'(하늘 36자루 -> 화면 안 적 넷 박자 -> 주인공 대검 b1_greatblade), 검 감옥 세로 창살, 떠 있는 검 칼끝 잔광·단계 색 기운, 소리 b1_* 9종(효과음 274종), 공중 배율 1.0(지휘 결정), 대검 2px 격자, 사진 판 7장·칸별 전후 33장, 프레임 시간, flow_bot 2판 0 충돌 / src/blades.py, src/blades_fx.py, tools/fx_b1_blades.py, tools/make_sfx_b1.py, tools/shoot_b1.py, tools/boards_b1.py, tools/frame_time_b1.py, tests/test_b1_ult.py, tests/test_sfx_*.py, src/config.py, src/credits_mode.py, assets/sfx_v6/b1_*, assets/sprites/unified/b1_greatblade_1.png, shots/review/B1_*, docs/DECISIONS.md, docs/ASSETS.md, docs/opus/TASKS.md
+2026-12-11 [Claude Code] B1-fix: 궁극기 하늘 36자루를 화면 가로 활 꼴 세 줄로, 검마다 빛줄기·꽂힌 자리 터짐·몸에 꽂힘, 박자마다 다른 기울기, 대검은 몰린 곳(보스 우선)에 화면 높이로 세로 빛 → 멈춤 → 꽂힘, 바닥 윗면 좌우 금, 배경 어둠. 공중 검 쏘기 띠 540x90 + 여섯 줄기 나란히(디버그 판), 1·2단계 흰 덩이·청록 폭발 그림 빼기, 첫 시전 끊김 90.8 → 31.4ms(warm에 공통 시트·테두리) / src/blades.py, src/blades_fx.py, src/weapon.py(blast_sheet·quiet_ring), tools/fx_b1_blades.py, tools/shoot_b1.py, tools/boards_b1.py, tests/test_b1_ult.py, tests/test_b1_air.py, tests/test_b1_ladder.py, assets/effects/b1-*, assets/light/glow_b1-*, assets/sprites/unified/b1_greatblade_1.png, skin_b1.json, shots/review/B1fix_*, docs

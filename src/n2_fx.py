@@ -70,7 +70,7 @@ def aura_level(blade):
     o = blade.o
     if o.state == 'ATTACK' and blade in (o.pd.get('blades') or ()) and o.attack_time < o._windup_time():
         return 3
-    if o.blade_charge(blade) > 0:
+    if o.blade_charge(blade) > 0 or blade.mode == 'held':           # 공중에 멈춰 쏘아질 차례를 기다리는 검도 달아올라 있다
         return 3
     return max(0, min(2, o.phase - 1))
 
@@ -213,6 +213,28 @@ class StuckGlow:
 @_fx_only()
 def stuck(x, floor_y, life=0.45):
     game_world.add_object(StuckGlow(x, floor_y, life), game_world.LAYER_EFFECT)
+
+
+@_fx_only()
+def stuck_glow(x, floor_y, t):
+    """검 비로 오래 꽂힌 검(StuckBlade): 꽂힌 동안 금과 새는 빛."""
+    effects.draw_loop('n2-stuck', _g(x), _g(floor_y), t)
+
+
+@_fx_only()
+def chunk_glow(chunk):
+    """던진 결정 조각: 날아가는 동안 둘레의 진홍 빛 (조각 그림 아래)."""
+    effects.draw_loop('n1-blade-glow', _g(chunk.x), _g(chunk.y), chunk.time)
+
+
+@_fx_only()
+def chunk_trail(chunk, dt):
+    """던진 결정 조각: 지나온 자리에 불티 (0.06초마다)."""
+    chunk.spark_t = getattr(chunk, 'spark_t', 0.0) + dt
+    if chunk.spark_t >= 0.06:
+        chunk.spark_t = 0.0
+        effects.spawn('n2-sparks', _g(chunk.x - chunk.vx * 0.02), _g(chunk.y - chunk.vy * 0.02), duration=0.3,
+                      variant=RNG.randrange(3))
 
 
 @_fx_only()

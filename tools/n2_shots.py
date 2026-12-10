@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import n1_shots as N1  # noqa: E402
 
 PATTERNS = ('thrust', 'rain', 'fan', 'prison', 'volley', 'pillar', 'chunk', 'greatblade', 'meteor', 'burst', 'qi')
-HAZARDS = {'StuckBlade', 'Pillar', 'Chunk', 'GreatBlade', 'Meteor', 'QiWave'}
+HAZARDS = {'StuckBlade', 'Pillar', 'Chunk', 'GreatBlade', 'Meteor'}   # 검기 물결(QiWave)은 구운 이펙트 시트라 이펙트로 센다
 FX_DROP = {'ExecDim'}                       # 타일 층에 그려지는 연출 (어둠)
 FX_MODULES = {'effects', 'origin_fx', 'n2_fx'}
 TW, TH = 600, 380
@@ -80,8 +80,11 @@ def _is_fx(o):
 def grab_three(s, b):
     """full, bare, plain (PIL RGB)."""
     import game_world
+    import origin
     full = s.grab()
     saved = [list(layer) for layer in game_world.world]
+    fx_was = origin.BLADE_FX
+    origin.BLADE_FX = False                     # 위험물(꽂힌 검·낙하·대검)이 스스로 그리는 연출도 빼고 그린다
     try:
         for li, layer in enumerate(game_world.world):
             if li == game_world.LAYER_EFFECT:
@@ -95,6 +98,7 @@ def grab_three(s, b):
         b.draw = types.MethodType(lambda self: bare_draw(self, weapons=False), b)
         plain = s.grab()
     finally:
+        origin.BLADE_FX = fx_was
         for layer, keep in zip(game_world.world, saved):
             layer[:] = keep
         del b.draw
@@ -107,12 +111,20 @@ def _mask(a, b_):
     return d > DIFF
 
 
+def _warn_yellow(img):
+    """예고 노랑(config.FALL_WARN_COLOR 둘레) 픽셀: 붉은·초록이 높고 파랑이 낮다. 진홍(초록 낮음)·흰색(파랑 높음)은 아니다."""
+    import numpy as np
+    a = np.asarray(img, dtype=np.int16)
+    r, g, bl = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 120) & (g > 90) & (g > r * 0.55) & (bl < g * 0.75)
+
+
 def analyse(full, bare, plain):
     """(이펙트 넓이 %, 무기 수, 맨몸 무기 수)."""
     import numpy as np
     from scipy import ndimage
     fx = _mask(full, bare)
-    wpn = _mask(bare, plain)
+    wpn = _mask(bare, plain) & ~_warn_yellow(bare)            # 위험물이 그리는 노란 예고(떨어질 자리 등)는 무기가 아니다
     area = float(fx.mean() * 100.0)
     lab, n = ndimage.label(ndimage.binary_dilation(wpn, iterations=3))
     weapons = bare_n = 0

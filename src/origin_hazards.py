@@ -81,7 +81,8 @@ class StuckBlade:
 
     def draw(self):
         sink = 0 if self.time > 0.06 else 10
-        effects.draw_loop('n2-stuck', int(self.x) // 2 * 2, int(self.y) // 2 * 2, self.time)   # N2: 꽂힌 자리의 금·새는 빛
+        import n2_fx
+        n2_fx.stuck_glow(self.x, self.y, self.time)                     # N2: 꽂힌 자리의 금·새는 빛
         sprites.draw('origin_blade_stuck', 1, int(self.x) // 2 * 2, int(self.y - sink) // 2 * 2, 1)
 
 
@@ -199,6 +200,8 @@ class Chunk:
         self.time += dt
         o = self.owner
         self.vy -= O['chunk_gravity'] * dt
+        import n2_fx
+        n2_fx.chunk_trail(self, dt)                                     # N2: 지나온 자리에 불티
         self.x += self.vx * dt
         self.y += self.vy * dt
         box = (self.x - 18, self.y - 18, self.x + 18, self.y + 18)
@@ -225,6 +228,8 @@ class Chunk:
         import warn_fx                       # N1: 떨어질 자리 (작은 기둥이 솟는 폭)
         warn_fx.draw('n1-mark', self.tx, self.ty, self.time, O['chunk_flight'], row=1)
         n = (self.shape - 1 + int(self.time / 0.09)) % 3 + 1
+        import n2_fx
+        n2_fx.chunk_glow(self)                                          # N2: 날아가는 조각 둘레의 진홍 빛
         sprites.draw('origin_chunk', n, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1 if self.vx >= 0 else -1)
 
 

@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-blade-core",
+ "frames": 128,
+ "frameSize": [
+  64,
+  64
+ ],
+ "columns": 8,
+ "fps": 10,
+ "loop": true,
+ "pivot": [
+  32,
+  32
+ ],
+ "scale": 2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 16
+}

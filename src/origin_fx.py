@@ -157,6 +157,8 @@ def impact(x, floor_y, weight='mid', crack=True):
     x, y = int(x) // 2 * 2, int(floor_y) // 2 * 2
     if crack:
         effects.spawn('n1-crack', x, y, duration=1.6, variant=1 if big else 0)
+        import n2_fx
+        n2_fx.scar(x, y, big)                                           # N2: 그을음·잔불 -> 어두운 자국 (방에 남는다)
     effects.spawn('n1-dust', x, y, duration=0.6, variant=1 if big else 0)
     effects.add_trauma(TRAUMA[weight])
     stop = HITSTOP[weight] * (0.6 if options.reduce_flash else 1.0)

@@ -61,6 +61,7 @@ def catalog():
         names = sorted(set(assets.sfx_names()) | set(assets.sfx_names('v5')))   # S2-2: 지금 묶음의 이름 + W-F v5 새 소리
         labels = dict(GROUPS)
         labels['n1'] = 'N-00 원형'                     # N1: N-00 궁극기·검기 날리기 소리(n1_*)도 같은 묶음
+        labels['n2'] = 'N-00 원형'                     # N2: 눈 띠·페이즈 정적·오버로드 폭발 소리(n2_*)도 같은 묶음
         buckets = {label: [] for _, label in GROUPS}
         buckets[OTHER] = []
         for n in names:

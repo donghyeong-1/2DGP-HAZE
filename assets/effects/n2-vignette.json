@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-vignette",
+ "frames": 1,
+ "frameSize": [
+  960,
+  540
+ ],
+ "columns": 1,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  0,
+  0
+ ],
+ "scale": 2,
+ "duration": 0.03333333333333333,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

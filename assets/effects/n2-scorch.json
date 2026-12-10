@@ -1,0 +1,19 @@
+{
+ "id": "fx/n2-scorch",
+ "frames": 60,
+ "frameSize": [
+  120,
+  80
+ ],
+ "columns": 30,
+ "fps": 10,
+ "loop": false,
+ "pivot": [
+  60,
+  70
+ ],
+ "scale": 2,
+ "duration": 3.0,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 2
+}

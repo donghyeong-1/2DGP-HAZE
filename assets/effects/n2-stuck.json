@@ -1,0 +1,17 @@
+{
+ "id": "fx/n2-stuck",
+ "frames": 8,
+ "frameSize": [
+  80,
+  44
+ ],
+ "columns": 8,
+ "fps": 10,
+ "loop": true,
+ "pivot": [
+  40,
+  26
+ ],
+ "scale": 2,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

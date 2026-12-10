@@ -1,0 +1,19 @@
+{
+ "id": "fx/n2-sparks",
+ "frames": 30,
+ "frameSize": [
+  64,
+  64
+ ],
+ "columns": 10,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  32,
+  24
+ ],
+ "scale": 2,
+ "duration": 0.35,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3
+}

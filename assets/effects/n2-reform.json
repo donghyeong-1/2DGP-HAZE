@@ -1,0 +1,18 @@
+{
+ "id": "fx/n2-reform",
+ "frames": 8,
+ "frameSize": [
+  64,
+  64
+ ],
+ "columns": 8,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  32,
+  32
+ ],
+ "scale": 2,
+ "duration": 0.28,
+ "source": "tools/fx_n2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

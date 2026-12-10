@@ -55,7 +55,7 @@ CREDITS = [
     ('line', '타일·이펙트·HUD - 코드로 직접 그림 (code-drawn)'),
     ('gap', ''),
     ('head', '소리'),
-    ('line', '효과음 244종 · 배경음악 8곡'),
+    ('line', '효과음 249종 · 배경음악 8곡'),
     ('line', '효과음: ElevenLabs Sound Effects (elevenlabs.io) · 일부 코드 합성'),
     ('small', 'ElevenLabs 무료 플랜 원본(비상업)을 길이·크기만 다듬음 · 나머지는 코드 합성'),
     ('small', '비교용 예전 효과음(효과음 듣기의 V)의 녹음 원본 - Kenney (kenney.nl) CC0'),

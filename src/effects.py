@@ -598,19 +598,11 @@ def draw_strip(name, x0, y, w, t, alpha=1.0):
         img.opacify(1.0)
 
 
-def draw_warn(x0, y, w, color, alpha=1.0):
-    """바닥 예고 표시: 양 끝이 가늘어지는 얇은 띠(2px 칸) + 흰 심 + 띠를 따라 번지는 빛. 길이가 실행 중에 정해져 코드로 그린다."""
-    x0, y, w = int(x0) // 2 * 2, int(y) // 2 * 2, max(8, int(w) // 2 * 2)
-    img = assets.image('light/dot_48.png')
-    img.opacify(0.55 * alpha * (0.5 if options.reduce_flash else 1.0))
-    for gx in range(x0 + 12, x0 + w, 24):
-        assets.draw_image_added(img, gx, y + 2 - img.h // 2, color=color, times=1)
-    img.opacify(1.0)
-    assets.draw_rect_color(x0, y, w, 2, color, alpha)                                  # 긴 줄 (끝이 가늘다)
-    assets.draw_rect_color(x0 + 6, y, w - 12, 4, color, alpha)
-    assets.draw_rect_color(x0 + 14, y + 4, w - 28, 2, color, alpha)
-    if w > 44:
-        assets.draw_rect_color(x0 + 20, y + 2, w - 40, 2, (255, 255, 255), alpha)      # 흰 심
+def draw_warn(x0, y, w, color, alpha=1.0, t=None):
+    """바닥 예고 띠 (N1: 구운 타일 n1-strip을 길이만큼 이어 맞춘다, 실행 중 사각형 없음). 색은 가장 가까운 줄(노랑·붉음·청록)."""
+    import time as _time
+    import warn_fx
+    warn_fx.draw_strip(x0, y, max(8, w), color, _time.monotonic() if t is None else t, alpha)
 
 
 def slash_variant(ax, ay, angles=(0, 45, 90, -45, -90)):

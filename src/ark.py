@@ -171,6 +171,16 @@ class Ark(BossBrain, Enemy):
     def _active_time(self):
         return self._active()
 
+    def telegraph(self):
+        """N1: 보스는 모든 패턴 예고에 '!' (순간이동 베기는 나타난 뒤부터)."""
+        if self.state == 'ATTACK' and self.attack_time < self._windup() and (self.pattern != 'slash' or self.teleported):
+            return self.pattern
+        return None
+
+    def warn_point(self):
+        """N1: 예고 기운은 손(예전의 색 점 자리)에 맺힌다."""
+        return self._hand() if self.telegraph() is not None else None
+
     # ----- 상태 -----
     def update(self, dt):
         self.roar_left = max(0.0, self.roar_left - dt)
@@ -432,14 +442,7 @@ class Ark(BossBrain, Enemy):
     def draw(self):
         if self.body_hidden():
             return
-        super().draw()
-        if self.state == 'ATTACK' and self.attack_time < self._windup() and (self.pattern != 'slash' or self.teleported):
-            k = min(1.0, self.attack_time / max(self._windup(), 0.01))   # 예고가 끝날수록 커진다
-            hx, hy = self._hand()
-            color = GLOW[self.pattern]
-            effects.draw_dot(hx, hy, color, 1 + int(k * 2.99), 0.6 + 0.4 * k)             # 둥근 빛이 점점 커진다
-            if int(self.attack_time * 20) % 2 == 0:
-                effects.draw_dot(hx, hy, color, 3, 0.25 * k)
+        super().draw()                                    # N1: 손의 예고 빛은 Enemy.draw의 warn_point(노란 기운 시트)로
 
     def _draw_hp_bar(self):
         pass                                                      # 보스 체력은 화면 위 큰 바(UI)

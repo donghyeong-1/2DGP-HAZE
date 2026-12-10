@@ -1,0 +1,18 @@
+{
+ "id": "fx/n1-floor-glow",
+ "frames": 72,
+ "frameSize": [
+  220,
+  70
+ ],
+ "columns": 24,
+ "fps": 15,
+ "loop": true,
+ "pivot": [
+  110,
+  60
+ ],
+ "scale": 2,
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3
+}

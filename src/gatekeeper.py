@@ -81,6 +81,20 @@ class Gatekeeper(BossBrain, Enemy):
     def _windup_time(self):
         return super()._windup_time() * (PHASE2_MULT if self.phase == 2 else 1.0)
 
+    def telegraph(self):
+        """N1: 보스는 모든 기술 예고에 '!' (약한 기본기 포함)."""
+        if self.state == 'ATTACK' and self.move and self.attack_time < self._windup_time():
+            return self.move
+        return None
+
+    def warn_point(self):
+        """N1: 예고 기운은 방패 앞 (내려찍기는 머리 위)."""
+        if self.windup() is None:
+            return None
+        if self.move in ('slam', 'quake', 'vault'):
+            return self.x + self.face_dir * 30, self.y + self.hb_h + 26
+        return self.x + self.face_dir * (self.hb_w * 0.5 + 18), self.y + self.hb_h * 0.55
+
     def _active_time(self):
         if self.move == 'slam' and self.phase == 2:
             return enemy.MOVES['slam']['active'] + SLAM_SECOND

@@ -1,0 +1,24 @@
+{
+ "id": "fx/n1-mark",
+ "frames": 78,
+ "frameSize": [
+  96,
+  140
+ ],
+ "columns": 13,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  48,
+  136
+ ],
+ "scale": 2,
+ "duration": 0.43333333333333335,
+ "source": "tools/fx_n1.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 6,
+ "staged": [
+  10,
+  3
+ ],
+ "rows_per_variant": 2
+}

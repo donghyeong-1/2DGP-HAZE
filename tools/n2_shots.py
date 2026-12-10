@@ -278,16 +278,43 @@ def table(a):
                 print(t, p, '닿은 뒤 0.5초:', c['after_hit'])
 
 
+def cutin(a):
+    """N2_cutin.png: 궁극기 멈춤 안의 눈 띠 (화면 전체를 반으로 줄임). 윗줄 = 처음(온전히, 대검), 아랫줄 = 두 번째(짧게, 오버로드)."""
+    import options
+    import effects
+    from x4_shots import Shooter, label, sheet
+    import e3_shots as E3
+    s = Shooter(a.display)
+    E3._install_clock(s)
+    options.test_mode = True
+    random.seed(11)
+    st, b = N1._origin_setup(s, 3, 430)
+    tiles = []
+    for name, word in (('greatblade', '처음 · 대검'), ('burst', '두 번째 · 오버로드')):
+        if name == 'burst':
+            b.self_gauge = 100.0
+        b.start_pattern(name)
+        total = effects.hit_stop_left
+        for i in range(6):
+            img = s.grab()
+            k = 1.0 - effects.hit_stop_left / max(total, 1e-3)
+            tiles.append(label(img.resize((img.width // 2, img.height // 2)), f'{word} 멈춤 {k * 100:.0f}% ({total:.2f}초)'))
+            s.step(4)
+        N1._until(s, lambda: b.state != 'ATTACK', 900)
+        s.step(30)
+    sheet(tiles, 6, os.path.join(a.review, 'N2_cutin.png'))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('measure', 'table'))
+    ap.add_argument('what', choices=('measure', 'table', 'cutin'))
     ap.add_argument('--tag', default='after')
     ap.add_argument('--tags', default='before,after')
     ap.add_argument('--review', default=os.path.join(ROOT, 'shots', 'review'))
     ap.add_argument('--display', type=int)
     ap.add_argument('--pattern', nargs='*')
     a = ap.parse_args()
-    measure(a) if a.what == 'measure' else table(a)
+    {'measure': measure, 'table': table, 'cutin': cutin}[a.what](a)
 
 
 if __name__ == '__main__':

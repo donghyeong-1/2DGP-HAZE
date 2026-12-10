@@ -1,0 +1,5227 @@
+{
+ "thrust": {
+  "pattern": "thrust",
+  "frames": 43,
+  "bare_frames": 1,
+  "weapon_frames": 43,
+  "area_max": 1.712,
+  "area_min": 0.439,
+  "area_max_t": 1.383,
+  "area_min_t": 1.617,
+  "after_hit": {
+   "Scars": 1,
+   "n1-crack": 2,
+   "n1-dust": 2,
+   "n2-pull": 1,
+   "n2-sparks": 8,
+   "origin-wake": 4,
+   "n2-hero-cut": 1,
+   "origin-shard-hit": 2,
+   "StuckGlow": 1
+  },
+  "after_hit_area": 0.974,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.75,
+    "area": 0.437,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.783,
+    "area": 0.354,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 0.817,
+    "area": 0.394,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 0.85,
+    "area": 0.345,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 0.883,
+    "area": 1.599,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 0.917,
+    "area": 0.802,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 0.95,
+    "area": 0.611,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 0.983,
+    "area": 0.566,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 1.017,
+    "area": 0.724,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 18,
+    "t": 1.05,
+    "area": 0.705,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 20,
+    "t": 1.083,
+    "area": 0.766,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 22,
+    "t": 1.117,
+    "area": 0.697,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 24,
+    "t": 1.15,
+    "area": 0.732,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 26,
+    "t": 1.183,
+    "area": 0.63,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 28,
+    "t": 1.217,
+    "area": 0.647,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 30,
+    "t": 1.25,
+    "area": 0.705,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 32,
+    "t": 1.283,
+    "area": 0.654,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 34,
+    "t": 1.317,
+    "area": 0.591,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 36,
+    "t": 1.35,
+    "area": 0.651,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 38,
+    "t": 1.383,
+    "area": 1.712,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 40,
+    "t": 1.417,
+    "area": 1.156,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 42,
+    "t": 1.45,
+    "area": 0.888,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 44,
+    "t": 1.483,
+    "area": 0.959,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 46,
+    "t": 1.517,
+    "area": 0.967,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 48,
+    "t": 1.55,
+    "area": 1.003,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 50,
+    "t": 1.583,
+    "area": 0.895,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 52,
+    "t": 1.617,
+    "area": 0.892,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 54,
+    "t": 1.617,
+    "area": 0.865,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 56,
+    "t": 1.617,
+    "area": 0.95,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 58,
+    "t": 1.617,
+    "area": 0.957,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 60,
+    "t": 1.617,
+    "area": 0.974,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "Scars": 1,
+     "n1-crack": 2,
+     "n1-dust": 2,
+     "n2-pull": 1,
+     "n2-sparks": 8,
+     "origin-wake": 4,
+     "n2-hero-cut": 1,
+     "origin-shard-hit": 2,
+     "StuckGlow": 1
+    }
+   },
+   {
+    "f": 62,
+    "t": 1.617,
+    "area": 0.667,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 64,
+    "t": 1.617,
+    "area": 0.628,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 66,
+    "t": 1.617,
+    "area": 0.601,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 68,
+    "t": 1.617,
+    "area": 0.603,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 70,
+    "t": 1.617,
+    "area": 0.601,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 72,
+    "t": 1.617,
+    "area": 0.675,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 74,
+    "t": 1.617,
+    "area": 0.67,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 76,
+    "t": 1.617,
+    "area": 0.706,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 46
+   },
+   {
+    "f": 78,
+    "t": 1.617,
+    "area": 0.665,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 48
+   },
+   {
+    "f": 80,
+    "t": 1.617,
+    "area": 0.667,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 50
+   },
+   {
+    "f": 82,
+    "t": 1.617,
+    "area": 0.589,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 52
+   },
+   {
+    "f": 84,
+    "t": 1.617,
+    "area": 0.656,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 54
+   },
+   {
+    "f": 86,
+    "t": 1.617,
+    "area": 0.604,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 56
+   },
+   {
+    "f": 88,
+    "t": 1.617,
+    "area": 0.589,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 58
+   },
+   {
+    "f": 90,
+    "t": 1.617,
+    "area": 0.585,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 60
+   },
+   {
+    "f": 92,
+    "t": 1.617,
+    "area": 0.439,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 62
+   },
+   {
+    "f": 94,
+    "t": 1.617,
+    "area": 0.373,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 64
+   },
+   {
+    "f": 96,
+    "t": 1.617,
+    "area": 0.394,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 66
+   },
+   {
+    "f": 98,
+    "t": 1.617,
+    "area": 0.329,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 68
+   }
+  ]
+ },
+ "rain": {
+  "pattern": "rain",
+  "frames": 68,
+  "bare_frames": 0,
+  "weapon_frames": 68,
+  "area_max": 2.534,
+  "area_min": 0.327,
+  "area_max_t": 1.95,
+  "area_min_t": 1.417,
+  "after_hit": {
+   "Scars": 1,
+   "n1-crack": 6,
+   "n1-dust": 6,
+   "n2-thorns": 5,
+   "origin-rain-impact": 4,
+   "origin-shard-hit": 5,
+   "n2-sparks": 5,
+   "origin-wake": 7,
+   "n2-hero-cut": 2
+  },
+  "after_hit_area": 1.438,
+  "rows": [
+   {
+    "f": 0,
+    "t": 1.283,
+    "area": 0.753,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 1.317,
+    "area": 0.748,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.35,
+    "area": 0.844,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.383,
+    "area": 0.883,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.417,
+    "area": 0.327,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 1.45,
+    "area": 0.491,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 1.483,
+    "area": 0.637,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 1.517,
+    "area": 0.977,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 1.55,
+    "area": 1.135,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 18,
+    "t": 1.583,
+    "area": 1.545,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 20,
+    "t": 1.617,
+    "area": 1.679,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 22,
+    "t": 1.65,
+    "area": 1.685,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 24,
+    "t": 1.683,
+    "area": 1.875,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 26,
+    "t": 1.717,
+    "area": 1.86,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 28,
+    "t": 1.75,
+    "area": 1.803,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 30,
+    "t": 1.783,
+    "area": 2.097,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 32,
+    "t": 1.817,
+    "area": 2.099,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 34,
+    "t": 1.85,
+    "area": 2.216,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 36,
+    "t": 1.883,
+    "area": 2.403,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 38,
+    "t": 1.917,
+    "area": 2.477,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 40,
+    "t": 1.95,
+    "area": 2.534,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 42,
+    "t": 1.983,
+    "area": 2.373,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 44,
+    "t": 2.017,
+    "area": 2.285,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 46,
+    "t": 2.05,
+    "area": 2.157,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 48,
+    "t": 2.083,
+    "area": 1.875,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 50,
+    "t": 2.117,
+    "area": 1.621,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 52,
+    "t": 2.15,
+    "area": 1.438,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "Scars": 1,
+     "n1-crack": 6,
+     "n1-dust": 6,
+     "n2-thorns": 5,
+     "origin-rain-impact": 4,
+     "origin-shard-hit": 5,
+     "n2-sparks": 5,
+     "origin-wake": 7,
+     "n2-hero-cut": 2
+    }
+   },
+   {
+    "f": 54,
+    "t": 2.183,
+    "area": 1.289,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 56,
+    "t": 2.2,
+    "area": 1.12,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 58,
+    "t": 2.2,
+    "area": 0.973,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 60,
+    "t": 2.2,
+    "area": 0.933,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 62,
+    "t": 2.2,
+    "area": 0.802,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 64,
+    "t": 2.2,
+    "area": 0.726,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 66,
+    "t": 2.2,
+    "area": 0.673,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 68,
+    "t": 2.2,
+    "area": 0.607,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 46
+   },
+   {
+    "f": 70,
+    "t": 2.2,
+    "area": 0.593,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 48
+   },
+   {
+    "f": 72,
+    "t": 2.2,
+    "area": 0.544,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 50
+   },
+   {
+    "f": 74,
+    "t": 2.2,
+    "area": 0.5,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 52
+   },
+   {
+    "f": 76,
+    "t": 2.2,
+    "area": 0.494,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 54
+   },
+   {
+    "f": 78,
+    "t": 2.2,
+    "area": 0.479,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 56
+   },
+   {
+    "f": 80,
+    "t": 2.2,
+    "area": 0.463,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 58
+   },
+   {
+    "f": 82,
+    "t": 2.2,
+    "area": 0.46,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 60
+   },
+   {
+    "f": 84,
+    "t": 2.2,
+    "area": 0.458,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 62
+   },
+   {
+    "f": 86,
+    "t": 2.2,
+    "area": 0.46,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 64
+   },
+   {
+    "f": 88,
+    "t": 2.2,
+    "area": 0.457,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 66
+   },
+   {
+    "f": 90,
+    "t": 2.2,
+    "area": 0.456,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 68
+   },
+   {
+    "f": 92,
+    "t": 2.2,
+    "area": 0.462,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 70
+   },
+   {
+    "f": 94,
+    "t": 2.2,
+    "area": 0.526,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 72
+   },
+   {
+    "f": 96,
+    "t": 2.2,
+    "area": 0.518,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 74
+   },
+   {
+    "f": 98,
+    "t": 2.2,
+    "area": 0.493,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 76
+   },
+   {
+    "f": 100,
+    "t": 2.2,
+    "area": 0.455,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 78
+   },
+   {
+    "f": 102,
+    "t": 2.2,
+    "area": 0.436,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 80
+   },
+   {
+    "f": 104,
+    "t": 2.2,
+    "area": 0.422,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 82
+   },
+   {
+    "f": 106,
+    "t": 2.2,
+    "area": 0.413,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 84
+   },
+   {
+    "f": 108,
+    "t": 2.2,
+    "area": 0.407,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 86
+   },
+   {
+    "f": 110,
+    "t": 2.2,
+    "area": 0.394,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 88
+   },
+   {
+    "f": 112,
+    "t": 2.2,
+    "area": 0.595,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 90
+   },
+   {
+    "f": 114,
+    "t": 2.2,
+    "area": 0.604,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 92
+   },
+   {
+    "f": 116,
+    "t": 2.2,
+    "area": 0.596,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 94
+   },
+   {
+    "f": 118,
+    "t": 2.2,
+    "area": 0.748,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 96
+   },
+   {
+    "f": 120,
+    "t": 2.2,
+    "area": 0.784,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 98
+   },
+   {
+    "f": 122,
+    "t": 2.2,
+    "area": 0.95,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 100
+   },
+   {
+    "f": 124,
+    "t": 2.2,
+    "area": 0.915,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 102
+   },
+   {
+    "f": 126,
+    "t": 2.2,
+    "area": 0.887,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 104
+   },
+   {
+    "f": 128,
+    "t": 2.2,
+    "area": 0.86,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 106
+   },
+   {
+    "f": 130,
+    "t": 2.2,
+    "area": 0.839,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 108
+   },
+   {
+    "f": 132,
+    "t": 2.2,
+    "area": 0.917,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 110
+   },
+   {
+    "f": 134,
+    "t": 2.2,
+    "area": 1.073,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 112
+   },
+   {
+    "f": 136,
+    "t": 2.2,
+    "area": 1.144,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 114
+   },
+   {
+    "f": 138,
+    "t": 2.2,
+    "area": 1.063,
+    "weapons": 4,
+    "bare": 0,
+    "win": true,
+    "hit": 116
+   },
+   {
+    "f": 140,
+    "t": 2.2,
+    "area": 1.169,
+    "weapons": 4,
+    "bare": 0,
+    "win": true,
+    "hit": 118
+   },
+   {
+    "f": 142,
+    "t": 2.2,
+    "area": 1.226,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 120
+   },
+   {
+    "f": 144,
+    "t": 0.0,
+    "area": 1.334,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 122
+   },
+   {
+    "f": 146,
+    "t": 0.033,
+    "area": 1.535,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 124
+   },
+   {
+    "f": 148,
+    "t": 0.067,
+    "area": 1.456,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 126
+   },
+   {
+    "f": 150,
+    "t": 0.1,
+    "area": 1.381,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 128
+   },
+   {
+    "f": 152,
+    "t": 0.133,
+    "area": 1.162,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 130
+   },
+   {
+    "f": 154,
+    "t": 0.167,
+    "area": 0.903,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 132
+   },
+   {
+    "f": 156,
+    "t": 0.2,
+    "area": 0.716,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 134
+   },
+   {
+    "f": 158,
+    "t": 0.233,
+    "area": 0.593,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 136
+   },
+   {
+    "f": 160,
+    "t": 0.267,
+    "area": 0.541,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 138
+   },
+   {
+    "f": 162,
+    "t": 0.3,
+    "area": 0.466,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 140
+   },
+   {
+    "f": 164,
+    "t": 0.333,
+    "area": 0.433,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 142
+   },
+   {
+    "f": 166,
+    "t": 0.367,
+    "area": 0.392,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 144
+   },
+   {
+    "f": 168,
+    "t": 0.4,
+    "area": 0.427,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 146
+   },
+   {
+    "f": 170,
+    "t": 0.433,
+    "area": 0.44,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 148
+   },
+   {
+    "f": 172,
+    "t": 0.467,
+    "area": 0.472,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 150
+   },
+   {
+    "f": 174,
+    "t": 0.5,
+    "area": 0.489,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 152
+   },
+   {
+    "f": 176,
+    "t": 0.533,
+    "area": 0.52,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 154
+   },
+   {
+    "f": 178,
+    "t": 0.567,
+    "area": 0.503,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 156
+   },
+   {
+    "f": 180,
+    "t": 0.6,
+    "area": 0.52,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 158
+   },
+   {
+    "f": 182,
+    "t": 0.633,
+    "area": 0.497,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 160
+   },
+   {
+    "f": 184,
+    "t": 0.667,
+    "area": 0.493,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 162
+   },
+   {
+    "f": 186,
+    "t": 0.7,
+    "area": 0.499,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 164
+   },
+   {
+    "f": 188,
+    "t": 0.733,
+    "area": 0.47,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 166
+   },
+   {
+    "f": 190,
+    "t": 0.767,
+    "area": 0.536,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 168
+   },
+   {
+    "f": 192,
+    "t": 0.8,
+    "area": 0.531,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 170
+   },
+   {
+    "f": 194,
+    "t": 0.833,
+    "area": 0.523,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 172
+   },
+   {
+    "f": 196,
+    "t": 0.867,
+    "area": 1.904,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 174
+   },
+   {
+    "f": 198,
+    "t": 0.9,
+    "area": 1.246,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 176
+   },
+   {
+    "f": 200,
+    "t": 0.933,
+    "area": 0.73,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 178
+   },
+   {
+    "f": 202,
+    "t": 0.967,
+    "area": 0.823,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 180
+   }
+  ]
+ },
+ "fan": {
+  "pattern": "fan",
+  "frames": 20,
+  "bare_frames": 0,
+  "weapon_frames": 20,
+  "area_max": 2.293,
+  "area_min": 0.16,
+  "area_max_t": 0.967,
+  "area_min_t": 1.267,
+  "after_hit": {
+   "n2-sparks": 9,
+   "origin-blade-dock": 6,
+   "n2-reform": 6
+  },
+  "after_hit_area": 0.594,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.767,
+    "area": 0.783,
+    "weapons": 8,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.8,
+    "area": 0.709,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 0.833,
+    "area": 0.875,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 0.867,
+    "area": 0.816,
+    "weapons": 8,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 0.883,
+    "area": 1.444,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 0.9,
+    "area": 2.228,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 0.933,
+    "area": 2.28,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 0.967,
+    "area": 2.293,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 1.0,
+    "area": 2.153,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 18,
+    "t": 1.033,
+    "area": 1.869,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 20,
+    "t": 1.067,
+    "area": 1.323,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 22,
+    "t": 1.1,
+    "area": 0.883,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 24,
+    "t": 1.133,
+    "area": 0.575,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 26,
+    "t": 1.167,
+    "area": 0.42,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 28,
+    "t": 1.2,
+    "area": 0.323,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 30,
+    "t": 1.233,
+    "area": 0.234,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 32,
+    "t": 1.267,
+    "area": 0.16,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 34,
+    "t": 1.283,
+    "area": 0.525,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 36,
+    "t": 1.283,
+    "area": 0.637,
+    "weapons": 2,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 38,
+    "t": 1.283,
+    "area": 0.778,
+    "weapons": 4,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 40,
+    "t": 1.283,
+    "area": 0.852,
+    "weapons": 3,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 42,
+    "t": 1.283,
+    "area": 0.912,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 44,
+    "t": 1.283,
+    "area": 0.866,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 46,
+    "t": 1.283,
+    "area": 0.594,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "n2-sparks": 9,
+     "origin-blade-dock": 6,
+     "n2-reform": 6
+    }
+   },
+   {
+    "f": 48,
+    "t": 1.283,
+    "area": 0.443,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 32
+   },
+   {
+    "f": 50,
+    "t": 1.283,
+    "area": 0.406,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 34
+   },
+   {
+    "f": 52,
+    "t": 1.283,
+    "area": 0.35,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 36
+   }
+  ]
+ },
+ "prison": {
+  "pattern": "prison",
+  "frames": 26,
+  "bare_frames": 0,
+  "weapon_frames": 26,
+  "area_max": 1.53,
+  "area_min": 0.323,
+  "area_max_t": 1.55,
+  "area_min_t": 1.833,
+  "after_hit": {
+   "n2-sparks": 18
+  },
+  "after_hit_area": 1.222,
+  "rows": [
+   {
+    "f": 0,
+    "t": 1.383,
+    "area": 1.32,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 1.417,
+    "area": 1.376,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.45,
+    "area": 1.412,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.483,
+    "area": 1.4,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.517,
+    "area": 1.516,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 1.55,
+    "area": 1.53,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 1.583,
+    "area": 1.298,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 1.617,
+    "area": 1.399,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 16,
+    "t": 1.65,
+    "area": 1.093,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 18,
+    "t": 1.683,
+    "area": 0.758,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 20,
+    "t": 1.717,
+    "area": 0.626,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 22,
+    "t": 1.75,
+    "area": 0.375,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 24,
+    "t": 1.783,
+    "area": 0.482,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 26,
+    "t": 1.817,
+    "area": 0.515,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 28,
+    "t": 1.833,
+    "area": 0.442,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 30,
+    "t": 1.833,
+    "area": 0.323,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 32,
+    "t": 1.833,
+    "area": 0.516,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 34,
+    "t": 1.833,
+    "area": 0.436,
+    "weapons": 3,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 36,
+    "t": 1.833,
+    "area": 0.555,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 38,
+    "t": 1.833,
+    "area": 0.683,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 40,
+    "t": 1.833,
+    "area": 0.852,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 42,
+    "t": 1.833,
+    "area": 1.059,
+    "weapons": 2,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 44,
+    "t": 1.833,
+    "area": 1.222,
+    "weapons": 2,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "n2-sparks": 18
+    }
+   },
+   {
+    "f": 46,
+    "t": 1.833,
+    "area": 1.291,
+    "weapons": 2,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 48,
+    "t": 1.833,
+    "area": 1.248,
+    "weapons": 3,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 50,
+    "t": 1.833,
+    "area": 1.168,
+    "weapons": 3,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 52,
+    "t": 1.833,
+    "area": 0.996,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 54,
+    "t": 1.833,
+    "area": 0.751,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 56,
+    "t": 1.833,
+    "area": 0.73,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 58,
+    "t": 1.833,
+    "area": 0.503,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 60,
+    "t": 1.833,
+    "area": 0.358,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 46
+   },
+   {
+    "f": 62,
+    "t": 1.833,
+    "area": 0.317,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 48
+   },
+   {
+    "f": 64,
+    "t": 1.833,
+    "area": 0.243,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 50
+   }
+  ]
+ },
+ "volley": {
+  "pattern": "volley",
+  "frames": 27,
+  "bare_frames": 5,
+  "weapon_frames": 27,
+  "area_max": 1.736,
+  "area_min": 0.296,
+  "area_max_t": 1.55,
+  "area_min_t": 1.217,
+  "after_hit": {
+   "n2-sparks": 12,
+   "origin-wake": 12,
+   "n2-hero-cut": 1,
+   "origin-shard-hit": 1
+  },
+  "after_hit_area": 1.736,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.583,
+    "area": 0.718,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.617,
+    "area": 0.691,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 0.65,
+    "area": 0.845,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 0.683,
+    "area": 0.832,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 0.717,
+    "area": 0.728,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 0.75,
+    "area": 1.125,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 0.783,
+    "area": 1.407,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 0.817,
+    "area": 1.574,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 0.85,
+    "area": 1.591,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 18,
+    "t": 0.883,
+    "area": 1.639,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 20,
+    "t": 0.917,
+    "area": 1.528,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 22,
+    "t": 0.95,
+    "area": 1.175,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 24,
+    "t": 0.983,
+    "area": 0.798,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 26,
+    "t": 1.017,
+    "area": 0.539,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 28,
+    "t": 1.05,
+    "area": 0.455,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 30,
+    "t": 1.083,
+    "area": 0.355,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 32,
+    "t": 1.117,
+    "area": 0.337,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 34,
+    "t": 1.15,
+    "area": 0.321,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 36,
+    "t": 1.183,
+    "area": 0.304,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 38,
+    "t": 1.217,
+    "area": 0.296,
+    "weapons": 6,
+    "bare": 1,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 40,
+    "t": 1.25,
+    "area": 0.432,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 42,
+    "t": 1.283,
+    "area": 0.5,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 44,
+    "t": 1.317,
+    "area": 0.558,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 46,
+    "t": 1.35,
+    "area": 0.656,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 48,
+    "t": 1.383,
+    "area": 0.888,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 50,
+    "t": 1.417,
+    "area": 1.157,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 52,
+    "t": 1.45,
+    "area": 1.31,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 54,
+    "t": 1.483,
+    "area": 1.471,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 56,
+    "t": 1.517,
+    "area": 1.638,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 58,
+    "t": 1.55,
+    "area": 1.736,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "n2-sparks": 12,
+     "origin-wake": 12,
+     "n2-hero-cut": 1,
+     "origin-shard-hit": 1
+    }
+   },
+   {
+    "f": 60,
+    "t": 1.567,
+    "area": 1.568,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 62,
+    "t": 1.567,
+    "area": 1.057,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 34
+   },
+   {
+    "f": 64,
+    "t": 1.567,
+    "area": 0.744,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 36
+   },
+   {
+    "f": 66,
+    "t": 1.567,
+    "area": 0.468,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 38
+   }
+  ]
+ },
+ "pillar": {
+  "pattern": "pillar",
+  "frames": 13,
+  "bare_frames": 0,
+  "weapon_frames": 13,
+  "area_max": 1.032,
+  "area_min": 0.488,
+  "area_max_t": 1.033,
+  "area_min_t": 1.183,
+  "after_hit": {
+   "n1-dust": 3,
+   "n2-rise-dust": 3,
+   "origin-pillar-break": 1
+  },
+  "after_hit_area": 0.404,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.667,
+    "area": 0.38,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.7,
+    "area": 0.369,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 0.733,
+    "area": 0.351,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 0.767,
+    "area": 0.359,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 0.8,
+    "area": 0.819,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 10,
+    "t": 0.833,
+    "area": 0.781,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 12,
+    "t": 0.867,
+    "area": 0.675,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 14,
+    "t": 0.9,
+    "area": 0.699,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 16,
+    "t": 0.933,
+    "area": 0.693,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 18,
+    "t": 0.967,
+    "area": 0.705,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 20,
+    "t": 1.0,
+    "area": 0.663,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 22,
+    "t": 1.033,
+    "area": 1.032,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 24,
+    "t": 1.067,
+    "area": 0.963,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 26,
+    "t": 1.1,
+    "area": 0.856,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 28,
+    "t": 1.133,
+    "area": 0.76,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 30,
+    "t": 1.167,
+    "area": 0.573,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 32,
+    "t": 1.183,
+    "area": 0.488,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 34,
+    "t": 1.183,
+    "area": 0.476,
+    "weapons": 11,
+    "bare": 0,
+    "win": false,
+    "hit": 26
+   },
+   {
+    "f": 36,
+    "t": 1.183,
+    "area": 0.429,
+    "weapons": 11,
+    "bare": 0,
+    "win": false,
+    "hit": 28
+   },
+   {
+    "f": 38,
+    "t": 1.183,
+    "area": 0.404,
+    "weapons": 9,
+    "bare": 1,
+    "win": false,
+    "hit": 30,
+    "after_hit": {
+     "n1-dust": 3,
+     "n2-rise-dust": 3,
+     "origin-pillar-break": 1
+    }
+   },
+   {
+    "f": 40,
+    "t": 1.183,
+    "area": 0.401,
+    "weapons": 9,
+    "bare": 1,
+    "win": false,
+    "hit": 32
+   },
+   {
+    "f": 42,
+    "t": 1.183,
+    "area": 0.381,
+    "weapons": 8,
+    "bare": 1,
+    "win": false,
+    "hit": 34
+   }
+  ]
+ },
+ "chunk": {
+  "pattern": "chunk",
+  "frames": 26,
+  "bare_frames": 2,
+  "weapon_frames": 26,
+  "area_max": 1.076,
+  "area_min": 0.362,
+  "area_max_t": 1.683,
+  "area_min_t": 1.1,
+  "after_hit": {
+   "Scars": 1,
+   "n1-crack": 2,
+   "n1-dust": 4,
+   "n2-rise-dust": 2,
+   "n2-sparks": 7,
+   "origin-pillar-break": 1,
+   "origin-chunk-impact": 1,
+   "origin-pillar-rise": 1,
+   "n2-hero-cut": 1
+  },
+  "after_hit_area": 0.644,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.933,
+    "area": 0.396,
+    "weapons": 10,
+    "bare": 1,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.967,
+    "area": 0.403,
+    "weapons": 9,
+    "bare": 1,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.0,
+    "area": 0.417,
+    "weapons": 9,
+    "bare": 1,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.033,
+    "area": 0.426,
+    "weapons": 9,
+    "bare": 1,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.067,
+    "area": 0.385,
+    "weapons": 12,
+    "bare": 2,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 1.1,
+    "area": 0.362,
+    "weapons": 12,
+    "bare": 2,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 1.133,
+    "area": 0.374,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 1.167,
+    "area": 0.441,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 1.2,
+    "area": 0.444,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 18,
+    "t": 1.233,
+    "area": 0.428,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 20,
+    "t": 1.267,
+    "area": 0.583,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 22,
+    "t": 1.3,
+    "area": 0.526,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 24,
+    "t": 1.333,
+    "area": 0.492,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 26,
+    "t": 1.367,
+    "area": 0.541,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 28,
+    "t": 1.4,
+    "area": 0.554,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 30,
+    "t": 1.433,
+    "area": 0.566,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 32,
+    "t": 1.467,
+    "area": 0.569,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 34,
+    "t": 1.5,
+    "area": 0.565,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 36,
+    "t": 1.533,
+    "area": 0.948,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 38,
+    "t": 1.567,
+    "area": 0.947,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 40,
+    "t": 1.6,
+    "area": 0.978,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 42,
+    "t": 1.633,
+    "area": 0.858,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 44,
+    "t": 1.667,
+    "area": 0.716,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 46,
+    "t": 1.683,
+    "area": 0.724,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 48,
+    "t": 1.683,
+    "area": 0.652,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 50,
+    "t": 1.683,
+    "area": 0.644,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "Scars": 1,
+     "n1-crack": 2,
+     "n1-dust": 4,
+     "n2-rise-dust": 2,
+     "n2-sparks": 7,
+     "origin-pillar-break": 1,
+     "origin-chunk-impact": 1,
+     "origin-pillar-rise": 1,
+     "n2-hero-cut": 1
+    }
+   },
+   {
+    "f": 52,
+    "t": 1.683,
+    "area": 0.654,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 54,
+    "t": 1.683,
+    "area": 0.606,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 56,
+    "t": 1.683,
+    "area": 1.022,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 58,
+    "t": 1.683,
+    "area": 1.076,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 60,
+    "t": 1.683,
+    "area": 1.026,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 40
+   },
+   {
+    "f": 62,
+    "t": 1.683,
+    "area": 0.876,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 42
+   },
+   {
+    "f": 64,
+    "t": 1.683,
+    "area": 0.748,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 44
+   }
+  ]
+ },
+ "greatblade": {
+  "pattern": "greatblade",
+  "frames": 50,
+  "bare_frames": 0,
+  "weapon_frames": 50,
+  "area_max": 27.706,
+  "area_min": 6.151,
+  "area_max_t": 1.75,
+  "area_min_t": 1.683,
+  "after_hit": {
+   "ExecDim": 1,
+   "Scars": 1,
+   "Edge": 1,
+   "origin-great-impact": 1,
+   "n1-crack": 1,
+   "n1-dust": 1,
+   "n2-ceiling": 5,
+   "quake-blast": 1
+  },
+  "after_hit_area": 11.115,
+  "rows": [
+   {
+    "f": 0,
+    "t": 1.483,
+    "area": 15.815,
+    "weapons": 14,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 1.517,
+    "area": 13.82,
+    "weapons": 14,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.55,
+    "area": 13.563,
+    "weapons": 16,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.583,
+    "area": 12.723,
+    "weapons": 19,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.617,
+    "area": 12.429,
+    "weapons": 24,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 1.65,
+    "area": 11.873,
+    "weapons": 23,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 1.683,
+    "area": 9.551,
+    "weapons": 27,
+    "bare": 0,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 1.7,
+    "area": 18.997,
+    "weapons": 28,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 16,
+    "t": 1.7,
+    "area": 18.829,
+    "weapons": 28,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 18,
+    "t": 1.7,
+    "area": 19.093,
+    "weapons": 28,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 20,
+    "t": 1.717,
+    "area": 22.596,
+    "weapons": 23,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 22,
+    "t": 1.75,
+    "area": 27.706,
+    "weapons": 20,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 24,
+    "t": 1.783,
+    "area": 26.12,
+    "weapons": 18,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 26,
+    "t": 1.817,
+    "area": 23.159,
+    "weapons": 15,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 28,
+    "t": 1.85,
+    "area": 20.592,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 30,
+    "t": 1.85,
+    "area": 16.912,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 32,
+    "t": 1.85,
+    "area": 14.87,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 34,
+    "t": 1.85,
+    "area": 14.35,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 36,
+    "t": 1.85,
+    "area": 13.616,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 38,
+    "t": 1.85,
+    "area": 12.789,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 40,
+    "t": 1.85,
+    "area": 12.148,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 42,
+    "t": 1.85,
+    "area": 11.541,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 44,
+    "t": 1.85,
+    "area": 11.115,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "ExecDim": 1,
+     "Scars": 1,
+     "Edge": 1,
+     "origin-great-impact": 1,
+     "n1-crack": 1,
+     "n1-dust": 1,
+     "n2-ceiling": 5,
+     "quake-blast": 1
+    }
+   },
+   {
+    "f": 46,
+    "t": 1.85,
+    "area": 10.46,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 48,
+    "t": 1.85,
+    "area": 9.842,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 50,
+    "t": 1.85,
+    "area": 9.223,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 52,
+    "t": 1.85,
+    "area": 8.636,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 54,
+    "t": 1.85,
+    "area": 8.033,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 56,
+    "t": 1.85,
+    "area": 7.182,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 58,
+    "t": 1.85,
+    "area": 7.02,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 60,
+    "t": 1.85,
+    "area": 7.181,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 46
+   },
+   {
+    "f": 62,
+    "t": 1.85,
+    "area": 7.235,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 48
+   },
+   {
+    "f": 64,
+    "t": 1.85,
+    "area": 7.337,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 50
+   },
+   {
+    "f": 66,
+    "t": 1.85,
+    "area": 7.378,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 52
+   },
+   {
+    "f": 68,
+    "t": 1.85,
+    "area": 7.448,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 54
+   },
+   {
+    "f": 70,
+    "t": 1.85,
+    "area": 7.557,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 56
+   },
+   {
+    "f": 72,
+    "t": 1.85,
+    "area": 7.627,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 58
+   },
+   {
+    "f": 74,
+    "t": 1.85,
+    "area": 7.716,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 60
+   },
+   {
+    "f": 76,
+    "t": 1.85,
+    "area": 7.781,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 62
+   },
+   {
+    "f": 78,
+    "t": 1.85,
+    "area": 7.878,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 64
+   },
+   {
+    "f": 80,
+    "t": 1.85,
+    "area": 7.948,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 66
+   },
+   {
+    "f": 82,
+    "t": 1.85,
+    "area": 8.06,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 68
+   },
+   {
+    "f": 84,
+    "t": 1.85,
+    "area": 8.03,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 70
+   },
+   {
+    "f": 86,
+    "t": 1.85,
+    "area": 8.578,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 72
+   },
+   {
+    "f": 88,
+    "t": 1.85,
+    "area": 8.533,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 74
+   },
+   {
+    "f": 90,
+    "t": 1.85,
+    "area": 8.493,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 76
+   },
+   {
+    "f": 92,
+    "t": 1.85,
+    "area": 8.306,
+    "weapons": 8,
+    "bare": 0,
+    "win": true,
+    "hit": 78
+   },
+   {
+    "f": 94,
+    "t": 1.85,
+    "area": 8.328,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 80
+   },
+   {
+    "f": 96,
+    "t": 0.017,
+    "area": 8.774,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 82
+   },
+   {
+    "f": 98,
+    "t": 0.05,
+    "area": 8.831,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 84
+   },
+   {
+    "f": 100,
+    "t": 0.083,
+    "area": 8.773,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 86
+   },
+   {
+    "f": 102,
+    "t": 0.117,
+    "area": 8.659,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 88
+   },
+   {
+    "f": 104,
+    "t": 0.15,
+    "area": 8.539,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 90
+   },
+   {
+    "f": 106,
+    "t": 0.183,
+    "area": 8.514,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 92
+   },
+   {
+    "f": 108,
+    "t": 0.217,
+    "area": 8.384,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 94
+   },
+   {
+    "f": 110,
+    "t": 0.25,
+    "area": 8.281,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 96
+   },
+   {
+    "f": 112,
+    "t": 0.283,
+    "area": 8.106,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 98
+   },
+   {
+    "f": 114,
+    "t": 0.317,
+    "area": 8.05,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 100
+   },
+   {
+    "f": 116,
+    "t": 0.35,
+    "area": 7.911,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 102
+   },
+   {
+    "f": 118,
+    "t": 0.383,
+    "area": 7.94,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 104
+   },
+   {
+    "f": 120,
+    "t": 0.417,
+    "area": 7.929,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 106
+   },
+   {
+    "f": 122,
+    "t": 0.45,
+    "area": 7.871,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 108
+   },
+   {
+    "f": 124,
+    "t": 0.483,
+    "area": 7.77,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 110
+   },
+   {
+    "f": 126,
+    "t": 0.517,
+    "area": 7.704,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 112
+   },
+   {
+    "f": 128,
+    "t": 0.55,
+    "area": 7.614,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 114
+   },
+   {
+    "f": 130,
+    "t": 0.583,
+    "area": 7.643,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 116
+   },
+   {
+    "f": 132,
+    "t": 0.617,
+    "area": 7.528,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 118
+   },
+   {
+    "f": 134,
+    "t": 0.65,
+    "area": 7.492,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 120
+   },
+   {
+    "f": 136,
+    "t": 0.683,
+    "area": 7.317,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 122
+   },
+   {
+    "f": 138,
+    "t": 0.717,
+    "area": 7.152,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 124
+   },
+   {
+    "f": 140,
+    "t": 0.75,
+    "area": 7.157,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 126
+   },
+   {
+    "f": 142,
+    "t": 0.783,
+    "area": 8.271,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 128
+   },
+   {
+    "f": 144,
+    "t": 0.817,
+    "area": 7.43,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 130
+   },
+   {
+    "f": 146,
+    "t": 0.85,
+    "area": 7.096,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 132
+   },
+   {
+    "f": 148,
+    "t": 0.883,
+    "area": 7.044,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 134
+   },
+   {
+    "f": 150,
+    "t": 0.917,
+    "area": 6.989,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 136
+   },
+   {
+    "f": 152,
+    "t": 0.95,
+    "area": 6.962,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 138
+   },
+   {
+    "f": 154,
+    "t": 0.983,
+    "area": 6.777,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 140
+   },
+   {
+    "f": 156,
+    "t": 1.017,
+    "area": 6.75,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 142
+   },
+   {
+    "f": 158,
+    "t": 1.05,
+    "area": 6.756,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 144
+   },
+   {
+    "f": 160,
+    "t": 1.083,
+    "area": 6.572,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 146
+   },
+   {
+    "f": 162,
+    "t": 1.117,
+    "area": 6.428,
+    "weapons": 3,
+    "bare": 0,
+    "win": false,
+    "hit": 148
+   },
+   {
+    "f": 164,
+    "t": 1.15,
+    "area": 6.36,
+    "weapons": 3,
+    "bare": 0,
+    "win": false,
+    "hit": 150
+   },
+   {
+    "f": 166,
+    "t": 1.183,
+    "area": 7.491,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 152
+   },
+   {
+    "f": 168,
+    "t": 1.217,
+    "area": 6.711,
+    "weapons": 4,
+    "bare": 0,
+    "win": false,
+    "hit": 154
+   },
+   {
+    "f": 170,
+    "t": 1.25,
+    "area": 6.192,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 156
+   },
+   {
+    "f": 172,
+    "t": 1.283,
+    "area": 6.084,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 158
+   },
+   {
+    "f": 174,
+    "t": 1.317,
+    "area": 5.974,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 160
+   },
+   {
+    "f": 176,
+    "t": 1.35,
+    "area": 6.095,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 162
+   },
+   {
+    "f": 178,
+    "t": 1.383,
+    "area": 6.056,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 164
+   },
+   {
+    "f": 180,
+    "t": 1.417,
+    "area": 6.028,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 166
+   },
+   {
+    "f": 182,
+    "t": 1.45,
+    "area": 5.973,
+    "weapons": 8,
+    "bare": 0,
+    "win": false,
+    "hit": 168
+   },
+   {
+    "f": 184,
+    "t": 1.483,
+    "area": 5.93,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 170
+   },
+   {
+    "f": 186,
+    "t": 1.517,
+    "area": 5.948,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 172
+   },
+   {
+    "f": 188,
+    "t": 1.55,
+    "area": 6.033,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 174
+   },
+   {
+    "f": 190,
+    "t": 1.583,
+    "area": 5.884,
+    "weapons": 5,
+    "bare": 0,
+    "win": false,
+    "hit": 176
+   },
+   {
+    "f": 192,
+    "t": 1.617,
+    "area": 7.1,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 178
+   },
+   {
+    "f": 194,
+    "t": 1.65,
+    "area": 6.306,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 180
+   },
+   {
+    "f": 196,
+    "t": 1.683,
+    "area": 6.151,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 182
+   },
+   {
+    "f": 198,
+    "t": 1.717,
+    "area": 6.264,
+    "weapons": 4,
+    "bare": 0,
+    "win": true,
+    "hit": 184
+   },
+   {
+    "f": 200,
+    "t": 1.75,
+    "area": 6.398,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 186
+   },
+   {
+    "f": 202,
+    "t": 1.783,
+    "area": 6.444,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 188
+   }
+  ]
+ },
+ "meteor": {
+  "pattern": "meteor",
+  "frames": 68,
+  "bare_frames": 12,
+  "weapon_frames": 68,
+  "area_max": 8.184,
+  "area_min": 5.962,
+  "area_max_t": 2.15,
+  "area_min_t": 1.267,
+  "after_hit": {
+   "Scars": 1,
+   "Edge": 1,
+   "origin-meteor-impact": 3,
+   "n1-crack": 3,
+   "n1-dust": 3
+  },
+  "after_hit_area": 6.417,
+  "rows": [
+   {
+    "f": 0,
+    "t": 1.033,
+    "area": 6.517,
+    "weapons": 10,
+    "bare": 1,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 1.067,
+    "area": 6.481,
+    "weapons": 10,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.1,
+    "area": 6.381,
+    "weapons": 11,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.133,
+    "area": 6.246,
+    "weapons": 10,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.167,
+    "area": 6.427,
+    "weapons": 11,
+    "bare": 2,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 10,
+    "t": 1.2,
+    "area": 6.269,
+    "weapons": 18,
+    "bare": 7,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 12,
+    "t": 1.233,
+    "area": 6.033,
+    "weapons": 19,
+    "bare": 11,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 14,
+    "t": 1.267,
+    "area": 5.962,
+    "weapons": 10,
+    "bare": 1,
+    "win": true,
+    "hit": false
+   },
+   {
+    "f": 16,
+    "t": 1.3,
+    "area": 6.303,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 18,
+    "t": 1.3,
+    "area": 6.308,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 20,
+    "t": 1.317,
+    "area": 6.307,
+    "weapons": 12,
+    "bare": 2,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 22,
+    "t": 1.35,
+    "area": 6.521,
+    "weapons": 12,
+    "bare": 1,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 24,
+    "t": 1.383,
+    "area": 6.223,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 26,
+    "t": 1.417,
+    "area": 6.332,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 28,
+    "t": 1.45,
+    "area": 6.39,
+    "weapons": 12,
+    "bare": 1,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 30,
+    "t": 1.45,
+    "area": 6.39,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 32,
+    "t": 1.467,
+    "area": 6.35,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 34,
+    "t": 1.5,
+    "area": 6.28,
+    "weapons": 13,
+    "bare": 2,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 36,
+    "t": 1.533,
+    "area": 6.363,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 38,
+    "t": 1.567,
+    "area": 6.257,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 40,
+    "t": 1.6,
+    "area": 6.19,
+    "weapons": 12,
+    "bare": 1,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 42,
+    "t": 1.617,
+    "area": 6.436,
+    "weapons": 13,
+    "bare": 1,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 44,
+    "t": 1.617,
+    "area": 6.433,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 46,
+    "t": 1.65,
+    "area": 6.417,
+    "weapons": 14,
+    "bare": 2,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "Scars": 1,
+     "Edge": 1,
+     "origin-meteor-impact": 3,
+     "n1-crack": 3,
+     "n1-dust": 3
+    }
+   },
+   {
+    "f": 48,
+    "t": 1.683,
+    "area": 6.455,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 50,
+    "t": 1.717,
+    "area": 6.262,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 52,
+    "t": 1.75,
+    "area": 6.393,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 54,
+    "t": 1.783,
+    "area": 6.519,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 56,
+    "t": 1.783,
+    "area": 6.521,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 58,
+    "t": 1.8,
+    "area": 6.655,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 60,
+    "t": 1.833,
+    "area": 6.554,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 62,
+    "t": 1.867,
+    "area": 6.53,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 46
+   },
+   {
+    "f": 64,
+    "t": 1.9,
+    "area": 6.432,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 48
+   },
+   {
+    "f": 66,
+    "t": 1.933,
+    "area": 6.738,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 50
+   },
+   {
+    "f": 68,
+    "t": 1.933,
+    "area": 6.738,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 52
+   },
+   {
+    "f": 70,
+    "t": 1.95,
+    "area": 6.726,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 54
+   },
+   {
+    "f": 72,
+    "t": 1.983,
+    "area": 6.649,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 56
+   },
+   {
+    "f": 74,
+    "t": 2.017,
+    "area": 6.802,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 58
+   },
+   {
+    "f": 76,
+    "t": 2.05,
+    "area": 6.626,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 60
+   },
+   {
+    "f": 78,
+    "t": 2.083,
+    "area": 6.732,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 62
+   },
+   {
+    "f": 80,
+    "t": 2.117,
+    "area": 6.686,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 64
+   },
+   {
+    "f": 82,
+    "t": 2.15,
+    "area": 6.755,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 66
+   },
+   {
+    "f": 84,
+    "t": 2.15,
+    "area": 6.764,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 68
+   },
+   {
+    "f": 86,
+    "t": 2.15,
+    "area": 6.848,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 70
+   },
+   {
+    "f": 88,
+    "t": 2.15,
+    "area": 6.868,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 72
+   },
+   {
+    "f": 90,
+    "t": 2.15,
+    "area": 7.117,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 74
+   },
+   {
+    "f": 92,
+    "t": 2.15,
+    "area": 7.128,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 76
+   },
+   {
+    "f": 94,
+    "t": 2.15,
+    "area": 7.195,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 78
+   },
+   {
+    "f": 96,
+    "t": 2.15,
+    "area": 7.246,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 80
+   },
+   {
+    "f": 98,
+    "t": 2.15,
+    "area": 7.315,
+    "weapons": 15,
+    "bare": 0,
+    "win": true,
+    "hit": 82
+   },
+   {
+    "f": 100,
+    "t": 2.15,
+    "area": 7.321,
+    "weapons": 15,
+    "bare": 0,
+    "win": true,
+    "hit": 84
+   },
+   {
+    "f": 102,
+    "t": 2.15,
+    "area": 7.453,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 86
+   },
+   {
+    "f": 104,
+    "t": 2.15,
+    "area": 7.47,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 88
+   },
+   {
+    "f": 106,
+    "t": 2.15,
+    "area": 7.604,
+    "weapons": 14,
+    "bare": 0,
+    "win": true,
+    "hit": 90
+   },
+   {
+    "f": 108,
+    "t": 2.15,
+    "area": 7.664,
+    "weapons": 15,
+    "bare": 0,
+    "win": true,
+    "hit": 92
+   },
+   {
+    "f": 110,
+    "t": 2.15,
+    "area": 7.767,
+    "weapons": 16,
+    "bare": 0,
+    "win": true,
+    "hit": 94
+   },
+   {
+    "f": 112,
+    "t": 2.15,
+    "area": 7.794,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 96
+   },
+   {
+    "f": 114,
+    "t": 2.15,
+    "area": 7.933,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 98
+   },
+   {
+    "f": 116,
+    "t": 2.15,
+    "area": 7.954,
+    "weapons": 11,
+    "bare": 0,
+    "win": true,
+    "hit": 100
+   },
+   {
+    "f": 118,
+    "t": 2.15,
+    "area": 8.064,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 102
+   },
+   {
+    "f": 120,
+    "t": 2.15,
+    "area": 8.007,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 104
+   },
+   {
+    "f": 122,
+    "t": 2.15,
+    "area": 8.057,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 106
+   },
+   {
+    "f": 124,
+    "t": 2.15,
+    "area": 8.085,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 108
+   },
+   {
+    "f": 126,
+    "t": 2.15,
+    "area": 8.119,
+    "weapons": 10,
+    "bare": 0,
+    "win": true,
+    "hit": 110
+   },
+   {
+    "f": 128,
+    "t": 2.15,
+    "area": 8.071,
+    "weapons": 12,
+    "bare": 0,
+    "win": true,
+    "hit": 112
+   },
+   {
+    "f": 130,
+    "t": 2.15,
+    "area": 8.184,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 114
+   },
+   {
+    "f": 132,
+    "t": 2.15,
+    "area": 8.125,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 116
+   },
+   {
+    "f": 134,
+    "t": 2.15,
+    "area": 8.17,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 118
+   },
+   {
+    "f": 136,
+    "t": 2.15,
+    "area": 8.098,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 120
+   },
+   {
+    "f": 138,
+    "t": 2.15,
+    "area": 8.147,
+    "weapons": 13,
+    "bare": 0,
+    "win": true,
+    "hit": 122
+   },
+   {
+    "f": 140,
+    "t": 2.15,
+    "area": 8.082,
+    "weapons": 11,
+    "bare": 1,
+    "win": true,
+    "hit": 124
+   },
+   {
+    "f": 142,
+    "t": 2.15,
+    "area": 8.142,
+    "weapons": 9,
+    "bare": 0,
+    "win": true,
+    "hit": 126
+   },
+   {
+    "f": 144,
+    "t": 2.15,
+    "area": 8.081,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 128
+   },
+   {
+    "f": 146,
+    "t": 2.15,
+    "area": 8.125,
+    "weapons": 7,
+    "bare": 0,
+    "win": false,
+    "hit": 130
+   },
+   {
+    "f": 148,
+    "t": 2.15,
+    "area": 7.993,
+    "weapons": 8,
+    "bare": 0,
+    "win": false,
+    "hit": 132
+   }
+  ]
+ },
+ "burst": {
+  "pattern": "burst",
+  "frames": 15,
+  "bare_frames": 0,
+  "weapon_frames": 15,
+  "area_max": 34.865,
+  "area_min": 18.649,
+  "area_max_t": 1.75,
+  "area_min_t": 1.717,
+  "after_hit": {
+   "ExecDim": 1,
+   "Scars": 1,
+   "n2-burst": 1,
+   "Fires": 1,
+   "Edge": 1,
+   "n2-ceiling": 5,
+   "Ash": 1,
+   "FloatText": 1
+  },
+  "after_hit_area": 15.652,
+  "rows": [
+   {
+    "f": 0,
+    "t": 1.583,
+    "area": 13.624,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 1.617,
+    "area": 13.459,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 1.65,
+    "area": 13.024,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 1.683,
+    "area": 12.621,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 1.717,
+    "area": 18.649,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 10,
+    "t": 1.717,
+    "area": 20.288,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 12,
+    "t": 1.717,
+    "area": 21.377,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 14,
+    "t": 1.717,
+    "area": 22.983,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 16,
+    "t": 1.75,
+    "area": 34.865,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 18,
+    "t": 1.783,
+    "area": 33.865,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 20,
+    "t": 1.817,
+    "area": 31.693,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 22,
+    "t": 1.85,
+    "area": 31.811,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 24,
+    "t": 1.883,
+    "area": 30.33,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 26,
+    "t": 1.917,
+    "area": 29.266,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 28,
+    "t": 1.95,
+    "area": 27.967,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 30,
+    "t": 1.983,
+    "area": 26.499,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 32,
+    "t": 2.017,
+    "area": 24.344,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 34,
+    "t": 2.05,
+    "area": 21.42,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 36,
+    "t": 2.067,
+    "area": 18.873,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 38,
+    "t": 2.067,
+    "area": 15.652,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 30,
+    "after_hit": {
+     "ExecDim": 1,
+     "Scars": 1,
+     "n2-burst": 1,
+     "Fires": 1,
+     "Edge": 1,
+     "n2-ceiling": 5,
+     "Ash": 1,
+     "FloatText": 1
+    }
+   },
+   {
+    "f": 40,
+    "t": 2.067,
+    "area": 12.482,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 32
+   },
+   {
+    "f": 42,
+    "t": 2.067,
+    "area": 9.492,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 34
+   }
+  ]
+ },
+ "qi": {
+  "pattern": "qi",
+  "frames": 37,
+  "bare_frames": 0,
+  "weapon_frames": 37,
+  "area_max": 1.784,
+  "area_min": 0.798,
+  "area_max_t": 1.05,
+  "area_min_t": 1.233,
+  "after_hit": {
+   "Scars": 1,
+   "QiWave": 1,
+   "n1-crack": 4,
+   "n1-dust": 3,
+   "n1-qi-slam": 1,
+   "n1-qi-scar": 4,
+   "origin-shard-hit": 6,
+   "n2-sparks": 10,
+   "n2-pull": 2,
+   "n2-reform": 6,
+   "origin-blade-dock": 4,
+   "n2-hero-cut": 1
+  },
+  "after_hit_area": 1.289,
+  "rows": [
+   {
+    "f": 0,
+    "t": 0.667,
+    "area": 1.958,
+    "weapons": 1,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 2,
+    "t": 0.7,
+    "area": 2.213,
+    "weapons": 1,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 4,
+    "t": 0.733,
+    "area": 2.156,
+    "weapons": 1,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 6,
+    "t": 0.767,
+    "area": 2.158,
+    "weapons": 1,
+    "bare": 0,
+    "win": false,
+    "hit": false
+   },
+   {
+    "f": 8,
+    "t": 0.783,
+    "area": 1.288,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 0
+   },
+   {
+    "f": 10,
+    "t": 0.783,
+    "area": 1.288,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 2
+   },
+   {
+    "f": 12,
+    "t": 0.783,
+    "area": 1.288,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 4
+   },
+   {
+    "f": 14,
+    "t": 0.817,
+    "area": 1.279,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 6
+   },
+   {
+    "f": 16,
+    "t": 0.85,
+    "area": 1.352,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 8
+   },
+   {
+    "f": 18,
+    "t": 0.883,
+    "area": 1.323,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 10
+   },
+   {
+    "f": 20,
+    "t": 0.917,
+    "area": 1.361,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 12
+   },
+   {
+    "f": 22,
+    "t": 0.95,
+    "area": 1.288,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 14
+   },
+   {
+    "f": 24,
+    "t": 0.983,
+    "area": 1.327,
+    "weapons": 1,
+    "bare": 0,
+    "win": true,
+    "hit": 16
+   },
+   {
+    "f": 26,
+    "t": 1.017,
+    "area": 1.605,
+    "weapons": 2,
+    "bare": 0,
+    "win": true,
+    "hit": 18
+   },
+   {
+    "f": 28,
+    "t": 1.05,
+    "area": 1.784,
+    "weapons": 5,
+    "bare": 0,
+    "win": true,
+    "hit": 20
+   },
+   {
+    "f": 30,
+    "t": 1.083,
+    "area": 1.71,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 22
+   },
+   {
+    "f": 32,
+    "t": 1.117,
+    "area": 1.736,
+    "weapons": 7,
+    "bare": 0,
+    "win": true,
+    "hit": 24
+   },
+   {
+    "f": 34,
+    "t": 1.15,
+    "area": 1.499,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 26
+   },
+   {
+    "f": 36,
+    "t": 1.183,
+    "area": 1.331,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 28
+   },
+   {
+    "f": 38,
+    "t": 1.217,
+    "area": 1.289,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 30,
+    "after_hit": {
+     "Scars": 1,
+     "QiWave": 1,
+     "n1-crack": 4,
+     "n1-dust": 3,
+     "n1-qi-slam": 1,
+     "n1-qi-scar": 4,
+     "origin-shard-hit": 6,
+     "n2-sparks": 10,
+     "n2-pull": 2,
+     "n2-reform": 6,
+     "origin-blade-dock": 4,
+     "n2-hero-cut": 1
+    }
+   },
+   {
+    "f": 40,
+    "t": 1.233,
+    "area": 1.24,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 32
+   },
+   {
+    "f": 42,
+    "t": 1.233,
+    "area": 1.193,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 34
+   },
+   {
+    "f": 44,
+    "t": 1.233,
+    "area": 1.139,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 36
+   },
+   {
+    "f": 46,
+    "t": 1.233,
+    "area": 1.143,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 38
+   },
+   {
+    "f": 48,
+    "t": 1.233,
+    "area": 1.143,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 40
+   },
+   {
+    "f": 50,
+    "t": 1.233,
+    "area": 1.144,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 42
+   },
+   {
+    "f": 52,
+    "t": 1.233,
+    "area": 1.154,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 44
+   },
+   {
+    "f": 54,
+    "t": 1.233,
+    "area": 1.165,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 46
+   },
+   {
+    "f": 56,
+    "t": 1.233,
+    "area": 1.16,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 48
+   },
+   {
+    "f": 58,
+    "t": 1.233,
+    "area": 1.155,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 50
+   },
+   {
+    "f": 60,
+    "t": 1.233,
+    "area": 1.164,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 52
+   },
+   {
+    "f": 62,
+    "t": 1.233,
+    "area": 1.165,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 54
+   },
+   {
+    "f": 64,
+    "t": 1.233,
+    "area": 1.179,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 56
+   },
+   {
+    "f": 66,
+    "t": 1.233,
+    "area": 1.188,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 58
+   },
+   {
+    "f": 68,
+    "t": 1.233,
+    "area": 1.187,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 60
+   },
+   {
+    "f": 70,
+    "t": 1.233,
+    "area": 1.202,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 62
+   },
+   {
+    "f": 72,
+    "t": 1.233,
+    "area": 1.196,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 64
+   },
+   {
+    "f": 74,
+    "t": 1.233,
+    "area": 1.196,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 66
+   },
+   {
+    "f": 76,
+    "t": 1.233,
+    "area": 1.196,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 68
+   },
+   {
+    "f": 78,
+    "t": 1.233,
+    "area": 1.176,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 70
+   },
+   {
+    "f": 80,
+    "t": 1.233,
+    "area": 0.798,
+    "weapons": 6,
+    "bare": 0,
+    "win": true,
+    "hit": 72
+   },
+   {
+    "f": 82,
+    "t": 1.233,
+    "area": 0.807,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 74
+   },
+   {
+    "f": 84,
+    "t": 1.233,
+    "area": 0.814,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 76
+   },
+   {
+    "f": 86,
+    "t": 1.233,
+    "area": 0.814,
+    "weapons": 6,
+    "bare": 0,
+    "win": false,
+    "hit": 78
+   }
+  ]
+ }
+}

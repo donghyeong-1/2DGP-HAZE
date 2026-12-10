@@ -1,0 +1,18 @@
+{
+ "id": "fx/n1-qi-slam",
+ "frames": 15,
+ "frameSize": [
+  200,
+  140
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  96,
+  128
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

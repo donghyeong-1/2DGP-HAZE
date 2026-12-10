@@ -64,7 +64,8 @@ PATTERNS = {
 }
 WEIGHTS = {1: dict(thrust=3, rain=2, fan=2, guard=1, prison=2, volley=2),
            2: dict(thrust=2, rain=2, fan=2, guard=1, prison=2, volley=2, pillar=3, chunk=3, qi=2),
-           3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3, qi=1)}
+           3: dict(thrust=2, rain=1, fan=2, guard=1, prison=2, volley=2, pillar=2, chunk=2, greatblade=3, meteor=3, qi=2)}
+QI_NEAR, QI_FAR, QI_STEP, QI_EDGE, QI_KEEP = 70, 640, 24, 28, 24   # 검기를 꽂을 자리 찾기 (qi_launch). KEEP: 주인공 바로 위(24px 안)에는 꽂지 않는다
 DRAINS = ('fan', 'greatblade', 'qi')         # 게이지를 더 깎는 패턴 (주인공 게이지가 낮으면 덜 고른다)
 FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin-wake', 'origin-shard-hit', 'origin-blade-dock',
       'origin-great-ghost', 'origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
@@ -73,7 +74,7 @@ FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin
       'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low',
       'n1-mark', 'n1-column', 'n1-aim', 'n1-prison-warn', 'n1-burst-warn', 'n1-fan-warn', 'n1-charge',   # N1: 예고 시트 (tools/fx_n1.py)
       'n1-qi', 'n1-fan-qi', 'n1-crack', 'n1-dust', 'n1-blade-glow', 'n1-floor-glow', 'n1-pillar', 'n1-burst-ring', 'n1-ash',
-      'n1-qi-wave')                                                                                    # N1: 공격 연출 (tools/fx_n1_atk.py)
+      'n1-qi-wave', 'n1-qi-slam', 'n1-qi-scar', 'n1-orbit-glow', 'n1-arc')                                                                                    # N1: 공격 연출 (tools/fx_n1_atk.py)
 
 
 def phase_sets(phase):
@@ -223,6 +224,8 @@ class Blade:
         self.mv = (1.0, 0.0)               # 지난 프레임의 움직인 방향
         self.last = (self.x, self.y)       # O4: 지난 갱신이 끝난 자리
         self.qis = []                      # N1: 곧게 빨리 난 길마다 검기 꼬리 (origin_fx.QiPath)
+        self.tips = []                     # N1-fix: 맴도는 동안 칼끝이 지나온 자리 [(x, y, 시각)] (짧은 잔광)
+        self.tip_t = 0.0
 
     @property
     def home(self):
@@ -261,7 +264,22 @@ class Blade:
         px, py = self.last                 # 지난 갱신 뒤의 자리: 패턴이 place()로 옮긴 것(일제 관통·부채 베기)까지 움직임으로 친다
         self._move(dt)
         self._fx(dt, px, py)
+        self._tip_track(dt)
         self.last = (self.x, self.y)
+
+    def _tip_track(self, dt):
+        """N1-fix 서 있을 때의 존재감: 맴도는 검의 칼끝이 지나온 자리를 짧게 남긴다 (페이즈가 오를수록 길다)."""
+        if not self.home:
+            self.tips = []
+            return
+        now = self.o.time
+        self.tip_t += dt
+        if self.tip_t >= origin_fx.TIP_EVERY:
+            self.tip_t = 0.0
+            self.tips.append((*self.tip(), now))
+        life = origin_fx.TIP_LIFE[self.o.phase - 1]
+        while self.tips and now - self.tips[0][2] > life:
+            self.tips.pop(0)
 
     def _move(self, dt):
         o = self.o
@@ -348,7 +366,7 @@ class Blade:
                 cur.end_t, cur = now, None
             if cur is None:
                 flash = self.mode == 'fly' and (self.hurt or {}).get('tag') == 'thrust'
-                cur = origin_fx.QiPath(px, py, ang, v, now - dt, flash=flash)
+                cur = origin_fx.QiPath(px, py, ang, v, now - dt, flash=flash, faint=self.hurt is None)
                 self.qis.append(cur)
             run = math.hypot(self.x - cur.x0, self.y - cur.y0)
             cur.length = max(0.0, run - 18.0)                  # 검 몸 아래까지 (검 그림이 꼬리 끝을 덮는다)
@@ -457,6 +475,8 @@ class Blade:
             k = 0.25 if self.smear > SMEAR_TIME * 0.5 else 0.75
             effects.draw_sheet_frame('origin-blade-smear', int(self.x) // 2 * 2, int(self.y) // 2 * 2, k, variant=v16(self.angle))
             # 검 그림은 그 위에 그대로: 여럿이 한꺼번에 날아도 살아 있는 검은 파란 윤곽으로 늘 가장 또렷하다
+        if self.home:
+            origin_fx.draw_tip_glow(self, self.o.time)       # N1-fix: 칼끝 잔광 (움직인 만큼) / 서 있으면 칼끝의 희미한 빛
         k = self.o.blade_charge(self)
         dx = dy = 0
         if k > 0:                                          # N1 모음: 예고 동안 검이 달아오르고 막바지에 떤다
@@ -481,6 +501,7 @@ class Origin(BossBrain, Enemy):
         self.intro_left = O['intro']
         self.face_dir = -1 if player.x < x else 1
         self.phase = 1
+        self.qi_owed = False                     # N1-fix: 2·3페이즈에 들어서면 검기 한 번을 꼭 쓴다 (페이즈를 여는 기술)
         self.time = self.anim_time = self.state_time = self.dead_time = 0.0
         self.hurt_t = 9.0
         self.self_gauge = 0.0
@@ -756,8 +777,11 @@ class Origin(BossBrain, Enemy):
     def _options(self):
         if self.stall_time >= STALL_LIMIT and self.fan_spot() is not None and self.blades_ready() >= 6:
             return {'fan': 1}
-        opts = {}
         ready = self.blades_ready()
+        if (self.qi_owed and ready >= PATTERNS['qi']['blades'] and self.history[-1:] != ['qi']
+                and self._reaches('qi')):                            # 페이즈를 여는 검기: 자리가 없거나 검이 덜 돌아왔으면 다음 고르기로 미룬다
+            return {'qi': 1}
+        opts = {}
         for name, w in WEIGHTS[self.phase].items():
             if PATTERNS[name]['blades'] <= ready:
                 opts[name] = w
@@ -784,7 +808,7 @@ class Origin(BossBrain, Enemy):
             opts.pop('fan')
         if 'guard' in opts and self.history[-1:] == ['guard']:
             opts.pop('guard')
-        if 'qi' in opts and not self._reaches('qi'):                 # 검기는 바닥을 탄다: 같은 바닥에 서 있을 때만
+        if 'qi' in opts and not self._reaches('qi'):                 # 검기는 주인공 바닥을 탄다: 꽂을 자리가 없으면 뺀다
             opts.pop('qi')
         return self._balanced(opts)
 
@@ -796,9 +820,7 @@ class Origin(BossBrain, Enemy):
         if name in ('rain', 'meteor', 'greatblade', 'pillar', 'prison'):
             return True
         if name == 'qi':
-            f = self.qi_floor()
-            p = self.player
-            return abs(p.y - f) < 40 and not self.room.line_blocked(self.x, f + 24, p.x, f + 24)
+            return self.qi_launch() is not None
         if name == 'burst':
             cx, cy = self.body_center()
             px, py = self.player.center
@@ -1390,14 +1412,36 @@ class Origin(BossBrain, Enemy):
 
     # 11. 검기 날리기 (N1, 2페이즈~): 검 여섯이 앞 위에 모여 떨며 달아오른다(바닥에 노란 화살 띠) -> 한꺼번에 바닥을 내리찍고
     #     진홍 검기 물결(origin_hazards.QiWave)이 바닥을 타고 주인공 쪽으로 달린다. 높이 qi_h라 뛰어넘거나 대시로 지나칠 수 있다.
-    def qi_floor(self):
-        return floor_at(self.room, self.x, self.y + 4)
+    def qi_launch(self):
+        """검기를 내리꽂을 자리 (x0, 바닥 높이) 또는 None. N1-fix(지휘 결정 C): 보스 발밑이 아니라 주인공이 선 바닥에 꽂는다.
+        보스 앞 QI_NEAR px부터 주인공 쪽으로 QI_STEP씩 옮기며, 그 자리 바닥이 주인공 바닥(높이 차 40px 안)이고
+        양옆 QI_EDGE px도 같은 바닥(단 끝에 걸치지 않게), 위가 트여 있고(검이 날아와 꽂힌다), 주인공까지 바닥이 막히지 않은 첫 자리.
+        주인공 바닥은 뛰는 중이면 그 아래 바닥 (실제 창 싸움에서 고르는 순간 주인공이 자주 공중이라 늘 빠졌다).
+        주인공 앞 QI_KEEP px까지만 (주인공을 지나쳐 꽂으면 검기가 등을 지고 달린다). 붙어 있으면 부채·방벽 쪽이 고른다."""
+        p = self.player
+        d = 1 if p.x >= self.x else -1
+        pf = p.y if p.on_ground else floor_at(self.room, p.x, p.y + 4)    # 뛰는 중이면 내려설 바닥 (검기는 qi_warn초 뒤에 온다)
+        probe = max(self.y, pf) + 4
+        k = QI_NEAR
+        while k <= QI_FAR:
+            x0 = self.x + d * k
+            if d * (p.x - x0) < QI_KEEP:
+                break
+            f = floor_at(self.room, x0, probe)
+            if (abs(pf - f) < 40 and all(abs(floor_at(self.room, x0 + e, probe) - f) < 2 for e in (-QI_EDGE, QI_EDGE))
+                    and not self.room.line_blocked(x0, f + 24, x0, max(self.y, f + 24) + 60)
+                    and not self.room.line_blocked(x0, f + 24, p.x, f + 24)):
+                return x0, f
+            k += QI_STEP
+        return None
 
     def _start_qi(self):
+        self.qi_owed = False
         d = 1 if self.player.x >= self.x else -1
         self.face_dir = d
-        f = self.qi_floor()
-        self.pd = dict(floor=f, dir=d, x0=self.x + d * 70, fired=False, blades=self.ready_blades(6))
+        spot = self.qi_launch()
+        x0, f = spot if spot is not None else (self.x + d * QI_NEAR, floor_at(self.room, self.x, self.y + 4))
+        self.pd = dict(floor=f, dir=d, x0=x0, fired=False, blades=self.ready_blades(6))
         assets.play_sound('warn_low')
         assets.play_new('n1_qi_charge')
 
@@ -1419,9 +1463,15 @@ class Origin(BossBrain, Enemy):
                     ang = math.degrees(math.atan2(f + 6 - b.y, x0 - b.x))
                     b.fly(ang, 2600.0, max(20.0, math.hypot(x0 - b.x, f + 6 - b.y) - 30), None)
                 game_world.add_object(hz.QiWave(self, x0, f, d), game_world.LAYER_EFFECT)
-                origin_fx.impact(x0, f, 'big')
+                origin_fx.qi_slam(x0, f, d)                          # N1-fix: 여섯 자루가 한꺼번에 떨어지는 무게
                 assets.play_new('n1_qi_slash', 'swing_enh3')
-        return pd['fired'] and t >= warn + 0.45
+                pd['second'] = self.phase < 3                        # 3페이즈: 같은 쪽으로 하나 더 (qi_gap초 뒤)
+        elif not pd.get('second') and t >= warn + O['qi_gap']:
+            pd['second'] = True
+            game_world.add_object(hz.QiWave(self, x0, f, d), game_world.LAYER_EFFECT)
+            origin_fx.impact(x0, f, 'mid', crack=False)
+            assets.play_new('n1_qi_slash', 'swing_enh3')
+        return pd['fired'] and pd.get('second') and t >= warn + 0.45
 
     # 오버로드 폭발: 자기 게이지 100%. 웅크려 기운을 모은다(노란 점 고리 = 닿는 거리) -> 큰 폭발 -> 무릎
     def _start_burst(self):
@@ -1499,6 +1549,7 @@ class Origin(BossBrain, Enemy):
             return
         nxt, self.next_phase = self.next_phase, None
         self.phase = nxt
+        self.qi_owed = nxt >= PATTERNS['qi']['phase']
         cx, cy = self.body_center()
         effects.spawn('origin-phase', cx, cy, duration=0.6)
         origin_fx.burst_rings(cx, cy)                                    # N1: 페이즈가 바뀌는 순간도 겹 고리 + 재
@@ -1687,6 +1738,8 @@ class Origin(BossBrain, Enemy):
             effects.draw_loop(self.aura_name(), x, y, self.time, flip=self.face_dir < 0)
         for b in self.blades:
             b.draw_ghosts()                                # O4: 잔상은 몸·살아 있는 검보다 뒤
+        if not self.hidden and self.alive:
+            origin_fx.draw_arcs(self)                      # N1-fix: 맴도는 검과 검 사이를 가끔 잇는 진홍 불꽃 (2페이즈부터)
         for b in self.blades:
             if b.home:
                 b.draw()

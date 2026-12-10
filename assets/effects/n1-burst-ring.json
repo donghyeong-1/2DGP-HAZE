@@ -1,6 +1,6 @@
 {
  "id": "fx/n1-burst-ring",
- "frames": 15,
+ "frames": 45,
  "frameSize": [
   420,
   420
@@ -14,5 +14,6 @@
  ],
  "scale": 2,
  "duration": 0.5,
- "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3
 }

@@ -450,12 +450,122 @@ def scene_overlap(s):
     return out
 
 
+def scene_qi_hit(s):
+    """N1-fix: 달리는 검기 위에 실제 판정(초록)을 겹친다 (짙은 앞날 = 판정 안, 꼬리·위 불꽃 = 판정 밖). 2P 하나, 3P 둘."""
+    from PIL import ImageDraw
+    out = []
+
+    def box(img, rect, color=(60, 255, 90)):
+        d = ImageDraw.Draw(img)
+        x0, y0, x1, y1 = rect
+        a, b_ = s.screen_of(x0, y1)
+        c, e = s.screen_of(x1, y0)
+        d.rectangle((a, b_, c, e), outline=color, width=2)
+
+    for phase, wait in ((2, 14), (3, 44)):
+        st, b = _origin_setup(s, phase, -420)
+        b.start_pattern('qi')
+        _until(s, lambda: bool(_hz('QiWave')), 400)
+        s.step(wait)
+        img = s.grab()
+        plain = img.copy()
+        for q in _hz('QiWave'):
+            box(img, q.rect())
+        cx = sum(q.x for q in _hz('QiWave')) / max(1, len(_hz('QiWave')))
+        out.append((_crop(s, plain, cx - 60, s.p.y, 900, 420), f'{phase}P 검기 (원래 크기)'))
+        out.append((_crop(s, img, cx - 60, s.p.y, 900, 420), f'{phase}P 검기 · 판정(초록) 겹침'))
+    return out
+
+
+def scene_qi_step(s):
+    """N1-fix(지휘 결정 C): N-00이 높은 단 위에 떠 있고 주인공은 아래 바닥. 검이 주인공 바닥의 출발점까지 날아가 꽂히고
+    검기가 그 바닥을 달린다. 예고(띠·내리찍을 자리)도 그 바닥에 있어야 한다."""
+    import origin
+    out = []
+    st, b = _origin_setup(s, 2, 470)
+    room = st.room
+    sx = None
+    for x in range(int(s.p.x) + 200, int(s.p.x) + 900, 16):          # 주인공 오른쪽에서 한 칸 이상 높은 단을 찾아 그 위에 띄운다
+        if origin.floor_at(room, x, s.p.y + 300) - s.p.y >= 50 and origin.floor_at(room, x + 60, s.p.y + 300) - s.p.y >= 50:
+            sx = x + 60
+            break
+    if sx is None:
+        print('단을 찾지 못함')
+        return out
+    b.x = sx
+    b.alt = origin.floor_at(room, sx, s.p.y + 300)
+    b.y = b.alt + origin.O['hover']
+    for bl in b.blades:
+        bl.x, bl.y = b.orbit_pos(bl.i)
+    s.step(10)
+    if not hasattr(b, 'qi_launch') or b.qi_launch() is None:
+        print('검기 자리 없음 (이 코드는 단 위에서 쏘지 않는다)')
+    b.start_pattern('qi')
+    shots = [('예고 50%', _w(0.5), 0), ('예고 끝 -0.05s', _w(0.94), 0), ('꽂힘', lambda b: b.pd.get('fired'), 2),
+             ('달림 +0.3s', _after(0.3), 0)]
+    for text, cond, extra in shots:
+        _until(s, lambda: cond(b), 400)
+        s.step(extra)
+        cx = (b.x + b.pd.get('x0', b.x)) / 2
+        out.append((_crop(s, s.grab(), cx - 80, s.p.y + 60, 900, 460), f'2P 단 위에서 검기 · {text}'))
+    return out
+
+
+def scene_qi_phase(s):
+    """N1-fix(지휘 결정 A): 3페이즈로 넘어가는 연출(컷인·'해방'·고리·대사) 바로 뒤 첫 고르기가 검기다.
+    전환 연출이 검기 예고를 가리지 않는지, 예고 시간이 그대로인지 본다 (전환 -> 예고 시작 시간을 글로 남긴다)."""
+    import cut_in
+    out = []
+    st, b = _origin_setup(s, 2, 470)
+    b.cooldown = 0.0
+    b.next_phase = 3
+    b._begin_shift()
+    t_shift = [None]
+
+    def shifted():
+        if b.phase == 3 and t_shift[0] is None:
+            t_shift[0] = b.time
+        return b.phase == 3
+    _until(s, shifted, 300)
+    s.step(1)
+    out.append((_crop(s, s.grab(), b.x - 200, s.p.y + 60, 900, 460), '3P 전환 순간 (컷인)'))
+    _until(s, lambda: not cut_in.running(), 200)
+    s.step(12)
+    out.append((_crop(s, s.grab(), b.x - 200, s.p.y + 60, 900, 460), '컷인 끝 +0.2s'))
+    _until(s, lambda: b.pattern == 'qi' and b.state == 'ATTACK', 400)
+    s.step(3)
+    gap = b.time - (t_shift[0] or b.time)
+    out.append((_crop(s, s.grab(), b.x - 200, s.p.y + 60, 900, 460), f'검기 예고 시작 (전환 뒤 {gap:.2f}s)'))
+    _until(s, lambda: _w(0.5)(b), 200)
+    out.append((_crop(s, s.grab(), b.x - 200, s.p.y + 60, 900, 460), '검기 예고 50%'))
+    _until(s, lambda: b.pd.get('fired'), 200)
+    s.step(3)
+    out.append((_crop(s, s.grab(), b.x - 200, s.p.y + 60, 900, 460), '꽂힘'))
+    print('전환 -> 검기 예고 시작', round(gap, 2), 's / 패턴', b.pattern)
+    return out
+
+
+def scene_idle_arc(s):
+    """N1-fix: 서 있는 N-00 가까이 (칼끝 잔광, 검 사이 불꽃). 페이즈마다 불꽃이 켜진 순간을 기다려 찍는다."""
+    import origin_fx
+    out = []
+    for phase in (1, 2, 3):
+        st, b = _origin_setup(s, phase, 420)
+        s.step(20)
+        if phase >= 2:
+            _until(s, lambda: hasattr(origin_fx, 'arc_now') and origin_fx.arc_now(b) is not None, 400)   # 시각표는 그리기 없이도 돈다
+        bx, by = b.body_center()
+        out.append((_crop(s, s.grab(), bx, by - 120, 520, 420, up=0.5), f'N-00 {phase}P 서 있음 (가까이)'))
+    return out
+
+
 SCENES = ['warn_crasher', 'warn_gatekeeper', 'warn_ark', 'warn_normal'] + ['origin_' + p for p in ORIGIN_PLAN] + \
          ['idle', 'ult_great', 'ult_burst', 'phase', 'complex', 'bright', 'reduce_flash']
 BOARD = {'warn_crasher': ('N1_warn_crasher', 4), 'warn_gatekeeper': ('N1_warn_gatekeeper', 4), 'warn_ark': ('N1_warn_ark', 4),
          'warn_normal': ('N1_warn_normal', 3), 'idle': ('N1_idle', 2), 'ult_great': ('N1_ult_great', 4),
          'ult_burst': ('N1_ult_burst', 4), 'phase': ('N1_phase', 3), 'complex': ('N1_complex', 1), 'bright': ('N1_bright', 2),
-         'reduce_flash': ('N1_reduce_flash', 5), 'overlap': ('N1_overlap', 3)}
+         'reduce_flash': ('N1_reduce_flash', 5), 'overlap': ('N1_overlap', 3), 'qi_hit': ('N1_qi_hit', 2), 'idle_arc': ('N1_idle_arc', 3),
+         'qi_step': ('N1_qi_step', 4), 'qi_phase': ('N1_qi_phase', 5)}
 for _p in ORIGIN_PLAN:
     BOARD['origin_' + _p] = ('N1_origin_' + _p, 6)
 ROW_SCENES = ('warn_crasher', 'warn_gatekeeper', 'warn_ark', 'warn_normal', 'bright', 'phase')   # 칸 묶음마다 전 줄 다음 후 줄
@@ -496,7 +606,9 @@ def compose(a):
             continue
         title, cols = BOARD[name]
         rows = {}
-        for tag, word in (('before', '전'), ('after', '후')):
+        pair = a.pair.split(',')
+        title = title.replace('N1_', a.prefix + '_', 1)
+        for tag, word in ((pair[0], '전'), (pair[1], '후')):
             jp = os.path.join(a.out, tag, f'{name}.json')
             if not os.path.exists(jp):
                 continue
@@ -512,13 +624,13 @@ def compose(a):
         if name in ROW_SCENES:
             n = max(len(r) for r in rows.values())
             for k in range(0, n, cols):
-                for tag in ('before', 'after'):
+                for tag in pair:
                     r = rows.get(tag, [])[k:k + cols]
                     if not r and tag not in rows:
                         continue
                     tiles += [t if t.size == size else t.resize(size) for t in r] + [blank] * (cols - len(r))
         else:
-            for tag in ('before', 'after'):
+            for tag in pair:
                 r = rows.get(tag, [])
                 for k in range(0, len(r), cols):
                     part = r[k:k + cols]
@@ -534,6 +646,8 @@ def main():
     ap.add_argument('--review', default=os.path.join(ROOT, 'shots', 'review'))
     ap.add_argument('--display', type=int)
     ap.add_argument('--scene', nargs='*')
+    ap.add_argument('--pair', default='before,after', help='compose: 전·후 태그 (N1-fix: after,fix)')
+    ap.add_argument('--prefix', default='N1', help='compose: 판 이름 앞머리 (N1-fix: N1fix)')
     a = ap.parse_args()
     if a.what == 'shoot':
         shoot(a)

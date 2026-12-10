@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-10 [Claude Code W2]
 
 ## 진행 중
-- (없음)
+- [Claude Code N1, 브랜치 `donghyeong-1/n1-boss-force`] 보스 공격 예고(노랑) 다시 + N-00 공격 연출(세 겹·궁극기·검기 새 기술·소리). 고치는 파일: `src/origin*.py`, `src/enemy.py`(예고 부분), `src/enemy_fx.py`, `src/effects.py`(draw_warn), `src/boss.py`·`gatekeeper.py`·`ark.py`(예고 부분), `tools/fx_n1*.py`, `tools/make_sfx_n1.py`, `tests/test_n1*.py`, `assets/effects/n1-*`·`warn-*`
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.

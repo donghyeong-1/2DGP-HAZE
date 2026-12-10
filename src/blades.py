@@ -174,6 +174,14 @@ class HeroBlade:
             self.host = enemy
             self.step = dict(kind='lodge', e=enemy, ox=ox, oy=oy, ang=ang, left=dur)
             self.rig.events.append(('lodge', enemy))
+        elif kind == 'relodge':                                     # W3: 3타 쓸기에 나갔던 박힌 검이 그 적에게 돌아가 다시 박힌다 (소리·효과 없이)
+            _, enemy, ox, oy, ang, dur = s
+            if not getattr(enemy, 'alive', False):
+                self.host = None
+                self._next()
+                return
+            self.host = enemy
+            self.step = dict(kind='lodge', e=enemy, ox=ox, oy=oy, ang=ang, left=dur)
         elif kind == 'call':
             s[1]()
             self._next()
@@ -522,6 +530,7 @@ class Blades(Pipe):
         self.combo = self.combo % 3 + 1
         i = self.combo - 1
         finisher = self.combo == 3
+        self.return_hit = set()                                    # W3: 되돌아 베기는 한 번 휘두를 때 적마다 한 번
         self.hit_kind = 'finisher' if finisher else 'normal'
         self.cooldown = self.cooldown_max = COOLDOWN[i]          # W2: 철파이프 갈래(손목 풀기·마무리·낙차)는 원형의 검에 걸지 않는다
         self.combo_left = self.cooldown + config.PIPE_COMBO_WINDOW
@@ -576,16 +585,22 @@ class Blades(Pipe):
             half = FAN_DEG + 8
             struck = self._targets(lambda e: self._in_fan(e, cx, cy, ax, ay, reach, FAN_DEG))
             start, end = ang + half * side, ang - half * side
-            popped = self._burst_lodged() if self._has('bstick_burst') else []    # W2 터뜨리기: 박힌 검을 뽑아 터뜨린다
-            sweepers = self.rig.blades if self._has('bstick_burst') else self.rig.free()
-            for k, b in enumerate(self.rig.blades):
-                if b not in sweepers:
-                    continue
+            burst = self._has('bstick_burst')
+            popped = self._burst_lodged() if burst else []    # W2 터뜨리기: 박힌 검을 뽑아 터뜨린다
+            for k, b in enumerate(self.rig.blades):            # W3: 여섯 자루 모두 쓴다. 터뜨리기가 없으면 박힌 검은 쓸고 나서 그 적에게 다시 박힌다
+                st = b.step if b.host is not None and b.step and b.step.get('kind') == 'lodge' else None
+                host = b.host
                 r = (reach - TIP) * (0.55 + 0.09 * k)              # 가장 바깥 자루의 칼끝 = 사거리 끝
                 a0 = start + side * 6 * k
-                b.order(('to', cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r, a0, 0.05 + 0.012 * k, 'io'),
-                        ('arc', cx, cy, r, a0, end - side * 4 * (SLOTS - k), 0.13),
-                        ('wait', 0.04 + 0.01 * k), ('home',))
+                sweep = [('to', cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r, a0, 0.05 + 0.012 * k, 'io'),
+                         ('arc', cx, cy, r, a0, end - side * 4 * (SLOTS - k), 0.13), ('wait', 0.04 + 0.01 * k)]
+                if st is not None and not burst and getattr(host, 'alive', False):
+                    hx, hy = host.center
+                    b.order(*sweep, ('to', hx + st['ox'], hy + st['oy'], st['ang'], 0.08, 'io'),
+                            ('relodge', host, st['ox'], st['oy'], st['ang'], max(0.5, st['left'] - 0.35)))
+                    b.host = host                                  # 쓸러 나가 있는 동안에도 박힌 수로 센다 (상처 벌리기·검 비)
+                else:
+                    b.order(*sweep, ('home',))
             effects.add_trauma(config.SHAKE_FINISHER * 0.8)
             if self._has('bret_evo'):                              # W2 진화 '부채 베기': 조금 뒤 반대로 더 넓게 한 번 더
                 self.followup = (mu.FAN_BACK[0], lambda: self._fan_back(cx, cy, ax, ay, side))
@@ -688,7 +703,11 @@ class Blades(Pipe):
             return
         ux, uy = dx / d, dy / d
         fx = self._fx(False)
+        done = getattr(self, 'return_hit', set())
         for e in self._targets(lambda e: self._seg(e, b.x, b.y, ux, uy, d, HALF[i]), origin=(b.x, b.y)):
+            if id(e) in done:
+                continue
+            done.add(id(e))
             self._hit(e, damage * mu.RETURN_CUT, 1, fx, extra=False)
             ex, ey = e.center
             self._shard(ex, ey, _deg(ux, uy))
@@ -737,6 +756,64 @@ class Blades(Pipe):
         effects.spawn_flare(o.x, o.y, COLOR, small=True)
         assets.play_new('origin_blade_hit', 'hit_crystal')
         self.guard_left = mu.ORBIT_GUARD[1]
+
+    def recall(self):
+        """W3 '검 거두기' (대시를 시작했다, mutations.on_dash_start): 박힌 검이 모두 뽑혀 주인공에게 돌아오며 박혔던 적과
+        돌아오는 길의 적을 벤다 (자루마다 RECALL, 한 적은 한 번 거둘 때 자루 수만큼까지)."""
+        import mutations as mu
+        p = self.owner
+        if p.weapon is not self or p.state == 'DEAD':
+            return
+        lodged = [b for b in self.rig.blades if b.host is not None and getattr(b.host, 'alive', False)]
+        if not lodged:
+            return
+        cx, cy = p.center
+        fx = self._fx(False)
+        assets.play_new('mut_recall', 'origin_blade_fly', 'chain_throw')
+        for b in lodged:
+            host = b.host
+            hx, hy = b.x, b.y
+            dx, dy = cx - hx, cy - hy
+            d = math.hypot(dx, dy) or 1.0
+            ux, uy = dx / d, dy / d
+            b.order(('to', hx - ux * 24, hy - uy * 24, _deg(-ux, -uy), 0.04, 'io'), ('to', cx, cy, _deg(ux, uy), 0.12, 'out'), ('home',))
+            for e in self._targets(lambda e: e is host or self._seg(e, hx, hy, ux, uy, d, HALF[0]), origin=(hx, hy)):
+                self._hit(e, self._damage(mu.RECALL), 1, fx, extra=False)
+                ex, ey = e.center
+                self._shard(ex, ey, _deg(ux, uy))
+            effects.spawn('blades-pierce', int(hx), int(hy), duration=0.3)
+
+    def raise_veil(self):
+        """W3 '검 장막' (E를 켰다): 여섯 자루가 몸 앞에 한 번 모였다 제자리로 (막을 준비가 됐다는 표시)."""
+        p = self.owner
+        cx, cy = p.center
+        side = p.face_dir or 1
+        for k, b in enumerate(self.rig.blades):
+            if b.host is not None:
+                continue
+            y = cy - 60 + 24 * k
+            b.order(('to', cx + side * 56, y, 90, 0.08 + 0.01 * k, 'io'), ('wait', 0.16), ('home',))
+        assets.play_new('mut_veil_up', 'origin_blade_fly')
+
+    def veil_block(self, source):
+        """W3 '검 장막'이 한 대를 막았다: 맞은 쪽에 검이 벽처럼 서서 튕겨 낸다."""
+        import mutations as mu
+        p = self.owner
+        cx, cy = p.center
+        sx = getattr(source, 'x', None)
+        side = (1 if sx >= p.x else -1) if sx is not None else (p.face_dir or 1)
+        x = cx + side * 50
+        for k, b in enumerate(self.rig.blades):
+            if b.host is not None:
+                continue
+            y = cy - 70 + 28 * k
+            b.order(('to', x, y, 90 if k % 2 else 270, 0.03, 'out'), ('wait', 0.22), ('home',))
+        effects.spawn_flare(x, cy, COLOR)
+        effects.spawn_ring(x, cy, mu.FAMILIES['blades_orbit']['color'], radius_max=90, life=0.2)
+        effects.add_trauma(config.SHAKE_HIT * 2)
+        effects.request_hit_stop(config.HIT_STOP)
+        effects.float_text(cx, cy + 110, '막음', mu.FAMILIES['blades_orbit']['color'], life=0.6)
+        assets.play_new('mut_veil_block', 'origin_blade_hit', 'hit_crystal')
 
     def whirl(self):
         """휘도는 검 (대시가 끝났다, mutations.on_dash_end가 부른다): 여섯 자루가 몸 둘레를 한 바퀴 돌며 둘레의 적을 벤다."""

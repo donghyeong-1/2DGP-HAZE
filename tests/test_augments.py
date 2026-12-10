@@ -28,7 +28,8 @@ def test_every_augment_has_a_known_family_and_tier():
         assert m['family'] in mu.FAMILIES, mid
         assert m.get('tier', 'base') in ('base', 'evo', 'duo'), mid
     for fam in ('pipe_combo', 'pipe_air', 'pipe_dash', 'dash', 'chain_gather', 'chain_pierce', 'chain_link'):
-        base = [m for m in mu.MUTATIONS.values() if m['family'] == fam and m.get('tier', 'base') == 'base']
+        base = [m for k, m in mu.MUTATIONS.items() if m['family'] == fam and m.get('tier', 'base') == 'base'
+                and k not in mu.W3_CARDS]                     # W3에 더한 카드는 test_w3_mutations.py
         evo = [m for m in mu.MUTATIONS.values() if m['family'] == fam and m.get('tier') == 'evo']
         assert len(base) == (4 if fam == 'chain_gather' else 3) and len(evo) == 1, fam    # v8: 모으기 갈래에 '벽 걸기'가 더해졌다
         assert evo[0].get('ready'), fam                                   # 진화는 모두 구현됐다

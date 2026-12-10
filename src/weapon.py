@@ -280,6 +280,58 @@ class LinkNet:
             assets.draw_rect_color(mx - 3, my - 3, 6, 6, (12, 14, 22))
 
 
+class LinkSlam:
+    """W3 '끌어 맞대기': 교체기를 쓰는 순간 묶인 적들이 가운데로 끌려와 부딪힌다 (피해 + 기절). 그림은 LinkNet의 사슬이 맡는다."""
+
+    MEET = 70.0                      # 이만큼 가까워지면 부딪힌다 (px)
+    LIMIT = 0.45                     # 끌려가는 시간이 이보다 길면 그 자리에서 부딪힌다 (벽에 막힘 등)
+
+    def __init__(self, chain, members):
+        import mutations
+        self.chain, self.members = chain, list(members)
+        self.time = 0.0
+        self.speed = mutations.LINK_SLAM[2]
+        self.mid = sum(e.x for e in self.members) / len(self.members)
+        for e in self.members:
+            if not getattr(e, 'BOSS', False):
+                e.hold(self.LIMIT + 0.1)
+        assets.play_new('mut_link_pull', 'chain_cinch')
+
+    def update(self, dt):
+        self.time += dt
+        alive = [e for e in self.members if e.alive]
+        movers = [e for e in alive if not getattr(e, 'BOSS', False)]
+        for e in movers:
+            gap = self.mid - e.x
+            if abs(gap) > self.MEET / 2:
+                e.pull_step(math.copysign(min(abs(gap) - self.MEET / 2, self.speed * dt), gap))
+        span = (max(e.x for e in alive) - min(e.x for e in alive)) if len(alive) >= 2 else 0.0
+        if len(alive) < 2 or span <= self.MEET or self.time >= self.LIMIT:
+            self._slam(alive)
+            game_world.remove_object(self)
+
+    def _slam(self, alive):
+        import mutations
+        mult, stun, _speed = mutations.LINK_SLAM
+        w = self.chain
+        fx = w._fx(False)
+        damage = w._damage(mult)
+        color = mutations.FAMILIES['chain_link']['color']
+        for e in alive:
+            killed = w._hit(e, damage, config.GAIN_HIT, fx, big=True, shake=1.4, stop=1.2, extra=False)
+            if not killed and e.alive:
+                e.hold(stun)
+        if alive:
+            y = sum(e.center[1] for e in alive) / len(alive)
+            effects.spawn_ring(self.mid, y, color, radius_max=120)
+            effects.spawn_flare(self.mid, y, color)
+            effects.add_trauma(config.SHAKE_FINISHER * 0.7)
+            assets.play_new('mut_link_slam', 'impact_gauntlet')
+
+    def draw(self):
+        pass
+
+
 class ExtraHits:
     """첫 타격 뒤에 같은 적에게 이어지는 추가 타격 (게이지 구간·강화로 타수가 늘어난다). 짧은 간격으로 작은 불꽃과 숫자가 튄다."""
 
@@ -339,7 +391,11 @@ def dash_mark(weapon, enemy, killed):
     if killed or not enemy.alive:
         return
     import mutations
-    add = 2 if mutations.has(p, 'dashcut_refund') else 1          # v7 '깊은 낙인' (11/24 '흐름'을 바꿈)
+    stack_mark(weapon, enemy, mutations.dash_mark_count(p, weapon.weapon_id))   # v7 '깊은 낙인', W3 '벼랑 끝 베기' (철파이프만)
+
+
+def stack_mark(weapon, enemy, add):
+    """표식 add개를 쌓는다 (대시 공격, W3 '꿰는 표식'). DASH_MARKS개가 되면 그 무기의 처형."""
     enemy.dash_marks = min(config.DASH_MARKS, getattr(enemy, 'dash_marks', 0) + add)
     enemy.dash_mark_left = config.DASH_MARK_TIME
     tag = getattr(enemy, 'mark_tag', None)
@@ -712,6 +768,7 @@ class DashExecution(FinisherCut):
         with drama.hit_style(big=True, color=self.color):
             killed = e.take_damage(damage, from_x=p.x, knock=config.KNOCK_BIG)
         p.gauge.add(config.GAIN_HIT * 2, 'hit')
+        mutations.on_execution(p, e)                     # W3 '처형의 숨'
         if killed:
             p.gauge.add(p.kill_gain(False), 'kill')
             if self.frame is not None and not getattr(e, 'BOSS', False):       # 쓰러지는 그림 대신 두 동강
@@ -1149,6 +1206,8 @@ class Pipe:
         mutations.on_linked_hit(p, enemy, damage, killed)   # v7 연결 갈래: 묶인 적이 나눠 받고, 죽으면 터진다
         mutations.on_hit(p)                              # 변이 '굶주림'
         dash_mark(self, enemy, killed)                   # 대시 v2: 대시 공격이면 표식·대시 회복
+        if self.weapon_id == 'chain':
+            mutations.on_chain_hit(p, enemy, killed)     # W3 '꿰는 표식'
         import combo
         combo.on_hit(self, enemy, killed)                # v8 두 무기 조합: 각인을 남기거나, 다른 무기의 각인을 격발
         if fx.get('enhanced'):
@@ -1564,10 +1623,12 @@ class Pipe:
         """대시 평타의 (반폭, 피해, 이펙트)."""
         import mutations
         half = (self._enh('half') if enhanced else config.DASH_STRIKE_HALF_WIDTH) * self._reach()
-        if mutations.has(self.owner, 'dashcut_wide'):
+        pipe = self.weapon_id == 'pipe'                                          # W3: 철파이프 갈래는 철파이프 대시 공격에만
+        if pipe and mutations.has(self.owner, 'dashcut_wide'):
             half *= mutations.DASHCUT_WIDE                                       # v7 '넓은 궤적'
         damage = self._damage(self._enh('damage') if enhanced else self._special(config.DASH_STRIKE_MULT))
-        damage *= mutations.pipe_damage_mult(self.owner, dash=True)               # v7 '돌진 베기'
+        if pipe:
+            damage *= mutations.pipe_damage_mult(self.owner, dash=True)           # v7 '돌진 베기'
         return half, damage, self._fx(enhanced)
 
     def _dash_cut_one(self, enemy, x0, y0, dx, dy, length, damage, fx, enhanced):
@@ -1750,6 +1811,7 @@ class Pistols(Pipe):
         self.after_dash = 0.0                            # v7 '여세': 대시가 끝나고 남은 빠른 연사 시간
         self.auto_left = 0.0                             # v7 '질주 사격': 다음 자동 사격까지
         self.ammo = config.PISTOL_MAG                    # W-C 장전 (2026-11-29): 탄창에 남은 탄
+        self.hover_air = 0.0                             # W3 '반동 체공': 이번에 뜬 동안 쓴 시간 (땅에 닿으면 0, mutations.tick)
         self.reload_left = 0.0                           # 장전이 끝나기까지 (0이면 장전 중이 아니다)
         self.kick_left, self.kick_dir = 0.0, 1           # 한 발마다 몸 그림이 뒤로 살짝 밀리는 반동
 
@@ -1977,8 +2039,23 @@ class Pistols(Pipe):
             assets.play_sound(drama.pistol_sound(p.gauge.zone, enhanced or loaded))
         slow = p.gauge.zone in ('FADE', 'DEAD')
         self.cooldown = self.cooldown_max = (config.ENHANCE_STRIKE_COOLDOWN if enhanced or loaded else self._cooldown(slow))
+        self._hover()
         self._finish(enhanced)
         return True
+
+    def _hover(self):
+        """W3 '반동 체공': 공중에서 쏘면 반동으로 잠깐 떨어지지 않는다 (한 번 뜬 동안 합해 HOVER[1]초까지)."""
+        import mutations
+        p = self.owner
+        if not mutations.has(p, 'dshot_hover') or p.on_ground or self.hover_air >= mutations.HOVER[1]:
+            return
+        add = min(mutations.HOVER[0], mutations.HOVER[1] - self.hover_air)
+        self.hover_air += add
+        p.vy = max(p.vy, 0.0)
+        p.hang_left = max(p.hang_left, add)
+        if self.hover_air <= add + 1e-6:                 # 처음 뜨는 순간에만 발밑 고리 (매 발마다는 시끄럽다)
+            effects.spawn_ring(p.x, p.y + 4, mutations.FAMILIES['pistol_dash']['color'], radius_max=60, life=0.18)
+            assets.play_new('mut_hover', 'dash')
 
     # ----- W-A 공통 차징 공격 (2026-11-29). 쌍권총의 다른 코드와 따로 둔다 -----
     def hold_repeats(self):
@@ -2087,6 +2164,9 @@ class Bullet:
         import mutations
         p = weapon.owner
         self.bounces = 0 if shrapnel else int(mutations.has(p, 'ric_bounce')) + int(mutations.has(p, 'ric_more'))   # v7 도탄
+        self.seek = not shrapnel and mutations.has(p, 'ric_seek')                                             # W3 유도 도탄
+        if self.seek and self.bounces == 0:
+            self.bounces = 1                             # 유도 도탄만 있어도 벽에서 한 번은 튕긴다
         self.bounced = 0
         self.ric_power = mutations.has(p, 'ric_power')
         self.chains = 0 if shrapnel else (mutations.RIC_CHAIN[0] if mutations.has(p, 'ric_evo') else 0)          # v7 도탄 사슬
@@ -2161,6 +2241,29 @@ class Bullet:
             self.damage *= mutations.RIC_POWER
         effects.spawn_bloom(self.x, self.y, (255, 230, 140), life=0.1, strength=0.5)
         assets.play_sound('impact_pistol')
+        if self.seek:
+            self._seek()
+
+    def _seek(self):
+        """W3 유도 도탄: 튕긴 자리에서 가장 가까운 (아직 안 맞힌, 벽에 가리지 않은) 적 쪽으로 꺾는다."""
+        import mutations
+        best, best_d = None, mutations.SEEK_RANGE
+        for e in game_world.world[game_world.LAYER_ENEMY]:
+            if not e.alive or id(e) in self.hit:
+                continue
+            ex, ey = e.center
+            d = math.hypot(ex - self.x, ey - self.y)
+            if d < best_d and self.weapon._visible(e, self.x, self.y):
+                best, best_d = e, d
+        if best is None or best_d < 1.0:
+            return
+        ex, ey = best.center
+        self.dx, self.dy = (ex - self.x) / best_d, (ey - self.y) / best_d
+        self.travel = 0.0
+        self.reach = best_d + 120
+        game_world.add_object(ChainTrail(self.x, self.y, ex, ey), game_world.LAYER_EFFECT)
+        effects.spawn_flare(self.x, self.y, mutations.FAMILIES['pistol_ricochet']['color'], small=True)
+        assets.play_new('mut_seek', 'impact_pistol')
 
     def _home(self, dt):
         """v8 합성 '집중 탄막': 소용돌이에 묶인 적 가운데 가장 가까운 쪽으로 방향을 조금씩 꺾는다."""
@@ -2693,6 +2796,8 @@ class Gauntlet(Pipe):
         full = ratio >= 1.0
         if full and mutations.has(p, 'charge_power'):    # v7 '꽉 쥔 주먹'
             damage *= mutations.CHARGE_POWER
+        if full and mutations.has(p, 'charge_vent') and p.gauge.zone == 'CRITICAL':   # W3 '방열 주먹'
+            _vent_burst(self, damage, fx)
         speed = config.GAUNTLET_RUSH_SPEED * (1.15 if dive else 1.0)
         self.rush = dict(dx=dx, dy=dy, speed=speed, left=(config.GAUNTLET_DIVE_TIME if dive else dist / speed),
                          damage=damage, size=size, enhanced=enhanced, full=full, fx=fx, dive=dive,
@@ -2859,6 +2964,28 @@ class Gauntlet(Pipe):
                                       game_world.LAYER_EFFECT)
 
 
+def _vent_burst(weapon, damage, fx):
+    """W3 '방열 주먹': 게이지 VENT[0]%를 태워 몸 둘레로 터뜨린다 (위험 구간 완충 강타)."""
+    import mutations
+    p = weapon.owner
+    burn, radius, mult = mutations.VENT
+    p.gauge.add(-burn, 'vent')
+    cx, cy = p.center
+    color = mutations.FAMILIES['gauntlet_charge']['color']
+    effects.spawn('haze-blast', cx, cy - 40, duration=0.5)
+    effects.spawn_ring(cx, cy, color, radius_max=radius)
+    effects.spawn_bloom(cx, cy, color, big=True, life=0.3, strength=0.9)
+    effects.add_trauma(config.SHAKE_FINISHER)
+    effects.float_text(cx, cy + 120, f'게이지 -{burn}%', color, life=0.7)
+    assets.play_new('mut_vent', 'overload_zap')
+    for e in list(game_world.world[game_world.LAYER_ENEMY]):
+        if not e.alive:
+            continue
+        ex, ey = e.center
+        if math.hypot(ex - cx, ey - cy) <= radius:
+            weapon._hit(e, damage * mult, 0, fx, big=True, shake=1.2, stop=1.0, extra=False)
+
+
 class RushTrail:
     """돌진 강타 궤적: 지나온 자리에 대시 궤적과 같은 빛줄기(DashStreak) + 주먹 앞 빛. 돌진이 끝나면 짧게 옅어진다."""
     FADE = 0.18
@@ -2946,7 +3073,7 @@ class Blast:
                 killed = self.weapon._hit(enemy, damage, config.GAIN_HIT, self.fx, big=self.size >= 1.5 or counter,
                                           shake=1.0 + 0.5 * self.size, stop=1.2, blast=self.enhanced, extra=False)
                 if (not killed and not getattr(enemy, 'BOSS', False) and
-                        any(mutations.has(p, m) for m in ('crash_wall', 'crash_stun', 'crash_evo'))):   # v7 충돌 갈래: 날아간다
+                        any(mutations.has(p, m) for m in ('crash_wall', 'crash_stun', 'crash_evo', 'crash_rebound'))):   # v7 충돌 갈래: 날아간다
                     side = 1 if self.dx >= 0 else -1
                     speed = config.GAUNTLET_KNOCK * 0.7 * min(1.0, self.size) * self.weapon.knock_mult()
                     game_world.add_object(Fling(self.weapon, enemy, damage, side * speed), game_world.LAYER_EFFECT)
@@ -3057,6 +3184,7 @@ class Fling:
         self.speed = speed                               # 날아가는 속도 (부호 = 방향). 적의 원래 감속보다 천천히 줄인다
         self.prev_vx = enemy.vx = speed
         self.done = set(id(e) for e in chained) | {id(enemy)}
+        self.rebounded = False                           # W3 '되튐': 벽에서 한 번 튕겼다
 
     def update(self, dt):
         import mutations
@@ -3074,6 +3202,17 @@ class Fling:
                 effects.add_trauma(config.SHAKE_HIT * 2)
                 assets.play_sound('impact_gauntlet')
                 self.weapon._hit(e, self.damage * mutations.CRASH_WALL, config.GAIN_HIT, self.weapon._fx(False), big=True, extra=False)
+            if mutations.has(p, 'crash_rebound') and not self.rebounded and e.alive:    # W3 '되튐': 벽에서 튕겨 되돌아온다
+                self.rebounded = True
+                self.speed = -self.prev_vx * mutations.REBOUND
+                self.time = 0.0
+                self.done = {id(e)}
+                e.vx = self.prev_vx = self.speed
+                ex, ey = e.center
+                effects.spawn_impact(ex, ey, self.speed, 0, 8, mutations.FAMILIES['gauntlet_crash']['color'], big=True)
+                effects.spawn('dust-land', e.x, e.y, duration=0.3)
+                assets.play_new('mut_rebound', 'impact_gauntlet')
+                return
             self._end()
             return
         if mutations.has(p, 'crash_evo') and fast:      # 날아가다 다른 적에 닿았다: 볼링

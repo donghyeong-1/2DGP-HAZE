@@ -42,7 +42,7 @@ def _fire(p, dx=400, dy=0):
 def test_three_pistol_families_with_three_bases_and_a_ready_evolution():
     for fam in FAMS:
         assert mu.FAMILIES[fam]['weapon'] == 'pistol'
-        base = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'base']
+        base = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'base' and m not in mu.W3_CARDS]
         evo = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'evo']
         want = 4 if fam == 'pistol_dash' else 3                        # W-C(2026-11-29): 대시 사격에 '대시 장전'이 더해져 기본 4
         assert len(base) == want and len(evo) == 1 and mu.MUTATIONS[evo[0]]['ready'], fam

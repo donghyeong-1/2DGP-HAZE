@@ -29,7 +29,7 @@ FAMS = ('blades_stick', 'blades_return', 'blades_orbit')
 
 
 def blade_ids():
-    return [m for m, d in mu.MUTATIONS.items() if d['family'] in FAMS]
+    return [m for m, d in mu.MUTATIONS.items() if d['family'] in FAMS and m not in mu.W3_CARDS]   # W3 카드는 test_w3_mutations.py
 
 
 def setup(gaps=(260,), muts=(), gauge=50):

@@ -182,6 +182,15 @@ def bot_step(p, bot, weapon_id, state):
         p.right, p.left = side < 0, side > 0            # 원거리 무기는 너무 가까우면 물러난다
     state['last_x'] = p.x
     in_reach = dist <= keep + 40
+    # W3 (12/11): --dash-mix. 0.8초마다 DASH_MIX 확률로 적 쪽으로 대시하며 친다 (대시 공격 갈래를 잴 때. 0이면 예전 봇 그대로)
+    if DASH_MIX > 0 and in_reach and p.state != 'DASH' and p.dash_slots >= (2 if bot == 'dodge' else 1):
+        state['dm'] = state.get('dm', 0.0) + DT
+        if state['dm'] >= 0.8:
+            state['dm'] = 0.0
+            if random.random() < DASH_MIX:
+                p.request_dash()
+                p.request_attack()
+                return
     if in_reach:
         p.request_attack()
 
@@ -229,6 +238,7 @@ def spawn_wave(wave, room, p, rng):
     return count
 
 
+DASH_MIX = 0.0       # W3 --dash-mix (tools/branch_power.py): 봇이 대시 공격을 섞는 비율
 GIVE_MUTS = []       # W2 --muts: 싸움을 시작할 때 가진 증강 (갈래 이름이면 그 갈래 넷 모두)
 
 
@@ -465,9 +475,11 @@ def main():
     ap.add_argument('--run', nargs='*', choices=list(RUN_ORDER), help='구역 통판: 체력·게이지를 이어 끝 싸움까지 (구역 생략 시 모두)')
     ap.add_argument('--potions', type=int, help='--run 시작 물약 수 (기본 config.POTION_START)')
     ap.add_argument('--heal', type=int, help='--run 회복 보상 양 (기본 mutations.REWARD_HEAL)')
+    ap.add_argument('--dash-mix', type=float, default=0.0, help='W3: 봇이 0.8초마다 이 확률로 대시 공격을 쓴다 (0이면 예전 봇)')
     ap.add_argument('--muts', nargs='*', default=[], help='W2: 증강을 가진 채로 싸운다 (증강 id 또는 갈래 이름, 갈래면 기본 셋 + 진화)')
     a = ap.parse_args()
     GIVE_MUTS[:] = muts_of(a.muts)
+    globals()['DASH_MIX'] = a.dash_mix
     import options
     options.easy_mode = bool(a.easy)                     # 저장 파일은 건드리지 않는다
     if a.run is not None:

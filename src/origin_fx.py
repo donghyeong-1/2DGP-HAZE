@@ -21,6 +21,8 @@ import options
 
 QI_LIFE = (0.05, 0.12, 0.2, 0.3)     # 마디가 지나간 뒤 fresh / mid / old / torn 으로 바뀌는 때 (그 뒤 사라진다)
 QI_MIN_SPEED = 900.0                 # 이보다 빨리 날 때만 검기 꼬리 (돌아오는 검·자리 잡는 검에는 없다)
+QI_TAPER = (70.0, 140.0, 210.0, 280.0)   # N1-fix: 검에서 이만큼 뒤의 마디는 fresh / mid / old / torn 보다 굵을 수 없다 (그 뒤는 없다)
+QI_FAINT_REACH = 150.0                   # 옅은 꼬리의 길이
 HITSTOP = {'small': 0.0, 'mid': 0.035, 'big': 0.07, 'ult': 0.09}
 TRAUMA = {'small': 0.12, 'mid': 0.3, 'big': 0.55, 'ult': 0.9}
 
@@ -28,13 +30,14 @@ TRAUMA = {'small': 0.12, 'mid': 0.3, 'big': 0.55, 'ult': 0.9}
 # ----- 날아감: 검기 꼬리 -----
 class QiPath:
     """검 한 번 날기의 길: 출발점, 방향, 빠르기, 시작 시각(owner.time). 멈춘 뒤에도 꼬리가 다 사라질 때까지 그린다."""
-    __slots__ = ('x0', 'y0', 'ang', 'speed', 't0', 'length', 'end_t', 'flash')
+    __slots__ = ('x0', 'y0', 'ang', 'speed', 't0', 'length', 'end_t', 'flash', 'faint')
 
-    def __init__(self, x0, y0, ang_deg, speed, t0, flash=False):
+    def __init__(self, x0, y0, ang_deg, speed, t0, flash=False, faint=False):
         self.x0, self.y0, self.ang, self.speed, self.t0 = x0, y0, ang_deg, speed, t0
         self.length = 0.0
         self.end_t = None
         self.flash = flash
+        self.faint = faint                 # N1-fix: 공격이 아닌 움직임(자리 잡는 검·돌아오는 검)은 훨씬 옅게
 
     def done(self, now):
         if self.end_t is None:
@@ -62,21 +65,33 @@ def draw_qi(path, now):
     bx, by = int(path.x0) // 2 * 2, int(path.y0) // 2 * 2
     spots = []
     n = int(path.length // seg)
+    levels = ('fresh', 'mid', 'old', 'torn')
     for i in range(n):
         d = (i + 0.5) * seg
         age = now - (path.t0 + d / max(1.0, path.speed))
+        back = path.length - d                                  # 검(머리)에서 뒤로 떨어진 거리: 검 쪽이 굵고 뒤로 갈수록 가늘다
         if path.flash and now - path.t0 < 0.06 and not options.reduce_flash:
             nm = 'flash'
-        elif age < 0 or age >= QI_LIFE[-1]:
+        elif age < 0 or age >= QI_LIFE[-1] or back > QI_TAPER[-1]:
             continue
         else:
-            nm = 'fresh' if age < QI_LIFE[0] else 'mid' if age < QI_LIFE[1] else 'old' if age < QI_LIFE[2] else 'torn'
+            la = 0 if age < QI_LIFE[0] else 1 if age < QI_LIFE[1] else 2 if age < QI_LIFE[2] else 3
+            ld = 0 if back < QI_TAPER[0] else 1 if back < QI_TAPER[1] else 2 if back < QI_TAPER[2] else 3
+            lv = max(la, ld)
+            if path.faint:
+                if back > QI_FAINT_REACH or i % 2:
+                    continue
+                lv = max(lv, 2 if back < QI_FAINT_REACH * 0.4 else 3)
+            nm = levels[lv]
         spots.append((bx + int(round((i + 0.5) * step[0])) // 2 * 2 - px * s,
                       by + int(round((i + 0.5) * step[1])) // 2 * 2 - (fh - py) * s, names.index(nm)))
-    for x, y, f in spots:
+    for x, y, f in ([] if path.faint else spots):
         assets.draw_clip_added(glow, f * fw, glow.h - (v + 1) * fh, fw, fh, x, y, '', s, ga)
     for x, y, f in spots:
         assets.draw_clip(img, f * fw, img.h - (v + 1) * fh, fw, fh, x, y, '', s)
+
+
+FLASH_REACH = (110.0,)                # 찌르기 출발 번쩍임: 검 앞 이만큼만 흰 심 (px)
 
 
 class LineFlash:
@@ -92,8 +107,11 @@ class LineFlash:
             game_world.remove_object(self)
 
     def draw(self):
+        """N1-fix: 줄 전체가 같은 굵기로 번쩍이면 레이저처럼 읽혔다 -> 검 앞 FLASH_REACH까지만 흰 심."""
         import enemy_fx
-        enemy_fx.draw_segments('n1-qi', 'flash', self.x, self.y, math.radians(self.ang), self.length)
+        a = math.radians(self.ang)
+        near = min(self.length, FLASH_REACH[0])
+        enemy_fx.draw_segments('n1-qi', 'flash', self.x, self.y, a, near)
 
 
 def line_flash(x, y, ang_deg, length):
@@ -146,6 +164,12 @@ def impact(x, floor_y, weight='mid', crack=True):
         effects.request_hit_stop(stop)
 
 
+def qi_slam(x, floor_y, direction):
+    """N1-fix 검기 날리기의 내리찍음: 큰 닿음(금·먼지·흔들림·멈춤) + 바닥에서 솟는 진홍 분출과 여섯 칼날 빛(n1-qi-slam)."""
+    impact(x, floor_y, 'big')
+    effects.spawn('n1-qi-slam', int(x) // 2 * 2, int(floor_y) // 2 * 2, flip=direction < 0, duration=0.5)
+
+
 # ----- 모음: 검이 떨며 달아오른다 -----
 def blade_gather(blade, k, now):
     """k(0~1) = 예고 진행. 검 둘레 진홍 빛 (반복 시트), k가 클수록 자주 보인다(숨). 떨림은 Blade.draw가 자리를 흔든다."""
@@ -163,6 +187,68 @@ def tremble(k, now, i):
     amp = 2 if k < 0.8 else 4
     j = int(now * 40 + i * 3)
     return (amp if j % 2 else -amp) // 2 * 2, (2 if (j // 2) % 2 else 0)
+
+
+# ----- N1-fix 서 있을 때의 존재감: 칼끝 잔광과 검 사이 불꽃 -----
+TIP_EVERY = 1 / 30
+TIP_LIFE = (0.12, 0.18, 0.24)        # 페이즈 1·2·3: 잔광이 남는 시간 (갈수록 길고 짙다, 시트 줄도 페이즈)
+TIP_STILL = 3.0                      # 칼끝이 이보다 덜 움직였으면 '서 있다': 칼끝에 희미한 빛만
+ARC_GAP = {2: (1.6, 3.2), 3: (0.7, 1.7)}   # 불꽃 사이 간격(초). 1페이즈는 없다
+ARC_LIFE = 0.14
+
+
+def draw_tip_glow(blade, now):
+    tips = blade.tips
+    v = blade.o.phase - 1
+    life = TIP_LIFE[v]
+    tx, ty = blade.tip()
+    moved = tips and math.hypot(tips[0][0] - tx, tips[0][1] - ty) > TIP_STILL * len(tips) * 0.5
+    if moved:
+        for x, y, t0 in tips:
+            k = min(0.99, (now - t0) / life)
+            effects.draw_sheet_frame('n1-orbit-glow', int(x) // 2 * 2, int(y) // 2 * 2, 0.17 + 0.82 * k, variant=v)
+    flick = 0.5 + 0.17 * ((int(now * 12) + blade.i) % 3)
+    effects.draw_sheet_frame('n1-orbit-glow', int(tx) // 2 * 2, int(ty) // 2 * 2, flick if not moved else 0.0, variant=v)
+
+
+def arc_now(owner):
+    """지금 불꽃이 켜져 있으면 (i, j) 이웃한 두 자루의 번호, 아니면 None. 시각표는 owner._arc에 둔다 (owner.time으로만 정한다)."""
+    gap = ARC_GAP.get(owner.phase)
+    if gap is None:
+        return None
+    st = getattr(owner, '_arc', None)
+    now = owner.time
+    if st is None or now >= st[2] + gap[1] * 2:
+        st = owner._arc = [0, 1, now + gap[0]]
+    if now >= st[2] + ARC_LIFE:                      # 다음 불꽃: 이웃한 두 자루와 시각을 고정된 수열로 (봇 시드와 무관)
+        n = len(owner.blades)
+        seed = int(st[2] * 997) % 1000 / 1000.0
+        i = int(seed * n) % n
+        st[0], st[1] = i, (i + 1) % n
+        st[2] = now + gap[0] + (gap[1] - gap[0]) * ((seed * 7.31) % 1.0)
+    if not (st[2] <= now < st[2] + ARC_LIFE):
+        return None
+    return st[0], st[1]
+
+
+def draw_arcs(owner):
+    """맴도는 검 둘(이웃)의 칼끝 사이에 ARC_LIFE초 동안 꺾인 진홍 불꽃 (n1-arc 마디, 장을 번갈아)."""
+    ij = arc_now(owner)
+    if ij is None:
+        return
+    now = owner.time
+    a, b = owner.blades[ij[0]], owner.blades[ij[1]]
+    if not (a.home and b.home):
+        return
+    import enemy_fx
+    (x0, y0), (x1, y1) = a.tip(), b.tip()
+    ln = math.hypot(x1 - x0, y1 - y0)
+    if ln < 24 or ln > 260:
+        return
+    frame = ('arc0', 'arc1', 'arc2')[int(now * 30) % 3]
+    ang = math.atan2(y1 - y0, x1 - x0)               # 마디가 한 칸 단위라 한쪽에서만 이으면 칼끝을 지나친다 -> 두 칼끝에서 가운데로
+    enemy_fx.draw_segments('n1-arc', frame, x0, y0, ang, ln * 0.5)
+    enemy_fx.draw_segments('n1-arc', frame, x1, y1, ang + math.pi, ln * 0.5)
 
 
 # ----- 발밑 빛 (평소 존재감 + 모을 때 짙게) -----
@@ -230,8 +316,8 @@ def great_pillar(x, floor_y, room_h):
 
 def burst_rings(cx, cy):
     """오버로드 겹 고리 셋 (0 / 0.08 / 0.17초) + 재가 흩날린다."""
-    for d in (0.0, 0.08, 0.17):
-        later(d, lambda: effects.spawn('n1-burst-ring', int(cx) // 2 * 2, int(cy) // 2 * 2, duration=0.5))
+    for i, d in enumerate((0.0, 0.08, 0.17)):                       # N1-fix: 겹마다 다른 일그러짐 (줄 0·1·2)
+        later(d, lambda i=i: effects.spawn('n1-burst-ring', int(cx) // 2 * 2, int(cy) // 2 * 2, duration=0.5, variant=i))
     game_world.add_object(Ash(cx, cy), game_world.LAYER_EFFECT)
 
 

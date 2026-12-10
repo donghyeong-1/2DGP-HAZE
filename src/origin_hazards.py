@@ -361,6 +361,7 @@ class QiWave:
     """N1 (2026-12-11) 검기 날리기: 바닥 윗면을 타고 달리는 진홍 검기 물결. 판정 = 폭 qi_w x 높이 qi_h (바닥에서 위로).
     한 번만 맞힌다. 벽·바닥 끝·qi_range에서 흩어진다. 지나간 바닥에는 금이 남는다."""
     CRACK_EVERY = 170.0
+    SCAR_EVERY = 96.0                                                # N1-fix: 지나간 바닥에 이어지는 달아오른 금 (n1-qi-scar 한 칸 폭)
 
     def __init__(self, owner, x, floor_y, direction):
         self.owner, self.room = owner, owner.room
@@ -369,6 +370,7 @@ class QiWave:
         self.time = 0.0
         self.hit = False
         self.crack_d = 0.0
+        self.scar_d = self.SCAR_EVERY
 
     def rect(self):
         w, h = O['qi_w'], O['qi_h']
@@ -389,6 +391,11 @@ class QiWave:
         self.x += self.dir * step
         self.dist += step
         self.crack_d += step
+        self.scar_d += step
+        if self.scar_d >= self.SCAR_EVERY:
+            self.scar_d -= self.SCAR_EVERY
+            effects.spawn('n1-qi-scar', int(self.x - self.dir * 40) // 2 * 2, int(self.floor) // 2 * 2, flip=self.dir < 0,
+                          duration=0.9, variant=int(self.dist // self.SCAR_EVERY) % 2)
         if self.crack_d >= self.CRACK_EVERY:
             self.crack_d = 0.0
             effects.spawn('n1-crack', int(self.x - self.dir * 30) // 2 * 2, int(self.floor) // 2 * 2, duration=1.2, variant=0)

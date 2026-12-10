@@ -1258,8 +1258,10 @@ ORIGIN = dict(
     # 10 결정 낙하 (raise, 3페이즈): 여러 곳에 떨어진다
     meteor_count=5, meteor_warn=1.0, meteor_gap=0.16, meteor_speed=2600.0, meteor_w=90, meteor_damage=9, meteor_spacing=200,
     # 11 검기 날리기 (sweep, 2페이즈~, N1 2026-12-11): 검 여섯이 모여 바닥을 내리찍으면 진홍 검기가 바닥을 타고 달린다.
-    #    높이 qi_h(주인공 키의 절반)라 뛰어넘거나 대시 무적으로 지나칠 수 있다. 게이지를 조금 더 깎는다(qi_net, drain_floor 규칙)
-    qi_warn=0.85, qi_speed=640.0, qi_h=54, qi_w=44, qi_range=1300, qi_damage=6, qi_net=-8,   # 피해 8->6: 봇 전후 비교로 보정 (docs/opus/TASKS.md N1)
+    #    높이 qi_h(주인공 키의 2/3)라 뛰어넘거나 대시 무적으로 지나칠 수 있다. 게이지를 조금 더 깎는다(qi_net, drain_floor 규칙)
+    #    N1-fix: 54x44 -> 72x56 (그림이 '허리 높이의 반달'로 작았다). 한 번 점프에서 발이 72px 위에 있는 시간 약 0.58초,
+    #    검기가 주인공을 지나는 시간 (56+42)/640 = 0.15초 (tests/test_n1_qi.py). 3페이즈는 같은 쪽으로 qi_gap초 뒤 하나 더
+    qi_warn=0.85, qi_speed=640.0, qi_h=72, qi_w=56, qi_range=1300, qi_damage=6, qi_net=-8, qi_gap=0.32,   # 피해 8->6: 봇 전후 비교로 보정 (docs/opus/TASKS.md N1)
     # 자기 게이지 (주인공의 각성을 늘 켜 둔 존재): 패턴을 시작할 때 오르고 방벽 동안 차오른다. 100%면 오버로드 폭발 -> 무릎
     self_gain=dict(thrust=10, rain=12, fan=12, guard=0, prison=14, volley=12, pillar=10, chunk=10, greatblade=16, meteor=14, qi=10),
     self_hit_gain=0.03,                    # 맞은 피해 1당 이만큼 (공격적으로 싸우면 오버로드가 빨리 온다)

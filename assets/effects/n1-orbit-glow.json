@@ -1,0 +1,19 @@
+{
+ "id": "fx/n1-orbit-glow",
+ "frames": 18,
+ "frameSize": [
+  28,
+  28
+ ],
+ "columns": 6,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  14,
+  14
+ ],
+ "scale": 2,
+ "duration": 0.2,
+ "source": "tools/fx_n1_atk.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3
+}

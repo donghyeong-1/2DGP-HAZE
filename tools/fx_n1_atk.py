@@ -13,7 +13,12 @@
   n1-pillar      대검 궁극기의 빛 기둥 (세로 타일): 장 open / full0 / full1 / fade
   n1-burst-ring  오버로드 겹 고리 (한 번 재생, 게임이 세 번 어긋나게 낸다)
   n1-ash         재 (반복, 화면 여기저기에 흩뿌린다)
-  n1-qi-wave     검기 파도 (반복): 바닥을 달리는 진홍 초승달 물결 (뛰어넘을 높이)
+  n1-qi-wave     검기 파도 (반복): 바닥을 달리는 진홍 초승달 (N1-fix: 흰 심 앞날 = 판정 72x56 안, 뒤로 약 220px 찢기는 꼬리·위 옅은 불꽃 = 판정 밖)
+  n1-qi-slam     검기 내리찍음 (한 번): 바닥에서 솟는 결정 가시 여섯 + 흰 별 + 바닥 충격 물결 (N1-fix)
+  n1-qi-scar     검기가 지나간 바닥의 달아오른 금 (한 번, 96px 칸을 잇는다) (N1-fix)
+  n1-orbit-glow  맴도는 검의 칼끝 잔광 점 (큰 점 -> 작은 점, 줄 = 페이즈) (N1-fix)
+  n1-arc         검과 검 사이의 꺾인 진홍 불꽃 (128방향 마디, 장 셋) (N1-fix)
+  (n1-burst-ring은 N1-fix에서 고른 고리 -> 일그러진 충격파, 줄 셋)
 
   python tools/fx_n1_atk.py --look [이름...]   모아 보기 (shots/fx/<이름>.png)
   python tools/fx_n1_atk.py [이름...]          assets/effects/<이름>.png·json, assets/light/glow_<이름>.png
@@ -390,27 +395,35 @@ BURST_RING_META = dict(size=[420, 420], origin=[210, 210], duration=0.5, fps=30,
 
 
 def _burst_ring(p, t, o):
+    """N1-fix: 고른 흰 고리(조준경처럼 읽혔다) 대신 일그러진 충격파. 반지름이 각도마다 다르고(울퉁불퉁),
+    앞머리는 밖으로 튀는 결정 가시, 몸은 두께가 고르지 않은 진홍, 꼬리는 안쪽으로 찢긴다. 사라질 때 고른 토막이 아니라 조각으로 흩어진다."""
+    v = o['variant']
     X, Y = p.X, p.Y
     r = np.hypot(X, Y)
     th = np.arctan2(Y, X)
-    R = 30 + 172 * fx.out_expo(t)
-    w = 16 * (1 - t) ** 0.8 + 2
-    rough = hash01(np.floor((th + np.pi) * 30).astype(np.int64) * 7)
-    w = w * (0.7 + 0.6 * rough)
+    e = fx.out_expo(t)
+    R0 = 30 + 172 * e
+    wob = (0.05 * np.sin(th * 3 + v * 2.1) + 0.04 * np.sin(th * 7 - v * 1.3 + t * 4) + 0.025 * np.sin(th * 13 + v))
+    R = R0 * (1 + wob)
+    bucket = np.floor((th + np.pi) * 26).astype(np.int64)
+    hb = hash01(bucket * 7 + v * 31)
+    w = (18 * (1 - t) ** 0.8 + 2.5) * (0.5 + 0.9 * hb)
+    spike = np.where(hb > 0.72, (hb - 0.72) * 40 * (1 - t), 0.0)        # 밖으로 튀는 가시 (앞머리 쪽)
     d = R - r
-    body = (d >= 0) & (d <= w)
-    if t > 0.4:
-        body &= rough > (t - 0.4) * 1.4
+    body = (d >= -spike * (np.abs(((th + np.pi) * 26) % 1.0 - 0.5) < 0.22)) & (d <= w)
+    if t > 0.35:                                                        # 조각나며 사라진다 (고른 끊김이 아니게: 2px 알갱이)
+        body &= p.grain > (t - 0.35) * 1.5 * (0.6 + 0.8 * hb)
     idx = np.full(X.shape, -1, np.int64)
     idx = np.where(body, 2, idx)
-    idx = np.where(body & (d < w * 0.25), 3, idx)
-    idx = np.where(body & (d < 1.2) & (t < 0.6), 4, idx)
-    idx = np.where(body & (d > w * 0.8), 1, idx)
+    idx = np.where(body & (d < w * 0.3), 3, idx)
+    idx = np.where(body & (d < 0) & (t < 0.5), 4 if t < 0.2 else 3, idx)
+    idx = np.where(body & (d > w * 0.72), 1, idx)
+    idx = np.where(body & (d > w * 0.92), 0, idx)
     p.put_ramp(full(p), idx, C)
     k = (1 - t) ** 1.5
-    p.light += (np.clip(1 - np.abs(d - w * 0.3) / (w + 10), 0, 1) ** 2)[..., None] * np.array(C[2], np.float32) * 0.7 * k
+    p.light += (np.clip(1 - np.abs(d - w * 0.3) / (w + 12), 0, 1) ** 2)[..., None] * np.array(C[2], np.float32) * 0.65 * k
     if t < 0.2:
-        p.glow(0, 0, 60, C[3], 200 * (1 - t / 0.2))
+        p.glow(0, 0, 60, C[3], 180 * (1 - t / 0.2))
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -435,53 +448,266 @@ def _ash(p, ph, o):
 
 
 # ---------------------------------------------------------------------------------------------------------
-# 10. 검기 파도 (n1-qi-wave): 바닥 윗면 기준, 오른쪽으로 달리는 진홍 물결 (높이 판정 QI_H와 같다, 왼쪽은 게임이 뒤집는다)
-QI_WAVE_META = dict(size=[112, 72], origin=[80, 66], duration=0.2, fps=30, options=dict(period=0.2, seed=971))
+# 10. 검기 파도 (n1-qi-wave). N1-fix: '허리 높이의 반달 하나'(54x44)가 약하다 -> 이 싸움에서 가장 눈에 띄는 날아가는 것.
+#     바닥 윗면 기준, 오른쪽으로 달린다(왼쪽은 게임이 뒤집는다). 그림 1px = 화면 2px.
+#     맞는 부분: 짙고 불투명한 초승달 앞날 = 판정 상자(폭 QW, 높이 QH) 안에만 있다.
+#     안 맞는 부분: 뒤로 찢어지는 꼬리 여러 겹(약 200px) + 위로 흩어지는 옅은 불꽃 + 튀는 파편·불티 (판정 상자 밖, 성기고 어둡게)
+QH, QW = 36.0, 14.0                    # 판정 높이 72px·반폭 28px (config.ORIGIN qi_h·qi_w의 절반)
+QI_WAVE_META = dict(size=[176, 96], origin=[140, 86], duration=0.3, fps=30, options=dict(period=0.3, seed=971))
 
 
 def _qi_wave(p, ph, o):
-    """서 있는 초승달 검기: 앞으로 불룩한 초승달(흰 앞날 -> 분홍 -> 진홍 -> 짙은 뒤), 뒤로 끌리는 불꽃 혀, 바닥을 그을린 줄.
-    높이 H = 판정 높이(qi_h 54px = 논리 27). 기준점 = 바닥 윗면, 앞날 x≈6."""
     X, Y = p.X, p.Y
-    H = 27.0
-    wob = math.sin(TAU * ph) * 0.8
-    R = 30.0
-    cx = 6.0 - R + wob                                         # 바깥 원의 가운데 (앞날이 x=6 근처)
-    cy = -H * 0.42
-    d1 = np.hypot(X - cx, (Y - cy) * 1.05)
-    d2 = np.hypot(X - (cx - 9.0), (Y - cy) * 1.05)
-    cres = (d1 <= R) & (d2 > R - 1.5) & (X > cx - 2) & (Y <= 0) & (Y >= -H - 1)
-    edge_d = R - d1                                            # 앞날에서 안쪽으로의 거리
+    rng = fx.Rng(o['seed'])
+    wob = math.sin(TAU * ph)
+    # ① 앞날 초승달: 바깥 원 앞끝이 판정 앞끝(QW), 위끝이 판정 높이(QH)
+    R, cy = 20.0, -16.0
+    cx = QW - R + 0.4 * wob
+    d1 = np.hypot(X - cx, (Y - cy) * 1.0)
+    d2 = np.hypot(X - (cx - 10.0), (Y - cy) * 1.0)
+    cres = (d1 <= R) & (d2 > R - 1.0) & (Y <= 0) & (Y >= -QH) & (X >= -QW)
+    edge = R - d1                                              # 앞날에서 안쪽으로
+    inner = d2 - (R - 1.0)                                     # 안쪽 면에서 바깥으로
     idx = np.full(X.shape, -1, np.int64)
     idx = np.where(cres, 2, idx)
-    idx = np.where(cres & (edge_d > 5.5), 1, idx)
-    idx = np.where(cres & (edge_d <= 2.6), 3, idx)
-    idx = np.where(cres & (edge_d <= 1.1) & (Y < -1.5) & (Y > -H + 2), 4, idx)
-    # 뒤로 끌리는 불꽃 혀: 줄마다 길이가 다르고 주기마다 출렁인다
-    rng = fx.Rng(o['seed'])
-    back = cx - 9.0 + (R - 1.5)                                 # 초승달 안쪽 면 근처
-    for i in range(5):
-        y0 = -3.0 - i * (H - 6) / 4.0 + rng.range(-1.5, 1.5)
-        ln = rng.range(10, 40) * (0.7 + 0.3 * math.sin(TAU * (ph + i * 0.37)))
-        th = 2.6 if i in (1, 2, 3) else 1.8
-        xb = back - 2 - np.sqrt(max(0.0, R * R - ((y0 - cy) / 1.05) ** 2)) * 0.15
-        tongue = (np.abs(Y - y0 - (X - xb) * 0.05) <= th * np.clip(1 + (X - xb) / ln, 0, 1) ** 1.6) & (X <= xb) & (X >= xb - ln) & ~cres
-        idx = np.where(tongue & (idx < 0), np.where(X > xb - ln * 0.45, 2, 1), idx)
-        tip = tongue & (X < xb - ln * 0.8)
-        idx = np.where(tip, 0, idx)
-    # 바닥 그을림 (뒤로 길게, 옅어지며 끊긴다)
-    scorch = (Y > -1.5) & (Y <= 0) & (X < cx + 4) & (X > cx - 60) & (hash01(np.round(X).astype(np.int64) + int(ph * 4) * 7) < 0.75)
-    idx = np.where(scorch & (idx < 0), np.where(X > cx - 25, 2, 1), idx)
+    idx = np.where(cres & (edge > 6.5), 1, idx)
+    idx = np.where(cres & (edge <= 3.2), 3, idx)
+    idx = np.where(cres & (edge <= 2.4) & (Y < -3) & (Y > -QH + 6), 4, idx)          # 흰 심
+    idx = np.where(cres & (inner < 1.2) & (edge > 3.2), 0, idx)                      # 안쪽 짙은 테 (밝은 바닥에서도 읽히게)
+    # 앞날 안의 결: 위아래로 흐르는 밝은 줄 몇 가닥
+    flow = cres & (np.abs(edge - 4.6 - 0.8 * np.sin(Y * 0.5 + TAU * ph * 2)) < 0.55) & (idx == 2)
+    idx = np.where(flow, 3, idx)
+    # ② 꼬리: 앞날 안쪽 면에서 뒤로 찢어지는 가는 결 (1~2px 줄마다 길이가 다르다, 아래가 길고 위로 갈수록 짧고 떠오른다)
+    inner_x = cx - 10.0 + np.sqrt(np.clip((R - 1.0) ** 2 - (Y - cy) ** 2, 0, None)) + 0.5   # 줄마다 꼬리가 시작하는 x
+    row = np.floor(-Y / 1.5).astype(np.int64)
+    hrow = hash01(row * 37 + 11)
+    h2 = hash01(row * 53 + 5)
+    hgt = np.clip(-Y / QH, 0, 1.4)
+    L = (62 + 58 * hrow) * (1.2 - 0.55 * hgt) * (0.85 + 0.15 * np.sin(TAU * ph + row * 1.3))   # 아래 줄일수록 길다 (최대 약 110 = 220px)
+    h3 = hash01(row * 71 + int(ph * 9) // 3 * 13 + 2)
+    start = inner_x - (1.0 + 12.0 * h3 ** 2)                   # 줄마다 꼬리가 앞날에서 조금씩 떨어져 시작한다 (한 덩이 판이 아니게)
+    dist = start - X
+    u = dist / np.maximum(L, 1)
+    lift = Y + u * 6 * hgt                                     # 위쪽 결은 뒤로 가며 떠오른다
+    wake = (X < start) & (u >= 0) & (u <= 1) & (Y <= 0) & (Y >= -QH - 2) & ~cres & (h2 < 0.62 - 0.22 * hgt)
+    torn = hash01(np.floor((X + ph * 60) / (3 + 4 * h2)).astype(np.int64) * 7 + row) < 0.12 + 0.7 * u ** 1.4
+    wake &= ~torn & (lift <= 0)
+    col = np.where(dist < 9, 3, np.where(dist < 40, 2, np.where(dist < 78, 1, 0)))
+    col = np.where(u > 0.82, 0, col)
+    idx = np.where(wake & (idx < 0), col, idx)
+    p.light += (wake * (1 - u) ** 1.3)[..., None] * np.array(C[2], np.float32) * 0.75
+    # ③ 위로 흩어지는 옅은 불꽃 (판정 위: 가는 결과 불티만, 성기고 어둡게 = 맞지 않는 부분)
+    for i in range(3):
+        q = (ph + i / 3) % 1.0
+        x0 = cx + 2 - i * 9
+        pts = []
+        for j in range(7):
+            v = j / 6
+            pts.append((x0 - v * (24 + 12 * q), -QH + 1 - v * (7 + 7 * q) - q * 4 + math.sin(v * 5 + TAU * ph + i) * 1.5))
+        for j in range(len(pts) - 1):
+            if (j + i) % 3 == 2 or j / 6 > 1 - q * 0.6:
+                continue
+            (xa, ya), (xb2, yb2) = pts[j], pts[j + 1]
+            p.line(xa, ya, xb2, yb2, C[2] if j < 2 else C[1] if j < 4 else C[0], 1.0)
+        p.glow(pts[1][0], pts[1][1], 8, C[2], 26 * (1 - q))
+    # ④ 바닥 그을림·달아오른 줄 (앞날 뒤로)
+    scorch = (Y > -1.5) & (Y <= 0) & (X < cx + 2) & (X > cx - 120) & (hash01(np.round(X / 2).astype(np.int64) + int(ph * 9) * 5) < 0.8)
+    idx = np.where(scorch & (idx < 0), np.where(X > cx - 30, 3, np.where(X > cx - 70, 2, 1)), idx)
     p.put_ramp(full(p), idx, C)
-    lit = cres | (idx >= 1)
-    p.light += (lit * np.clip(1 - (6.0 - X) / 70.0, 0, 1))[..., None] * np.array(C[2], np.float32) * 0.5
-    p.glow(2, -H * 0.45, 20, C[3], 110)
-    p.glow(-20, -2, 24, C[2], 60)
-    rng2 = fx.Rng(o['seed'] + int(ph * 6) * 3)
-    for i in range(7):                                          # 앞날에서 튀는 불티
-        y = -rng2.range(1, H)
-        x = 6 + rng2.range(0, 8)
-        p.px(x, y, C[4] if i % 3 == 0 else C[3])
+    # ⑤ 앞날 밑에서 솟는 파편(어두운 돌)과 불티 (뒤로 떨어진다)
+    for k in range(9):
+        q = (ph + k / 9) % 1.0
+        x = QW - 2 - q * (46 + (k % 3) * 14)
+        y = -math.sin(q * math.pi) * (12 + (k % 4) * 6)
+        if k % 3 == 0:
+            p.line(x, y, x + 2, y - 1, INK, 1.6)
+        elif k % 3 == 1:
+            p.line(x, y, x + 1, y, D[1], 1.4)
+        else:
+            p.px(x, y, C[3])
+            p.glow(x, y, 3, C[2], 30)
+    for k in range(12):
+        x0 = rng.range(-110, QW)
+        q = (ph * 2 + rng.range(0, 1)) % 1.0
+        x = x0 + math.sin(q * 6 + k) * 2
+        y = -q * rng.range(30, 62)
+        if q < 0.9:
+            p.px(x, y, C[4] if q < 0.15 else C[3] if q < 0.5 else C[2])
+    # 빛: 앞날이 가장 밝다
+    lit = cres
+    p.light += (lit * np.clip(1 - edge / 14.0, 0, 1))[..., None] * np.array(C[3], np.float32) * 0.6
+    p.glow(QW - 3, -QH * 0.45, 36, C[3], 140)
+    p.glow(-30, -12, 46, C[2], 75)
+    p.glow(-80, -8, 40, C[2], 45)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 11. 검기 내리찍음 (n1-qi-slam): 여섯 자루가 한꺼번에 바닥에 박히는 순간. 바닥에서 솟는 진홍 분출 + 여섯 칼날 빛 + 바닥 충격선.
+#     앞(오른쪽)으로 치우친다. 먼지·금은 origin_fx.impact('big')가 따로 낸다.
+QI_SLAM_META = dict(size=[200, 140], origin=[96, 128], duration=0.5, fps=30, options=dict(life=0.5, seed=981))
+
+
+def _qi_slam(p, t, o):
+    rng = fx.Rng(o['seed'])
+    grow = fx.out_expo(min(1.0, t * 3.2))                       # 0.15초 안에 다 솟는다
+    sink = smooth(0.35, 0.9, t)                                 # 그 뒤 가라앉으며 부서진다
+    k = (1 - t) ** 1.4
+    if t < 0.1:                                                 # 닿는 순간: 들쭉날쭉한 흰 별 (둥근 원판이 아니게)
+        q = 1 - t / 0.1
+        for i in range(7):
+            a = -math.pi + i * math.pi / 6 + rng.range(-0.15, 0.15)
+            ln = (10 + 9 * (i % 2)) * q + 3
+            p.poly([(math.cos(a - 0.5) * 3, -2 + math.sin(a - 0.5) * 3), (math.cos(a) * ln, -2 + math.sin(a) * ln),
+                    (math.cos(a + 0.5) * 3, -2 + math.sin(a + 0.5) * 3)], WHITE)
+        p.disc(0, -2, 3.5, WHITE)
+        p.glow(0, -6, 46, C[3], 190 * q)
+    # 결정 가시 여섯: 여섯 자루가 박힌 자리에서 진홍 결정이 부채꼴로 솟는다 (앞쪽으로 기운다)
+    spikes = []
+    for i in range(6):
+        a = -math.pi / 2 + (-0.62 + 1.24 * i / 5) + 0.14 + rng.range(-0.06, 0.06)
+        ln = (40 + 18 * ((i * 7) % 3) / 2 + rng.range(-4, 4)) * grow * (1 - 0.85 * sink)
+        bw = 4.2 + rng.range(-0.6, 0.8)
+        spikes.append((a, ln, bw, rng.range(0, 1)))
+    for a, ln, bw, r in spikes:                                 # 짙은 테
+        if ln < 2:
+            continue
+        nx, ny = -math.sin(a), math.cos(a)
+        tx, ty = math.cos(a) * (ln + 1.5), math.sin(a) * (ln + 1.5)
+        p.poly([(-nx * (bw + 1.3), 0), (tx, ty), (nx * (bw + 1.3), 0)], C[0])
+    for a, ln, bw, r in spikes:
+        if ln < 2:
+            continue
+        nx, ny = -math.sin(a), math.cos(a)
+        tx, ty = math.cos(a) * ln, math.sin(a) * ln
+        p.poly([(-nx * bw, 0), (tx, ty), (nx * bw, 0)], C[1])
+        p.poly([(-nx * bw * 0.15, 0), (tx, ty), (nx * bw, 0)], C[2])          # 빛 받는 면
+        if t < 0.45:
+            p.poly([(nx * bw * 0.2, 0), (tx * 0.96, ty * 0.96), (nx * bw * 0.7, 0)], C[3] if t > 0.12 else WHITE)
+        p.glow_line(0, -2, tx, ty, 7, C[2], 60 * k)
+    # 부서져 튀는 결정 조각 (가라앉기 시작하면)
+    if sink > 0:
+        for i in range(12):
+            ang = -math.pi / 2 + rng.range(-1.1, 1.3)
+            sp = rng.range(60, 150)
+            tt = max(0.0, t - 0.35) * o['life']
+            x = math.cos(ang) * sp * tt + rng.range(-8, 12)
+            y = -rng.range(10, 36) * (1 - sink * 0.5) + math.sin(ang) * sp * tt + 300 * tt * tt
+            if y < 0 and t < 0.95:
+                p.poly([(x - 1.5, y), (x, y - 2.5), (x + 1.5, y), (x, y + 1)], C[2] if i % 2 else C[1])
+    # 바닥 충격: 앞(오른쪽)으로 길게 달리는 낮은 빛 물결 (가운데가 높고 끝으로 갈수록 낮고 가늘다)
+    for side, reach in ((1, 100), (-1, 56)):
+        e = fx.out_expo(min(1.0, t * 2.2))
+        x1 = side * reach * e
+        if t < 0.6 and abs(x1) > 4:
+            n = 10
+            for j in range(n):
+                f0, f1 = j / n, (j + 1) / n
+                hgt = 3.2 * (1 - f0) * (1 - t) + 0.6
+                if hash01(j * 13 + (side > 0) * 5 + int(t * 20)) < 0.2 + 0.5 * f0:
+                    continue
+                p.poly([(x1 * f0, 0), (x1 * (f0 + f1) / 2, -hgt), (x1 * f1, 0)], C[3] if f0 < 0.3 and t < 0.3 else C[2] if f0 < 0.7 else C[1])
+            p.glow_line(0, -1, x1, -1, 8, C[2], 70 * k)
+    p.glow(12, -20, 56, C[2], 100 * k)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 12. 검기가 지나간 바닥의 달아오른 금 (n1-qi-scar): 한 칸 폭 48(화면 96px)을 이어 놓는다. 붉게 달았다가 식고 사라진다.
+QI_SCAR_META = dict(size=[60, 18], origin=[30, 14], duration=0.9, fps=15, options=dict(life=0.9, seed=991))
+
+
+def _qi_scar(p, t, o):
+    """구불구불한 금 한 줄 + 짧은 갈래. 달아오른 진홍(흰 점 몇 개) -> 짙은 진홍 -> 검은 금 -> 부서지며 사라진다. 매끈한 줄이 아니게."""
+    v = o['variant']
+    rng = fx.Rng(o['seed'] + v * 17)
+    heat = (1 - smooth(0.0, 0.8, t)) ** 1.2
+    fade = 1.0 - smooth(0.55, 1.0, t)
+    hot = C[2] if heat > 0.5 else C[1] if heat > 0.22 else INK
+    x, y = -25.0, -1.0
+    pts = [(x, y)]
+    while x < 25:
+        x += rng.range(2.5, 5.5)
+        y = max(-3.2, min(-0.2, y + rng.range(-1.4, 1.4)))
+        pts.append((min(x, 25.0), y))
+    for i in range(len(pts) - 1):
+        (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+        w = 1.6 if i % 3 else 1.1
+        p.line(x0, y0, x1, y1, INK, w + 0.8, a=max(0.0, fade))
+        if heat > 0.08:
+            p.line(x0, y0, x1, y1, hot, w * 0.7)
+        if heat > 0.7 and i % 4 == 1:
+            p.px(x0, y0, C[3])
+        if i % 3 == 0 and rng.chance(0.6):                     # 짧은 갈래
+            bx, by = x0 + rng.range(-3, 3), y0 - rng.range(1.5, 3.5)
+            p.line(x0, y0, bx, by, INK if heat < 0.4 else C[1], 1.0, a=max(0.0, fade))
+        if heat > 0.15:
+            p.glow_line(x0, y0, x1, y1, 4, C[2], 45 * heat)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 13. 맴도는 검의 칼끝 잔광 (n1-orbit-glow): 큰 점 -> 작은 점 6장 (게임이 지나온 자리마다 나이로 고른다). 줄 = 페이즈 1·2·3 (갈수록 짙다)
+ORBIT_GLOW_META = dict(size=[28, 28], origin=[14, 14], duration=0.2, fps=30, options=dict(life=0.2, seed=1001))
+
+
+def _orbit_glow(p, t, o):
+    ph = o['variant']
+    j = min(5, int(t * 6))
+    r = (4.6, 3.6, 2.8, 2.0, 1.4, 0.8)[j]
+    k = (0.55, 0.8, 1.0)[ph]
+    if r >= 3.5:
+        p.disc(0, 0, r * 0.45, C[4] if ph == 2 else C[3])
+        p.line(-r, 0, r, 0, C[3], 1.0)
+        p.line(0, -r * 0.7, 0, r * 0.7, C[2], 1.0)
+    elif r >= 2.5:
+        p.disc(0, 0, 1.2, C[3])
+        p.line(-r * 0.8, 0, r * 0.8, 0, C[2], 1.0)
+    elif r >= 1.6:
+        p.disc(0, 0, 1.0, C[2])
+    else:
+        p.px(0, 0, C[1])
+    p.glow(0, 0, r * 3 + 3, C[2], (90 - j * 12) * k)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 14. 검과 검 사이를 잇는 가는 진홍 불꽃 (n1-arc): 128방향 마디, 장 arc0·arc1·arc2 (꺾임이 다르다, 게임이 번갈아 그린다)
+ARC_FRAMES = ('arc0', 'arc1', 'arc2')
+
+
+def _arc_tile(v, name):
+    import make_enemy_fx as E
+    S = E.SEG_SIZE
+    j = ARC_FRAMES.index(name)
+    p = fx.Painter(S, S, S // 2, S // 2, seed=v * 5 + j)
+    inside, sg, vs = E._seg_grid(p, v)
+    u = sg + 0.5                                              # 마디 안 0 -> 1 (양끝에서 줄 위로 돌아와 이어진다)
+    rng = fx.Rng(1100 + j * 13)
+    a1 = rng.range(-1, 1)
+    knots = [0.0] + [rng.range(-4.5, 4.5) for _ in range(4)] + [0.0]    # 꺾인 번개 (양끝은 줄 위)
+    xs = np.linspace(0, 1, len(knots))
+    jag = np.interp(np.clip(u, 0, 1), xs, knots)
+    dd = np.abs(vs - jag)
+    idx = np.full(dd.shape, -1, np.int64)
+    idx = np.where(dd <= 1.3, 1, idx)
+    idx = np.where(dd <= 0.6, 3 if j != 1 else 2, idx)
+    idx = np.where((dd <= 0.35) & (np.abs(u - 0.5) < 0.2), 4, idx)
+    br = (np.abs(vs - jag - (u - 0.55) * 6 * np.sign(a1 + 0.01)) <= 0.5) & (u > 0.55) & (u < 0.8)   # 짧은 갈래
+    idx = np.where(br & (idx < 0), 1, idx)
+    idx = np.where(inside, idx, -1)
+    p.put_ramp(full(p), idx, C)
+    lum = np.clip(1 - dd / 6.0, 0, 1) ** 1.5 * 0.7
+    p.light[...] = np.where(inside[..., None], lum[..., None] * np.array(C[2], np.float32), 0.0)
+    return p.images()
+
+
+def build_arc(look):
+    import make_enemy_fx as E
+    rows = [[_arc_tile(v, n) for n in ARC_FRAMES] for v in range(E.SEG_N)]
+    path = E._seg_look('n1-arc', rows, list(ARC_FRAMES), list(ARC_FRAMES))
+    if look:
+        print('본다', path)
+        return
+    E._export_segments('n1-arc', rows, list(ARC_FRAMES))
+    export_json('n1-arc', {})
+    print('구움 n1-arc')
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -489,7 +715,10 @@ ONCE = {
     'n1-fan-qi': (FAN_QI_META, _fan_qi, 2),
     'n1-crack': (CRACK_META, _crack, 2),
     'n1-dust': (DUST_META, _dust, 2),
-    'n1-burst-ring': (BURST_RING_META, _burst_ring, 1),
+    'n1-burst-ring': (BURST_RING_META, _burst_ring, 3),
+    'n1-qi-slam': (QI_SLAM_META, _qi_slam, 1),
+    'n1-qi-scar': (QI_SCAR_META, _qi_scar, 2),
+    'n1-orbit-glow': (ORBIT_GLOW_META, _orbit_glow, 3),
 }
 LOOPS = {
     'n1-blade-glow': (BLADE_GLOW_META, _blade_glow, 1),
@@ -521,7 +750,7 @@ def build_once(name, look, loop=False):
     print('구움', name)
 
 
-OTHER = {'n1-qi': build_qi, 'n1-pillar': build_pillar}
+OTHER = {'n1-qi': build_qi, 'n1-pillar': build_pillar, 'n1-arc': build_arc}
 ALL = list(OTHER) + list(ONCE) + list(LOOPS)
 
 

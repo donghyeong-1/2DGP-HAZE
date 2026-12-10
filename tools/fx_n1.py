@@ -132,65 +132,96 @@ def zone_edge(p, d, bright, appear=1.0, seed=0, broken=None):
     return idx
 
 
+def curtain(p, x0, x1, yb, H, k, appear, mask=None, seed=0, filaments=2, embers=6, bright=0.22, fall=1.7):
+    """N1-fix: 면 예고를 '빛의 꼴'로 (닫힌 테·둥근 모서리 없이). 사용자 쪽 지적: 상자에 노란 테 = 선택 상자·UI 창처럼 읽힌다.
+    - 바닥(시작하는 쪽) 줄 yb에서 위로(Y 작아지는 쪽) 옅어지는 빛의 장막 (빛 층만, 꼭대기는 불꽃처럼 높낮이가 다르다)
+    - 좌우 끝은 흔들리는 가는 빛줄기 몇 가닥 (색 층, 성기게), 안쪽에는 위로 오르는 불티
+    돌려줌: 칸마다 색 번호(idx). 바닥 줄·끝 표시는 부르는 쪽이 더한다."""
+    X, Y = p.X, p.Y
+    up = (yb - Y) / H
+    inside = (X >= x0) & (X <= x1) & (up >= 0)
+    soft = np.clip(np.minimum(X - x0, x1 - X) / 3.0, 0, 1)
+    top = 0.8 + 0.12 * np.sin(X * 0.21 + k * 7 + seed) + 0.08 * np.sin(X * 0.53 - k * 11)
+    v = np.clip(1 - up / top, 0, 1) ** fall * inside
+    col2 = np.round(X / 2).astype(np.int64)
+    streak = 0.7 + 0.18 * hash01(col2 * 3 + seed * 7 + int(k * 4)) + 0.12 * np.sin(X * 0.23 + k * 4) * np.sin(X * 0.071 - k * 3 + seed)
+    lum = v * soft * streak
+    if mask is not None:
+        lum = lum * mask
+    p.light += lum[..., None] * np.array(WARN[2], np.float32) * (bright * appear)
+    idx = np.full(X.shape, -1, np.int64)
+    for side, xe in ((-1, x0), (1, x1)):
+        for i in range(filaments):
+            off = 1.0 + i * 2.6
+            hf = H * (0.32 + 0.22 * ((i * 0.61 + seed * 0.37) % 1.0)) * (0.55 + 0.45 * k)
+            fx_ = xe - side * off + np.sin(Y * 0.3 + k * 6 + i * 2 + seed) * 1.1
+            fil = (np.abs(X - fx_) <= 0.55) & (up >= 0) & (up * H <= hf)
+            fil &= hash01(np.round(Y / 2).astype(np.int64) * 7 + i * 13 + (side > 0) * 5 + int(k * 6)) < 0.85 - 0.6 * (up * H / max(hf, 1))
+            if mask is not None:
+                fil &= mask > 0.5
+            idx = np.where(fil, np.where(up * H < hf * 0.4, 2, 1), idx)
+    for i in range(embers):
+        q = (k * 1.3 + i * 0.173 + seed * 0.11) % 1.0
+        x = x0 + (x1 - x0) * ((i * 0.618 + seed * 0.29) % 1.0)
+        y = yb - H * 0.75 * q
+        if mask is None or mask[int(min(p.h - 1, max(0, y + p.oy))), int(min(p.w - 1, max(0, x + p.ox)))] > 0.5:
+            p.px(x, y, WARN[3] if q < 0.4 else WARN[2])
+            p.glow(x, y, 4, WARN[2], 22 * (1 - q))
+    return idx
+
+
+def base_line(p, idx, x0, x1, yb, k, bright, cap=5.0, fill_from_ends=True):
+    """바닥 줄 + 또렷한 좌우 끝 표시(짧게 솟은 눈금). 끝은 처음부터 보이고, 줄은 시간만큼 양끝에서 가운데로 밝아진다."""
+    X, Y = p.X, p.Y
+    line = (Y > yb - 2.0) & (Y <= yb) & (X >= x0) & (X <= x1)
+    idx = np.where(line, np.maximum(idx, 1), idx)
+    half = (x1 - x0) / 2
+    lit = line & ((np.minimum(X - x0, x1 - X) <= half * k) if fill_from_ends else True)
+    idx = np.where(lit, np.maximum(idx, bright), idx)
+    idx = np.where(line & (Y > yb - 1.0) & lit, np.maximum(idx, min(4, bright + 1)), idx)
+    for xe, sd in ((x0, 1), (x1, -1)):
+        tick = (Y <= yb) & (Y > yb - cap) & (X >= xe + (0 if sd > 0 else -1.6)) & (X <= xe + (1.6 if sd > 0 else 0))
+        idx = np.where(tick, min(4, bright + 1), idx)
+        p.glow(xe, yb - 2, 7, WARN[2], 60)
+    return idx
+
+
 def _fan_draw(p, stage, k, calm, o):
+    """N1-fix: 상자 대신 베는 방향이 읽히는 꼴. 판정 상자 아래 변(발 -30px)이 바닥 줄, 거기서 위로 빛의 장막,
+    장막은 칼길(위 뒤 -> 앞 아래)을 따라 휩쓸며 차오른다. 휘두를 호를 따라 가는 빛 결 셋. 좌우 끝(19px·250px)은 또렷하다."""
     X, Y = p.X, p.Y
     x0, y0, x1, y1 = FAN_BOX
-    d = box_sdf(X, Y, FAN_BOX, 14.0)
-    area = d <= 0
+    H = y1 - y0
     rr = np.hypot(X, Y)
-    ang = np.degrees(np.arctan2(Y, X))                         # 위(-) -> 앞(0) -> 아래(+)
+    ang = np.degrees(np.arctan2(Y, X))
     A0, A1 = -112.0, 78.0
     if stage == 'prog':
         appear = smooth(0.0, 0.25, k)
         th = A0 + (A1 - A0) * (k ** 0.9)
-        swept = area & (ang <= th)
-        light_fill(p, area, WARN[2], 10 * appear)
-        light_fill(p, swept, WARN[2], 16 * appear)
-        perim = np.arctan2(Y + 3, X - 60)
-        d = d + 0.45 * np.sin(perim * 11 + k * 9.0) + 0.25 * np.sin(perim * 19 - k * 13.0)     # 테가 기운처럼 일렁인다
-        area = d <= 0
-        swept = area & (ang <= th)
-        corner = np.zeros(X.shape, bool)                        # 모서리 꺾쇠: 범위 끝은 처음부터 읽힌다
-        for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
-            corner |= (np.abs(X - cx) <= 17) & (np.abs(Y - cy) <= 17)
-        broken = (~swept) & ~corner
-        idx = zone_edge(p, d, 2 if k > 0.5 else 1, appear, broken=broken)
-        idx = np.where(broken & (d > -1.0) & (d <= 0) & (hash01(np.round(perim * 60).astype(np.int64)) < 0.12), 0, idx)
-        idx = np.where(swept & (d > -2.0) & (d <= 0.0), np.maximum(idx, 2), idx)
-        # 칼길 잔상: 시곗바늘 뒤 20도 안에 빛 (뒤로 갈수록 옅다) + 반지름이 다른 짧은 호 둘
+        lead = np.clip((th - ang) / 14.0 + 0.0, 0, 1)                 # 칼끝 바로 뒤는 부드럽게
+        mask = np.where(ang <= th, 0.35 + 0.65 * lead, 0.12)            # 아직 안 휩쓴 쪽도 아주 옅게 (어디까지인지)
+        idx = curtain(p, x0, x1, y1, H, k, appear, mask=mask, seed=1, filaments=2, embers=8, bright=0.3, fall=1.1)
+        inbox = (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
+        soft = np.clip(np.minimum.reduce([X - x0, x1 - X, Y - y0, y1 - Y]) / 10.0, 0, 1)      # 휩쓴 곳의 옅은 빛 (테 없이 가장자리가 스러진다)
+        p.light += ((ang <= th) * soft * (0.5 + 0.5 * lead))[..., None] * np.array(WARN[2], np.float32) * (0.09 * appear)
         lag = th - ang
-        trail = area & (lag >= 0) & (lag <= 26)
-        p.light += (trail * np.clip(1 - lag / 26, 0, 1) ** 2)[..., None] * np.array(WARN[2], np.float32) * (0.22 * appear)
-        for r0, span in ((58.0 + 9 * math.sin(k * 7), 15), (96.0 + 7 * math.cos(k * 5), 22)):
-            arc = (np.abs(rr - r0) <= 0.7) & area & (lag >= 2) & (lag <= span)
-            idx = np.where(arc, 2, idx)
-        # 시곗바늘: 지금 칼끝이 지나갈 줄 (폭 일정, 바깥이 흰 심)
+        for r0, span, c in ((48.0, 40, 1), (82.0, 55, 2), (114.0, 70, 2)):     # 휘두를 호를 따라 가는 빛 결 (칼끝 뒤로 짧게 남는다)
+            wob = 0.8 * math.sin(k * 9 + r0)
+            arc = (np.abs(rr - r0 - wob) <= 0.6) & inbox & (lag >= 0) & (lag <= span)
+            arc &= hash01(np.round(ang / 3).astype(np.int64) * 5 + int(r0)) < 0.92 - 0.6 * np.clip(lag / span, 0, 1)
+            idx = np.where(arc, np.where(lag < span * 0.3, c + 1, c), idx)
         hx, hy = math.cos(math.radians(th)), math.sin(math.radians(th))
-        dist = np.abs(X * hy - Y * hx)
-        along = X * hx + Y * hy
-        hand = area & (dist <= 1.0) & (along >= 22)
-        idx = np.where(hand, 3, idx)
-        idx = np.where(hand & (along >= 70) & (dist <= 0.5), 4, idx)
-        put_idx(p, idx, a=0.3 + 0.7 * appear)
-        for dd in (50, 85, 115):
+        for dd in (40, 70, 100, 125):                                     # 칼끝이 지금 지나갈 줄: 빛만 (UI 시곗바늘 대신)
             if x0 <= hx * dd <= x1 and y0 <= hy * dd <= y1:
-                p.glow(hx * dd, hy * dd, 10, WARN[2], 40 * appear)
-        for i in range(10):                                    # 몸 쪽에서 흘러나가는 불티 (휩쓴 쪽)
-            u = (k * 1.7 + i * 0.137) % 1.0
-            aa = math.radians(A0 + (th - A0) * ((i * 0.618) % 1.0))
-            r = 20 + 98 * u
-            x, y = math.cos(aa) * r, math.sin(aa) * r
-            if x0 + 3 <= x <= x1 - 3 and y0 + 3 <= y <= y1 - 3:
-                p.px(x, y, WARN[3] if u < 0.5 else WARN[2])
-                p.glow(x, y, 4, WARN[2], 20)
-        p.glow(0, 0, 22, WARN[2], 55 * appear * (0.6 + 0.4 * k))          # 몸 쪽 빛 (기운이 보스에게서 나온다)
+                p.glow(hx * dd, hy * dd, 12, WARN[2], 46 * appear)
+        put_idx(p, idx, a=0.35 + 0.65 * appear)
+        put_idx(p, base_line(p, np.full(X.shape, -1, np.int64), x0, x1, y1, k, 2 if k > 0.5 else 1))   # 바닥 줄은 늘 또렷 (점선이 되지 않게)
+        p.glow(0, 0, 22, WARN[2], 50 * appear * (0.6 + 0.4 * k))
     else:
-        shrink = 4.0 * k                                       # 0 흰 번쩍임 -> 수축 (테가 안으로 당겨지며 짙어진다)
         flash = (1.0 - k) * (0.3 if calm else 1.0)
-        d2 = d + shrink
-        a2 = d2 <= 0
-        light_fill(p, a2, WARN[2], 16 + 30 * flash)
-        idx = zone_edge(p, d2, 3 if (calm or k >= 0.6) else 4, 0.8 + 0.6 * flash)
+        sh = 1.5 * k
+        idx = curtain(p, x0 + sh, x1 - sh, y1, H, 1.0, 1.0 + 0.8 * flash, seed=1, filaments=3, embers=10, bright=0.34, fall=1.1)
+        idx = base_line(p, idx, x0 + sh, x1 - sh, y1, 1.0, 3 if (calm or k >= 0.6) else 4)
         put_idx(p, idx)
         p.glow(0, 0, 26, WARN[3], 60 + 50 * flash)
 
@@ -202,6 +233,27 @@ FAN_META = dict(size=[140, 150], origin=[10, 75], options=dict(seed=801))
 # 2. 둥근 면: 검 감옥(n1-prison-warn)·오버로드 폭발(n1-burst-warn).
 #    감옥: 판정 = 주인공 가운데가 반지름 prison_r - 40(190px = 95 논리) 안. 검이 선 자리(230px = 115)에서 판정 끝(95)까지 조여 드는 고리가 시간.
 #    폭발: 판정 = 반지름 burst_r(400px = 200). 테두리가 위에서 시계 방향으로 차오르고, 방의 빛 알갱이가 몸 쪽으로 빨려 든다.
+def disc_edge(p, d, perim, R0, k, bright, appear, seed=0):
+    """N1-fix: 둥근 면의 가장자리를 고른 2px 테(선택 원) 대신 일렁이는 불꽃 가장자리로.
+    고르지 않게 끊긴 테 + 안쪽으로 짧게 핥는 불꽃 혀 + 안쪽으로 번지는 빛. 끝(어디까지 맞는지)은 지금만큼 읽힌다."""
+    span = np.maximum(1.0, perim * R0 / 5.0)
+    bucket = np.floor(perim * R0 / (3.0 + 6.0 * hash01(np.floor(perim * R0 / 9.0).astype(np.int64) + seed))).astype(np.int64)
+    keep = hash01(bucket * 7 + seed + int(k * 5)) < 0.8
+    outer = (d > -1.0) & (d <= 0.0)
+    inner = (d > -2.0) & (d <= -1.0)
+    idx = np.full(d.shape, -1, np.int64)
+    idx = np.where(outer & keep, 1 if bright < 2 else 2, idx)
+    idx = np.where(inner & keep & (hash01(bucket * 3 + seed) < 0.55), min(4, bright + 1), idx)
+    tb = np.floor(perim * R0 / 4.0).astype(np.int64)                   # 불꽃 혀: 둘레 4칸마다 1칸 폭, 길이가 다르고 깜박인다
+    thin = ((perim * R0 / 4.0) % 1.0) < 0.3
+    ln = 2.0 + 7.0 * hash01(tb * 5 + seed + int(k * 7) * 3) * (0.6 + 0.4 * k)
+    tongue = thin & (d <= -1.0) & (d >= -ln) & (hash01(tb * 11 + seed) < 0.4)
+    idx = np.where(tongue & (idx < 0), np.where(d > -ln * 0.5, bright, 1), idx)
+    glow = np.clip(np.exp(np.minimum(d, 0) / 7.0), 0, 1) * (d <= 0)
+    p.light += glow[..., None] * np.array(WARN[2], np.float32) * (0.15 * appear * (1 + 0.5 * (bright >= 3)))
+    return idx
+
+
 def _disc_zone(p, R0, k, appear, calm, stage, closing=None, clock=False, motes=0, seed=0):
     X, Y = p.X, p.Y
     rr = np.hypot(X, Y)
@@ -215,23 +267,23 @@ def _disc_zone(p, R0, k, appear, calm, stage, closing=None, clock=False, motes=0
         broken = None
         if clock:
             broken = u > k
-        idx = zone_edge(p, d, 2 if k > 0.5 else 1, appear * (0.7 if R0 > 150 else 1.0), broken=broken)
+        idx = disc_edge(p, d, perim, R0, k, 2 if k > 0.5 else 1, appear * (0.7 if R0 > 150 else 1.0), seed=seed)
         if clock:
+            idx = np.where(broken & (idx >= 0), 0, idx)                   # 아직 안 찬 쪽은 짙은 호박 (끝은 보인다)
             # 아직 안 찬 쪽도 경계는 처음부터 보인다 (어디까지 달아나야 하는지): 짙은 호박 테 한 줄, 고르지 않게 조금 끊김
-            idx = np.where((u > k) & (d > -1.0) & (d <= 0) & (hash01(np.round(perim * R0 / 3).astype(np.int64)) < 0.85), 1, idx)
             p.light += ((u > k) * np.clip(np.exp(np.minimum(d, 0) / 5.0), 0, 1) * (d <= 0))[..., None] * np.array(WARN[2], np.float32) * 0.1 * appear
             hx, hy = math.sin(k * TAU), -math.cos(k * TAU)            # 차오르는 끝의 밝은 점
             p.glow(hx * R0, hy * R0, 14, WARN[3], 110 * appear)
             p.disc(hx * (R0 - 1.5), hy * (R0 - 1.5), 2.2, WHITE)
         if closing is not None:                                   # 조여 드는 고리: 바깥(검 자리)에서 판정 끝까지
             rc = closing + (R0 - closing) * (k ** 0.85)
-            band = (np.abs(rr - rc) <= 1.0) & (((perim * 6 / TAU + 0.5) % 1.0) < 0.78)
+            cb = np.floor(perim * rc / (5.0 + 9.0 * hash01(np.floor(perim * 4).astype(np.int64) + 3))).astype(np.int64)
+            band = (np.abs(rr - rc + 0.8 * np.sin(perim * 7 + k * 9)) <= 0.9) & (hash01(cb * 13 + int(k * 6)) < 0.62)   # 고르지 않게 끊긴 불꽃 고리
             idx = np.where(band, 3, idx)
-            idx = np.where((np.abs(rr - rc) <= 0.5) & band & (((perim * 6 / TAU + 0.5) % 1.0) < 0.4), 4, idx)
+            idx = np.where(band & (hash01(cb * 5) < 0.25), 4, idx)
             p.light += (np.clip(1 - np.abs(rr - rc) / 6, 0, 1) ** 2)[..., None] * np.array(WARN[2], np.float32) * 0.5 * appear
             # 고리와 판정 끝 사이: 아직 남은 시간만큼 옅은 결
-            gap = (rr > R0) & (rr < rc) & ((np.round(rr) % 6) == 0) & (((perim * 18 / TAU) % 1.0) < 0.3)
-            idx = np.where(gap, 1, idx)
+
         put_idx(p, idx, a=0.3 + 0.7 * appear)
         rng = np.random.default_rng(seed)
         for i in range(motes):                                     # 빨려 드는 빛 알갱이 (바깥 -> 가운데)
@@ -249,7 +301,7 @@ def _disc_zone(p, R0, k, appear, calm, stage, closing=None, clock=False, motes=0
         d = rr - R0 + shrink
         area = d <= 0
         light_fill(p, area, WARN[2], (7 if R0 > 150 else 14) + (14 if R0 > 150 else 30) * flash)
-        idx = zone_edge(p, d, 3 if (calm or k >= 0.6) else 4, 0.8 + 0.6 * flash)
+        idx = disc_edge(p, d, np.arctan2(Y, X), R0, 1.0, 3 if (calm or k >= 0.6) else 4, 0.8 + 0.6 * flash, seed=seed)
         put_idx(p, idx)
 
 
@@ -276,42 +328,28 @@ MARK_W = (16.0, 30.0, 45.0)          # 논리 px (화면 32·60·90)
 
 
 def _mark_draw(p, stage, k, calm, o):
+    """N1-fix: 바닥 줄(판정 폭 그대로, 끝 눈금) + 위로 옅어지는 빛의 장막 + 가장자리 빛줄기 + 위에서 흘러내리는 가루.
+    네모 기둥·옆 테를 없앴다(UI 창처럼 읽혔다). 시간: 바닥 줄이 양끝에서 가운데로 밝아지고 장막이 높아진다."""
     hw = MARK_W[o['variant']] / 2
-    X, Y = p.X, p.Y                                           # 기준점 = 바닥 윗면 가운데, Y 아래 +
     H = 70.0 + hw * 1.2
-    col = (np.abs(X) <= hw) & (Y <= 0) & (Y >= -H)
-    up = np.clip(-Y / H, 0, 1)
-    idx = np.full(X.shape, -1, np.int64)
     if stage == 'prog':
         appear = smooth(0.0, 0.1, k)
-        fade = (1 - up) ** 1.6
-        p.light += (col * fade * (0.10 + 0.16 * k) * appear)[..., None] * np.array(WARN[2], np.float32)
-        side = col & (np.abs(X) > hw - 1.0) & (hash01(np.round(-Y).astype(np.int64) // 3 + (X > 0)) < (1 - up) * 1.2 - 0.15)
-        idx = np.where(side, 1, idx)
-        # 바닥 꺾쇠: 바깥(폭 x 1.7)에서 판정 폭까지 조여 든다
-        cw = hw * (1.7 - 0.7 * (k ** 0.8))
-        floor = (Y >= -1.5) & (Y <= 0.0) & (np.abs(X) <= cw)
-        idx = np.where(floor & (np.abs(X) > cw - 5), 2, idx)
-        idx = np.where(floor & (np.abs(X) <= hw) & (np.abs(X) > hw - 3), 3, idx)
-        idx = np.where((Y >= -6) & (Y <= 0) & (np.abs(np.abs(X) - cw) <= 0.6), 2, idx)
-        idx = np.where((Y >= -1.5) & (Y <= 0) & (np.abs(X) <= hw * k), np.maximum(idx, 1), idx)     # 채워지는 바닥 줄 (시간)
-        put_idx(p, idx, a=0.35 + 0.65 * appear)
-        p.glow(0, -2, hw + 8, WARN[2], 75 * appear)
-        for i in range(4):                                     # 위에서 흘러내리는 가루
+        idx = curtain(p, -hw, hw, 0.0, H * (0.6 + 0.4 * k), k, appear, seed=o['variant'] + 2, filaments=1 if hw < 10 else 2,
+                      embers=3 if hw < 10 else 5, bright=0.16 + 0.12 * k)
+        put_idx(p, idx, a=0.4 + 0.6 * appear)
+        put_idx(p, base_line(p, np.full(idx.shape, -1, np.int64), -hw, hw, 0.0, k, 2 if k > 0.5 else 1, cap=4.0 if hw < 10 else 5.0))
+        for i in range(4):                                     # 위에서 흘러내리는 가루 (위에서 떨어진다는 뜻)
             q = (k * 1.5 + i * 0.29) % 1.0
             x = (((i * 0.37) % 1.0) - 0.5) * hw * 1.6
             y = -H * (1 - q)
             p.px(x, y, WARN[2] if q < 0.8 else WARN[3])
     else:
         flash = (1.0 - k) * (0.3 if calm else 1.0)
-        p.light += (col * (1 - up) ** 1.2 * (0.25 + 0.4 * flash))[..., None] * np.array(WARN[3], np.float32)
-        hw2 = hw - 1.5 * k
-        floor = (Y >= -2.0) & (Y <= 0.0) & (np.abs(X) <= hw2)
-        idx = np.where(floor, 3, idx)
-        idx = np.where(floor & (Y >= -1.0) & (not calm) & (k < 0.6), 4, idx)
-        idx = np.where(col & (np.abs(np.abs(X) - hw2) <= 0.6) & (up < 0.5), 2, idx)
+        sh = 1.0 * k
+        idx = curtain(p, -hw + sh, hw - sh, 0.0, H, 1.0, 1.0 + 0.8 * flash, seed=o['variant'] + 2, filaments=2, embers=5, bright=0.3)
+        idx = base_line(p, idx, -hw + sh, hw - sh, 0.0, 1.0, 3 if (calm or k >= 0.6) else 4)
         put_idx(p, idx)
-        p.glow(0, -2, hw + 10, WARN[3], 70 + 70 * flash)
+        p.glow(0, -2, hw + 10, WARN[3], 60 + 60 * flash)
 
 
 MARK_META = dict(size=[96, 140], origin=[48, 136], options=dict(seed=821))

@@ -157,11 +157,12 @@ def record_run(player, escaped, zone, ark_down=False):
         streak = prev.get('streak', 0) + 1
     else:
         streak = 1
+    known = KNOWN_WEAPONS if state.get('blades') or state.get('blades_out') else ALL_WEAPONS   # W3: 연습장에서 빌린 검은 적지 않는다
     held = getattr(getattr(player, 'weapon', None), 'weapon_id', None)
     state['last'] = {'escaped': bool(escaped), 'zone': zone if zone in ZONE_ORDER else '',
                      'cause': '' if escaped else str(getattr(player, 'death_cause', '') or ''),
-                     'weapon': held if held in KNOWN_WEAPONS else None,
-                     'weapons': [w.weapon_id for w in getattr(player, 'weapons', []) if w is not None],
+                     'weapon': held if held in known else None,
+                     'weapons': [w.weapon_id for w in getattr(player, 'weapons', []) if w is not None and w.weapon_id in known],
                      'first': first, 'rooms': int(getattr(player, 'run_rooms', 0)), 'kills': int(getattr(player, 'run_kills', 0)),
                      'streak': streak, 'escapes': state['escapes']}
     return state['last']
@@ -349,6 +350,8 @@ def begin_run(player):
     """판이 시작된다 (은신처 출발 문, 테스트 모드 바로가기): 원형의 검을 들고 있으면 '들고 나감'을 적어 둔다."""
     ensure_loaded()
     held = any(w is not None and w.weapon_id == RELIC for w in getattr(player, 'weapons', ()))
+    if held and not state['blades']:              # W3: 연습장에서 빌린 검 (가진 적이 없으니 적지도 잃지도 않는다)
+        return False
     if held and not state['blades_out']:
         state['blades_out'] = True
         save()

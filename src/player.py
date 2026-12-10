@@ -156,6 +156,7 @@ class Dash(_State):
         p.dash_strike_queued = False
         if p.on_ground:
             effects.spawn('dust-land', p.x, p.y, duration=0.3)          # 땅에서 출발하면 먼지가 인다
+        mutations.on_dash_start(p)                                     # W3 '검 거두기'
 
     def do(self, dt):
         p = self.p
@@ -485,6 +486,8 @@ class Player(TileBody):
         assets.play_sound(f'enhance_{max(1, min(3, self.gauge.enhance_level))}')   # v7: 단계마다 더 크고 무겁게
         effects.spawn('surge', self.x, self.y, duration=0.5)       # 발밑에서 기운이 솟는다
         effects.add_trauma(0.25)
+        import mutations
+        mutations.on_enhance(self)                                 # W3 '검 장막'
         return True
 
     def request_reload(self):
@@ -520,6 +523,7 @@ class Player(TileBody):
             if w is not None and hasattr(w, 'on_room_change'):
                 w.on_room_change()
         charge.on_room_change(self)
+        self.feast_room = {}                             # W3 흡혈: 방마다 상한을 다시 센다
         self.dash_strike_queued = False
         self.active_ult = None
         self.motion_lock = 0.0
@@ -626,7 +630,9 @@ class Player(TileBody):
         assets.play_sound('pickup')
         if strike:
             import combo
-            combo.swap_strike(self)
+            if combo.swap_strike(self):
+                import mutations
+                mutations.on_swap_strike(self)           # W3 '끌어 맞대기'
         return True
 
     def start_punch(self, kind):
@@ -693,6 +699,8 @@ class Player(TileBody):
             effects.add_trauma(config.SHAKE_DAMAGED * 0.5)
             return
         import mutations
+        if mutations.block_hit(self, source):                    # W3 '검 장막': 강화 뒤 한 대를 검이 막는다
+            return
         damage = round(damage * mutations.taken_mult(self))     # 변이 '그을린 피부'
         damage = _easy_damage(damage)                           # v8 초보자 모드
         self.hp = max(0, self.hp - damage)
@@ -782,6 +790,8 @@ class Player(TileBody):
         self.ult_pose_left = max(0.0, self.ult_pose_left - dt)
         self.potion_cool = max(0.0, self.potion_cool - dt)
         self.swap_cool = max(0.0, self.swap_cool - dt)       # v8 교체기 쿨다운
+        import mutations
+        mutations.tick(self, dt)                             # W3: 구름 밟기·반동 체공 되돌림, 처치 흡혈, 검 장막 끝
         import options
         if (options.test_mode or self.no_death) and self.state != 'DEAD':   # 테스트 모드·연습장: 게이지가 사망·오버로드에 닿지 않게
             self.gauge.value = min(max(self.gauge.value, 5.0), self.gauge.cap - 1.0)

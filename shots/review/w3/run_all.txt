@@ -1,0 +1,192 @@
+통과  test_ai_probe.py  ai_probe 테스트 3개 통과
+통과  test_arena.py  7개 통과
+통과  test_ark.py  13개 통과
+통과  test_ark_frames.py  2개 통과
+통과  test_atmosphere.py  6개 통과
+통과  test_attack_v3.py  5개 통과
+통과  test_augment_cleanup_v8.py  4개 통과
+통과  test_augment_pace.py  4개 통과
+통과  test_augments.py  22개 통과
+통과  test_baked_room.py  13개 통과
+통과  test_balance_zones.py  5개 통과
+통과  test_big_rooms.py  6개 통과
+통과  test_boss_cards.py  4개 통과
+통과  test_boss_intro.py  31개 통과
+통과  test_bug_sweep_1126.py  5개 통과
+통과  test_bug_sweep_v8.py  3개 통과
+통과  test_build.py  5개 통과
+통과  test_chain.py  10개 통과
+통과  test_chain_h2.py  실패 0
+통과  test_chain_h3.py  15개 통과
+통과  test_chain_h4.py  fail 0
+통과  test_chain_h7.py  fail 0
+통과  test_chain_swing.py  11개 통과
+통과  test_chain_v8.py  6개 통과
+통과  test_chain_x2.py  15개 통과
+통과  test_chain_y2.py  모두 통과
+통과  test_charge_attack.py  16개 통과
+통과  test_charge_bar.py  9개 통과
+통과  test_clear_reward_timing.py  5개 통과
+통과  test_combat.py  103개 통과
+통과  test_combo.py  24개 통과
+통과  test_crumble.py  4개 통과
+통과  test_curses.py  12개 통과
+통과  test_cut_in.py  15개 통과
+통과  test_dash_mark.py  7개 통과
+통과  test_devices.py  4개 통과
+통과  test_dialogue.py  18개 통과
+통과  test_drama.py  9개 통과
+통과  test_duo_v8.py  15개 통과
+통과  test_dyn_light.py  22개 통과
+통과  test_e1_body.py  18개 통과
+통과  test_e1_crowd.py  9개 통과
+통과  test_e1_fix.py  17개 통과
+통과  test_e1_gauge.py  7개 통과
+통과  test_e1_nav.py  15개 통과
+통과  test_e2_bosses.py  31개 통과
+통과  test_e3_falls.py  6개 통과, 실패 0
+통과  test_e3_fx.py  14개 통과, 실패 0
+통과  test_easy_hint.py  2개 통과
+통과  test_easy_mode.py  10개 통과
+통과  test_effect_colors.py  3개 통과
+통과  test_elite.py  6개 통과
+통과  test_enemy_art_v6.py  4개 통과
+통과  test_enemy_polish.py  10개 통과
+통과  test_enemy_traps.py  10개 통과
+통과  test_enhance_levels.py  7개 통과
+통과  test_events.py  11개 통과
+통과  test_f1_weapon_state.py  22개 통과
+통과  test_factory_enemies.py  11개 통과
+통과  test_feel.py  17개 통과
+통과  test_feel_v8.py  6개 통과
+통과  test_fork.py  5개 통과
+통과  test_forms.py  12개 통과
+통과  test_gamepad.py  6개 통과
+통과  test_gatekeeper.py  12개 통과
+통과  test_gauge.py  11개 통과
+통과  test_gauge_orbs.py  13개 통과
+통과  test_gauge_orbs_h8.py  9개 통과
+통과  test_gauntlet_paths.py  7개 통과
+통과  test_gauntlet_rush.py  6개 통과
+통과  test_gauntlet_v9.py  14개 통과
+통과  test_gauntlet_x4.py  6개 통과
+통과  test_gold_forms.py  6개 통과
+통과  test_h1_dash3.py  ok   test_mark_images_exist_on_two_pixel_grid
+통과  test_i1_icons.py  7개 통과
+통과  test_impact_frame.py  5개 통과
+통과  test_input_hold.py  4개 통과
+통과  test_juice_v7.py  5개 통과
+통과  test_just_dash.py  6개 통과
+통과  test_k3_ults.py  29개 통과
+통과  test_k4_ults.py  10개 통과
+통과  test_k4fix.py  8개 통과
+통과  test_keybinds.py  8개 통과
+통과  test_lamps_zoom.py  7개 통과
+통과  test_light_shafts.py  7개 통과
+통과  test_lost_enemies.py  8개 통과
+통과  test_mapgen.py  4개 통과
+통과  test_meta.py  22개 통과
+통과  test_music_v2.py  3개 통과
+통과  test_music_v3.py  7개 통과
+통과  test_mutations.py  19개 통과
+통과  test_n1_options.py  4개 통과
+통과  test_n1_pad.py  7개 통과
+통과  test_n1_res.py  4개 통과
+통과  test_new_enemies.py  22개 통과
+통과  test_o3_fix.py  5개 통과
+통과  test_o3_heart_removal.py  7개 통과
+통과  test_o3_origin.py  37개 통과
+통과  test_o4_blades.py  6 개 통과
+통과  test_o4_bosses.py  5 개 통과
+통과  test_offscreen.py  8개 통과
+통과  test_options.py  17개 통과
+통과  test_origin_art.py  통과 test_portraits_and_card_exist
+통과  test_pause_curse.py  4개 통과
+통과  test_pause_forms.py  3개 통과
+통과  test_pipe_k1.py  ok   test_other_ultimates_finale_unchanged
+통과  test_pipe_wd.py  ok   test_dash_slot_is_bigger_and_fits_the_hud_row
+통과  test_pipe_x1.py  ok   test_other_ultimates_keep_their_lines
+통과  test_pistol.py  8개 통과
+통과  test_pistol_h5.py  6/6 통과
+통과  test_pistol_h6.py  6/6 통과
+통과  test_pistol_paths.py  7개 통과
+통과  test_pistol_wc.py  19개 통과
+통과  test_pistol_x3.py  10개 통과
+통과  test_pixel_assets.py  11개 통과
+통과  test_player.py  22개 통과
+통과  test_potion.py  5개 통과
+통과  test_practice.py  3개 통과
+통과  test_props_anim.py  9개 통과
+통과  test_q1_props.py  8개 통과
+통과  test_review_1129_f2.py  14개 통과
+통과  test_room_variants.py  5개 통과
+통과  test_rooms.py  21개 통과
+통과  test_runtime_deps.py  1개 통과
+통과  test_s2_pad_potion.py  4개 통과
+통과  test_safety.py  8개 통과
+통과  test_sfx.py  16개 통과
+통과  test_sfx_e3.py  7개 통과
+실패  test_sfx_e4.py  통과 test_orb_absorb_is_soft_and_varies_in_pitch
+통과 test_chain_and_pipe_ultimates_are_bigger_and_not_only_sub
+통과 test_charge_rises_and_full_is_a_short_clear_ding
+Pico2d is prepared.
+통과 test_e4_names_changed_and_e3_copy_is_kept_for_v
+통과 test_gains_match_the_tool_and_stay_under_the_cap
+통과 test_ki_lance_has_a_big_front_and_is_much_bigger
+통과 test_orb_absorb_is_soft_and_varies_in_pitch
+ Traceback (most recent call last):
+  File "C:\Users\ohama\orca\workspaces\2DGP-HAZE\w3-augments\tests\test_sfx_e4.py", line 184, in <module>
+    t()
+  File "C:\Users\ohama\orca\workspaces\2DGP-HAZE\w3-augments\tests\test_sfx_e4.py", line 59, in test_other_v6_files_are_byte_identical_to_e3
+    assert sorted(set(have) - changed - added) == sorted(want)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+통과  test_sfx_h7.py  fail 0
+통과  test_sfx_k2.py  11개 통과
+통과  test_sfx_room.py  4개 통과
+통과  test_sfx_s2.py  8개 통과
+통과  test_sfx_s3.py  9개 통과
+통과  test_sfx_s5.py  9개 통과
+통과  test_sfx_v1.py  ok   test_v1_swing_makes_the_one_zone_sound_of_1118
+통과  test_sfx_v3.py  6개 통과
+통과  test_sfx_v4.py  10개 통과
+실패  test_sfx_v5.py  
+ UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+Traceback (most recent call last):
+  File "C:\Users\ohama\orca\workspaces\2DGP-HAZE\w3-augments\tests\test_sfx_v5.py", line 238, in <module>
+    t()
+  File "C:\Users\ohama\orca\workspaces\2DGP-HAZE\w3-augments\tests\test_sfx_v5.py", line 78, in test_every_name_the_game_plays_has_its_own_v5_file
+    assert not missing, missing
+           ^^^^^^^^^^^
+AssertionError: ['mut_air_reset', 'mut_fan', 'mut_guard', 'mut_hover', 'mut_leech', 'mut_link_pull', 'mut_link_slam', 'mut_prison', 'mut_rain', 'mut_rain_land', 'mut_rebound', 'mut_recall', 'mut_seek', 'mut_veil_block', 'mut_veil_up', 'mut_vent']
+
+통과  test_sfx_v6.py  10개 통과
+통과  test_sprites.py  7개 통과
+통과  test_stage.py  41개 통과
+통과  test_steam_jet.py  3개 통과
+통과  test_test_mode.py  2개 통과
+통과  test_title_storm.py  16개 통과
+통과  test_tools.py  9개 통과
+통과  test_transition.py  3개 통과
+통과  test_tutorial.py  6개 통과
+통과  test_u1_postfx.py  5개 통과
+통과  test_u1_text.py  10개 통과
+통과  test_u1_ui.py  9개 통과
+통과  test_ui_core.py  17개 통과
+통과  test_ui_skin.py  84개 통과
+통과  test_ultimate.py  17개 통과
+통과  test_w1_moves.py  20 개 통과
+통과  test_w1_relic.py  14개 통과
+통과  test_w2_frames.py  모두 통과 (5개)
+통과  test_w2_mutations.py  모두 통과 (18개)
+통과  test_w2_reach.py  모두 통과 (3개)
+통과  test_w3_frames.py  모두 통과 (1개)
+통과  test_w3_mutations.py  25/25 통과
+통과  test_w3_practice.py  5개 통과
+통과  test_wall_bounce.py  4개 통과
+통과  test_waves.py  3개 통과
+통과  test_weapon_art.py  8개 통과
+통과  test_weapon_moves.py  5개 통과
+통과  test_y3_plunge_dash3.py  9개 통과
+통과  test_zone_card.py  5개 통과

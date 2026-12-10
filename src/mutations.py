@@ -137,6 +137,21 @@ ORBIT_GUARD = (170, 1.2)  # 검 방패: (쳐내는 거리 px, 쉬는 시간 초)
 ORBIT_DASH = (150, 0.6)   # 휘도는 검: (반지름 px, 피해 배율)
 ORBIT_PULSE = (70, 30, -1, 2)   # 진홍 호흡: (이 위면, 이 아래면, 위일 때 적중 게이지 +, 아래일 때 +)
 PRISON = (0.55, 2.5, 3.0)  # 검 감옥: (가둔 뒤 꽂히기까지 초, 피해 배율, 다시 쓰기까지 초)
+# W3 (2026-12-11) 무기마다 둘 더 (있는 갈래에 기본 카드로, 사용자 확인 전). 숫자만 올리는 카드는 없다
+AIR_RESET = 0.5           # 구름 밟기: 공중 적중이 2단 점프를 다시 채운 뒤 다음까지 (초)
+BRINK_ZONES = ('CRITICAL',)   # 벼랑 끝 베기: 이 구간에서 대시 공격이 표식을 한 번에 다 새긴다 (철파이프)
+SEEK_RANGE = 700.0        # 유도 도탄: 튕긴 총알이 찾는 적까지 거리 (px)
+HOVER = (0.14, 1.2)       # 반동 체공: (한 발마다 떠 있는 초, 한 번 뜬 동안 모두 합해 최대 초)
+VENT = (15, 210, 0.8)     # 방열 주먹: (태우는 게이지 %, 폭발 반지름 px, 피해 = 그 강타 피해 x)
+REBOUND = 0.8             # 되튐: 벽에서 튕겨 나오는 속도 비율 (한 번)
+LINK_SLAM = (0.8, 0.6, 520.0)   # 끌어 맞대기: (피해 = 사슬 기본 피해 x, 기절 초, 끌려가는 처음 속도 px/s)
+PIERCE_MARK_GAP = 1.0     # 꿰는 표식: 같은 적에 다시 쌓이기까지 (초)
+RECALL = 0.45             # 검 거두기: 돌아오는 검 한 자루의 피해 (기본 피해 x)
+VEIL_GUARD = 0.5          # 검 장막: 막은 뒤 무적 (초)
+# W3 흡혈 (공통 갈래에 하나씩, 방마다 상한. 사용자 확인 전)
+EMBER_FEAST = (4, 12)     # 불길 포식: 위험 구간 처치마다 체력 +, 방마다 최대 (W3 봇 통판 뒤 5·20에서 낮춤)
+BLOOM_FEAST = (6, 5, 10)  # 피 거름: 각성 구간 처치 때 (게이지 -%, 체력 +, 방마다 최대) (W3 봇 통판 뒤 7·21에서 낮춤)
+DASH_FEAST = (5, 10)      # 처형의 숨: 표식 처형이 맞을 때마다 체력 +, 방마다 최대 (W3 봇 통판 뒤 8·24에서 낮춤)
 OFFER_WEIGHTS = {'owned': 3.0, 'held': 2.0, 'common': 1.0}     # 2026-11-26: 안 든 무기의 갈래('other' 0.2)는 아예 나오지 않는다
 OFFER_PARTNER = 3.0       # 진화 하나를 가졌을 때, 그 진화와 짝인 합성의 다른 갈래가 나오는 무게 (가진 갈래 무게에 곱한다)
 
@@ -163,6 +178,12 @@ MUTATIONS = {
     'ember_guard': {'family': 'ember', 'name': '그을린 피부', 'desc': f'위험 구간 받는 피해 -{round((1 - EMBER_GUARD) * 100)}%'},
     'ember_burst': {'family': 'ember', 'name': '불씨 폭주', 'desc': f'오버로드 폭발이 주변 적에게도 피해 {EMBER_BURST[1]}을 줍니다'},
     'ember_cool': {'family': 'ember', 'name': '방열판', 'desc': f'오버로드 피해 -{round((1 - EMBER_COOL) * 100)}%'},
+    'ember_feast': {'family': 'ember', 'name': '불길 포식', 'leech': True,
+                    'desc': f'위험 구간에서 처치하면 체력 +{EMBER_FEAST[0]} (방마다 {EMBER_FEAST[1]}까지)',
+                    'play': '게이지를 90% 위에 붙들어 둔 채 마무리를 노리게 된다 (오버로드와 회복 사이 줄타기)'},
+    'bloom_feast': {'family': 'bloom', 'name': '피 거름', 'leech': True,
+                    'desc': f'각성 구간 처치 때 게이지 {BLOOM_FEAST[0]}%를 체력 {BLOOM_FEAST[1]}로 (방마다 {BLOOM_FEAST[2]}까지)',
+                    'play': '체력이 깎이면 각성 게이지를 체력으로 바꿔 쓴다 (게이지가 각성 아래로 떨어질 위험을 진다)'},
     'hollow_leech': {'family': 'hollow', 'name': '굶주림', 'desc': f'페이드 구간 적중마다 체력 +{HOLLOW_LEECH}'},
     'hollow_dash': {'family': 'hollow', 'name': '빈 몸', 'desc': f'페이드 구간 대시 충전 시간 -{round((1 - HOLLOW_DASH) * 100)}%'},   # v8: '가쁜 숨'과 겹쳐 페이드에서만
     'hollow_floor': {'family': 'hollow', 'name': '마지막 숨', 'desc': f'게이지가 0%가 되면 {int(HOLLOW_FLOOR)}%로 회복합니다 (판마다 한 번)'},
@@ -181,14 +202,21 @@ MUTATIONS = {
     'air_power': {'family': 'pipe_air', 'name': '낙차', 'desc': f'공중 공격 피해 +{round((AIR_POWER - 1) * 100)}%'},
     'air_hang': {'family': 'pipe_air', 'name': '체공', 'desc': '공중에서 적을 맞히면 잠시 공중에 머뭅니다'},
     'air_lift': {'family': 'pipe_air', 'name': '띄우기', 'desc': '땅에서 위로 공격한 적이 더 높이 뜹니다'},
+    'air_reset': {'family': 'pipe_air', 'name': '구름 밟기', 'desc': '공중에서 적을 맞히면 2단 점프가 다시 찹니다',
+                  'play': '땅에 내려오지 않고 적 머리 위에서 치고 뛰고 치기를 이어 간다'},
     'air_evo': {'family': 'pipe_air', 'tier': 'evo', 'ready': True, 'name': '낙뢰 내려찍기', 'desc': '내려찍기로 착지하면 번개 기둥과 충격파가 일어납니다'},
     'dashcut_power': {'family': 'pipe_dash', 'name': '쾌속 베기', 'desc': f'대시 공격 피해 +{round((DASHCUT_POWER - 1) * 100)}%'},
     'dashcut_refund': {'family': 'pipe_dash', 'name': '깊은 표식', 'desc': '대시 공격의 표식이 한 번에 2개 쌓입니다'},   # 11/24 '흐름'(대시 충전)은 기본이 됐다
     'dashcut_wide': {'family': 'pipe_dash', 'name': '넓은 궤적', 'desc': f'대시 공격의 판정 폭 +{round((DASHCUT_WIDE - 1) * 100)}%'},
+    'dashcut_brink': {'family': 'pipe_dash', 'name': '벼랑 끝 베기', 'desc': '위험 구간에서 대시 공격이 표식 셋을 한 번에 새깁니다',
+                      'play': '게이지를 90% 위로 올린 순간 대시 한 번으로 처형한다 (오버로드 직전을 일부러 탄다)'},
     'dashcut_evo': {'family': 'pipe_dash', 'tier': 'evo', 'ready': True, 'name': '섬광 베기', 'desc': '지나간 자리를 0.3초 뒤에 한 번 더 벱니다'},
     'dash_extra': {'family': 'dash', 'name': '여분의 숨', 'desc': '대시 +1칸'},
     'dash_iframe': {'family': 'dash', 'name': '미끄러짐', 'desc': f'대시 무적 +{DASH_IFRAME}초'},
     'dash_recharge': {'family': 'dash', 'name': '가쁜 숨', 'desc': f'대시 충전 시간 -{round((1 - DASH_RECHARGE) * 100)}%'},
+    'dash_feast': {'family': 'dash', 'name': '처형의 숨', 'leech': True,
+                   'desc': f'표식 처형이 맞으면 체력 +{DASH_FEAST[0]} (방마다 {DASH_FEAST[1]}까지)',
+                   'play': '대시 공격으로 표식 셋을 채워 처형하는 흐름이 곧 회복이 된다'},
     'dash_evo': {'family': 'dash', 'tier': 'evo', 'ready': True, 'name': '잔영 대시', 'desc': '대시한 자리에 남은 분신이 한 번 더 공격합니다'},
     # v7 사슬 갈래
     'gather_more': {'family': 'chain_gather', 'name': '이중 갈고리', 'desc': '사슬로 끌어오는 적 +1'},
@@ -200,11 +228,16 @@ MUTATIONS = {
     'pierce_through': {'family': 'chain_pierce', 'name': '꿰뚫기', 'desc': '사슬이 적을 관통해 모두 맞힙니다'},
     'pierce_ramp': {'family': 'chain_pierce', 'name': '가속 고리', 'desc': f'관통할 때마다 피해 +{round(PIERCE_RAMP * 100)}%'},
     'pierce_reach': {'family': 'chain_pierce', 'name': '긴 사슬', 'desc': f'사슬 사거리 +{round((PIERCE_REACH - 1) * 100)}%'},
+    'pierce_mark': {'family': 'chain_pierce', 'name': '꿰는 표식', 'desc': '사슬에 맞은 적에게 대시 표식이 쌓입니다',
+                    'play': '사슬로 줄 세워 맞힌 뒤 대시 공격 한 번으로 처형까지 잇는다'},
     'pierce_evo': {'family': 'chain_pierce', 'tier': 'evo', 'ready': True, 'name': '반사 사슬',
                    'desc': f'사슬이 벽에서 {PIERCE_BOUNCES}번 튕깁니다'},
     'link_bind': {'family': 'chain_link', 'name': '사슬 묶기', 'desc': f'걸린 적 둘을 묶어 피해의 {round(LINK_SHARE[0] * 100)}%를 나눠 받게 합니다'},
     'link_share': {'family': 'chain_link', 'name': '공명', 'desc': f'걸린 적 둘을 묶고, 나눠 받는 피해가 {round(LINK_SHARE[1] * 100)}%가 됩니다'},
     'link_burst': {'family': 'chain_link', 'name': '연쇄 폭발', 'desc': f'걸린 적 둘을 묶고, 묶인 적을 처치하면 폭발합니다 (피해 {LINK_BURST[1]})'},
+    'link_swap': {'family': 'chain_link', 'name': '끌어 맞대기',
+                  'desc': '걸린 적 둘을 묶고, 교체기를 쓰면 서로 끌려와 부딪힙니다',
+                  'play': '사슬로 묶어 두고 무기를 바꾸는 순간 떨어진 적을 한데 모은다'},
     'link_evo': {'family': 'chain_link', 'tier': 'evo', 'ready': True, 'name': '헤이즈 그물',
                  'desc': f'걸린 적을 모두 그물로 묶습니다. 피해의 {round(LINK_SHARE[1] * 100)}%를 나눠 받습니다'},
     # v7 쌍권총 갈래
@@ -216,6 +249,8 @@ MUTATIONS = {
     'ric_bounce': {'family': 'pistol_ricochet', 'name': '도탄', 'desc': '총알이 벽에서 한 번 튕깁니다'},
     'ric_power': {'family': 'pistol_ricochet', 'name': '튕긴 탄', 'desc': f'튕긴 총알 피해 +{round((RIC_POWER - 1) * 100)}%'},
     'ric_more': {'family': 'pistol_ricochet', 'name': '추가 도탄', 'desc': '총알이 벽에서 튕기는 횟수 +1'},
+    'ric_seek': {'family': 'pistol_ricochet', 'name': '유도 도탄', 'desc': '벽에 맞은 총알이 튕겨 가까운 적에게 꺾여 듭니다',
+                 'play': '적을 직접 겨누지 않고 벽·바닥을 쏴서 엄폐 뒤의 적을 맞힌다'},
     'ric_evo': {'family': 'pistol_ricochet', 'tier': 'evo', 'ready': True, 'name': '연쇄 도탄',
                 'desc': f'적을 맞힌 총알이 가까운 적에게 최대 {RIC_CHAIN[0]}번 튕깁니다'},
     'dshot_auto': {'family': 'pistol_dash', 'name': '질주 사격', 'desc': '대시하는 동안 자동으로 쏩니다'},
@@ -224,15 +259,22 @@ MUTATIONS = {
     'dshot_reload': {'family': 'pistol_dash', 'name': '대시 장전', 'desc': '대시하면 쌍권총 장전이 바로 끝납니다'},   # W-C 2026-11-29
     'dshot_evo': {'family': 'pistol_dash', 'tier': 'evo', 'ready': True, 'name': '탄막 회피',
                   'desc': f'대시가 끝난 자리에서 {DSHOT_RING[0]}방향으로 탄막을 쏩니다'},
+    'dshot_hover': {'family': 'pistol_dash', 'name': '반동 체공', 'desc': '공중에서 쏘면 반동으로 잠시 떠 있습니다',
+                    'play': '뛰어올라 공중에 떠서 쏘며 바닥 공격을 넘긴다 (탄창이 비면 떨어진다)'},
     # v7 건틀릿 갈래
     'charge_fast': {'family': 'gauntlet_charge', 'name': '고속 충전', 'desc': f'건틀릿 충전 시간 -{round((1 - CHARGE_FAST) * 100)}%'},
     'charge_power': {'family': 'gauntlet_charge', 'name': '꽉 쥔 주먹', 'desc': f'끝까지 충전한 강타 피해 +{round((CHARGE_POWER - 1) * 100)}%'},
     'charge_parry': {'family': 'gauntlet_charge', 'name': '쳐내기', 'desc': '충전하는 동안 가까이 온 적 투사체를 쳐냅니다'},   # v8: '버팀 자세'(받는 피해 -30%) 대신
     'charge_evo': {'family': 'gauntlet_charge', 'tier': 'evo', 'ready': True, 'name': '헤이즈 붕괴',
                    'desc': '끝까지 충전한 강타가 처음 맞힌 자리에서 폭발합니다'},
+    'charge_vent': {'family': 'gauntlet_charge', 'name': '방열 주먹',
+                    'desc': f'위험 구간의 완충 강타가 게이지 {VENT[0]}%를 태워 터집니다',
+                    'play': '오버로드가 다가오면 끝까지 모아 쳐서 게이지를 빼는 배기 밸브로 쓴다'},
     'crash_knock': {'family': 'gauntlet_crash', 'name': '밀어내기', 'desc': f'건틀릿 넉백 +{round((CRASH_KNOCK - 1) * 100)}%'},
     'crash_wall': {'family': 'gauntlet_crash', 'name': '벽꽝', 'desc': f'날아간 적이 벽에 부딪히면 강타 피해의 {round(CRASH_WALL * 100)}%를 입습니다'},
     'crash_stun': {'family': 'gauntlet_crash', 'name': '뇌진탕', 'desc': f'날아간 적이 멈추면 {CRASH_STUN}초 기절'},
+    'crash_rebound': {'family': 'gauntlet_crash', 'name': '되튐', 'desc': '벽에 부딪힌 적이 튕겨 되돌아옵니다',
+                      'play': '벽 쪽으로 날린 적이 되돌아오는 순간에 다음 주먹을 맞춘다 (벽 앞 탁구)'},
     'crash_evo': {'family': 'gauntlet_crash', 'tier': 'evo', 'ready': True, 'name': '연쇄 충돌',
                   'desc': '날아간 적에게 부딪힌 적도 함께 날아갑니다'},
     'counter_power': {'family': 'gauntlet_counter', 'name': '맞받아치기', 'desc': '공격을 준비 중인 적에게 강타 피해 2배'},
@@ -245,6 +287,8 @@ MUTATIONS = {
                      'desc': f'박힌 검 하나마다 그 적이 받는 피해 +{round(STICK_WOUND * 100)}%'},
     'bstick_burst': {'family': 'blades_stick', 'name': '터뜨리기', 'desc': '3타가 박힌 검을 뽑아 터뜨립니다'},
     'bstick_mark': {'family': 'blades_stick', 'name': '표식 검', 'desc': '검이 박힐 때마다 대시 표식이 쌓입니다'},
+    'bstick_recall': {'family': 'blades_stick', 'name': '검 거두기', 'desc': '대시하면 박힌 검이 뽑혀 돌아오며 벱니다',
+                      'play': '찔러 박아 두고 뒤로 대시해 빠지면서 검을 거둬 벤다 (치고 빠지기)'},
     'bstick_evo': {'family': 'blades_stick', 'tier': 'evo', 'ready': True, 'name': '검 비',
                    'desc': f'검이 {STICK_MAX}자루 박히면 그 적 위로 검 여섯이 쏟아집니다'},
     'bret_cut': {'family': 'blades_return', 'name': '되돌아 베기', 'desc': '1·2타의 검이 돌아오며 한 번 더 벱니다'},
@@ -256,6 +300,8 @@ MUTATIONS = {
     'borbit_dash': {'family': 'blades_orbit', 'name': '휘도는 검', 'desc': '대시가 끝나면 검이 몸 둘레를 돌며 벱니다'},
     'borbit_pulse': {'family': 'blades_orbit', 'name': '진홍 호흡',
                      'desc': f'게이지 {ORBIT_PULSE[0]}% 위에서는 덜, {ORBIT_PULSE[1]}% 아래에서는 더 오릅니다'},
+    'borbit_veil': {'family': 'blades_orbit', 'name': '검 장막', 'desc': '강화(E)를 쓰면 떠 있는 검이 공격 한 번을 막습니다',
+                    'play': '보스의 큰 공격 예고를 보고 E를 눌러 한 대를 받아 낸다'},
     'borbit_evo': {'family': 'blades_orbit', 'tier': 'evo', 'ready': True, 'name': '검 감옥',
                    'desc': '대시 공격에 맞은 적을 검 여섯이 가두고 꿰뚫습니다'},
     # v7 합성 (진화 둘)
@@ -278,6 +324,10 @@ MUTATIONS = {
                       'name': '교체 연무',
                       'desc': f'교체기 대기 시간 {DUO_MIST[0]}초. 쓸 때마다 게이지 -{int(DUO_MIST[1])}%'},
 }
+
+# W3 (2026-12-11)에 더한 카드: 무기마다 둘 + 흡혈 셋. 예전 갈래별 카드 수를 세는 테스트는 이것을 빼고 센다 (새 카드는 test_w3_mutations.py)
+W3_CARDS = ('air_reset', 'dashcut_brink', 'ric_seek', 'dshot_hover', 'charge_vent', 'crash_rebound', 'link_swap', 'pierce_mark',
+            'bstick_recall', 'borbit_veil', 'ember_feast', 'bloom_feast', 'dash_feast')
 
 # 방 보상 -> (이름, 아이콘, 글자 색). 무게는 REWARD_WEIGHTS.
 REWARDS = {
@@ -540,10 +590,21 @@ def dash_invuln_extra(player):
 
 
 def on_air_hit(player):
-    """공중에서 맞혔다: '체공'이면 잠깐 떨어지지 않는다."""
+    """공중에서 맞혔다: '체공'이면 잠깐 떨어지지 않는다. W3 '구름 밟기'(철파이프)면 2단 점프가 다시 찬다."""
     if has(player, 'air_hang') and not player.on_ground:
         player.vy = max(player.vy, 0.0)
         player.hang_left = AIR_HANG
+    if (has(player, 'air_reset') and not player.on_ground and _wielding(player, 'pipe')
+            and getattr(player, 'air_reset_left', 0.0) <= 0 and player.jump_count >= config.MAX_JUMPS):
+        player.jump_count = config.MAX_JUMPS - 1
+        player.air_reset_left = AIR_RESET
+        effects.spawn_ring(player.x, player.y + 6, FAMILIES['pipe_air']['color'], radius_max=70, life=0.2)
+        effects.spawn('dust-land', player.x, player.y, duration=0.25)
+        assets.play_new('mut_air_reset', 'double_jump')
+
+
+def _wielding(player, weapon_id):
+    return getattr(getattr(player, 'weapon', None), 'weapon_id', None) == weapon_id
 
 
 def damage_mult(player):
@@ -762,3 +823,122 @@ def on_enhanced_hit(player, enemy, damage):
         ex, ey = enemy.center
         effects.spawn_ring(ex, ey, FAMILIES['tide']['color'])
         _blast(player, ex, ey, TIDE_WAVE[0], damage * TIDE_WAVE[1], skip=enemy, color=FAMILIES['tide']['color'])
+
+
+# ----- W3 (2026-12-11) 무기 증강 열 개·흡혈 셋의 효과 (player·weapon·blades가 부른다) -----
+def tick(player, dt):
+    """한 프레임 (Player.update): 되돌림 시간, 땅에 닿으면 반동 체공 다시, 처치 흡혈, 강화가 끝나면 검 장막도 끝."""
+    player.air_reset_left = max(0.0, getattr(player, 'air_reset_left', 0.0) - dt)
+    player.mut_clock = getattr(player, 'mut_clock', 0.0) + dt
+    if player.on_ground:
+        for w in getattr(player, 'weapons', None) or ():
+            if w is not None and getattr(w, 'hover_air', 0.0):
+                w.hover_air = 0.0
+    kills = getattr(player, 'run_kills', 0)
+    seen = getattr(player, 'kills_seen', None)
+    player.kills_seen = kills
+    if seen is not None and kills > seen and player.state != 'DEAD':
+        on_kills(player, kills - seen)
+    if getattr(player, 'veil', False) and not player.gauge.enhanced:
+        player.veil = False
+
+
+def feast(player, key, amount, cap):
+    """흡혈 한 번: 이 방에서 key로 채운 양이 cap을 넘지 않게, 최대 체력을 넘지 않게. 실제로 채운 양을 돌려준다."""
+    room = getattr(player, 'feast_room', None)
+    if room is None:
+        room = player.feast_room = {}
+    used = room.get(key, 0)
+    give = int(min(amount, cap - used, player.max_hp - player.hp))
+    if give <= 0 or player.state == 'DEAD':
+        return 0
+    player.hp += give
+    room[key] = used + give
+    cx, cy = player.center
+    effects.spawn_bloom(cx, cy, LEECH_COLOR, big=True, life=0.3, strength=0.55)
+    effects.float_text(cx, cy + 90, f'+{give}', LEECH_COLOR, big=True)
+    assets.play_new('mut_leech', 'potion')
+    return give
+
+
+LEECH_COLOR = (255, 120, 140)     # 흡혈 숫자·빛 (물약 초록과 다르게 핏빛)
+
+
+def on_kills(player, n):
+    """적을 n마리 쓰러뜨렸다 (run_kills가 늘었다): 불길 포식(위험), 피 거름(각성, 게이지를 대가로)."""
+    zone = _zone(player)
+    if has(player, 'ember_feast') and zone == 'CRITICAL':
+        feast(player, 'ember', EMBER_FEAST[0] * n, EMBER_FEAST[1])
+    if has(player, 'bloom_feast') and zone == 'AWAKE':
+        for _ in range(n):
+            if player.hp >= player.max_hp or getattr(player, 'feast_room', {}).get('bloom', 0) >= BLOOM_FEAST[2]:
+                break
+            player.gauge.add(-BLOOM_FEAST[0], 'feast')
+            feast(player, 'bloom', BLOOM_FEAST[1], BLOOM_FEAST[2])
+
+
+def on_execution(player, enemy):
+    """표식 처형이 맞았다 (DashExecution.on_hit): 처형의 숨."""
+    if has(player, 'dash_feast'):
+        feast(player, 'dash', DASH_FEAST[0], DASH_FEAST[1])
+
+
+def dash_mark_count(player, weapon_id):
+    """대시 공격 한 번에 쌓이는 표식 수: 기본 1, 철파이프 '깊은 표식' 2, 철파이프 '벼랑 끝 베기'면 위험 구간에서 한 번에 셋.
+    (W3: 철파이프 갈래는 철파이프의 대시 공격에만 걸린다)"""
+    if weapon_id != 'pipe':
+        return 1
+    if has(player, 'dashcut_brink') and _zone(player) in BRINK_ZONES:
+        return config.DASH_MARKS
+    return 2 if has(player, 'dashcut_refund') else 1
+
+
+def on_chain_hit(player, enemy, killed):
+    """사슬이 맞혔다: 꿰는 표식 (같은 적에 PIERCE_MARK_GAP초에 하나)."""
+    if not has(player, 'pierce_mark') or killed or not getattr(enemy, 'alive', False):
+        return
+    now = getattr(player, 'mut_clock', 0.0)
+    last = getattr(enemy, 'pierce_mark_at', None)
+    if last is not None and now - last < PIERCE_MARK_GAP:
+        return
+    enemy.pierce_mark_at = now
+    import weapon
+    weapon.stack_mark(player.weapon, enemy, 1)
+
+
+def on_dash_start(player):
+    """대시를 시작했다: 검 거두기."""
+    w = getattr(player, 'weapon', None)
+    if has(player, 'bstick_recall') and getattr(w, 'weapon_id', None) == 'blades':
+        w.recall()
+
+
+def on_enhance(player):
+    """E 강화를 켰다: 검 장막 (원형의 검을 든 동안)."""
+    if has(player, 'borbit_veil') and _wielding(player, 'blades'):
+        player.veil = True
+        player.weapon.raise_veil()
+
+
+def block_hit(player, source):
+    """맞기 직전 (Player.take_hit): 검 장막이 서 있으면 한 대를 막는다. 막았으면 True."""
+    if not getattr(player, 'veil', False) or not _wielding(player, 'blades'):
+        return False
+    player.veil = False
+    player.invuln_left = max(player.invuln_left, VEIL_GUARD)
+    player.weapon.veil_block(source)
+    return True
+
+
+def on_swap_strike(player):
+    """교체기가 나갔다: 끌어 맞대기 (사슬로 묶인 적들이 서로 끌려와 부딪힌다)."""
+    if not has(player, 'link_swap'):
+        return
+    chain = next((w for w in getattr(player, 'weapons', ()) if w is not None and w.weapon_id == 'chain'), None)
+    if chain is None:
+        return
+    import weapon
+    for net in [o for o in game_world.world[game_world.LAYER_EFFECT] if type(o) is weapon.LinkNet and o.active]:
+        members = net.alive_members()
+        if len(members) >= 2:
+            game_world.add_object(weapon.LinkSlam(chain, members), game_world.LAYER_EFFECT)

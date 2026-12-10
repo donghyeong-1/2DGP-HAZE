@@ -1,0 +1,23 @@
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+시드 8, 대시 공격 비율 0.0, 얹은 증강 -
+무기        갈래                      절대(철파이프=1)      같은 무기 대비    잃은 HP    사망
+pipe      (증강 없음)                      1.000         1.000     17.7    0%
+          연타 (pipe_combo)              0.920         0.920     15.4    0%
+          공중 (pipe_air)                0.975         0.975     17.2    0%
+          대시 베기 (pipe_dash)            0.945         0.945     17.5    0%
+pistol    (증강 없음)                      1.066         1.000     16.5    5%
+          연사 (pistol_rapid)            0.649         0.608     11.3    0%
+          도탄 (pistol_ricochet)           0.935         0.877     14.5    3%
+          대시 사격 (pistol_dash)           1.045         0.980     15.8    5%
+gauntlet  (증강 없음)                      0.960         1.000     17.1    0%
+          충전 (gauntlet_charge)           0.960         1.000     17.1    0%
+          충돌 (gauntlet_crash)           0.947         0.987     17.1    0%
+          반격 (gauntlet_counter)           0.829         0.864     16.0    0%
+chain     (증강 없음)                      1.248         1.000     20.6    5%
+          모으기 (chain_gather)           1.301         1.042     22.4    5%
+          관통 (chain_pierce)            1.084         0.869     19.5    3%
+          연결 (chain_link)              1.162         0.931     20.4    4%
+blades    (증강 없음)                      0.822         1.000     14.3    1%
+          박힌 검 (blades_stick)           0.765         0.931     13.7    2%
+          돌아오는 검 (blades_return)           0.701         0.853     12.0    0%
+          맴도는 검 (blades_orbit)           0.796         0.969     11.2    0%

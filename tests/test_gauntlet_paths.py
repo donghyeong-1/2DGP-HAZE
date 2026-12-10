@@ -51,7 +51,7 @@ def _enemy(room, p, dx, hp=9999, kind='slum'):
 def test_three_gauntlet_families_with_three_bases_and_a_ready_evolution():
     for fam in FAMS:
         assert mu.FAMILIES[fam]['weapon'] == 'gauntlet'
-        base = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'base']
+        base = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'base' and m not in mu.W3_CARDS]
         evo = [m for m, v in mu.MUTATIONS.items() if v['family'] == fam and mu.tier(m) == 'evo']
         assert len(base) == 3 and len(evo) == 1 and mu.MUTATIONS[evo[0]]['ready'], fam
 

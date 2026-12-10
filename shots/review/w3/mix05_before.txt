@@ -1,0 +1,7 @@
+UserWarning: Using SDL2 binaries from pysdl2-dll 2.32.10
+pipe none [3.528, 16.493, 0.004]
+pipe pipe_dash 0.931 15.9
+blades none [2.865, 11.64, 0.0]
+blades blades_orbit 0.94 9.0
+blades blades_stick 0.926 10.9
+blades blades_return 0.818 10.9

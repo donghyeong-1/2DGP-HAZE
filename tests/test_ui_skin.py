@@ -678,6 +678,8 @@ def _other_logs(skin_name):
 
     def prac():
         practice_mode.selected, practice_mode.player = 2, p
+        import practice
+        practice_mode.index['weapon'] = practice.WEAPONS.index('pistol')   # W3: 목록이 철파이프부터가 됐다. 그림은 예전처럼 쌍권총 줄로 잰다
     out['practice'] = _with_skin(skin_name, lambda: _draw_log(practice_mode, prac))
 
     def sfx():

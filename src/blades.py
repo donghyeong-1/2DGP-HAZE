@@ -65,6 +65,8 @@ RETURN_V = 2600.0                # 돌아오는 빠르기 (px/s)
 GHOST_EVERY = 0.02
 GHOST_LIFE = 0.26
 GHOST_ALPHA = (0.6, 0.36)        # 한두 자루 / 셋 이상
+RAIN_RISE = 70                   # W3 검 비: 날아가기 전에 모이는 높이 (주인공 머리 위 px)
+OVER_GLOW = 0.55                 # W3 섬광 위에 그리는 검(검 비·검 감옥) 뒤 주인공 색 빛의 세기
 GHOST_V = 700.0
 SMEAR_V = 1400.0
 SMEAR_TIME = 0.08
@@ -118,6 +120,7 @@ class HeroBlade:
         self.mv = (1.0, 0.0)
         self.stuck = None            # (x, 땅 y): 땅에 꽂혀 있다
         self.host = None             # W2 박힌 검: 박혀 있는 적 (그 적을 따라 다닌다)
+        self.over = False            # W3: 이 일을 하는 동안 섬광 위(세계 층 맨 위)에 주인공 빛과 함께 그린다 (검 비·검 감옥)
 
     @property
     def home(self):
@@ -127,18 +130,20 @@ class HeroBlade:
         a = math.radians(self.angle)
         return self.x + math.cos(a) * TIP, self.y + math.sin(a) * TIP
 
-    def order(self, *steps):
-        """새 할 일 (하던 일은 버린다)."""
+    def order(self, *steps, over=False):
+        """새 할 일 (하던 일은 버린다). over면 자리로 돌아올 때까지 섬광 위에 그린다."""
         self.script = list(steps)
         self.step = None
         self.stuck = None
         self.host = None
+        self.over = over
 
     def then(self, *steps):
         self.script.extend(steps)
 
     def snap_home(self):
         self.script, self.step, self.stuck, self.host = [], None, None, None
+        self.over = False
         self.x, self.y = self.rig.slot(self.i)
         self.angle = self.rig.slot_angle(self.i)
         self.ghosts.clear()
@@ -154,6 +159,7 @@ class HeroBlade:
     def _next(self):
         if not self.script:
             self.step = None
+            self.over = False                                      # W3: 일을 다 했으면 다시 몸 뒤·앞 층으로
             return
         s = self.script.pop(0)
         kind = s[0]
@@ -174,6 +180,14 @@ class HeroBlade:
             self.host = enemy
             self.step = dict(kind='lodge', e=enemy, ox=ox, oy=oy, ang=ang, left=dur)
             self.rig.events.append(('lodge', enemy))
+        elif kind == 'relodge':                                     # W3: 3타 쓸기에 나갔던 박힌 검이 그 적에게 돌아가 다시 박힌다 (소리·효과 없이)
+            _, enemy, ox, oy, ang, dur = s
+            if not getattr(enemy, 'alive', False):
+                self.host = None
+                self._next()
+                return
+            self.host = enemy
+            self.step = dict(kind='lodge', e=enemy, ox=ox, oy=oy, ang=ang, left=dur)
         elif kind == 'call':
             s[1]()
             self._next()
@@ -237,6 +251,7 @@ class HeroBlade:
                 self.x, self.y = hx, hy
                 self.angle = self.rig.slot_angle(self.i)
                 self.step = None
+                self.over = False
                 if self.rig.visible():
                     effects.spawn('blades-dock', int(hx), int(hy), duration=0.2)
                 return
@@ -399,14 +414,35 @@ class Rig:
                 b.draw()
 
     def draw_front(self):
-        """몸 앞: 잔상(먼저) -> 날아가는 검."""
+        """몸 앞: 잔상(먼저) -> 날아가는 검. 섬광 위에 그릴 검(over)은 draw_over가 맡는다."""
         base = GHOST_ALPHA[1] if self.crowded() else GHOST_ALPHA[0]
         for b in self.blades:
-            if b.ghosts:
+            if b.ghosts and not b.over:
                 b.draw_ghosts(base)
         for b in self.blades:
-            if not b.home:
+            if not b.home and not b.over:
                 b.draw()
+
+    def draw_over(self):
+        """W3 검 비·검 감옥: 이펙트 층 다음(세계 층 맨 위)에 그린다. 타격 섬광에 가리지 않고, 검마다 주인공 게이지 구간 색
+        빛을 받쳐 '주인공이 부린 검'으로 읽히게 한다 (N-00의 붉은 검 비와 갈린다)."""
+        over = [b for b in self.blades if b.over and not b.home]
+        if not over or not self.visible():
+            return
+        import effects
+        color = effects.zone_glow(self.owner)
+        glow = assets.image('light/bloom_128.png')
+        glow.opacify(OVER_GLOW)
+        for b in over:
+            x, y = (b.stuck[0], b.stuck[1] + 30) if b.stuck is not None else (b.x, b.y)
+            assets.draw_image_added(glow, int(x) // 2 * 2, int(y) // 2 * 2 - glow.h // 2, color=color, times=1)
+        glow.opacify(1.0)
+        base = GHOST_ALPHA[0]
+        for b in over:
+            if b.ghosts:
+                b.draw_ghosts(base)
+        for b in over:
+            b.draw()
 
 
 # =====================================================================================================
@@ -455,7 +491,10 @@ class Blades(Pipe):
     def draw_front(self):
         self.rig.draw_front()
 
-    def _hit(self, enemy, damage, gain, fx, big=False, color=None, shake=1.0, stop=1.0, blast=False, extra=True):
+    def draw_over(self):
+        self.rig.draw_over()
+
+    def _hit(self, enemy, damage, gain, fx, big=False, color=None, shake=1.0, stop=1.0, blast=False, extra=True, quiet=False):
         import mutations as mu
         if self._has('bstick_wound'):                              # W2 상처 벌리기: 박힌 검 하나마다
             damage *= 1 + mu.STICK_WOUND * min(mu.STICK_MAX, self.rig.lodged(enemy))
@@ -464,7 +503,7 @@ class Blades(Pipe):
             v = self.owner.gauge.value
             gain = max(0, gain + up) if v >= hi else gain + down if v <= lo else gain
         killed = super()._hit(enemy, damage, gain, fx, big=big, color=color or COLOR, shake=shake, stop=stop, blast=blast,
-                              extra=extra)
+                              extra=extra, quiet=quiet)
         assets.play_new('origin_blade_hit', 'hit_crystal')     # S5 N-00 전용 소리 (없으면 예전에 빌리던 소리)
         return killed
 
@@ -522,6 +561,7 @@ class Blades(Pipe):
         self.combo = self.combo % 3 + 1
         i = self.combo - 1
         finisher = self.combo == 3
+        self.return_hit = set()                                    # W3: 되돌아 베기는 한 번 휘두를 때 적마다 한 번
         self.hit_kind = 'finisher' if finisher else 'normal'
         self.cooldown = self.cooldown_max = COOLDOWN[i]          # W2: 철파이프 갈래(손목 풀기·마무리·낙차)는 원형의 검에 걸지 않는다
         self.combo_left = self.cooldown + config.PIPE_COMBO_WINDOW
@@ -576,16 +616,22 @@ class Blades(Pipe):
             half = FAN_DEG + 8
             struck = self._targets(lambda e: self._in_fan(e, cx, cy, ax, ay, reach, FAN_DEG))
             start, end = ang + half * side, ang - half * side
-            popped = self._burst_lodged() if self._has('bstick_burst') else []    # W2 터뜨리기: 박힌 검을 뽑아 터뜨린다
-            sweepers = self.rig.blades if self._has('bstick_burst') else self.rig.free()
-            for k, b in enumerate(self.rig.blades):
-                if b not in sweepers:
-                    continue
+            burst = self._has('bstick_burst')
+            popped = self._burst_lodged() if burst else []    # W2 터뜨리기: 박힌 검을 뽑아 터뜨린다
+            for k, b in enumerate(self.rig.blades):            # W3: 여섯 자루 모두 쓴다. 터뜨리기가 없으면 박힌 검은 쓸고 나서 그 적에게 다시 박힌다
+                st = b.step if b.host is not None and b.step and b.step.get('kind') == 'lodge' else None
+                host = b.host
                 r = (reach - TIP) * (0.55 + 0.09 * k)              # 가장 바깥 자루의 칼끝 = 사거리 끝
                 a0 = start + side * 6 * k
-                b.order(('to', cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r, a0, 0.05 + 0.012 * k, 'io'),
-                        ('arc', cx, cy, r, a0, end - side * 4 * (SLOTS - k), 0.13),
-                        ('wait', 0.04 + 0.01 * k), ('home',))
+                sweep = [('to', cx + math.cos(math.radians(a0)) * r, cy + math.sin(math.radians(a0)) * r, a0, 0.05 + 0.012 * k, 'io'),
+                         ('arc', cx, cy, r, a0, end - side * 4 * (SLOTS - k), 0.13), ('wait', 0.04 + 0.01 * k)]
+                if st is not None and not burst and getattr(host, 'alive', False):
+                    hx, hy = host.center
+                    b.order(*sweep, ('to', hx + st['ox'], hy + st['oy'], st['ang'], 0.08, 'io'),
+                            ('relodge', host, st['ox'], st['oy'], st['ang'], max(0.5, st['left'] - 0.35)))
+                    b.host = host                                  # 쓸러 나가 있는 동안에도 박힌 수로 센다 (상처 벌리기·검 비)
+                else:
+                    b.order(*sweep, ('home',))
             effects.add_trauma(config.SHAKE_FINISHER * 0.8)
             if self._has('bret_evo'):                              # W2 진화 '부채 베기': 조금 뒤 반대로 더 넓게 한 번 더
                 self.followup = (mu.FAN_BACK[0], lambda: self._fan_back(cx, cy, ax, ay, side))
@@ -660,21 +706,26 @@ class Blades(Pipe):
         floor = enemy.y
         fx = self._fx(False)
         share = self._damage(mu.RAIN_MULT / SLOTS)
-        assets.play_new('origin_rain_fall', 'chain_throw')
+        assets.play_new('mut_rain', 'chain_throw')                 # W3 주인공 쪽 소리 (N-00 검 비와 갈린다)
         rng = random.Random(int(ex) * 7 + int(floor))
         order = sorted(range(SLOTS), key=lambda k: rng.random())
+        p = self.owner
+        hx, hy = p.x, p.y + config.PLAYER_HB_H + RAIN_RISE         # W3: 먼저 주인공 머리 위로 모였다가 (주인공이 부른 검)
+        effects.spawn_ring(int(p.x), int(p.center[1]), effects.zone_glow(p))
 
         def land(x):
             effects.spawn('blades-rain', int(x), int(floor), duration=0.34)
+            assets.play_new('mut_rain_land')
             effects.add_trauma(0.18)
             for e in self._targets(lambda e: self._within(e, x, floor + 40, mu.RAIN_RADIUS), origin=(x, floor + 60)):
-                self._hit(e, share, 1, fx, shake=0.8, extra=False)
+                self._hit(e, share, 1, fx, shake=0.8, extra=False, quiet=True)   # W3: 섬광을 줄여 꽂힌 검이 보이게
         for slot, b in enumerate(self.rig.blades):
             k = order.index(slot)
             x = ex + (k - 2.5) * 30 + rng.uniform(-6, 6)
             top = floor + 300 + (k % 3) * 34
-            b.order(('to', x, top, 270, 0.12 + 0.015 * k, 'io'), ('wait', 0.05 * k), ('to', x, floor + 26, 270, 0.07, 'out'),
-                    ('call', lambda x=x: land(x)), ('stick', x, floor, 0.22), ('home',))
+            b.order(('to', hx + (slot - 2.5) * 16, hy + (slot % 2) * 14, 90, 0.07, 'out'),
+                    ('to', x, top, 270, 0.1 + 0.015 * k, 'io'), ('wait', 0.05 * k), ('to', x, floor + 26, 270, 0.07, 'out'),
+                    ('call', lambda x=x: land(x)), ('stick', x, floor, 0.22), ('home',), over=True)
 
     def _return_cut(self, b, damage, i):
         """되돌아 베기: 돌아오는 검이 지나는 길(검 자리 -> 등 뒤 제자리)의 적을 그 타 피해의 RETURN_CUT만큼 한 번 더."""
@@ -688,7 +739,11 @@ class Blades(Pipe):
             return
         ux, uy = dx / d, dy / d
         fx = self._fx(False)
+        done = getattr(self, 'return_hit', set())
         for e in self._targets(lambda e: self._seg(e, b.x, b.y, ux, uy, d, HALF[i]), origin=(b.x, b.y)):
+            if id(e) in done:
+                continue
+            done.add(id(e))
             self._hit(e, damage * mu.RETURN_CUT, 1, fx, extra=False)
             ex, ey = e.center
             self._shard(ex, ey, _deg(ux, uy))
@@ -704,7 +759,7 @@ class Blades(Pipe):
         half = FAN_DEG + 14
         start, end = ang - half * side, ang + half * side
         fx = self._fx(False)
-        assets.play_new('origin_fan', 'swing_critical')
+        assets.play_new('mut_fan', 'swing_critical')
         for k, b in enumerate(self.rig.blades):
             r = (reach - TIP) * (0.64 + 0.072 * k)
             a0 = start - side * 5 * k
@@ -735,8 +790,66 @@ class Blades(Pipe):
                 ('wait', 0.05), ('home',))
         self._shard(o.x, o.y, ang)
         effects.spawn_flare(o.x, o.y, COLOR, small=True)
-        assets.play_new('origin_blade_hit', 'hit_crystal')
+        assets.play_new('mut_guard', 'hit_crystal')
         self.guard_left = mu.ORBIT_GUARD[1]
+
+    def recall(self):
+        """W3 '검 거두기' (대시를 시작했다, mutations.on_dash_start): 박힌 검이 모두 뽑혀 주인공에게 돌아오며 박혔던 적과
+        돌아오는 길의 적을 벤다 (자루마다 RECALL, 한 적은 한 번 거둘 때 자루 수만큼까지)."""
+        import mutations as mu
+        p = self.owner
+        if p.weapon is not self or p.state == 'DEAD':
+            return
+        lodged = [b for b in self.rig.blades if b.host is not None and getattr(b.host, 'alive', False)]
+        if not lodged:
+            return
+        cx, cy = p.center
+        fx = self._fx(False)
+        assets.play_new('mut_recall', 'chain_throw')
+        for b in lodged:
+            host = b.host
+            hx, hy = b.x, b.y
+            dx, dy = cx - hx, cy - hy
+            d = math.hypot(dx, dy) or 1.0
+            ux, uy = dx / d, dy / d
+            b.order(('to', hx - ux * 24, hy - uy * 24, _deg(-ux, -uy), 0.04, 'io'), ('to', cx, cy, _deg(ux, uy), 0.12, 'out'), ('home',))
+            for e in self._targets(lambda e: e is host or self._seg(e, hx, hy, ux, uy, d, HALF[0]), origin=(hx, hy)):
+                self._hit(e, self._damage(mu.RECALL), 1, fx, extra=False)
+                ex, ey = e.center
+                self._shard(ex, ey, _deg(ux, uy))
+            effects.spawn('blades-pierce', int(hx), int(hy), duration=0.3)
+
+    def raise_veil(self):
+        """W3 '검 장막' (E를 켰다): 여섯 자루가 몸 앞에 한 번 모였다 제자리로 (막을 준비가 됐다는 표시)."""
+        p = self.owner
+        cx, cy = p.center
+        side = p.face_dir or 1
+        for k, b in enumerate(self.rig.blades):
+            if b.host is not None:
+                continue
+            y = cy - 60 + 24 * k
+            b.order(('to', cx + side * 56, y, 90, 0.08 + 0.01 * k, 'io'), ('wait', 0.16), ('home',))
+        assets.play_new('mut_veil_up', 'swing_critical')
+
+    def veil_block(self, source):
+        """W3 '검 장막'이 한 대를 막았다: 맞은 쪽에 검이 벽처럼 서서 튕겨 낸다."""
+        import mutations as mu
+        p = self.owner
+        cx, cy = p.center
+        sx = getattr(source, 'x', None)
+        side = (1 if sx >= p.x else -1) if sx is not None else (p.face_dir or 1)
+        x = cx + side * 50
+        for k, b in enumerate(self.rig.blades):
+            if b.host is not None:
+                continue
+            y = cy - 70 + 28 * k
+            b.order(('to', x, y, 90 if k % 2 else 270, 0.03, 'out'), ('wait', 0.22), ('home',))
+        effects.spawn_flare(x, cy, COLOR)
+        effects.spawn_ring(x, cy, mu.FAMILIES['blades_orbit']['color'], radius_max=90, life=0.2)
+        effects.add_trauma(config.SHAKE_HIT * 2)
+        effects.request_hit_stop(config.HIT_STOP)
+        effects.float_text(cx, cy + 110, '막음', mu.FAMILIES['blades_orbit']['color'], life=0.6)
+        assets.play_new('mut_veil_block', 'hit_crystal')
 
     def whirl(self):
         """휘도는 검 (대시가 끝났다, mutations.on_dash_end가 부른다): 여섯 자루가 몸 둘레를 한 바퀴 돌며 둘레의 적을 벤다."""
@@ -764,7 +877,7 @@ class Blades(Pipe):
             self._hit(e, self._damage(mult), config.GAIN_HIT, fx, shake=1.1, extra=False)
             ex, ey = e.center
             self._shard(ex, ey, _deg(ex - cx, ey - cy))
-        assets.play_new('origin_fan', 'swing_critical')
+        assets.play_new('mut_fan', 'swing_critical')
 
     def _in_fan(self, e, cx, cy, ax, ay, reach, deg):
         left, bottom, right, top = e.rect()
@@ -1099,8 +1212,11 @@ class BladesPrison:
             sx, sy = ex + math.cos(math.radians(a)) * 92, ey + math.sin(math.radians(a)) * 80
             self.spots.append(a)
             if weapon.rig.visible():
-                b.order(('wait', 0.02 * k), ('to', sx, sy, a + 180, 0.1, 'io'), ('wait', 2.0))
-        assets.play_new('origin_prison', 'chain_latch')
+                b.order(('wait', 0.02 * k), ('to', sx, sy, a + 180, 0.1, 'io'), ('wait', 2.0), over=True)
+        p = weapon.owner
+        if p is not None:                                          # W3: 주인공 쪽에서 나간다 (구간 색 고리)
+            effects.spawn_ring(int(p.x), int(p.center[1]), effects.zone_glow(p))
+        assets.play_new('mut_rain', 'chain_latch')                # W3: 여섯 자루가 둘러싸러 날아간다
 
     def update(self, dt):
         import mutations as mu
@@ -1112,11 +1228,12 @@ class BladesPrison:
             if w.rig.visible():
                 for a, b in zip(self.spots, w.rig.blades):
                     b.order(('to', ex + math.cos(math.radians(a)) * 20, ey + math.sin(math.radians(a)) * 18, a + 180, 0.05, 'out'),
-                            ('wait', 0.14), ('home',))
+                            ('wait', 0.14), ('home',), over=True)
             if getattr(e, 'alive', False):
                 effects.spawn('blades-prison', int(ex), int(ey), duration=0.42)
-                w._hit(e, w._damage(mu.PRISON[1]), config.GAIN_HIT, w._fx(False), big=True, shake=1.8, stop=1.5, extra=False)
-                assets.play_new('origin_blade_stick', 'chain_latch_heavy')
+                w._hit(e, w._damage(mu.PRISON[1]), config.GAIN_HIT, w._fx(False), big=True, shake=1.8, stop=1.5, extra=False,
+                       quiet=True)                                 # W3: 큰 별 섬광 대신 주인공 색 고리 (꽂힌 검이 보이게)
+                assets.play_new('mut_prison', 'chain_latch_heavy')
         if self.done and self.t >= self.wait + 0.1:
             game_world.remove_object(self)
 

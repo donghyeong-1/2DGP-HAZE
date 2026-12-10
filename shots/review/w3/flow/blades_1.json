@@ -1,0 +1,193 @@
+{
+ "seed": 1,
+ "weapons": [
+  "blades"
+ ],
+ "policy": "blades",
+ "owned": [
+  "borbit_guard",
+  "borbit_dash",
+  "borbit_evo",
+  "borbit_pulse",
+  "borbit_veil",
+  "gather_wall",
+  "bret_cut",
+  "gather_stun",
+  "bstick_wound",
+  "bret_quad",
+  "bret_reach"
+ ],
+ "blades_count": 9,
+ "by_weapon": {
+  "blades": 9,
+  "chain": 2
+ },
+ "picks": [
+  [
+   "stage1",
+   "borbit_guard",
+   [
+    "tide_chain",
+    "bret_reach",
+    "borbit_guard"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_dash",
+   [
+    "bloom_gain",
+    "curse:thirst",
+    "borbit_dash"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_evo",
+   [
+    "dash_extra",
+    "borbit_evo",
+    "hollow_dash"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_pulse",
+   [
+    "dash_extra",
+    "curse:lowcap",
+    "borbit_pulse"
+   ]
+  ],
+  [
+   "stage1",
+   "event:deal:blood",
+   [
+    "event:deal:blood",
+    "event:deal:heal",
+    "event:deal:shards",
+    "event:deal:skip"
+   ]
+  ],
+  [
+   "stage1",
+   "borbit_veil",
+   [
+    "bstick_recall",
+    "borbit_veil",
+    "dash_extra"
+   ]
+  ],
+  [
+   "stage1",
+   "gather_wall",
+   [
+    "link_swap",
+    "pierce_reach",
+    "gather_wall"
+   ]
+  ],
+  [
+   "stage2",
+   "form:skip",
+   [
+    "form:chain",
+    "form:skip"
+   ]
+  ],
+  [
+   "stage2",
+   "bret_cut",
+   [
+    "hollow_leech",
+    "bret_cut",
+    "ember_burst"
+   ]
+  ],
+  [
+   "stage2",
+   "gather_stun",
+   [
+    "gather_stun",
+    "curse:doom",
+    "dash_recharge"
+   ]
+  ],
+  [
+   "stage2",
+   "event:spring:normal",
+   [
+    "event:spring:normal",
+    "event:spring:awake",
+    "event:spring:critical"
+   ]
+  ],
+  [
+   "stage2",
+   "bstick_wound",
+   [
+    "curse:frail",
+    "bstick_wound",
+    "gather_evo"
+   ]
+  ],
+  [
+   "stage2",
+   "bret_quad",
+   [
+    "gather_evo",
+    "bloom_gain",
+    "bret_quad"
+   ]
+  ],
+  [
+   "stage3",
+   "form:skip",
+   [
+    "form:chain",
+    "form:skip"
+   ]
+  ],
+  [
+   "stage3",
+   "bret_reach",
+   [
+    "pierce_through",
+    "gather_evo",
+    "bret_reach"
+   ]
+  ]
+ ],
+ "log": {
+  "runs": 1,
+  "zone:hideout": 1,
+  "zone:stage1": 223,
+  "nav_assist": 37,
+  "shot_cards": 4,
+  "potion": 5,
+  "downs_hp": 5,
+  "downs_gauge": 16,
+  "fight_assist": 7,
+  "pedestal_shop": 9,
+  "event": 2,
+  "pedestal_gold": 2,
+  "pedestal_rift": 3,
+  "zone:stage2": 20232,
+  "zone:stage3": 53435
+ },
+ "notes": [
+  "전투 도움 stage1 (3, 1) Shaman (3306,120)",
+  "전투 도움 stage2 (4, 1) Enemy (947,120)",
+  "전투 도움 stage3 (1, 1) Eye (2754,890)",
+  "전투 도움 stage3 (1, 1) Eye (2732,890)",
+  "전투 도움 stage3 (2, 0) Eye (1026,1250)",
+  "전투 도움 stage3 (2, 0) Eye (66,230)",
+  "전투 도움 stage3 (4, 0) Eye (1854,1370)"
+ ],
+ "save_blades_out": false,
+ "frames": 79528,
+ "ended": "clear",
+ "crashes": 0,
+ "zone": "stage3",
+ "hp": 100
+}

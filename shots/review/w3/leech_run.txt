@@ -1,0 +1,60 @@
+### muts=[] mix=0
+구역      무기        봇          통과  평균 남은 체력  죽은 곳(싸움 번호별)
+stage1    pipe       stand       0%         -       {0: 1, 1: 3, 2: 3, 3: 1, 4: 2}
+stage1    pipe       dodge       0%         -       {2: 3, 3: 4, 4: 1, 5: 2}
+stage1    blades     stand       0%         -       {1: 1, 2: 1, 3: 2, 4: 3, 5: 3}
+stage1    blades     dodge       0%         -       {4: 7, 5: 3}
+stage1    chain      stand       0%         -       {1: 4, 2: 1, 3: 1, 4: 4}
+stage1    chain      dodge       0%         -       {0: 1, 1: 1, 3: 3, 4: 5}
+stage2    pipe       stand       0%         -       {1: 2, 2: 1, 3: 1, 4: 5, 5: 1}
+stage2    pipe       dodge       0%         -       {1: 1, 2: 1, 5: 3, 6: 1, 7: 4}
+stage2    blades     stand       0%         -       {2: 1, 4: 3, 5: 1, 6: 3, 7: 2}
+stage2    blades     dodge       0%         -       {4: 2, 5: 1, 6: 4, 7: 2, 8: 1}
+stage2    chain      stand       0%         -       {0: 1, 2: 2, 3: 1, 4: 2, 5: 4}
+stage2    chain      dodge       0%         -       {1: 1, 2: 2, 3: 1, 4: 2, 5: 2, 6: 1, 7: 1}
+시드 10개, 40초
+### muts=[] mix=0.5
+구역      무기        봇          통과  평균 남은 체력  죽은 곳(싸움 번호별)
+stage1    pipe       stand       0%         -       {1: 1, 2: 2, 3: 5, 4: 2}
+stage1    pipe       dodge       0%         -       {1: 1, 2: 2, 3: 2, 4: 2, 5: 3}
+stage1    blades     stand       0%         -       {1: 1, 3: 1, 4: 4, 5: 3, 6: 1}
+stage1    blades     dodge       0%         -       {3: 2, 4: 5, 5: 3}
+stage1    chain      stand       0%         -       {0: 1, 1: 2, 2: 3, 3: 2, 4: 2}
+stage1    chain      dodge       0%         -       {1: 2, 2: 1, 3: 1, 4: 5, 5: 1}
+stage2    pipe       stand       0%         -       {1: 1, 2: 1, 4: 4, 5: 2, 6: 2}
+stage2    pipe       dodge       0%         -       {3: 1, 4: 2, 5: 2, 6: 3, 7: 2}
+stage2    blades     stand       0%         -       {4: 2, 5: 2, 6: 3, 7: 2, 8: 1}
+stage2    blades     dodge      10%         0       {4: 3, 5: 1, 6: 4, 7: 1}
+stage2    chain      stand       0%         -       {1: 1, 2: 2, 4: 3, 5: 1, 6: 3}
+stage2    chain      dodge       0%         -       {2: 2, 3: 2, 4: 1, 5: 3, 6: 2}
+시드 10개, 40초
+### muts=[ember_feast bloom_feast dash_feast] mix=0
+구역      무기        봇          통과  평균 남은 체력  죽은 곳(싸움 번호별)
+stage1    pipe       stand       0%         -       {1: 2, 2: 1, 3: 2, 4: 2, 5: 2, 6: 1}
+stage1    pipe       dodge      20%        22       {2: 1, 8: 7}
+stage1    blades     stand      60%        27       {8: 4}
+stage1    blades     dodge      80%        34       {8: 2}
+stage1    chain      stand       0%         -       {2: 1, 4: 2, 5: 1, 6: 3, 7: 1, 8: 2}
+stage1    chain      dodge      20%        18       {5: 1, 6: 1, 8: 6}
+stage2    pipe       stand      10%         2       {2: 2, 4: 1, 5: 1, 6: 2, 7: 2, 8: 1}
+stage2    pipe       dodge      50%        54       {5: 1, 7: 1, 8: 3}
+stage2    blades     stand      80%        58       {8: 2}
+stage2    blades     dodge     100%        52       {}
+stage2    chain      stand      40%        16       {2: 1, 6: 1, 7: 1, 8: 3}
+stage2    chain      dodge      80%        42       {2: 1, 8: 1}
+시드 10개, 68초
+### muts=[ember_feast bloom_feast dash_feast] mix=0.5
+구역      무기        봇          통과  평균 남은 체력  죽은 곳(싸움 번호별)
+stage1    pipe       stand       0%         -       {1: 1, 2: 1, 4: 1, 5: 1, 6: 2, 7: 1, 8: 3}
+stage1    pipe       dodge      40%        28       {5: 1, 8: 5}
+stage1    blades     stand      80%        43       {8: 2}
+stage1    blades     dodge      70%        43       {8: 3}
+stage1    chain      stand       0%         -       {4: 3, 5: 3, 6: 2, 8: 2}
+stage1    chain      dodge      10%         1       {3: 1, 6: 1, 8: 7}
+stage2    pipe       stand      50%        44       {2: 1, 5: 1, 6: 2, 8: 1}
+stage2    pipe       dodge      60%        54       {8: 4}
+stage2    blades     stand      80%        59       {5: 1, 8: 1}
+stage2    blades     dodge      80%        61       {8: 2}
+stage2    chain      stand      10%        49       {2: 1, 6: 2, 7: 1, 8: 5}
+stage2    chain      dodge      60%        19       {8: 4}
+시드 10개, 70초

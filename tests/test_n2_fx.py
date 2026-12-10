@@ -4,7 +4,9 @@
 - 연출을 켜든 끄든(origin.BLADE_FX) 같은 싸움이 같은 패턴 순서·같은 피해로 흘러간다 (연출 난수는 n2_fx.RNG만 쓴다).
 - 눈 띠는 멈춤을 늘리지 않고, 멈춤이 끝나면 사라진다.
 - 방에 남는 자국은 상한이 있다(오래 싸워도 그리는 양이 늘지 않는다).
-- 3페이즈에는 화면 가장자리 연출이 하나만 깔린다.
+- 3페이즈에는 방 반응(재·배경 쪽 빛)이 하나만 깔린다.
+- (N2-fix) 보스의 큰 공격은 화면 가장자리를 붉히지 않는다: 붉은 가장자리는 주인공의 체력 낮음·기절 신호다.
+  큰 공격의 빛은 내려친 자리에서 번지고 짧다.
 """
 import os
 import random
@@ -122,12 +124,31 @@ def test_phase3_lays_one_screen_edge():
     assert not [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, n2_fx.Edge)]
 
 
+def test_boss_never_reddens_the_screen_edge():
+    """N2-fix 4: 주인공의 위험 신호(ui/vignette_red: 체력 낮음·기절)와 헷갈리지 않게, 보스 쪽은 화면 가장자리 빛을 쓰지 않는다."""
+    import inspect
+    import n2_fx
+    src = inspect.getsource(n2_fx)
+    assert 'n2-vignette' not in src and 'vignette_red' not in src
+
+
+def test_big_hit_light_spreads_from_the_hit_and_is_short():
+    import n2_fx
+    room, p, b = make(phase=3)
+    run(5)
+    n2_fx.room_hit(b, 'ult', (0.0, -1.0), x=b.x - 200, y=b.y - 100)
+    e = n2_fx.edge(b)
+    assert len(e.flares) == 1 and abs(e.flares[0][0] - (b.x - 200)) < 1
+    run(int(60 * (n2_fx.FLARE_LIFE + 0.05)))
+    assert not e.flares and n2_fx.FLARE_LIFE <= 0.4
+
+
 def test_n2_sheets_are_baked_not_runtime_rects():
     import inspect
     import n2_fx
     src = inspect.getsource(n2_fx)
     assert 'draw_rectangle' not in src and 'draw_line' not in src   # 실행 중 사각형·선으로 이펙트를 그리지 않는다
-    assert src.count('draw_rect_color') == 3                       # 눈 띠의 UI 띠(cut_in과 같은 검은 띠·위아래 테두리)만
+    assert src.count('draw_rect_color') == 1                       # 눈 띠의 UI 띠(cut_in과 같은 검은 띠)만 (N2-fix: 위아래 테두리는 구운 찢긴 빛)
     for name in origin_fx_names():
         assert os.path.exists(os.path.join(HERE, '..', 'assets', 'effects', name + '.png')), name
 

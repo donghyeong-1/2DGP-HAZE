@@ -82,8 +82,9 @@ class StuckBlade:
     def draw(self):
         sink = 0 if self.time > 0.06 else 10
         import n2_fx
-        n2_fx.stuck_glow(self.x, self.y, self.time)                     # N2: 꽂힌 자리의 금·새는 빛
+        n2_fx.stuck_under(self)                                         # N2: 꽂힌 자리의 금·새는 빛, 검 몸의 불길 (꽂혀 있는 내내)
         sprites.draw('origin_blade_stuck', 1, int(self.x) // 2 * 2, int(self.y - sink) // 2 * 2, 1)
+        n2_fx.stuck_over(self)                                          # N2: 심의 박동, 뽑히기 직전 밝아짐
 
 
 class Pillar:
@@ -282,7 +283,7 @@ class GreatBlade:
                 origin_fx.impact(self.x, self.floor, 'ult')                  # N1: 큰 바닥 금(오래 남는다)·먼지 고리·멈춤
                 import n2_fx
                 if _owner_alive(o):
-                    n2_fx.room_hit(o, 'ult', (0.0, -1.0))                   # N2: 천장 먼지·빛 흔들림·화면 가장자리·아래로 밀림
+                    n2_fx.room_hit(o, 'ult', (0.0, -1.0), self.x, self.floor)   # N2: 천장 먼지·빛 흔들림·닿은 자리에서 번지는 빛·아래로 밀림
                 assets.play_new('n1_great_crack')
                 effects.ground_slam(self.x, self.floor, 1.2, (255, 120, 140))
                 assets.play_new('origin_great_impact', 'ult_final_gauntlet')

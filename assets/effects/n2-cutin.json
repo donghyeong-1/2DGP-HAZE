@@ -1,18 +1,17 @@
 {
  "id": "fx/n2-cutin",
- "frames": 2,
+ "frames": 1,
  "frameSize": [
-  84,
-  24
+  396,
+  112
  ],
  "columns": 1,
  "fps": 1,
  "loop": false,
  "pivot": [
-  42,
-  12
+  198,
+  56
  ],
- "scale": 4,
- "variants": 2,
- "source": "tools/fx_n2.py: assets/sprites/pixellab/origin_v6/face_a·face_b (PixelLab) 눈 띠를 64색으로"
+ "scale": 2,
+ "source": "tools/fx_n2.py: assets/sprites/pixellab/origin_v6/raw_cutin/eyes_1x.png (PixelLab create_image_pro, 간수 화풍 기준) 양옆 끝을 찢어 64색으로"
 }

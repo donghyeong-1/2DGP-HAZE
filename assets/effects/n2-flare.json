@@ -1,16 +1,16 @@
 {
- "id": "fx/n2-vignette",
+ "id": "fx/n2-flare",
  "frames": 1,
  "frameSize": [
-  960,
-  540
+  560,
+  220
  ],
  "columns": 1,
  "fps": 30,
  "loop": false,
  "pivot": [
-  0,
-  0
+  280,
+  200
  ],
  "scale": 2,
  "duration": 0.03333333333333333,

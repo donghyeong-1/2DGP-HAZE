@@ -504,3 +504,4 @@ OpenAI 내장 이미지 생성 도구로 직접 생성(모델명 미제공, 이�
   - 다시 그린 시트: `b1-burst`(1단계), `b1-storm`(가운데 흰 덩이 줄임), `b1-ult-crack`(바닥 윗면 좌우 금).
   - 대검 `b1_greatblade_1.png`를 120x534 → 204x908로 늘렸다. 1배 도트 그림을 최근접으로 1.7배 늘린 뒤 2배 했다. 테두리는 늘린 뒤 다시 칠했다.
   - 이용 조건 없음(우리 것).
+- 2026-12-11: N2-fix: 눈 띠 그림 `assets/sprites/pixellab/origin_v6/raw_cutin/eyes_1x.png` — **PixelLab** `create_image_pro`(구독, 기준 = 우리 N-00 얼굴 그림, 화풍 = 우리 간수 그림)로 새로 생성, `assets/effects/n2-cutin.png`는 그것의 양옆을 찢어 60색으로 구운 것(`tools/fx_n2.py`). 눈 띠 채움 `n2-cutin-fx`, 닿은 자리에서 번지는 빛 `n2-flare`(+ 빛 시트): **code-drawn**(`tools/fx_n2.py`, fxkit). 화면 가장자리 붉은 기운 `n2-vignette`는 지웠다(주인공 신호와 헷갈려서). 이용 조건은 PixelLab 약관(맨 끝 표의 PixelLab 칸)과 우리 것.

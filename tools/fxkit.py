@@ -351,6 +351,7 @@ class Particles:
         self.sparks = sparks or ramp
         self.heat = heat_ramp(ramp)                  # FLAME이 식어 가는 색
         self.cool_pow = 0.62
+        self.flame_glow = 1.0                        # N2-fix: 불덩이마다 번지는 빛의 배율 (1 = 예전 그대로)
         self.items = []
 
     def spawn(self, kind, x, y, vx, vy, life, size=1.0, delay=0.0, ramp=None):
@@ -444,7 +445,7 @@ class Particles:
                     if i <= 3 and r > 1.8:
                         p.blob(x - r * 0.28, y - r * 0.34, r * 0.36, heat[max(0, i - 1)], sd + 3.7)   # 밝은 심
                     if i < 6:
-                        p.glow(x, y, r * 2.4 + 2, heat[i], 26 * (1 - u))
+                        p.glow(x, y, r * 2.4 + 2, heat[i], 26 * (1 - u) * self.flame_glow)
             elif q['k'] == CHUNK:
                 shape = CHUNKS[int(q['seed']) % len(CHUNKS)]
                 for cx_, cy_ in shape[:max(1, int(len(shape) * (1 - u * 0.7) + 0.5))]:  # 날아가며 칸이 떨어져 나간다

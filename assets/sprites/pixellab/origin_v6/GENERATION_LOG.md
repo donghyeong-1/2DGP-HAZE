@@ -155,3 +155,10 @@ PixelLab 잔액: 시작 492.6 -> 끝 434.6 (**58회 사용**, 상한 60). 모두
   - C 대기 2·3장 방패 옆 반짝이
   - C 공격 3·4장 발밑 먼지(발은 남김)
 - `REPAINT`: C 피격 1장의 팔을 가로지른 흰 별 테두리. 지우면 팔에 구멍이 나서, 같은 열의 가장 가까운 몸 색으로 메웠다.
+
+## N2-fix (2026-12-11) 궁극기 눈 띠용 눈 가까이 그림
+- 도구: PixelLab `create_image_pro` (구독, 10 generations, 후보 1장), 396x112, 색 48개 이하, 배경 있음.
+- 기준: 캐릭터 = `face_a.png`(N-00 얼굴, "the character's face, white hair, pale skin and crimson eyes"), 화풍 = 간수 `guard_v6/raw/base.png`(outline·detail·shading만, 색은 안 가져옴).
+- 문장: "Extreme close-up of a pale white-haired young man's eyes, cinematic letterbox crop showing only the eye band of the face: both eyes wide open with glowing crimson irises and thin dark slit pupils, faint crimson light bleeding from the eyes, pale grey-white skin, strands of long messy white hair falling across the forehead and over the eyes, sharp narrow eyebrows, cold menacing stare looking straight at the viewer. Very dark near-black crimson background at the left and right edges. Pixel art, limited palette of greys, white and crimson, dark outlines."
+- 결과: `raw_cutin/eyes_1x.png` (38색). 한 번에 썼다. 게임에는 `tools/fx_n2.py build_cutin`이 양옆 끝을 찢어 지우고 60색 안으로 줄여 `assets/effects/n2-cutin.png`로 굽고, 게임이 2배(점 2px)로 놓는다.
+- 왜: 예전 눈 띠(N2)는 100px 얼굴 초상의 눈 둘레(눈이 2~3칸)를 4~5배로 키워 뭉개졌다.

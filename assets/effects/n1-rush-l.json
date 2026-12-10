@@ -1,0 +1,18 @@
+{
+ "id": "fx/n1-rush-l",
+ "frames": 12,
+ "frameSize": [
+  24,
+  14
+ ],
+ "columns": 12,
+ "fps": 30,
+ "loop": true,
+ "pivot": [
+  24,
+  12
+ ],
+ "scale": 2,
+ "source": "tools/fx_n1.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "tile": 24
+}

@@ -1,0 +1,24 @@
+{
+ "id": "fx/n1-strip",
+ "frames": 12,
+ "frameSize": [
+  24,
+  12
+ ],
+ "columns": 4,
+ "fps": 15,
+ "loop": true,
+ "pivot": [
+  0,
+  10
+ ],
+ "scale": 2,
+ "source": "tools/fx_n1.py + tools/fxkit.py (code-drawn, numpy, no image model)",
+ "variants": 3,
+ "tile": 24,
+ "ramps": [
+  "warn",
+  "crimson",
+  "haze"
+ ]
+}

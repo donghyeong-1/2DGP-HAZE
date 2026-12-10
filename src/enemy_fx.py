@@ -17,22 +17,22 @@ SEG_N, SEG_P = 128, 36                 # tools/make_enemy_fx.py의 SEG_N, SEG_P�
 
 
 def draw_bang(x, y, t, big=False):
-    """머리 위 '!' (붉은 몸 <-> 노란 몸이 번갈아 깜빡인다)."""
-    effects.draw_loop('warn-bang-big' if big else 'warn-bang', int(x) // 2 * 2, int(y) // 2 * 2, t)
+    """머리 위 '!' (N1: 예고 노랑 한 띠, 흰 끝 -> 노랑 -> 호박, 흰 반짝임이 위에서 아래로 흐른다. tools/fx_n1.py)."""
+    effects.draw_loop('n1-bang-big' if big else 'n1-bang', int(x) // 2 * 2, int(y) // 2 * 2, t)
 
 
 def draw_rush(x0, y, length, direction, t):
-    """돌진 바닥 띠: 얇은 띠(흰 심) 위로 화살 무늬가 가는 쪽으로 흐르고, 앞 끝에 화살촉."""
+    """돌진 바닥 띠: 얇은 띠(흰 심) 위로 화살 무늬가 가는 쪽으로 흐르고, 앞 끝에 화살촉 (N1: 예고 노랑 띠로 다시 구움)."""
     length = int(length) // 2 * 2
     if length < 8:
         return
     if direction >= 0:
-        effects.draw_strip('rush-strip-r', x0, y, length, t)
+        effects.draw_strip('n1-rush-r', x0, y, length, t)
         tip = x0 + length
     else:
-        effects.draw_strip('rush-strip-l', x0 - length, y, length, t)
+        effects.draw_strip('n1-rush-l', x0 - length, y, length, t)
         tip = x0 - length
-    effects.draw_loop('rush-head', int(tip) // 2 * 2, int(y) // 2 * 2, t, flip=direction < 0)
+    effects.draw_loop('n1-rush-head', int(tip) // 2 * 2, int(y) // 2 * 2, t, flip=direction < 0)
 
 
 def seg_step(v):

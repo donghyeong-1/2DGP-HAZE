@@ -27,6 +27,7 @@ import game_world
 import projectile
 import room as room_module
 import sprites
+import warn_fx
 from body import fit_body, fits
 from boss_brain import LEVEL_DY, STALL_LIMIT, BossBrain
 from enemy import Enemy
@@ -38,9 +39,6 @@ GAUGE_NAME = '헤이즈 게이지'          # 보스 체력 막대 아래 자기
 BURST_WORD = '오버로드'               # 100%에서 터질 때 뜨는 글: 주인공의 100%와 같은 말 (N-00도 같은 실험체, O4 지휘 쪽 판단)
 DEATH_SCENE = 5.0                      # 쓰러지는 장면(마지막 말·결정이 깨짐·몸이 사라짐) 길이. 끝나야 안내와 엔딩 (O3-fix, stage.final_scene_left)
 LIGHT_COLOR = (255, 42, 90)            # 움직이는 빛(L2) 번쩍임 색: 진홍 띠의 밝은 붉음 (tools/fx_o3_origin.py ruby #ff2a5a)
-AIM_DIRS, AIM_LEVELS = 32, 4             # 줄 예고 조각 시트 origin-aim (tools/fx_o3_origin.py): 32방향 x (밝기 4단계 + 잠김 4단계)
-AIM_GAP = 40                           # 조각 사이 (px)
-AIM_FLOW, AIM_FLOW_LOCKED = 90.0, 200.0   # 조각이 과녁 쪽으로 흐르는 빠르기 (px/초)
 CRIMSON = (255, 58, 84)                # 보스 빛 (밝은 심이 있는 보석 진홍)
 PREFIX = {1: 'v6_origin', 2: 'v6_origin_p2', 3: 'v6_origin_p3'}
 FRAME_T = {'idle': 0.15, 'move': 0.10, 'hurt': 0.08, 'phase': 0.10, 'kneel': 0.12, 'death': 0.12}
@@ -68,8 +66,8 @@ FX = ('origin-blade-ghost', 'origin-blade-smear', 'origin-blade-launch', 'origin
       'origin-great-ghost', 'origin-trail', 'origin-blade-hit', 'origin-vanish', 'origin-appear', 'origin-rain-impact', 'origin-fan',
       'origin-block', 'origin-prison-close', 'origin-gather', 'origin-burst', 'origin-pillar-rise', 'origin-pillar-break',
       'origin-chunk-impact', 'origin-great-impact', 'origin-meteor-impact', 'origin-absorb', 'origin-phase', 'origin-death',
-      'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low', 'origin-mark', 'origin-column',
-      'origin-aim', 'origin-prison-ring', 'origin-burst-ring', 'origin-fan-warn')
+      'origin-summon', 'origin-aura-1', 'origin-aura-2', 'origin-aura-3', 'origin-aura-low',
+      'n1-mark', 'n1-column', 'n1-aim', 'n1-prison-warn', 'n1-burst-warn', 'n1-fan-warn', 'n1-charge')   # N1: 예고 시트 (tools/fx_n1.py)
 
 
 def phase_sets(phase):
@@ -911,7 +909,7 @@ class Origin(BossBrain, Enemy):
         for x in xs:
             land = floor_at(self.room, x, p.y + 40)            # 주인공 발 높이의 바닥 (위의 한쪽 발판은 뚫고 떨어진다)
             drops.append((x, land))
-            game_world.add_object(hz.Mark(x, land, O['rain_rise'] + O['rain_warn'] * self._wm() + 0.1), game_world.LAYER_EFFECT)
+            game_world.add_object(hz.Mark(x, land, O['rain_rise'] + O['rain_warn'] * self._wm() + 0.1, kind='blade'), game_world.LAYER_EFFECT)
         order = list(range(len(drops)))
         self.rng.shuffle(order)
         self.pd = dict(drops=drops, order=order, top=top, blades=self.ready_blades(len(drops)), fallen=0)
@@ -1556,52 +1554,65 @@ class Origin(BossBrain, Enemy):
             self._draw_telegraphs()
 
     def _draw_telegraphs(self):
-        """노란 예고 (O3-fix: 구운 결정 그림. 길이·방향·자리만 실행 중에 정한다).
-        줄(찌르기·관통) = origin-aim 조각을 줄 따라 늘어놓아 검 -> 과녁 쪽으로 흘린다. 고리(감옥·오버로드)·부채 호 = 진행 단계 시트 한 장."""
+        """노란 예고 (N1: 맞는 곳이 면으로 보이고 세 박자로 읽힌다. src/warn_fx.py, 시트 tools/fx_n1.py).
+        줄(찌르기·관통) = 판정 폭의 띠가 검 쪽부터 차오른다 / 고리(감옥·오버로드)·부채 = 판정 그대로의 면 / 대검 = 하늘에서 내려오는 기둥.
+        검에는 같은 노란 기운(n1-charge)이 맺힌다(기운이 보스 쪽에서 나온다)."""
         t = self.attack_time
-        for b, ang, locked in self.thrust_aims():
-            self._aim_line(b.x, b.y, ang, 900, locked)
-        if self.state == 'ATTACK' and self.pattern == 'volley':
+        if self.state != 'ATTACK':
+            return
+        wm = self._wm()
+        if self.pattern == 'thrust':
+            aim, gap = O['thrust_aim'] * wm, O['thrust_gap'] * wm
+            for k, (b, ang) in enumerate(zip(self.pd['blades'], self.pd['aims'])):
+                t0 = 0.2 + k * gap
+                if ang is None or not (t0 <= t < t0 + aim) or k < self.pd['launched']:
+                    continue
+                warn_fx.draw_line(b.x, b.y, ang, 900, t - t0, aim, self.room, start=24)
+                tx, ty = b.tip()
+                warn_fx.draw('n1-charge', tx, ty, t - t0, aim)
+        elif self.pattern == 'volley':
             stage, k = self.volley_phase(t)
             if stage == 'align':
                 cx, cy = self.body_center()
+                tt, total = t - self.pd['t0'], O['volley_align'] * wm
                 for a, reach in self.pd['lines']:
-                    self._aim_line(cx, cy, a, reach, False, start=110, dim=0 if k > 0.5 else 1)
-        ring = self.prison_ring()
-        if ring is not None:
-            (cx, cy), r, k = ring
-            effects.draw_sheet_frame('origin-prison-ring', cx, cy, k)
-        if self.state == 'ATTACK' and self.pattern == 'burst' and not self.pd.get('done'):
+                    warn_fx.draw_line(cx, cy, a, reach + 36, tt, total, self.room, start=100)
+                for b in self.pd['blades']:
+                    tx, ty = b.tip()
+                    warn_fx.draw('n1-charge', tx, ty, tt, total)
+        elif self.pattern == 'prison':
+            ring = self.prison_ring()
+            if ring is not None:
+                (cx, cy), r, _k = ring
+                total = O['prison_warn'] * wm
+                warn_fx.draw('n1-prison-warn', cx, cy, max(0.0, t - O['prison_form']), total)
+                for b in self.pd['blades']:
+                    tx, ty = b.tip()
+                    warn_fx.draw('n1-charge', tx, ty, max(0.0, t - O['prison_form']), total)
+        elif self.pattern == 'burst' and not self.pd.get('done'):
             cx, cy = self.body_center()
-            k = min(1.0, t / O['burst_warn'])
-            effects.draw_sheet_frame('origin-burst-ring', cx, cy, k)
+            warn_fx.draw('n1-burst-warn', cx, cy, t, O['burst_warn'])
             effects.draw_loop('origin-gather', cx, cy, t)
-        col = self.great_column()
-        if col is not None:
-            x, f, locked, k = col
-            top = min(self.room.height, f + 1100)
-            effects.draw_beam('origin-column', x, f, top, t if not locked else t * 2.5)
-        if self.state == 'ATTACK' and self.pattern == 'fan' and self.pd.get('moved') and not self.pd.get('struck'):
-            k = (self.attack_time - O['fan_vanish']) / max(0.05, O['fan_appear'] * self._wm())
+        elif self.pattern == 'greatblade':
+            col = self.great_column()
+            if col is not None:
+                x, f, locked, _k = col
+                warn_fx.draw_column(x, f, min(self.room.height, f + 1100), t, O['great_warn'] * wm)
+        elif self.pattern == 'fan' and self.pd.get('moved') and not self.pd.get('struck'):
             cx, cy = self.body_center()
-            effects.draw_sheet_frame('origin-fan-warn', cx, cy, max(0.0, min(1.0, k)), flip=self.face_dir < 0)
-
-    def _aim_line(self, x0, y0, ang, length, locked, start=50, dim=0):
-        """줄 예고: 결정 조각(origin-aim, 32방향)을 AIM_GAP마다 늘어놓는다. 검 쪽이 크고 밝고 과녁 쪽으로 갈수록 작고 어둡다(4단계).
-        조각은 시간에 따라 바깥으로 흐른다(잠기면 더 빠르게). 벽 칸에서 멈춘다. dim은 밝기 단계를 그만큼 낮춘다(관통 정렬 초반)."""
-        a = math.radians(ang)
-        ca, sa = math.cos(a), math.sin(a)
-        v = effects.dir_variant(ca, sa, AIM_DIRS)
-        flow = (self.time * (AIM_FLOW_LOCKED if locked else AIM_FLOW)) % AIM_GAP
-        d = start + flow
-        while d < length:
-            x, y = x0 + ca * d, y0 + sa * d
-            if self.room.tile_at_world(x, y) == room_module.SOLID:
-                break
-            level = min(AIM_LEVELS - 1, int(AIM_LEVELS * (d - start) / max(1.0, length - start)) + dim)
-            frame = level + (AIM_LEVELS if locked else 0)
-            effects.draw_sheet_frame('origin-aim', x, y, (frame + 0.5) / (2 * AIM_LEVELS), variant=v)
-            d += AIM_GAP
+            total = O['fan_appear'] * wm
+            warn_fx.draw('n1-fan-warn', cx, cy, t - O['fan_vanish'], total,
+                         flip=self.face_dir < 0)        # N1: 판정 상자 그대로의 면, 칼길을 휩쓸며 차오른다
+            for b in self.blades:
+                if b.home:
+                    tx, ty = b.tip()
+                    warn_fx.draw('n1-charge', tx, ty, t - O['fan_vanish'], total)
+        elif self.pattern == 'rain':
+            rise = O['rain_rise'] + O['rain_warn'] * wm
+            for b in self.pd['blades']:
+                if b.mode == 'move' and t < rise:
+                    tx, ty = b.tip()
+                    warn_fx.draw('n1-charge', tx, ty, t, rise)
 
     def _draw_hp_bar(self):
         pass

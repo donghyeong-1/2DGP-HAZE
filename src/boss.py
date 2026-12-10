@@ -222,6 +222,19 @@ class Boss(BossBrain, Enemy):
     def _active_time(self):
         return self._active()
 
+    def telegraph(self):
+        """N1: 보스는 모든 패턴 예고에 '!' (돌진은 바닥 띠도: config.RUSH_MOVES['charge'])."""
+        if self.state == 'ATTACK' and self.attack_time < self._windup_time():
+            return self.pattern
+        return None
+
+    def warn_point(self):
+        """N1: 예고 기운이 맺히는 자리 = 쇠망치 머리(내려칠 것은 머리 위, 휘두를 것은 앞)."""
+        if self.windup() is None:
+            return None
+        up = self.pattern in ('slam', 'leap', 'rubble', 'pillars', 'pump', 'steam')
+        return (self.x + self.face_dir * (20 if up else 70), self.y + (self.hb_h + 30 if up else self.hb_h * 0.55))
+
     # ----- 상태 -----
     def update(self, dt):
         self.backstep_cd = max(0.0, self.backstep_cd - dt)

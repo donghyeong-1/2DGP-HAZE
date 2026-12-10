@@ -2,7 +2,7 @@
 
 모두 LAYER_EFFECT에 들어가는 객체다(update/draw). 그림은 O2의 소품(origin_blade_stuck, origin_pillar_*, origin_chunk,
 origin_greatblade, origin_meteor)과 O3에서 구운 이펙트(origin-*)만 쓴다. 실행 중 사각형으로 그리지 않는다.
-예고 표시는 적 공격 예고색 노랑(origin-mark·origin-column 시트), 착탄·깨짐은 진홍.
+예고 표시는 적 공격 예고색 노랑(N1: n1-mark 시트, src/warn_fx.py), 착탄·깨짐은 진홍.
 """
 import math
 
@@ -24,8 +24,11 @@ def _owner_alive(owner):
 class Mark:
     """떨어질·솟을 자리 표시 (바닥에 깔리는 노란 띠, 구운 반복 시트). life초 뒤 사라진다."""
 
-    def __init__(self, x, floor_y, life, big=False):
+    ROWS = {'blade': 0, 'pillar': 1, 'big': 2}      # N1: n1-mark 줄 = 판정 폭 (검 32px / 기둥 60px / 낙하 90px)
+
+    def __init__(self, x, floor_y, life, big=False, kind=None):
         self.x, self.y, self.life, self.big = x, floor_y, life, big
+        self.kind = kind or ('big' if big else 'pillar')
         self.time = 0.0
 
     def update(self, dt):
@@ -34,8 +37,8 @@ class Mark:
             game_world.remove_object(self)
 
     def draw(self):
-        x, y = int(self.x) // 2 * 2, int(self.y) // 2 * 2
-        effects.draw_loop('origin-mark', x, y, self.time * (1.0 + 2.0 * (self.time / self.life > 0.7)))
+        import warn_fx                       # N1: 판정 폭의 바닥 꺾쇠가 조여 들고 위로 옅은 빛 기둥, 마지막 0.1초 잠김
+        warn_fx.draw('n1-mark', self.x, self.y, self.time, self.life, row=self.ROWS[self.kind])
 
 
 class StuckBlade:
@@ -210,7 +213,8 @@ class Chunk:
                                   game_world.LAYER_EFFECT)
 
     def draw(self):
-        effects.draw_loop('origin-mark', int(self.tx) // 2 * 2, int(self.ty) // 2 * 2, self.time * 2)
+        import warn_fx                       # N1: 떨어질 자리 (작은 기둥이 솟는 폭)
+        warn_fx.draw('n1-mark', self.tx, self.ty, self.time, O['chunk_flight'], row=1)
         n = (self.shape - 1 + int(self.time / 0.09)) % 3 + 1
         sprites.draw('origin_chunk', n, int(self.x) // 2 * 2, int(self.y) // 2 * 2, 1 if self.vx >= 0 else -1)
 

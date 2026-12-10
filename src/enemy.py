@@ -192,6 +192,20 @@ class Enemy(TileBody):
             return self.move
         return None
 
+    def windup(self):
+        """N1: 공격 예고 중이면 (지난 시간, 예고 길이), 아니면 None. 몸 테두리 빛·손의 기운을 이 시간에 맞춰 그린다."""
+        if self.state == 'ATTACK':
+            total = self._windup_time()
+            if 0.0 <= self.attack_time < total:
+                return self.attack_time, total
+        return None
+
+    def warn_point(self):
+        """N1: 예고 기운이 맺히는 자리 (손·무기 끝). 강한 기술만 (약한 기본기는 테두리 빛만). 보스는 패턴마다 따로."""
+        if self.telegraph() is None:
+            return None
+        return self.x + self.face_dir * self.hb_w * 0.6, self.y + self.hb_h * 0.62
+
     def elite_color(self):
         return config.ELITE_MODS[self.elite]['color'] if self.elite else None
 
@@ -1496,8 +1510,6 @@ class Enemy(TileBody):
     def _tint(self):
         if self.flash > 0:
             return (255, 90, 90)                          # 맞은 순간 붉게
-        if self.state == 'ATTACK' and self.attack_time < self._windup_time() and int(self.attack_time * 20) % 2 == 0:
-            return (255, 225, 120)                        # 공격 직전 깜빡임(예고)
         if self.state == 'OPEN':
             return config.ENEMY_OPENING_TINT               # 빈틈: 숨 고르는 푸른 회색 (지금 치면 된다)
         return None
@@ -1515,8 +1527,15 @@ class Enemy(TileBody):
             sprites.draw_glow(name, n, self.x + dx, self.y + dy, self.face_dir, config.SHIELD_COLOR, width=3, alpha=0.9)
         else:                                             # 모든 적: 얇은 옅은 테두리 (11/22)
             sprites.draw_glow(name, n, self.x + dx, self.y + dy, self.face_dir, config.ENEMY_OUTLINE, width=2, alpha=0.55)
+        wu = self.windup()
+        if wu is not None:                                # N1: 예고는 몸 전체 깜빡임 대신 노란 테두리 빛 (진행할수록 진하게)
+            import warn_fx
+            sprites.draw_glow(name, n, self.x + dx, self.y + dy, self.face_dir, config.FALL_WARN_COLOR, width=3,
+                              alpha=0.9 * warn_fx.outline_alpha(*wu))
         self._draw_telegraph()
         sprites.draw(name, n, self.x + dx, self.y + dy, self.face_dir, self._tint())
+        if wu is not None:                                # 시작·잠김의 짧은 흰 번쩍임 두 번 + 손·무기 끝에 맺히는 기운
+            warn_fx.body(self, name, n, self.x + dx, self.y + dy, *wu)
         if self.white_flash():                            # 맞은 순간: 그림 위에 흰색을 더해 하얗게
             sprites.draw_white(name, n, self.x + dx, self.y + dy, self.face_dir)
         if self.hp < self.max_hp:

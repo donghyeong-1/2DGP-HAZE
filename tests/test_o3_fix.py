@@ -139,16 +139,19 @@ def test_origin_flash_follows_reduce_flash():
 
 
 def test_telegraphs_are_baked_sheets_not_dots():
+    """N1 (2026-12-11)에 예고 시트를 n1-*로 바꿨다 (판정 그대로의 면, 세 박자: src/warn_fx.py, tools/fx_n1.py)."""
     import inspect
     import origin
-    src = inspect.getsource(origin.Origin._draw_telegraphs) + inspect.getsource(origin.Origin._aim_line)
-    assert 'draw_dot' not in src
-    for name in ('origin-aim', 'origin-prison-ring', 'origin-burst-ring', 'origin-fan-warn'):
+    import warn_fx
+    src = inspect.getsource(origin.Origin._draw_telegraphs)
+    assert 'draw_dot' not in src and 'draw_rect' not in inspect.getsource(warn_fx)
+    for name in ('n1-prison-warn', 'n1-burst-warn', 'n1-fan-warn', 'n1-charge'):
         assert name in src and name in origin.FX
         assert os.path.exists(os.path.join(ROOT, 'assets', 'effects', name + '.png')), name
+    assert 'draw_line' in src and 'draw_column' in src
     import effects
-    info = effects.sheet_info('origin-aim')
-    assert info['variants'] == origin.AIM_DIRS and info['frames'] == origin.AIM_DIRS * 2 * origin.AIM_LEVELS
+    info = effects.sheet_info('n1-aim')
+    assert info['variants'] == info['directions'] == 128
 
 
 if __name__ == '__main__':

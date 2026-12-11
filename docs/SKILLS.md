@@ -147,3 +147,20 @@
 - **설치하지 않은 것: oil-slide** (github.com/oil-oil/oil-slide `381211c`, MIT, 발표 자료 생성). 유료 그림 생성 서비스(slide.oiloil.org, 한 장에 포인트 차감)를 '추천'으로 먼저 권하게 돼 있고, 내 폴더를 그 서비스의 웹 작업대에 연결해 파일을 올리는 스크립트(`oiloil-connect.mjs`)가 들어 있다. 사용자가 알고 정하도록 보류했다.
 - **읽지 못한 것: Notion 글 둘** (`zircon-yard-378.notion.site/find-skills-…`, `aquamarine-dry-ee0.notion.site/…`). 자바스크립트로만 그려지는 페이지라 내용을 가져오지 못했다.
 - 새 스킬은 Claude Code를 다시 시작해야 목록에 나타난다. 지우려면 `~/.claude/skills/<이름>` 폴더를 지운다.
+
+## 10. pixelfx 설치, 게임 지침 스킬 최신본으로 (2026-12-11, [Claude Code])
+사용자가 준 Notion 글 모음(`sour-birth-799.notion.site`, 'AI 대장간 자료실', 글 24개)에서 게임에 관한 글 일곱 개를 읽었다. 페이지가 자바스크립트로만 그려져서, 페이지가 스스로 쓰는 공개 자료 주소(`/api/v3/loadPageChunk`, `queryCollection`)로 내용을 받았다(로그인·우회 없음).
+
+| 스킬 | 출처 (받은 커밋) | 라이선스 | 하는 일 | 이 프로젝트에 쓸 곳 |
+|---|---|---|---|---|
+| pixelfx (새로 설치) | github.com/patch-gg/pixelfx (`5294518`, 2026-11-12, v0.3.1) | MIT (저작권 Patch, Hugo Duprez. 일부는 Sprite Fusion·Hollow Crown의 MIT 코드를 고친 것, `_licenses/pixelfx-NOTICE.md`). 갤러리 글꼴 Patch Pixel은 MIT가 아니다: 쓰지 않는다 | 코드로 그리는 픽셀 이펙트 244개(불·폭발·번개·베기·타격·발사체 등 21종). 색 판·씨앗·좌우 반전을 바꿔 다시 뽑고, 시트(PNG + Aseprite 꼴 JSON)로 내보낸다. Node만 있으면 돈다 | **있다.** 색 층과 빛 층을 따로 그리는 방식이 haze-fx(`tools/fxkit.py`)와 같다. 쓰는 길은 둘: (1) 모아 보기 그림과 이펙트 코드를 **참고**해 haze-fx로 우리 것을 만든다, (2) 시트를 뽑아 그대로 넣는다. (2)를 하면 `docs/ASSETS.md`와 크레딧에 출처·라이선스를 적는다. 게임에 넣을지는 사용자가 정한다(아직 넣은 것 없음) |
+| save-systems (새로 설치) | github.com/gamedev-skills/awesome-gamedev-agent-skills (`38c4a02`, 2026-12-07) | Apache-2.0 | 저장·불러오기: 무엇을 저장하나, 쓰다 끊겨도 깨지지 않게 쓰기, 판 번호와 옮기기 | 은신처 영구 성장 저장 파일을 손볼 때 |
+| 게임 지침 11종 (최신본으로 바꿈) | 같은 저장소 (`38c4a02`) | Apache-2.0 | audio-design, camera-systems, dialogue-systems, game-ai, game-feel, game-ui-ux, performance-optimization, procedural-gen, platformer, roguelike, pygame-core. input-systems, level-design, physics-tuning은 이미 같았다 | 전과 같다 (2.3절) |
+
+- pixelfx 자리: 스킬 글은 `~/.claude/skills/pixelfx/SKILL.md`, 도구가 든 저장소 사본은 `~/.claude/skills/pixelfx/checkout`(`.git` 없음, 15MB). 그 폴더에서 `node tools/list.mjs <낱말>`로 찾고 `node tools/render.mjs <종류>/<이름> --sheet --no-actor`로 뽑으면 `records/` 아래에 모아 보기 그림과 시트가 생긴다. 남길 것은 프로젝트 저장소로 옮긴다.
+- 스킬 글을 고친 곳: 위 경로를 적었고, 원문의 '5. Publish it on Patch' 절(브라우저 게임을 patch.gg에 올리라고 권하며 `pch` 도구를 설치하게 하는 글)을 뺐다. 원문은 `checkout/skills/pixelfx/SKILL.md`에 그대로 있다.
+- 점검한 것: `package.json`에 설치 때 저절로 도는 스크립트가 없고 실행에 필요한 의존성도 없다. 도구 코드의 바깥 실행은 `tools/lib/fxlib.mjs`의 ffmpeg 호출 하나뿐이다(GIF·MP4를 뽑을 때만). 네트워크로 나가는 코드는 찾지 못했다. 실제로 돌려 봤다: `melee/heavy-cleave`의 시트와 `explosions`·`impacts` 종류의 모아 보기 그림이 나온다.
+- 점검하지 못한 것: `src/fx/`의 이펙트 파일 244개는 하나하나 읽지 않았다. 갤러리 서버(`tools/serve.mjs`)는 띄워 보지 않았다. 이 PC에 ffmpeg가 없어 GIF·MP4는 못 뽑는다.
+- 예전 게임 지침 11종은 임시 폴더에만 남겼다(같은 저장소의 옛 커밋에서 다시 받을 수 있다). Codex 쪽(`~/.codex/skills`)은 건드리지 않았다.
+- **설치하지 않은 것**: 같은 묶음의 `create-game-assets`(그림 만들기 스킬이 이미 여럿 있다), `ai-behavior-trees-utility-ai`(`game-ai`와 겹친다), `shader-programming`(pico2d에는 셰이더가 없다), `steam-publish`·`itch-publish`(출시 작업을 할 때), 엔진별 스킬(Godot·Unity·Unreal·Roblox·웹). `mattpocock/skills`의 `diagnosing-bugs`(버그를 재현부터 잡는 절차, MIT)는 게임 스킬이 아니라서 두었다. 스킬이 많아지면 목록의 설명이 잘려 맞는 스킬을 못 고르게 된다.
+- 스킬이 아닌 글(참고만): 도트 규칙 8개(#22, 우리 `docs/pixel_rules.md`와 같은 방향: 정수 배, 한 격자, 회전·확대·투명도 페이드 금지), 타격감 이름 10개(#18), 모션 기법 이름 10개(#20), 맵 생성 이름 6개(#19), 제미나이 그림 프롬프트(#21).

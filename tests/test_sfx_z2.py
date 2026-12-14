@@ -17,6 +17,7 @@ ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'z2'))
 
 import numpy as np  # noqa: E402
 
@@ -400,6 +401,106 @@ def test_six_weak_sounds_got_their_edge_back():
     assert E4.metrics(_read(os.path.join(V6, 'origin_roar.wav')))['sub'] < 0.15                  # 예전 0.26
     assert os.path.exists(os.path.join(keep, 'z2_scorch.wav'))
     assert 'comb(' not in open(os.path.join(ROOT, 'tools', 'make_sfx_z2.py'), encoding='utf-8').read().split('def roar')[1][:2500]
+
+
+
+def _game_wav(name):
+    """게임 크기(설정 8/8, 덕킹 없음)의 표본."""
+    import options
+    x = assets._samples(assets.sfx_path(name, 'v6'))
+    return x * (options.volume(config.SFX_VOLUME * assets.sfx_gain(name, 'v6'), options.VOLUME_DEFAULT) / 128.0)
+
+
+def test_one_hit_layers_do_not_clip_and_the_punch_keeps_its_size():
+    """Z2-fix (12/15) 지휘: "전체 음량이 한계를 넘는 문제(+3.28 dBFS, 주인공 소리 탓)". 한 번 칠 때 휘두름·명중·각성 강조·맞는 쪽 소리가
+    같은 프레임에 나고 파일마다 게임 크기 -4~-8 dBFS라 더하면 넘쳤다. 여유 맞추기(assets.Headroom)는 넘칠 때만 덜 중요한 겹을 줄이고
+    '한 방'(같은 순간 첫 중요한 소리)은 (거의) 그대로 둔다. 적 둘을 한 번에 친 둘째 명중은 겹으로 줄인다. 거듭 줄여도 바닥(-14dB) 아래로 가지 않는다
+    (같은 순간의 같은 이름 겹만 바닥으로도 넘칠 때 0)."""
+    assert config.SFX_HEADROOM and assets.headroom_low('swing_3') and assets.headroom_low('accent_awake')
+    assert not assets.headroom_low('impact_pipe_heavy') and not assets.headroom_low('origin_great_impact')
+    names = ['swing_3', 'accent_awake', 'hit_armor_crystal', 'impact_pipe_heavy', 'impact_pipe_heavy', 'z2_hurt']
+    xs = [_game_wav(n) for n in names]
+    raw = np.zeros(max(len(x) for x in xs))
+    for x in xs:
+        raw[:len(x)] += x
+    assert 20 * np.log10(np.abs(raw).max()) > 3.0                              # 예전: 그대로 더하면 넘친다
+    room = assets.Headroom()
+    gains = []
+    for n, x in zip(names, xs):
+        g, changes = room.start(1.0, x, assets.headroom_low(n), name=n)
+        gains.append(g)
+    mixed = np.zeros(len(raw))
+    for i, e in enumerate(room.live):
+        mixed[:len(e['x'])] += e['x'] * e['g']
+        same = e['name'] in names[:i]                       # 같은 순간의 같은 이름은 바닥으로도 넘치면 0까지 (먼저 난 것이 들린다)
+        assert e['g'] >= (0.0 if same else assets.HEADROOM_LOW_MIN - 1e-6), (e['name'], e['g'])
+    assert 20 * np.log10(np.abs(mixed).max()) <= -0.5, 20 * np.log10(np.abs(mixed).max())   # 한도 -1dBFS, 덜 중요한 겹이 바닥이어도 조금 넘을 수 있다
+    first = names.index('impact_pipe_heavy')
+    # 한 방은 거의 줄지 않는다: 음악 몫을 비운 한도(8/8에서 -3.4 dBFS)에 한 방 혼자 -4.1 dBFS라, 겹을 바닥까지 줄여도 남는 만큼만
+    # 깎인다 (1 dB 안쪽, 들리지 않는 차)
+    assert room.live[first]['g'] >= 10 ** (-1 / 20) and gains[first] >= 10 ** (-1 / 20), gains
+    assert gains[first + 1] < 1.0                                               # 같은 순간 둘째 명중은 겹
+    room2 = assets.Headroom()                                                   # 넘치지 않으면 아무것도 줄이지 않는다
+    assert room2.start(0.0, _game_wav('impact_pipe'), False, name='impact_pipe')[0] == 1.0
+    assert room2.start(0.8, _game_wav('swing_1'), True, name='swing_1')[0] == 1.0
+
+
+def test_play_sound_sets_the_channel_volume_from_the_headroom():
+    """게임 길: play_sound가 채널을 받아 채널 크기를 여유 맞추기 배율로 둔다 (pico2d Wav.play는 채널 번호를 버려서 직접 부른다)."""
+    got = []
+    real = (assets.sound, assets._play_chunk, assets.sfx_clock, config.SOUND_ENABLED)
+
+    class W:
+        def set_volume(self, v):
+            pass
+    try:
+        config.SOUND_ENABLED = True
+        assets.sfx_clock = lambda: 5.0
+        assets.sound = lambda name, sfx_set=None: W()
+        assets._play_chunk = lambda wav, gain: got.append(gain) or 3
+        assets.headroom.clear()
+        assets._recent.clear()
+        for n in ('swing_3', 'impact_pipe_heavy', 'impact_pipe_heavy', 'accent_awake', 'hit_armor_crystal', 'z2_hurt'):
+            assets.play_sound(n)
+        assert got[0] == 1.0 and got[1] == 1.0 and min(got) < 1.0, got
+        assert all(e.get('ch') == 3 for e in assets.headroom.live)
+    finally:
+        assets.sound, assets._play_chunk, assets.sfx_clock, config.SOUND_ENABLED = real
+        assets.headroom.clear()
+        assets._recent.clear()
+
+
+def test_headroom_leaves_room_for_the_music():
+    """지휘(12/15): '효과음 + 새 N-00 곡(3페이즈 판, 설정 8/8)을 합쳐 0dBFS를 넘지 않게'. 효과음 한도 = 음악까지 -0.3 dBFS에서
+    지금 음악 크기의 최대(config.SFX_HEADROOM_MUSIC_PEAK)를 뺀 것. 음악을 끄면 효과음끼리 -1 dBFS."""
+    import options
+    keep = options.music_level
+    try:
+        options.music_level = options.VOLUME_DEFAULT
+        mus = config.SFX_HEADROOM_MUSIC_PEAK * options.volume(config.MUSIC_VOLUME, options.VOLUME_DEFAULT) / 128.0
+        assert abs(assets.headroom_ceiling() + mus - assets.HEADROOM_TOTAL) < 1e-6
+        assert assets.headroom_ceiling() + mus < 1.0
+        options.music_level = 0
+        assert abs(assets.headroom_ceiling() - assets.HEADROOM_CEIL) < 1e-6
+    finally:
+        options.music_level = keep
+
+
+def test_whole_fight_mixes_stay_under_zero_dbfs():
+    """N-00 봇 대결 5판(Z2_timeline_after)과 일반 방 60판(Z2fix_rooms_before: 큰 방 셋·문지기·크래셔·아크 x 무기 다섯 x 시드 둘)을
+    SDL_mixer처럼 더하면(tools/z2/mixdown.py) 예전에는 +7.6·+9.0 dBFS까지 넘쳤다. 여유 맞추기를 켜면 0 dBFS 아래.
+    소리 시작은 SDL_mixer처럼 1024표본 묶음 경계로 미뤄 더한다 (부른 시각과 실제 겹침이 23ms까지 어긋나도 넘지 않아야 한다)."""
+    import mixdown as MX
+    for path, step in (('Z2_timeline_after.json', 1), ('Z2fix_rooms_before.json', 3)):
+        with open(os.path.join(ROOT, 'shots', 'review', path), encoding='utf-8') as fh:
+            runs = json.load(fh)['runs'][::step]
+        MX.FIX[0], MX.QUANT[0] = True, 1024
+        try:
+            for r in runs:
+                buf = MX.mix(r)
+                assert np.abs(buf).max() <= 1.0, (path, r['seed'], 20 * np.log10(np.abs(buf).max()))
+        finally:
+            MX.FIX[0], MX.QUANT[0] = False, 0
 
 
 if __name__ == '__main__':

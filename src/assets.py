@@ -409,6 +409,173 @@ def limited(name):
     return False
 
 
+# ======================= Z2-fix (12/15): 넘치지 않게 여유 맞추기 =======================
+# 한 번 칠 때 휘두름·명중·각성 강조·맞는 쪽 소리가 같은 프레임에 나고, 파일마다 게임 크기 -4~-8 dBFS라 셋만 같이 서도 0 dBFS를 넘었다
+# (12/14 N-00 봇 대결 판 전체 +4~+7.5 dBFS, 일반 방도 같은 길). 전체를 낮추면 설정 8/8에서 판 전체가 작아지고 타격 힘이 빠진다.
+# 그래서 소리를 낼 때마다 지난 소리들(아직 울리는 것)의 실제 표본을 게임 크기로 더해 보고, 넘칠 때만 줄인다:
+#   ① 새 소리가 중요한 소리(명중·큰 순간)면 같은 순간(0.06초 안)에 먼저 난 '덜 중요한 겹'(config.SFX_HEADROOM_LOW)의 채널을 먼저 줄이고
+#   ② 그래도 넘치면 새 소리를 줄인다(중요한 소리는 최대 -10dB, 덜 중요한 겹은 최대 -14dB). 먼저 난 덜 중요한 겹도 최대 -14dB까지.
+#   같은 순간(0.06초 안)에 먼저 난 중요한 소리가 있으면 새 소리는 그 '한 방'의 겹으로 본다(처형·궁극기·사슬 명중이 높은 소리를 여럿 부른다).
+# 채널마다 크기(Mix_Volume)를 쓰므로 같은 파일이 다른 채널에서 울리는 것은 건드리지 않는다.
+HEADROOM_CEIL = 10 ** (-1.0 / 20)          # 효과음끼리 더한 최대가 -1 dBFS를 넘지 않게 (음악이 꺼져 있을 때)
+HEADROOM_TOTAL = 10 ** (-0.3 / 20)         # 음악까지 더해도 이 아래 (headroom_ceiling)
+HEADROOM_LOW_MIN = 10 ** (-14.0 / 20)      # 덜 중요한 겹은 이만큼까지 줄인다
+HEADROOM_NEW_MIN = 10 ** (-10.0 / 20)      # 중요한 새 소리는 이만큼까지 (드물다: 큰 소리의 꼬리 위에 또 한 방)
+HEADROOM_SAME = 0.06                       # '같은 순간'(같은 타격의 겹)으로 보는 간격(초)
+HEADROOM_LOOK = 0.3                        # 새 소리의 앞 몇 초를 견주나 (최대는 거의 앞에 있다)
+# SDL_mixer는 새 소리를 다음 1024표본(23ms) 묶음에서 시작한다(pico2d Mix_OpenAudio). 그래서 두 소리가 실제로 어긋나는 표본 수는
+# 부른 시각의 차를 1024로 내림하거나 올림한 것 둘 중 하나다 (12/15 실제 창 실행: 부른 시각대로 정확히 예측하면 0.26dB 넘쳤다).
+# 같은 프레임에 부른 소리(차가 HEADROOM_FRAME표본 미만)는 보통 같은 묶음에서 함께 시작하고, 사이에 경계가 끼면 앞 소리가 한 묶음 먼저다.
+# 두 경우를 위상까지 따로 더해 큰 쪽을 본다. 다른 프레임에 난 앞 소리는 두 정렬 중 큰 절댓값으로 더한다 (위상이 맞물리는 최악)
+HEADROOM_QUANT = 1024
+HEADROOM_FRAME = 128                       # 이보다 가까이 부른 소리는 같은 프레임(한 번의 update 안)으로 본다 (2.9ms)
+_pcm = {}
+
+
+def headroom_ceiling():
+    """효과음끼리 더한 최대의 한도. 음악이 깔려 있으면 그 최대(config.SFX_HEADROOM_MUSIC_PEAK x 지금 음악 크기)만큼 비워 둔다.
+    지휘(12/15): '효과음 + 새 N-00 곡(3페이즈 판, 설정 8/8)을 합쳐 0dBFS를 넘지 않게'. 8/8이면 -3.3 dBFS, 음악을 끄면 -1 dBFS."""
+    import config
+    import options
+    mus = getattr(config, 'SFX_HEADROOM_MUSIC_PEAK', 0.0) * options.volume(config.MUSIC_VOLUME, options.music_level) / 128.0
+    return max(0.3, min(HEADROOM_CEIL, HEADROOM_TOTAL - mus))
+
+
+def _samples(path):
+    """wav 표본(-1~1, float32, 모노 44.1kHz). 다른 꼴이면 None (그 소리는 여유 맞추기에서 뺀다)."""
+    if path not in _pcm:
+        x = None
+        try:
+            import wave
+            import numpy as np
+            with wave.open(path, 'rb') as w:
+                if w.getnchannels() == 1 and w.getsampwidth() == 2 and w.getframerate() == 44100:
+                    x = np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32768.0
+        except Exception:
+            x = None
+        _pcm[path] = x
+    return _pcm[path]
+
+
+class Headroom:
+    """울리고 있는 소리들(시작 시각, 게임 크기 표본, 채널 배율, 덜 중요한가, 채널)과 새 소리의 배율 계산.
+    게임(play_sound)과 섞음 점검 도구(tools/z2/mixdown.py)가 같은 것을 쓴다."""
+
+    def __init__(self):
+        self.live = []
+
+    def clear(self):
+        self.live = []
+
+    def start(self, now, x, low, ch=None, name=None):
+        """새 소리 x(게임 크기, 채널 배율 1일 때)를 now에 낸다. 같은 순간에 중요한 소리나 같은 이름이 이미 났으면 덜 중요한 겹처럼 줄인다. (새 소리의 채널 배율, [(줄인 앞 소리, 새 채널 배율)])를 돌려주고 기억한다."""
+        import numpy as np
+        R, Q = 44100, HEADROOM_QUANT
+        self.live = [e for e in self.live if (now - e['t']) * R < len(e['x'])]
+        n = min(len(x), int(HEADROOM_LOOK * R))
+        # 같은 순간에 먼저 난 중요한 소리(또는 같은 이름)가 있으면 그것이 '한 방'이고 새 소리는 그 겹이다 (처형·궁극기·사슬 명중처럼
+        # 한 번에 높은 소리 여럿을 부르는 곳, 적 둘을 한 번에 친 명중)
+        twin = any(now - e['t'] <= HEADROOM_SAME and (not e['low'] or (name is not None and e.get('name') == name))
+                   for e in self.live)
+        punch = not low                            # 중요한 새 소리(한 방이든 그 겹이든): 앞 소리의 꼬리와 덜 중요한 겹을 먼저 줄인다
+        # 바닥까지 줄여도 넘치면: 같은 순간의 같은 이름(권총 한 발이 적 셋을 맞힌 셋째 명중)은 아예 소리를 0으로 둔다 (먼저 난 것이 들린다)
+        mute_ok = name is not None and any(now - e['t'] <= HEADROOM_SAME and e.get('name') == name for e in self.live)
+
+        def part(e, o):
+            seg = np.zeros(n, np.float32)
+            p = e['x'][o:o + n]
+            seg[:len(p)] = p
+            return seg
+        ceil = headroom_ceiling()
+        z = np.zeros(n, np.float32)
+        fa, fb, fx, low_e, low_s = z.copy(), z.copy(), z.copy(), [], []
+        for e in self.live:
+            off = int((now - e['t']) * R)
+            if off < HEADROOM_FRAME:               # 같은 프레임: 보통 같은 묶음 경계에서 함께 시작하지만, 사이에 경계가 끼면 한 묶음 앞이다
+                seg = (part(e, 0), part(e, Q), z)  # 두 경우(a: 함께, b: 앞 소리가 한 묶음 먼저)를 위상까지 따로 더한다
+            else:                                  # 다른 프레임: 실제 어긋남은 내림 또는 올림 묶음, 큰 절댓값으로
+                o = off // Q * Q
+                seg = (z, z, np.maximum(np.abs(part(e, o)), np.abs(part(e, o + Q))))
+            if punch and (e['low'] or off >= HEADROOM_FRAME) and e['g'] > HEADROOM_LOW_MIN:   # 덜 중요한 겹이나 앞 프레임에 난 소리
+                low_e.append(e)
+                low_s.append(seg)
+            else:
+                fa += seg[0] * e['g']
+                fb += seg[1] * e['g']
+                fx += seg[2] * e['g']
+        y = x[:n]
+
+        def peak(h, g):                            # 앞 소리를 h배 하되 바닥(HEADROOM_LOW_MIN) 아래로는 내리지 않는다 (실제와 같게)
+            a, b, c = fa + g * y, fb + g * y, fx.copy()
+            for e, seg in zip(low_e, low_s):
+                k = max(e['g'] * h, HEADROOM_LOW_MIN)
+                a, b, c = a + seg[0] * k, b + seg[1] * k, c + seg[2] * k
+            return float(np.maximum(np.abs(a), np.abs(b)).__add__(c).max()) if n else 0.0
+
+        def solve(f, lo, mute=False):              # f(v) <= 한도인 가장 큰 v (lo~1). 위상이 엇갈리면 f가 고르게 줄지 않으니 끝에 다시 잰다
+            if f(1.0) <= ceil:
+                return 1.0
+            grid = [lo + (1.0 - lo) * k / 16 for k in range(16, -1, -1)]
+            ok = [v for v in grid if f(v) <= ceil]
+            if not ok:
+                return 0.0 if (mute and f(0.0) <= ceil) else min(grid, key=f)   # 어떻게 해도 넘치면 0(되는 것만) 또는 가장 덜 넘치는 값
+            a, b = ok[0], min([v for v in grid if v > ok[0]] or [ok[0]])
+            for _ in range(8):
+                m = (a + b) / 2
+                a, b = (m, b) if f(m) <= ceil else (a, m)
+            return a
+        h = solve(lambda v: peak(v, 1.0), HEADROOM_LOW_MIN) if low_e else 1.0
+        g = solve(lambda v: peak(h, v), HEADROOM_LOW_MIN if (low or twin) else HEADROOM_NEW_MIN, mute_ok)
+        changes = []
+        if h < 1.0:
+            for e in low_e:
+                e['g'] = max(e['g'] * h, HEADROOM_LOW_MIN)          # 거듭 줄여도 바닥 아래로는 내려가지 않는다
+                changes.append((e, e['g']))
+        self.live.append(dict(t=now, x=x, g=g, low=low, ch=ch, name=name))
+        return g, changes
+
+
+headroom = Headroom()
+
+
+def headroom_low(name):
+    import config
+    return name.startswith(config.SFX_HEADROOM_LOW)
+
+
+def _play_chunk(wav, gain):
+    """채널을 받아 소리를 내고 그 채널 크기를 gain(0~1)으로 둔다 (pico2d Wav.play는 채널 번호를 버린다). 채널 번호(-1이면 못 냄)."""
+    if not hasattr(wav, 'wav'):                    # pico2d Wav가 아닌 것(테스트·기록 도구의 가짜 소리)
+        wav.play()
+        return -1
+    try:
+        from sdl2.sdlmixer import Mix_GroupAvailable, Mix_PlayChannel, Mix_Volume
+    except Exception:
+        wav.play()
+        return -1
+    # 빈 채널을 먼저 받아 크기를 정한 뒤 낸다 (내고 나서 정하면 그 사이 믹서가 한 묶음을 그 채널의 예전 크기로 섞을 수 있다)
+    ch = Mix_GroupAvailable(-1)
+    if ch < 0:
+        return -1                                  # 빈 채널이 없으면 예전(Mix_PlayChannel(-1))처럼 소리가 빠진다
+    Mix_Volume(ch, int(round(128 * gain)))
+    return Mix_PlayChannel(ch, wav.wav, 0)
+
+
+def _set_channel(e, gain):
+    """먼저 난 소리의 채널 크기를 바꾼다 (그 채널에 아직 같은 소리가 울릴 때만)."""
+    try:
+        from sdl2.sdlmixer import Mix_GetChunk, Mix_Playing, Mix_Volume
+        import ctypes
+        ch = e.get('ch')
+        if ch is None or ch < 0 or not Mix_Playing(ch):
+            return
+        cur = Mix_GetChunk(ch)
+        if cur and ctypes.addressof(cur.contents) == e.get('chunk'):
+            Mix_Volume(ch, int(round(128 * gain)))
+    except Exception:
+        pass
+
+
 def play_sound(name):
     """효과음 재생. 소리가 꺼져 있거나 오디오가 없으면 조용히 넘어간다."""
     import config
@@ -420,8 +587,26 @@ def play_sound(name):
     wav = sound(name)
     if wav is not None:
         import options
-        wav.set_volume(options.volume(config.SFX_VOLUME * sfx_gain(base) * duck(base), options.sfx_level))   # 설정 크기 x 소리별 균형 x 덕킹(Z2)
-        wav.play()
+        vol = options.volume(config.SFX_VOLUME * sfx_gain(base) * duck(base), options.sfx_level)   # 설정 크기 x 소리별 균형 x 덕킹(Z2)
+        wav.set_volume(vol)
+        gain, changes, x = 1.0, [], None
+        if getattr(config, 'SFX_HEADROOM', False):
+            path = sfx_path(name)
+            pcm = _samples(path) if path else None
+            if pcm is not None:
+                x = pcm * (vol / 128.0)
+                gain, changes = headroom.start(sfx_clock(), x, headroom_low(base), name=base)
+                for e, g in changes:
+                    _set_channel(e, g)
+        ch = _play_chunk(wav, gain)
+        if x is not None and headroom.live:
+            e = headroom.live[-1]
+            e['ch'] = ch
+            try:
+                import ctypes
+                e['chunk'] = ctypes.addressof(wav.wav.contents)
+            except Exception:
+                e['chunk'] = None
 
 
 _own = {}

@@ -1326,3 +1326,10 @@ ENEMY_WEIGHT.update(origin_a=1.0, origin_b=0.9, origin_c=2.2, origin_d=0.9)
 
 # Z2-fix (12/15) 문 소리: 변주 가운데 직전과 다른 것을 무작위로 (assets.variant_of). 이름 -> 변주 수. 예전 묶음에는 없다(play_new)
 SFX_VARIANTS_Z2 = {'z2_door_open': 3, 'z2_door_close': 3, 'z2_door_open_heavy': 2}
+# Z2-fix (12/15) 넘치지 않게 여유 맞추기 (assets.Headroom): 소리를 낼 때 울리는 소리들을 실제 표본으로 더해 -1 dBFS를 넘으면
+# 같은 순간의 덜 중요한 겹(아래 이름으로 시작하는 것)을 먼저 줄이고, 그래도 넘치면 새 소리를 줄인다. False면 예전처럼 줄이지 않는다.
+SFX_HEADROOM = True
+SFX_HEADROOM_MUSIC_PEAK = 0.85   # Z2-fix: 가장 큰 곡(N-00 3페이즈 새 판, Z1-fix)의 파일 최대(-1.4 dBFS). 효과음 한도를 음악 최대만큼 비운다
+SFX_HEADROOM_LOW = ('swing', 'accent_', 'hit_', 'z2_hurt', 'z2_hero_cut', 'mark_', 'orb_', 'step', 'land', 'jump', 'dash',
+                    'origin_guard_block', 'enemy_hit', 'kill_streak_', 'z2_blade_', 'z2_scorch', 'origin_blade_hit')
+

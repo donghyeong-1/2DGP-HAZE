@@ -276,8 +276,41 @@ def handle_events():
             player.handle_event(event)
 
 
+WARM_FROZEN_MS = 8.0     # X1: 등장씬처럼 세계가 멈춘 동안 한 프레임에 미리 읽기에 쓰는 시간 (화면이 거의 멈춰 있어 넉넉히)
+WARM_JOB_MS = 9.0        # X1: 싸우는 중에는 이 프레임에 남은 시간이 한 건(테두리 판 한 장 4~9ms)보다 넉넉할 때만 읽는다
+WARM_MARGIN_MS = 2.0
+_frame_t0 = [None]
+
+
+def _warm_spare():
+    """X1: 프레임 끝(그린 뒤, 화면에 내기 전)에 남는 시간으로 보스 그림·빛·곡을 미리 읽는다 (boss_warm, assets.tick_warm).
+    등장씬으로 세계가 멈춘 동안은 이웃 방 구운 그림(room.preload_step, 평소 stage.update가 부른다)도 읽는다: 예전에는 멈춘 동안
+    쌓였다가 싸움이 시작되는 두 프레임에 26~30ms씩 읽었다."""
+    import time
+    import boss_intro
+    import zone_card
+    if boss_intro.freezing or zone_card.freezing:
+        if boss_intro.camera_moving():
+            return
+        import room as room_mod
+        room_mod.preload_step()
+        if assets.warm_left():
+            assets.tick_warm(WARM_FROZEN_MS)
+        return
+    if not assets.warm_left():
+        return
+    t0 = _frame_t0[0]
+    if t0 is None:
+        return
+    spare = game_framework.TARGET_FRAME * 1000 - WARM_MARGIN_MS - (time.perf_counter() - t0) * 1000
+    if spare > WARM_JOB_MS:
+        assets.tick_warm(spare, WARM_JOB_MS)
+
+
 def update():
     global clear_notice, room, message_time, stage, final_notice_wait, clear_title, clear_hint
+    import time
+    _frame_t0[0] = time.perf_counter()
     dt = game_framework.frame_time
     import cut_in
     if cut_in.running():                         # O1 실루엣 컷인: 실제 시간으로 그것만 돌고 세계는 멈춘다 (흔들림·대사도 그 뒤에)
@@ -292,6 +325,8 @@ def update():
         for obj in game_world.world[game_world.LAYER_UI]:
             if isinstance(obj, (zone_card.ZoneCard, boss_intro.BossIntro)):
                 obj.update(dt)
+        if player is not None and hasattr(player, 'fade_trails'):
+            player.fade_trails(dt)                   # X1: 멈춘 동안에도 대시 잔상·검 잔상은 수명대로 사라진다 (얼어붙지 않게)
         if boss_intro.effects_live():                # O2-2 크래셔 착지: 멈춘 동안에도 착지 이펙트(먼지·충격)는 돈다 (슬로모션 포함)
             scale = effects.time_scale()
             effects.tick_slow_motion(dt)
@@ -437,13 +472,19 @@ def _summon_origin():
 
 def draw():
     import postfx
+    import cut_in
     clear_canvas()
-    postfx.begin()                                 # 연출 중이면 세계 층을 그림판에 그린다 (당김·블러·왜곡, 11/24)
-    game_world.render(_apply_shake)
-    postfx.end()                                   # UI 층이 없을 때를 대비 (이미 끝냈으면 아무 일도 없다)
+    if cut_in.covers():                            # X1: 컷인이 화면을 다 덮는 동안은 그것만 (세계·HUD는 보이지 않는다)
+        assets.draw_offset = (0, 0)
+        cut_in.current().draw()
+    else:
+        postfx.begin()                             # 연출 중이면 세계 층을 그림판에 그린다 (당김·블러·왜곡, 11/24)
+        game_world.render(_apply_shake)
+        postfx.end()                               # UI 층이 없을 때를 대비 (이미 끝냈으면 아무 일도 없다)
     assets.draw_offset = (0, 0)
     import transition
     transition.draw()                              # 화면 전환 점묘 (계획 4-3, 가장 위)
+    _warm_spare()                                  # X1: 남는 시간에 보스 그림을 미리 읽는다
     update_canvas()
 
 

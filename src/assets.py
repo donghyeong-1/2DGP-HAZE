@@ -47,16 +47,37 @@ def _write_cache(img, out):
         return mine
 
 
+def _src_stamp(relative_path):
+    """X1: 캐시 파일 이름에 넣는 원본의 크기·수정 시각 (그림이 바뀌면 이름이 달라져 새로 만든다)."""
+    st = os.stat(os.path.join(ASSET_DIR, relative_path))
+    return f'{st.st_size}-{st.st_mtime_ns}_'
+
+
+def _read_cache(out):
+    """X1: 앞선 실행이 만들어 둔 판이 있으면 읽는다 (Pillow로 다시 만드는 장당 4~9ms를 아낀다). 없거나 못 읽으면 None."""
+    if not os.path.exists(out):
+        return None
+    try:
+        from pico2d import load_image
+        return load_image(out)
+    except Exception:                                  # noqa: BLE001 (깨진 파일: 새로 만든다)
+        return None
+
+
 def silhouette(relative_path):
     """그림의 모양만 흰색으로 채운 판 (색 테두리용). 처음 한 번 Pillow로 만들어 임시 폴더에 두고 불러온다.
-    알파는 원본 그대로(켜짐·꺼짐)라 픽셀 규칙을 지킨다."""
+    알파는 원본 그대로(켜짐·꺼짐)라 픽셀 규칙을 지킨다. X1: 앞선 실행이 만든 파일이 있으면 그것을 읽는다."""
     if relative_path not in _silhouettes:
         import tempfile
         from PIL import Image
         from pico2d import load_image
         folder = os.path.join(tempfile.gettempdir(), 'haze_silhouettes')
         os.makedirs(folder, exist_ok=True)
-        out = os.path.join(folder, relative_path.replace('/', '_'))
+        out = os.path.join(folder, _src_stamp(relative_path) + relative_path.replace('/', '_'))
+        cached = _read_cache(out)
+        if cached is not None:
+            _silhouettes[relative_path] = cached
+            return cached
         src = Image.open(os.path.join(ASSET_DIR, relative_path)).convert('RGBA')
         white = Image.new('RGBA', src.size, (255, 255, 255, 255))
         white.putalpha(src.getchannel('A'))
@@ -78,8 +99,12 @@ def outline_image(relative_path, radius, color=(6, 8, 14), rim=0, rim_color=(110
         from pico2d import load_image
         folder = os.path.join(tempfile.gettempdir(), 'haze_outlines')
         os.makedirs(folder, exist_ok=True)
-        tag = f'{radius}_{"-".join(map(str, color))}_{rim}_{"-".join(map(str, rim_color))}_'
+        tag = f'{radius}_{"-".join(map(str, color))}_{rim}_{"-".join(map(str, rim_color))}_' + _src_stamp(relative_path)
         out = os.path.join(folder, tag + relative_path.replace('/', '_'))
+        cached = _read_cache(out)                      # X1: 앞선 실행이 만들어 둔 판 (예전에는 있어도 다시 만들었다)
+        if cached is not None:
+            _outlines[key] = cached
+            return cached
         src = Image.open(os.path.join(ASSET_DIR, relative_path)).convert('RGBA')
         w, h = src.size
         big = radius + rim
@@ -349,6 +374,82 @@ def preload(sounds=True):
         for name in sfx_names():
             sound(name)
     return count
+
+
+# ----- X1 (2026-12-15) 조금씩 미리 읽기: 보스가 나타나면 쓸 것을 넣고 프레임마다 시간 한도 안에서 읽는다 (boss_warm) -----
+_warm_jobs = []          # [(열쇠, 함수)] 앞에서부터
+_warm_done = set()       # 읽었거나 대기열에 있는 열쇠
+
+
+def queue_warm(jobs, front=False):
+    """(열쇠, 함수) 목록을 미리 읽기 대기열에 넣는다. 이미 넣은 열쇠는 건너뛴다. front면 맨 앞에 (넣은 순서 그대로)."""
+    new = []
+    for key, fn in jobs:
+        if key in _warm_done:
+            if front:                                  # 아직 대기열에 있으면 앞으로 당긴다
+                for i, (k, f) in enumerate(_warm_jobs):
+                    if k == key:
+                        new.append(_warm_jobs.pop(i))
+                        break
+            continue
+        _warm_done.add(key)
+        new.append((key, fn))
+    if front:
+        _warm_jobs[:0] = new
+    else:
+        _warm_jobs.extend(new)
+    return len(new)
+
+
+def tick_warm(budget_ms, job_ms=0.0):
+    """대기열에서 읽는다: 지금까지 쓴 시간 + job_ms(한 건의 어림)가 budget_ms를 넘지 않는 동안 다음 것을 시작한다.
+    job_ms가 0이면 적어도 하나는 읽는다. 하나가 한도를 넘겨도 끊지 않는다 (그림 한 장의 테두리 판이 4~9ms). 읽은 수를 돌려준다."""
+    if not _warm_jobs:
+        return 0
+    import time
+    t0 = time.perf_counter()
+    n = 0
+    while _warm_jobs:
+        used = (time.perf_counter() - t0) * 1000
+        if (used + job_ms > budget_ms) if job_ms else (n > 0 and used >= budget_ms):
+            break
+        key, fn = _warm_jobs.pop(0)
+        try:
+            fn()
+        except Exception:                              # noqa: BLE001 (없는 파일 등: 그릴 때 원래대로 처리된다)
+            pass
+        n += 1
+    return n
+
+
+def warm_left():
+    return len(_warm_jobs)
+
+
+def warm_all():
+    """대기열을 모두 읽는다 (테스트·도구)."""
+    while _warm_jobs:
+        tick_warm(1e9)
+
+
+def reset_warm():
+    _warm_jobs.clear()
+    _warm_done.clear()
+
+
+def load_music_quiet(name):
+    """곡 파일을 틀지 않고 읽어 둔다 (play_music이 그 곡을 처음 틀 때 읽느라 멈추지 않게). 소리가 꺼져 있으면 아무것도 안 한다."""
+    import config
+    if not config.SOUND_ENABLED or name in _music:
+        return
+    path = music_path(name)
+    if path is None:
+        return
+    try:
+        from pico2d import load_music
+        _music[name] = load_music(path)
+    except Exception:                                  # noqa: BLE001
+        pass
 
 
 _variant_turn = {}

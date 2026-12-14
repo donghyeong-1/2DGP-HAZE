@@ -523,10 +523,28 @@ class Player(TileBody):
             if w is not None and hasattr(w, 'on_room_change'):
                 w.on_room_change()
         charge.on_room_change(self)
+        self.afterimages.clear()                         # X1: 앞 방 좌표의 대시 잔상을 새 방에 남기지 않는다
+        self.afterimage_timer = 0.0
         self.feast_room = {}                             # W3 흡혈: 방마다 상한을 다시 센다
         self.dash_strike_queued = False
         self.active_ult = None
         self.motion_lock = 0.0
+
+    def on_room_placed(self):
+        """X1: 새 방 입구에 놓인 뒤 (Stage._place_player). 원형의 검처럼 주인공 둘레에 떠 있는 것을 새 자리로 맞춘다.
+        on_room_change는 주인공을 옮기기 전에 불려 검이 앞 방 자리로 돌아갔고, 보스 등장씬 동안 거기 얼어 있었다."""
+        for w in self.weapons:
+            if w is not None and hasattr(w, 'on_room_placed'):
+                w.on_room_placed()
+
+    def fade_trails(self, dt):
+        """X1: 세계가 멈춘 동안(보스 등장씬) 잔상만 수명대로 옅어지게 한다. 새 잔상은 남기지 않고 위치도 움직이지 않는다."""
+        for ghost in self.afterimages:
+            ghost[3] -= dt
+        self.afterimages = [g for g in self.afterimages if g[3] > 0]
+        w = self.weapon
+        if w is not None and hasattr(w, 'fade_trails'):
+            w.fade_trails(dt)
 
     def _try_attack(self):
         if self.state in ('HIT', 'DEAD') or self.stunned:   # 대시 중에는 대시 평타를 칠 수 있다

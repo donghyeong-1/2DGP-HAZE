@@ -13,7 +13,7 @@ import game_framework
 # 'v2'(예전 OpenGameArt 곡)를 고르면 CC-BY 3.0 곡의 곡명·작곡가·라이선스를 적어야 한다.
 MUSIC_CREDITS = {
     'v3': [('line', '배경음악 - 코드로 작곡·합성'),
-           ('small', '최종 보스 곡의 북·쇳소리·사슬·바람 재료: freesound.org CC0 녹음 (lumina-sfx로 가공)')],   # Z1 (12/14)
+           ('small', '보스 곡의 북·쇳소리·사슬·바람 재료: freesound.org CC0 녹음 (lumina-sfx로 가공)')],   # Z1 (12/14)
     'v2': [
         ('line', '배경음악 - OpenGameArt.org'),
         ('small', 'Rise of Spirit · Alexandr Zhelanov (CC-BY 3.0) - 타이틀'),

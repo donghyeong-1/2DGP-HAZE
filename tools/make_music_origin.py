@@ -11,6 +11,8 @@
   python tools/make_music_origin.py              (네 파일 모두)
   python tools/make_music_origin.py --wav DIR    (확인용 wav도)
   python tools/make_music_origin.py --stems DIR  (트랙별 wav, 믹스 확인용)
+  python tools/make_music_origin.py --thicken ark boss   (3-4: v3의 아크·문지기/크래셔 곡에 녹음 재료 층을 덧입혀 다시 굽는다,
+                                                         tools/music_origin/thicken.py. 예전 판은 make_music_v3.py --only ark boss)
   python tools/make_music_origin.py --preview OUT.wav   (굽지 않고, 구운 파일로 '한 판 듣기': 1페이즈 0~30초 -> 같은 자리에서
                                                          2페이즈 30~60초 -> 3페이즈 60~97.5초 -> 쓰러짐(끝 곡))
 필요: numpy, scipy, soundfile, (재료가 없을 때만) Node 22.12+와 lumina-sfx 스킬
@@ -50,7 +52,15 @@ def main():
     ap.add_argument('--stems')
     ap.add_argument('--out', default=OUT_DIR)
     ap.add_argument('--preview')
+    ap.add_argument('--thicken', nargs='+', choices=('ark', 'boss'))
     a = ap.parse_args()
+    if a.thicken:
+        import thicken
+        materials.ensure_all()
+        for name in a.thicken:
+            _, x = thicken.thicken(name)
+            write(name, x, a.out, a.wav)
+        return
     if a.preview:
         preview(a.out, a.preview)
         return

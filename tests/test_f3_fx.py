@@ -33,7 +33,7 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),
          'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
-         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (150, 150),
+         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (240, 200),
          'f3-elite-tough': (300, 260), 'f3-elite-swift': (300, 260)}
 
 

@@ -71,7 +71,123 @@ def scene_elite(s):
             _elite_pair(s, 'knight', 'tough'), _elite_pair(s, 'slum', 'volatile')]
 
 
-SCENES = ['elite']
+# ----- 2. 얻는 순간: 실제 흐름 -----
+def _zone_room(s, seed, zone, kind):
+    """실제 판을 열고 zone의 kind 방(황금방·정비방 등)으로 들어간다 (u1_shots.go와 같은 길)."""
+    import boss_intro
+    import camera
+    import config
+    import effects
+    import game_framework
+    import options
+    import play_mode
+    import transition
+    import b0_shots as B
+    config.BOSS_INTRO = False
+    random.seed(seed)
+    boss_intro.reset_all()
+    effects.reset()
+    game_framework.stack[:] = [play_mode]
+    play_mode.enter()
+    s.p = p = play_mode.player
+    options.test_mode = True
+    play_mode._test_jump(zone)
+    st = play_mode.stage
+    if kind:
+        coord = next(c for c in st.layout if st.type_of(c) == kind)
+        st.enter_room(coord, 'L')
+        play_mode.room = st.room
+        if st.pedestals:                                     # 입구에 두면 아래·위 문으로 바로 빠져나가는 방이 있다: 진열대 앞에 선다
+            p.x, p.y = st.pedestals[0].x, st.pedestals[0].y
+            p.vy = 0
+    camera.snap(p, st.room)
+    p.gauge.value = 50
+    p.gauge.zone = p.gauge._zone_of(50)
+    s.step(30)
+    p.invuln_left = 0.0                                     # 방에 들어올 때의 무적 깜빡임이 사진에 섞이지 않게
+    transition.reveal(0.0)
+    B.clear_cards()
+    return p, st
+
+
+def grab_mode(s, mod):
+    """play_mode가 아닌 맨 위 화면(카드 창 등)을 화면에 내보내기 전에 읽는다."""
+    import inspect
+    import pico2d.pico2d as p2
+    from PIL import Image
+    from sdl2 import SDL_PIXELFORMAT_RGBA32, SDL_RenderReadPixels
+    ns = dict(mod.__dict__)
+    ns['update_canvas'] = lambda: None
+    exec(inspect.getsource(mod.draw) + '\ndraw()', ns)
+    SDL_RenderReadPixels(p2.renderer, None, SDL_PIXELFORMAT_RGBA32, s.buf, s.W * 4)
+    return Image.frombuffer('RGBA', (s.W, s.H), bytes(s.buf), 'raw', 'RGBA', 0, 1).convert('RGB')
+
+
+def _press(key):
+    """창 안의 SDL 이벤트 큐에 키를 넣는다 (운영체제 입력을 흉내 내지 않는다: 이 창만 받는다)."""
+    import sdl2
+    ev = sdl2.SDL_Event()
+    ev.type = sdl2.SDL_KEYDOWN
+    ev.key.keysym.sym = key
+    sdl2.SDL_PushEvent(ev)
+
+
+STEPS_GAIN = (1, 1, 2, 4, 6, 8, 10, 16)
+
+
+def scene_gain_card(s):
+    """방 보상 증강: grant_reward -> 카드 창(push_mode) -> Enter -> 돌아와서 몸에 맺힌다. 고른 프레임의 다음 프레임부터 찍는다."""
+    import game_framework
+    import mutation_mode
+    import play_mode
+    import sdl2
+    rows = []
+    for seed in (5, 9):
+        p, st = _zone_room(s, seed, 'stage1', 'start')
+        st.grant_reward('mutation')                           # 방을 깼을 때와 같은 길 (on_mutation이 카드 창을 쌓는다)
+        assert game_framework.stack[-1] is mutation_mode
+        cx, cy = p.x, p.y
+
+        def crop(img):
+            return _crop(s, img, cx, cy, w=640, h=360, up=0.62)
+        row = []
+        for i in range(24):                                   # 카드가 올라와 멈춘다 (0.4초)
+            game_framework.frame_time = DT
+            mutation_mode.update()
+            if i in (6, 23):
+                row.append((crop(grab_mode(s, mutation_mode)), '카드 창' if i == 6 else 'Enter 직전'))
+        _press(sdl2.SDLK_RETURN)
+        mutation_mode.handle_events()                          # 실제 키 처리 길: _pick -> choose -> pop_mode
+        assert game_framework.stack[-1] is play_mode
+        row += _times(s, STEPS_GAIN, lambda: crop(s.grab()))
+        rows.append(row)
+    return rows
+
+
+def _ped_pick(s, seed, kind, item=None):
+    import camera
+    p, st = _zone_room(s, seed, 'stage1', kind)
+    peds = [d for d in st.pedestals if not d.gone and (item is None or d.item_id == item)]
+    ped = peds[len(peds) // 2]
+    p.shards = 200
+    p.x, p.y = ped.x, ped.y
+    camera.snap(p, st.room)
+    s.step(4)
+    cx, cy = p.x, p.y
+
+    def crop(img):
+        return _crop(s, img, cx, cy, w=820, h=440, up=0.62)
+    row = [(crop(s.grab()), f'{kind}: F 직전')]
+    st.interact()                                              # F 키가 부르는 길
+    return row + _times(s, STEPS_GAIN, lambda: crop(s.grab()))
+
+
+def scene_gain_ped(s):
+    """황금방 진열대에서 줍기(남은 것은 연기로), 정비방에서 사기."""
+    return [_ped_pick(s, 21, 'gold'), _ped_pick(s, 22, 'shop')]
+
+
+SCENES = ['elite', 'gain_card', 'gain_ped']
 TITLE = {'elite': '정예가 죽는 순간'}
 
 

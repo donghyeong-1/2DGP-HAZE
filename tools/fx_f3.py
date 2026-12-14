@@ -436,7 +436,7 @@ def register_fix(mod):
                       _simple(_door_setup, _door_draw))
     E['f3-door-h'] = (dict(size=[150, 160], origin=[75, 50], duration=0.9, fps=30, options=dict(ramp='haze', seed=871, ground=None, v=False)),
                       _simple(_door_setup, _door_draw))
-    E['f3-gain'] = (dict(size=[150, 150], origin=[75, 110], duration=0.8, fps=30, options=dict(ramp='haze', seed=880, ground=None)),
+    E['f3-gain'] = (dict(size=[240, 200], origin=[120, 150], duration=0.8, fps=30, options=dict(ramp='haze', seed=880, ground=None)),
                     _simple(_gain_setup, _gain_draw))
     for key, (H, W) in WAVE_SIZES.items():
         E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
@@ -1096,41 +1096,48 @@ def _door_draw(p, u, R, o, x):
 #   주변에서 청록 빛줄기가 몸 가운데로 빨려 든다 -> 몸 높이의 흰 빛 기둥 한 장 -> 발밑에서 끊긴 고리가 바깥으로 퍼진다
 #   -> 몸을 따라 알갱이가 솟고 흩어진다. 노랑은 쓰지 않는다 (적 공격 예고 색).
 def _gain_setup(ps, lights, rng, R, o):
+    # F3-fix2: 실제 흐름(카드 창 -> 돌아옴, 게이지 50의 각성 기운)에서 찍으니 청록 기운 속에 묻혔다.
+    # 빨려 드는 줄기를 더 멀리서(기운 바깥) 희게, 빛 기둥을 기운보다 높게, 발밑 고리를 두 겹으로 넓게 했다.
     k = _K()
     hot = _haze_hot()
+    pale = _hex('#ffffff', '#f2fffd', '#c8fff8', '#a8fff4', '#2ee6d6', '#0e7f93')
     ps.cool_pow = 1.0
-    for i in range(26):                                            # 빨려 드는 빛줄기 (점점 빨라진다)
-        a = TAU * (i + rng.range(0, 0.8)) / 26
-        r = rng.range(46, 66)
-        cx, cy = 0, -32
+    for i in range(30):                                            # 빨려 드는 빛줄기 (기운 바깥에서 출발, 점점 빨라진다)
+        a = TAU * (i + rng.range(0, 0.8)) / 30
+        r = rng.range(70, 98)
+        cx, cy = 0, -36
         x0, y0 = cx + math.cos(a) * r, cy + math.sin(a) * r * 0.85
-        sp = r * rng.range(2.3, 2.7)                               # 0.25초쯤에 가운데에 닿는다 (줄기는 점점 빨라진다)
-        ps.spawn(k['STREAK'], x0, y0, -math.cos(a) * sp, -math.sin(a) * sp * 0.85, rng.range(0.22, 0.26), rng.range(1.0, 1.7),
-                 delay=rng.range(0.0, 0.06), ramp=_hex('#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
-    for i in range(22):                                            # 발밑에서 바깥으로 퍼지는 끊긴 고리 (납작)
-        a = TAU * (i + rng.range(0, 0.7)) / 22
-        sp = rng.range(220, 300)                                   # 각성 기운(몸 둘레)보다 멀리 나간다
-        ps.spawn(k['FLAME'], math.cos(a) * 4, -1, math.cos(a) * sp, math.sin(a) * sp * 0.2, rng.range(0.24, 0.36),
-                 rng.range(1.5, 2.4), delay=0.26, ramp=hot[0:5])
-    for _ in range(36):                                            # 몸 바깥을 따라 솟는 흰 알갱이 (청록 기운 위에서도 보이게 희게)
-        x0 = rng.pick((-1, 1)) * rng.range(16, 38)
-        ps.spawn(k['FLAME'], x0, -rng.range(0, 60), rng.range(-20, 20), -rng.range(70, 170), rng.range(0.35, 0.6),
-                 rng.range(1.0, 1.6), delay=rng.range(0.26, 0.45), ramp=_hex('#ffffff', '#e6fffb', '#a8fff4', '#2ee6d6', '#0e7f93', '#0b3f52'))
-    for _ in range(10):
-        ps.spawn(k['FLAME'], rng.range(-10, 10), -rng.range(10, 56), rng.range(-30, 30), -rng.range(30, 90), rng.range(0.25, 0.4),
-                 rng.range(1.8, 2.8), delay=rng.range(0.26, 0.32), ramp=hot[1:6])
-    lights.add(0, -32, 40, (168, 255, 244), 70, 0.3)
-    lights.add(0, -30, 56, (46, 230, 214), 110, 0.3)
+        sp = r * rng.range(2.3, 2.7)                               # 0.25초쯤에 가운데에 닿는다
+        ps.spawn(k['STREAK'], x0, y0, -math.cos(a) * sp, -math.sin(a) * sp * 0.85, rng.range(0.22, 0.26), rng.range(1.2, 1.9),
+                 delay=rng.range(0.0, 0.06), ramp=_hex('#2ee6d6', '#a8fff4', '#ffffff', '#ffffff'))
+    for ring, (lo, hi, d) in enumerate(((300, 380, 0.26), (180, 240, 0.3))):     # 발밑에서 바깥으로 퍼지는 끊긴 고리 두 겹 (납작)
+        for i in range(24):
+            a = TAU * (i + rng.range(0, 0.7)) / 24
+            sp = rng.range(lo, hi)
+            ps.spawn(k['FLAME'], math.cos(a) * 4, -1, math.cos(a) * sp, math.sin(a) * sp * 0.2, rng.range(0.24, 0.36),
+                     rng.range(1.6, 2.5), delay=d, ramp=pale[0:5] if ring == 0 else hot[1:6])
+    for _ in range(44):                                            # 기운 바깥을 따라 솟는 흰 알갱이
+        x0 = rng.pick((-1, 1)) * rng.range(28, 56)
+        ps.spawn(k['FLAME'], x0, -rng.range(0, 70), rng.range(-20, 20), -rng.range(90, 200), rng.range(0.35, 0.6),
+                 rng.range(1.0, 1.7), delay=rng.range(0.26, 0.45), ramp=pale)
+    for _ in range(12):
+        ps.spawn(k['FLAME'], rng.range(-10, 10), -rng.range(10, 70), rng.range(-30, 30), -rng.range(30, 90), rng.range(0.25, 0.4),
+                 rng.range(1.8, 2.8), delay=rng.range(0.26, 0.32), ramp=pale[0:5])
+    lights.add(0, -36, 50, (220, 255, 250), 80, 0.3)
+    lights.add(0, -30, 70, (46, 230, 214), 110, 0.3)
 
 
 def _gain_draw(p, u, R, o, x):
-    if 0.26 <= u < 0.33:                                           # 빛 기둥 한 장 (덩이를 쌓아 테두리가 울퉁불퉁)
+    if 0.26 <= u < 0.36:                                           # 빛 기둥 (각성 기운보다 높게. 덩이를 쌓아 테두리가 울퉁불퉁)
         f = 1.0 if u < 0.3 else 0.6
-        for j in range(9):
-            p.blob(0, -4 - j * 7, 6 * f * (1 - j * 0.04), WHITE if f > 0.8 else (200, 255, 248), seed=j * 1.9, rough=0.45)
-        p.glow_line(0, 0, 0, -64, 20, (168, 255, 244), 110 * f)
-    elif u < 0.26:                                                 # 몸 가운데로 모이는 빛 (점점 밝아진다)
+        for j in range(14):
+            p.blob(0, -4 - j * 7, 8.5 * f * (1 - j * 0.045), WHITE if f > 0.8 else (200, 255, 248), seed=j * 1.9, rough=0.45)
+        p.glow_line(0, 0, 0, -104, 22, (200, 255, 250), 120 * f)
+    if 0.26 <= u < 0.6:                                            # 바닥을 훑는 납작한 빛 고리
+        g = _oe((u - 0.26) / 0.34)
+        p.glow_ring(0, -1, 16 + 80 * g, 4, (200, 255, 250), 110 * (1 - g), sy=0.22)
+    if u < 0.26:                                                   # 몸 가운데로 모이는 빛 (점점 밝아진다)
         g = u / 0.26
-        p.glow(0, -32, 6 + 8 * g, (168, 255, 244), 20 + 60 * g)
-        if g > 0.6:
-            p.blob(0, -32, 1.5 + 3 * (g - 0.6) / 0.4, (230, 255, 251), seed=0.8, rough=0.4)
+        p.glow(0, -36, 8 + 10 * g, (200, 255, 250), 30 + 70 * g)
+        if g > 0.5:
+            p.blob(0, -36, 2 + 4 * (g - 0.5) / 0.5, (240, 255, 253), seed=0.8, rough=0.4)

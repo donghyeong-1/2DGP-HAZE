@@ -647,7 +647,7 @@ def _menu_logs(skin_name):
     import keybinds
     return {
         'pause_0': _pause_log(skin_name, 0), 'pause_build_2': _pause_log(skin_name, 2, build=True),
-        'pause_ask': _pause_log(skin_name, 3, ask='title'),
+        'pause_ask': _pause_log(skin_name, 4, ask='title'),   # U3: '조작 보기' 줄이 늘어 '타이틀로'가 4번
         'options_0': _options_log(skin_name, 0), 'options_music': _options_log(skin_name, 2),
         'options_keys': _options_log(skin_name, 10), 'options_back': _options_log(skin_name, 11),
         'keys_0': _keys_log(skin_name), 'keys_listen': _keys_log(skin_name, 3, 1, listen=True),
@@ -708,9 +708,11 @@ def _other_logs(skin_name):
 # mist 0_flash·2_flash = 번쩍이는 프레임에 머리글 첫 줄을 그리지 않음(묶음 1. 전 c11c65208d8510e7·683ccfdbc9a80c9c).
 # 평소·줄기·잔광 프레임(0_None·0_bolt·0_glow·0_dark 등)과 옛 스킨의 타이틀은 그대로
 MENU_DIGEST = {      # W-C(2026-11-29): 일시정지 조작표·키 설정에 '장전' 한 줄이 늘어 pause_*·keys_* 값을 다시 쟀다
-    'plate': {'pause_0': '93cbe4da8314a1a6', 'pause_build_2': '1d1a76f1825e5d88', 'pause_ask': '12f543ed1439848d', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'keys_0': '0f4478b29fc9fb6f', 'keys_listen': '4124bf2212136146', 'keys_buttons': 'f99671737a4b934b', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
-    'plate_code': {'pause_0': '6e3568cc56e4d463', 'pause_build_2': '9d1cfdcc76aa6002', 'pause_ask': 'a3546435bf40b79a', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'keys_0': '324742909a41c6a4', 'keys_listen': '28fdc3c78726ca53', 'keys_buttons': 'cd00c3abef4bb4db', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
-    'crystal': {'pause_0': 'a06a30569258b768', 'pause_build_2': '4c2f7090888d3f98', 'pause_ask': 'b005becf58e09a05', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'keys_0': 'f2ca6bb8b35105cb', 'keys_listen': '41219d201dd7977b', 'keys_buttons': '6e6a902d708691f9', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
+    # U3(12/14): 일시정지에 '조작 보기' 줄·K 안내가 늘어 pause_*를 다시 쟀다 (전 plate 93cbe4da8314a1a6·1d1a76f1825e5d88·12f543ed1439848d).
+    # 키 설정(keys_*)은 키보드 그림으로 바뀌어 여기서 뺐다 (tests/test_keys_board.py가 본다)
+    'plate': {'pause_0': '6e496f406f141e3e', 'pause_build_2': 'f8ec74ee74ede929', 'pause_ask': 'e57f599cbc9dd280', 'options_0': 'e809b1aed949b1e7', 'options_music': '4a5c635c99969c33', 'options_keys': '03b79cf26b0d7eb7', 'options_back': '1f2e4b40983c98e9', 'ending_dead_choose': 'a985340e9be7c1eb', 'ending_dead': '4f2ce782d823d96f', 'ending_clear': '3407f630c87e6cce', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
+    'plate_code': {'pause_0': 'c5610992b6347d54', 'pause_build_2': '065138a23a0454e2', 'pause_ask': '272b7b75eaf581ca', 'options_0': '41004424fdb518d0', 'options_music': 'd4c8fe3e6e5321e2', 'options_keys': '1aa92a0e36cf6276', 'options_back': '66055eccd274a98a', 'ending_dead_choose': 'e3eda8690d84a844', 'ending_dead': '15808d816142bca1', 'ending_clear': '99816a0bf313922e', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
+    'crystal': {'pause_0': '9bfa1634107ec75b', 'pause_build_2': '544fc8704a12efda', 'pause_ask': 'd1f397ff45d7727a', 'options_0': '38d78469ad29cea7', 'options_music': '468fd5ac30476515', 'options_keys': '9833fd855e4d574a', 'options_back': '51ba81883930b500', 'ending_dead_choose': '0fcf2c183f4d832b', 'ending_dead': 'bf3a7d649011bd3b', 'ending_clear': '98f3426d37b328fd', 'credits_0': '172500abe524364a', 'credits_mid': '05092081bdd103d2'},
 }
 OTHER_DIGEST = {
     'mist': {'npc_mechanic': '36c64caa73dd7b01', 'npc_keeper': '4403ee234fef16ee', 'npc_armory': '968fa2c2210cb7c4', 'npc_archivist': '58361502e50533c1', 'practice': '0959cb55ced9d876', 'sfx': '28653647e3ffb732', 'cards_augment': '3da451f159297ebc', 'cards_form': '5d1f396d9b756037', 'cards_curse': 'e3f25c236caf0183'},
@@ -760,7 +762,7 @@ def test_m1_selected_item_is_inverted_only_as_wide_as_its_text():
     """(2) 고른 항목은 글자 폭 + 양옆 8px만 색을 뒤집는다 (길게 뻗는 띠 금지). 키 칸은 키캡 최소 폭 34px까지."""
     logs = _menu_logs('mist')
     for scene in ('pause_0', 'pause_build_2', 'pause_ask', 'options_0', 'options_music', 'options_keys', 'options_back',
-                  'keys_0', 'keys_listen', 'keys_buttons', 'ending_dead_choose'):
+                  'ending_dead_choose'):     # U3(12/14): 키 설정은 키보드 그림으로 바뀌었다 (tests/test_keys_board.py)
         blocks = _inverted_blocks(logs[scene])
         assert blocks, scene
         for bw, tw in blocks:
@@ -770,7 +772,7 @@ def test_m1_selected_item_is_inverted_only_as_wide_as_its_text():
 def test_m1_old_skins_draw_the_same_menus():
     """(3) 'plate'·'plate_code'·'crystal'에서 네 화면(+키 설정)의 그리기 기록이 고치기 전과 같다."""
     for skin_name, want in MENU_DIGEST.items():
-        got = {k: v.digest() for k, v in _menu_logs(skin_name).items()}
+        got = {k: v.digest() for k, v in _menu_logs(skin_name).items() if k in want}
         assert got == want, (skin_name, [k for k in want if got.get(k) != want[k]])
 
 
@@ -956,8 +958,9 @@ S1_DIGEST = {
 }
 # 이미 끝난 화면의 mist 기록 (S1 전, 50fe67f). 설정(options_*)은 묶음 5로 바뀌므로 뺀다
 MIST_DONE_DIGEST = {      # W-C(2026-11-29): 장전 줄(일시정지·키 설정)과 쌍권총 탄창 칸(HUD)으로 pause_*·keys_*·hud_* 값을 다시 쟀다
-    'pause_0': '2e6c072a11b0ca9a', 'pause_build_2': 'd0c39c932c60a19c', 'pause_ask': '5f8ada99e9498571',
-    'keys_0': '6106e59560854026', 'keys_listen': 'f7c6a17d7a9ac4be', 'keys_buttons': '814a8185d28a97ca',
+    # U3(12/14): pause_* = '조작 보기' 줄 (전 2e6c072a11b0ca9a·d0c39c932c60a19c·5f8ada99e9498571), keys_*는 키보드 그림으로 바뀌어 뺐다
+    'pause_0': 'fc918daf1aa4112e', 'pause_build_2': '4659792ef4687004', 'pause_ask': '32d998d67661fbc2',
+   
     'ending_dead_choose': '9b644f1cc7af2a1a', 'ending_dead': '12ef159e411d165d', 'ending_clear': 'f10f4ce355a6fb13',
     'credits_0': 'c7ea34876ff69204', 'credits_mid': 'c422f0802f5efbe7',   # E2(11/30): ElevenLabs 출처 줄 (E2 전 2845c7de02c8c345). A1(11/27): Codex 둘째 줄·Gemini 줄 (A1 전 cb6be0f8e9e980d7, I1 전 e877d54422d17aa2, Q1 전 67cc436ab00bde72)
     # H2(11/27)이 mist HUD 다섯 장면을 바꿨다: 위험·페이드 맥박이 바깥 띠 대신 게이지 테두리(critical·fade_items_curse),
@@ -1049,7 +1052,7 @@ def test_s1_old_skins_draw_the_same():
 def test_s1_finished_mist_screens_draw_the_same():
     """(4) 이미 끝난 화면(일시정지·키 설정·결과·크레딧·HUD·문 위 보상 판·안내 카드)은 mist에서도 S1 전과 같다.
     타이틀과 증강·형태·저주 카드는 test_m1_title_draws_the_same·test_m1_unchanged_screens_draw_the_same_in_every_skin이 본다."""
-    got = {k: v.digest() for k, v in _mist_done_logs().items()}
+    got = {k: v.digest() for k, v in _mist_done_logs().items() if k in MIST_DONE_DIGEST}
     assert got == MIST_DONE_DIGEST, [k for k in MIST_DONE_DIGEST if got.get(k) != MIST_DONE_DIGEST[k]]
 
 

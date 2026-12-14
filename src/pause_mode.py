@@ -1,8 +1,9 @@
 """일시정지 창: 멈춘 게임 위에 메뉴(계속하기 · 설정 · 타이틀로)와 조작 안내를 띄운다.
 
-Esc로 바로 돌아가고, O는 설정, H는 은신처로, Q는 타이틀. 판을 포기하는 두 항목은 두 번 눌러야 한다. 메뉴는 키보드(W/S, Enter)와 마우스로 고른다.
+Esc로 바로 돌아가고, O는 설정, K는 조작 보기(키보드 그림 키 설정, U3), H는 은신처로, Q는 타이틀. 판을 포기하는 두 항목은 두 번 눌러야 한다. 메뉴는 키보드(W/S, Enter)와 마우스로 고른다.
 """
-from pico2d import (SDL_KEYDOWN, SDL_QUIT, SDLK_ESCAPE, SDLK_h, SDLK_o, SDLK_q, clear_canvas, get_events, update_canvas)
+from pico2d import (SDL_KEYDOWN, SDL_QUIT, SDLK_ESCAPE, SDLK_h, SDLK_k, SDLK_o, SDLK_q, clear_canvas, get_events,
+                    update_canvas)
 
 import assets
 import config
@@ -14,8 +15,9 @@ import mist_menu as mm
 W, H = config.SCREEN_W, config.SCREEN_H
 LEFT_X = 150                       # 메뉴 줄 왼쪽 (11/22 메뉴 v2: 큰 판 없이 화면 전체를 덮는다)
 MENU = [kit.Button(key, label, LEFT_X, H - 380 - i * 84, 420, 66)
-        for i, (key, label) in enumerate((('resume', '계속하기'), ('options', '설정'),
+        for i, (key, label) in enumerate((('resume', '계속하기'), ('options', '설정'), ('keys', '조작 보기'),
                                           ('hideout', '판 포기하고 은신처로'), ('title', '판 포기하고 타이틀로')))]
+# U3 (12/14): '조작 보기' = 키 설정 화면(키보드 그림)을 그대로 연다. 싸우다 키를 잊었을 때
 CARD_H = 140 + 50 * 10            # 오른쪽 카드 두 장: 조작 / 이번 판 (조작 10줄 높이)
 CARD_Y = H - 314 - CARD_H + 66
 
@@ -110,6 +112,9 @@ def run(key):
     elif key == 'options':
         import options_mode
         game_framework.push_mode(options_mode)
+    elif key == 'keys':
+        import keys_mode
+        game_framework.push_mode(keys_mode)
     elif key == 'hideout':                         # 판 포기: 은신처에서 새 판 (영구 성장은 meta에 남는다)
         import play_mode
         game_framework.pop_mode()
@@ -126,8 +131,8 @@ def handle_events():
         if event.type == SDL_QUIT:
             game_framework.quit()
             return
-        if event.type == SDL_KEYDOWN and event.key in (SDLK_ESCAPE, SDLK_o, SDLK_h, SDLK_q):
-            run({SDLK_ESCAPE: 'resume', SDLK_o: 'options', SDLK_h: 'hideout', SDLK_q: 'title'}[event.key])
+        if event.type == SDL_KEYDOWN and event.key in HOTKEYS:
+            run(HOTKEYS[event.key])
             return
         selected, action = kit.menu_pick(MENU, selected, event, H)
         if action == 'click':
@@ -307,7 +312,9 @@ def _draw_build(x, y, w, h):
         ty -= 58
 
 
-FOOTER = [('Esc', '계속'), ('O', '설정'), ('H', '은신처로'), ('Q', '타이틀로'), ('W S', '선택'), ('Enter', '확인')]
+FOOTER = [('Esc', '계속'), ('O', '설정'), ('K', '조작 보기'), ('H', '은신처로'), ('Q', '타이틀로'), ('W S', '선택'),
+          ('Enter', '확인')]
+HOTKEYS = {SDLK_ESCAPE: 'resume', SDLK_o: 'options', SDLK_k: 'keys', SDLK_h: 'hideout', SDLK_q: 'title'}
 MIST_DIM = mm.DIM_GAME         # mist: 멈춘 게임 화면 전체를 어둡게 (그 위 글자 둘레는 글자 뒤 어둠이 한 번 더)
 CONTROLS_X, BUILD_X, CONTROLS_W = 660, 1390, 700
 

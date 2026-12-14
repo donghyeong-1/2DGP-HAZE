@@ -100,7 +100,12 @@ def music_for(stage):
     import boss_intro
     if boss_intro.music_held(stage):           # O2-1: 보스 등장씬의 정적 (이름 띠가 뜰 때 보스 곡)
         return None
+    if player is not None and getattr(player, 'state', '') == 'DEAD':
+        assets.music_dip(0.3, hold=0.2, release=0.8)   # Z1: 주인공이 쓰러지는 동안 음악이 가라앉는다 (사망 화면까지)
     boss = stage.boss
+    own = _own_boss_music(boss)                # Z1: N-00 원형은 페이즈마다 다른 판, 쓰러지면 끝 곡(한 번만)
+    if own is not None:
+        return own
     if boss is not None and boss.alive:
         return getattr(boss, 'MUSIC', 'boss')
     room_ = getattr(stage, 'room', None)
@@ -110,6 +115,19 @@ def music_for(stage):
 
 
 STAGE_MUSIC = {'stage1': 'explore', 'stage2': 'factory', 'stage3': 'tower'}   # 11/21 퀄리티 계획 2-3
+
+
+def _own_boss_music(boss):
+    """보스가 페이즈별 판(MUSIC_PHASES)과 끝 곡(MUSIC_END)을 가졌으면 그 이름 (Z1, N-00 원형). 아니면 None.
+    config.ORIGIN_MUSIC이 False거나 파일이 없으면 None (예전처럼 MUSIC = 아크 곡)."""
+    phases = getattr(boss, 'MUSIC_PHASES', None)
+    if not phases or not getattr(config, 'ORIGIN_MUSIC', True):
+        return None
+    if boss.alive:
+        name = phases[max(0, min(len(phases) - 1, getattr(boss, 'phase', 1) - 1))]
+    else:
+        name = getattr(boss, 'MUSIC_END', None)
+    return name if name and assets.music_path(name) else None
 
 
 def _on_npc(npc):

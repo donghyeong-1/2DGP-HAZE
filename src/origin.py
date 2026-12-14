@@ -527,7 +527,9 @@ class Origin(BossBrain, Enemy):
     BOSS, SPREAD, FLOATS = True, False, True
     title = '실험체 N-00 원형'
     pullable = False
-    MUSIC = 'ark'
+    MUSIC = 'ark'                                   # 전용 곡이 꺼졌거나 없을 때 (Z1)
+    MUSIC_PHASES = ('origin_p1', 'origin_p2', 'origin_p3')   # Z1: 페이즈마다 한 판 (같은 자리에서 넘어간다, play_mode.music_for)
+    MUSIC_END = 'origin_end'                        # Z1: 쓰러지면 끝 곡 (한 번만)
 
     def __init__(self, room, player, x=None):
         x = room.width / 2 if x is None else x
@@ -1417,6 +1419,7 @@ class Origin(BossBrain, Enemy):
         self.pd = dict(x=self.player.x, dropped=False)
         cx, cy = self.body_center()
         origin_fx.ult_start(cx, cy, freeze=ULT_FREEZE, dim_life=O['great_warn'] * self._wm() + 0.6)   # N1 궁극기: 멈춤 + 어둠
+        assets.music_dip(0.4, hold=ULT_FREEZE, release=0.7)                # Z1: 궁극기 멈춤 동안 음악이 가라앉는다
         n2_fx.ult_cutin(self, ULT_FREEZE)                                # N2: 멈춤 안에 N-00의 눈 띠
         n2_fx.pull_cam(0.0, -1.0, 6)                                     # N2: 내려꽂기 전에 위로 살짝 당김
         effects.spawn('origin-phase', cx, cy, duration=0.6)
@@ -1543,6 +1546,7 @@ class Origin(BossBrain, Enemy):
         self.pd = dict(done=False)
         cx, cy = self.body_center()
         origin_fx.ult_start(cx, cy, freeze=ULT_FREEZE * 0.8, dim_life=O['burst_warn'] + 0.8)       # N1 궁극기: 멈춤 + 어둠
+        assets.music_dip(0.4, hold=ULT_FREEZE * 0.8, release=0.7)          # Z1
         n2_fx.ult_cutin(self, ULT_FREEZE * 0.8)                          # N2: 멈춤 안에 N-00의 눈 띠
         assets.play_new('origin_burst_charge', 'ark_field')
         assets.play_new('n1_burst_suck')
@@ -1614,6 +1618,7 @@ class Origin(BossBrain, Enemy):
             if b.mode in ('held', 'move'):
                 b.back()
         assets.play_new('origin_roar', 'ark_roar')
+        assets.music_dip(0.25, hold=0.8, release=0.5)                     # Z1: 페이즈 전환의 정적 동안 음악이 가라앉는다
         if BLADE_FX:
             n2_fx.shift_begin(self)                                      # N2: 방이 어두워지는 정적 (검은 펼쳐진다: orbit_pos)
             self._n2_ghost(0.5)

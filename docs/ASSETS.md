@@ -70,6 +70,7 @@
 | 효과음 204종 (묶음 v5 '참고 v5', 2026-11-29 W-F, 같은 날 기본, 11-30 E2부터 기본 아님(v6에 없는 이름의 대신 소리·V 비교용), K2에서 새 동작 39종, H4에서 사슬 차징 2종, 11/30 H8에서 게이지 구슬 슈웅 1종 추가) | `assets/sfx_v5/` (289개 파일, 소리별 상황·설계·참고한 짜임 `assets/sfx_v5/MANIFEST.json`) | `tools/make_sfx_v5.py` + `tools/sfx_v5/`: 외부 음원 파일을 읽지 않고 numpy·scipy로 직접 합성(합성 도구는 v4 것). 참고 게임(메이플스토리·스컬·하데스·실크송)의 소리는 받거나 열지 않았고 글 자료만 참고(`docs/sfx_reference.md`). 37종은 v4 설계 그대로. AI 소리 생성 없음 | 자체 제작 (code-synthesized) |
 | 효과음 121종 (비교용 묶음 v3, **기본 묶음에서는 쓰지 않음**, 효과음 듣기 V로만) | `assets/sfx_v3/` (예전 묶음 `assets/sfx/`는 되돌리기용으로 그대로, S2판 메뉴·착지는 `assets/sfx_v3_s2/`, `config.SFX_SET`) | `tools/make_sfx_v3.py`: 녹음 원본 141개(Kenney 135개 중 UI Audio 8개, OpenGameArt 발소리 6개)를 자르고·음 높이를 바꾸고·겹쳐 가공, 같은 방 잔향·종류별 목표 크기. 합성(numpy)은 낮은 울림·바람 한 줄 보조만. 원본 `assets/sfx_src/kenney/`(`SOURCE.md`, 묶음마다 `License.txt`), 소리별 원본은 `assets/sfx_v3/MANIFEST.json` (11-27 줄). 발소리 원본 `assets/sfx_src/opengameart_footsteps/`(`SOURCE.md`) (11-28 줄). 예전 묶음: `tools/make_sfx.py`(합성) + `tools/make_sfx_v2.py`(Kenney 74개) | 자체 가공 + Kenney (kenney.nl) **CC0 1.0** + OpenGameArt 발소리 **CC0**(목록 표기, 제출 전 사용자 확인) |
 | 배경음악 8곡 (기본 묶음 v3) | `assets/music_v3/` | `tools/make_music_v3.py` + `tools/music_v3/`: 코드로 작곡·합성 (음원·샘플·사운드폰트·AI 생성 없음, 11-29 줄) | 자체 제작 |
+| 최종 보스 N-00 곡 4개 + 아크·보스 곡 녹음 층 (v3 묶음) | `assets/music_v3/origin_p1·p2·p3·end.ogg`, 그리고 `ark.ogg`·`boss.ogg`(12-14 Z1 3-4: v3 악보에 녹음 층을 덧입혀 `make_music_origin.py --thicken`으로 다시 구움) | `tools/make_music_origin.py` + `tools/music_origin/`: 코드로 작곡·믹스, 북·쇳소리·사슬·바람은 lumina-sfx 스킬로 구운 녹음 재료(12-14 Z1 줄, 재료표 `tools/music_origin/MATERIALS.md`) | 곡은 자체 제작 · 재료는 freesound **CC0** 녹음, 가공은 Lumina Open Game Audio License 1.0(게임에 넣어 배포 가능, 소리 묶음 재배포 금지, 표기 의무 없음) |
 | 배경음악 8곡 (예전 묶음 v2, 기본에서는 안 씀) | `assets/music/` | OpenGameArt.org에서 받은 곡 (11-24 줄: 곡명·작곡가·라이선스). `config.MUSIC_SET = 'v2'`를 고를 때만 쓰며, 그때는 CC-BY 3.0 곡 셋을 크레딧에 표시해야 한다(크레딧이 묶음을 따라 바뀐다). 예전 합성 곡은 지웠다 | **CC-BY 3.0** 3곡 · **CC0** 5곡 |
 | 단색 점 | `assets/placeholder/px_*.png` | `tools/make_placeholder_assets.py` | 자체 제작 |
 | 폰트 | `assets/fonts/Galmuri11.ttf`, `Galmuri14.ttf` | 갈무리 v2.40.4 (Lee Minseo) | **SIL OFL 1.1** (`assets/fonts/OFL.txt`) |
@@ -77,7 +78,7 @@
 
 - 실행 파일 만들기: PyInstaller 6.22.3 (GPL-2.0 + 부트로더 예외: 만든 실행 파일은 우리 라이선스로 배포할 수 있다), `tools/build_exe.py`. 실행 파일에 SDL2 DLL(pysdl2-dll, zlib 라이선스)과 Galmuri 글꼴(OFL, `FONT_LICENSE_OFL.txt`로 같이 넣는다)이 들어간다.
 - 쓰는 스킬·도구(개발용, 게임에 포함되지 않음)는 `docs/SKILLS.md`에 있다. agent-sprite-forge와 codixel은 MIT, gamedev-skills는 Apache-2.0.
-- 엔딩 크레딧(`src/credits_mode.py`의 `CREDITS`)에 표기한다: Galmuri font by Lee Minseo (SIL OFL 1.1), AI 도구(Claude Code, Codex 내장 이미지 생성(모델명 미제공), PixelLab, Gemini, agent-sprite-forge MIT, ElevenLabs Sound Effects(효과음 원본, 무료 플랜 비상업·출처 표기)), 개발 환경(pico2d, transitions MIT, numpy, Pillow), 효과음 녹음 원본 Kenney CC0, 배경음악(기본 v3는 '코드로 작곡·합성' 한 줄, v2를 고르면 OpenGameArt와 CC-BY 곡의 곡명·작곡가·라이선스), 나머지는 자체 제작. 이 표가 바뀌면 크레딧도 함께 고친다.
+- 엔딩 크레딧(`src/credits_mode.py`의 `CREDITS`)에 표기한다: Galmuri font by Lee Minseo (SIL OFL 1.1), AI 도구(Claude Code, Codex 내장 이미지 생성(모델명 미제공), PixelLab, Gemini, agent-sprite-forge MIT, ElevenLabs Sound Effects(효과음 원본, 무료 플랜 비상업·출처 표기)), 개발 환경(pico2d, transitions MIT, numpy, Pillow), 효과음 녹음 원본 Kenney CC0, 배경음악(기본 v3는 '코드로 작곡·합성' 한 줄과 최종 보스 곡 재료(freesound CC0 녹음, lumina-sfx로 가공) 한 줄, v2를 고르면 OpenGameArt와 CC-BY 곡의 곡명·작곡가·라이선스), 나머지는 자체 제작. 이 표가 바뀌면 크레딧도 함께 고친다.
 - 게임에서 더는 쓰지 않는 것(기록용으로만 남음): `assets/sprites/unified_legacy/`, `assets/sprites/detailed/`, `assets/concept/`, `assets/presentation_examples/`(발표 자료용).
   `assets/sprites/unified/`의 예전 Codex 캐릭터 그림(`n09_*`, `enemy_*`, `boss_crasher_*`, `boss_ark_*`, `heart_*` 등. T02~T05·T10·T20·T23~T27·T30·T37~T46)은 파일은 남아 있지만 게임이 PixelLab 그림으로 바꿔 그린다
   (`sprites.SKIN`·skin_*.json이 덮지 않는 것은 `n09_knife`·`n09_walk` 둘이고 플레이어 코드가 고르지 않는다). 궁극기 컷인 띠 `assets/ui/ult_cutin.png`(Codex T23)도 부르는 코드가 없다(지금 컷인은 code-drawn `effects/cutin-disc`).
@@ -507,3 +508,12 @@ OpenAI 내장 이미지 생성 도구로 직접 생성(모델명 미제공, 이�
   - 대검 `b1_greatblade_1.png`를 120x534 → 204x908로 늘렸다. 1배 도트 그림을 최근접으로 1.7배 늘린 뒤 2배 했다. 테두리는 늘린 뒤 다시 칠했다.
   - 이용 조건 없음(우리 것).
 - 2026-12-11: N2-fix: 눈 띠 그림 `assets/sprites/pixellab/origin_v6/raw_cutin/eyes_1x.png` — **PixelLab** `create_image_pro`(구독, 기준 = 우리 N-00 얼굴 그림, 화풍 = 우리 간수 그림)로 새로 생성, `assets/effects/n2-cutin.png`는 그것의 양옆을 찢어 60색으로 구운 것(`tools/fx_n2.py`). 눈 띠 채움 `n2-cutin-fx`, 닿은 자리에서 번지는 빛 `n2-flare`(+ 빛 시트): **code-drawn**(`tools/fx_n2.py`, fxkit). 화면 가장자리 붉은 기운 `n2-vignette`는 지웠다(주인공 신호와 헷갈려서). 이용 조건은 PixelLab 약관(맨 끝 표의 PixelLab 칸)과 우리 것.
+
+## 최종 보스 N-00 곡 (2026-12-14 Z1)
+사용자: "최종 보스전 효과음이랑 배경음악 너무 빈약함."
+| 파일 | 만든 법 | 비고 |
+|---|---|---|
+| `assets/music_v3/origin_p1.ogg`, `origin_p2.ogg`, `origin_p3.ogg` (각 97.5초, 128 BPM 52마디, 길이가 표본까지 같다), `origin_end.ogg` (24.4초, 한 번만) | `tools/make_music_origin.py` + `tools/music_origin/` (`origin_song.py` 악보·믹스, `kit.py` 악기, `materials.py` 재료). 선율·화음·편성은 코드로 새로 썼다(다른 곡에서 따오지 않음). 합성 악기는 `tools/music_v3/instruments.py`를 함께 쓴다 | Ogg Vorbis 44.1kHz 스테레오, 빈틈 없는 반복(끝 곡 빼고) |
+| 녹음 재료 13개 (`assets/sfx_src/lumina_music/*.wav`, 커밋하지 않음) | lumina-sfx 스킬(`~/.claude/skills/lumina-sfx`, 버전 1.5.0)의 `remix.mjs`로 wav를 굽는다. 없으면 `make_music_origin.py`가 node로 다시 굽는다 | 원 녹음은 모두 freesound.org **CC0**(작성자·주소는 `tools/music_origin/MATERIALS.md`). Lumina 라이선스: 게임에 넣어 배포·판매 가능, 표기 의무 없음, 렌더한 소리를 묶음으로 재배포 금지(그래서 재료 wav는 저장소에 넣지 않는다) |
+- ElevenLabs: 12/14에 작은 요청 하나로 확인했더니 `quota_exceeded`(남은 크레딧 0)라 쓰지 않았다(쓴 크레딧 0). PixelLab `create_music`은 구독 단계가 맞지 않아 시도하지 않았다.
+- 3-4 (같은 날): `ark.ogg`·`boss.ogg`도 v3 악보는 그대로 두고 같은 녹음 재료 층(철문 북·갑옷·유리·모루·사슬·거꾸로 폭음, 아크는 바람)을 덧입혀 다시 구웠다(`tools/music_origin/thicken.py`). 합성만 한 예전 판은 `python tools/make_music_v3.py --only ark boss`.

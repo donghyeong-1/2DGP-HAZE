@@ -454,9 +454,40 @@ def music_path(name, music_set=None):
     return None
 
 
+# Z1 (2026-12-14): 같은 무리의 곡(페이즈마다 한 판, 길이가 표본까지 같다)은 바뀌어도 지금 위치에서 이어 간다.
+# 무리 밖에서 들어오면 늘 처음(도입)부터. 끝 곡(MUSIC_ONCE)은 반복하지 않고 바로(서서히 커지지 않고) 시작한다.
+MUSIC_GROUPS = {'origin_p1': 'origin', 'origin_p2': 'origin', 'origin_p3': 'origin'}
+MUSIC_ONCE = ('origin_end',)
+MUSIC_LINK_FADE_MS = 150                   # 같은 무리 안에서 넘어갈 때 (페이즈 전환의 정적 뒤라 짧게)
+
+
+def music_loops(name):
+    """SDL_mixer 반복 횟수: -1 = 끝없이, 1 = 한 번."""
+    return 1 if name in MUSIC_ONCE else -1
+
+
+def music_start_pos(old, name, old_pos):
+    """새 곡을 어디서 시작할까(초). old_pos = 지금 곡이 멈춘 위치."""
+    if name in MUSIC_ONCE:
+        return 0.0
+    g = MUSIC_GROUPS.get(name)
+    if g is not None:
+        return float(old_pos) if MUSIC_GROUPS.get(old) == g else 0.0
+    return _music_pos.get(name, 0.0)
+
+
+def music_fade_ms(old, name):
+    if name in MUSIC_ONCE:
+        return 0
+    if MUSIC_GROUPS.get(name) is not None and MUSIC_GROUPS.get(old) == MUSIC_GROUPS.get(name):
+        return MUSIC_LINK_FADE_MS
+    return MUSIC_FADE_MS
+
+
 def play_music(name):
     """배경음악을 반복 재생한다. 같은 곡이 이미 나오고 있으면 그대로 둔다.
     v7: 곡이 바뀌면 지금 곡의 위치를 기억하고, 새 곡은 기억한 위치에서 서서히 커지며 시작한다.
+    Z1: 같은 무리(MUSIC_GROUPS)끼리는 지금 위치에서 이어 가고, 끝 곡(MUSIC_ONCE)은 한 번만 바로 튼다.
     소리가 꺼져 있거나 오디오가 없으면 곡 이름만 기억하고 조용히 넘어간다.
     name이 None이면 지금 곡을 뚝 끊는다(위치는 기억한다): 보스 등장씬의 정적(O2-1)."""
     global current_music
@@ -469,9 +500,12 @@ def play_music(name):
         return
     try:
         import sdl2.sdlmixer as mix
+        old_pos = 0.0
         if old is not None and _music.get(old) is not None:
             try:
-                _music_pos[old] = float(mix.Mix_GetMusicPosition(_music[old].music))
+                old_pos = float(mix.Mix_GetMusicPosition(_music[old].music))
+                if old not in MUSIC_ONCE:
+                    _music_pos[old] = old_pos
             except Exception:
                 pass
         if name is None:
@@ -480,10 +514,10 @@ def play_music(name):
         if name not in _music:
             from pico2d import load_music
             _music[name] = load_music(music_path(name))
-        import options
-        _music[name].set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck * config.MUSIC_SET_GAIN.get(config.MUSIC_SET, 1.0)))
+        _music[name].set_volume(music_volume())
         try:
-            mix.Mix_FadeInMusicPos(_music[name].music, -1, MUSIC_FADE_MS, _music_pos.get(name, 0.0))
+            mix.Mix_FadeInMusicPos(_music[name].music, music_loops(name), music_fade_ms(old, name),
+                                   music_start_pos(old, name, old_pos))
         except Exception:
             _music[name].repeat_play()
     except Exception:
@@ -492,12 +526,61 @@ def play_music(name):
 
 
 music_duck = 1.0      # 음악 크기 배율 (페이드 구간에서 먹먹하게, drama.music_duck)
+_applied_gain = [None]   # 지금 곡에 마지막으로 적용한 크기 (바뀔 때만 다시 적용)
+
+
+def _now():
+    import time
+    return time.monotonic()
+
+
+_dips = []            # [(낮춘 배율, 끝나는 때, 돌아오는 시간)] Z1: 궁극기 멈춤·페이즈 전환·주인공이 쓰러질 때
+
+
+def music_dip(level=0.35, hold=0.45, release=0.6):
+    """음악을 잠깐 낮춘다(Z1): level 배율로 hold초(실제 시간) 머물고 release초 동안 돌아온다.
+    겹치면 가장 낮은 쪽. 게임이 멈춘 동안(타격 멈춤)에도 시간이 흐르므로 멈춤 길이를 hold로 준다."""
+    level = max(0.0, min(1.0, float(level)))
+    t = _now()
+    _dips[:] = [d for d in _dips if d[1] + d[2] > t]
+    _dips.append((level, t + max(0.0, hold), max(0.01, release)))
+    apply_music_volume()
+
+
+def reset_music_dip():
+    _dips.clear()
+    _applied_gain[0] = None
+
+
+def music_gain():
+    """낮추기로 지금 곱해지는 배율 0~1."""
+    t = _now()
+    g = 1.0
+    for level, end, rel in _dips:
+        if t < end:
+            k = level
+        else:
+            u = min(1.0, (t - end) / rel)
+            k = level + (1.0 - level) * (u * u * (3 - 2 * u))
+        g = min(g, k)
+    if _dips and all(t >= end + rel for _, end, rel in _dips):
+        _dips.clear()
+    return max(0.0, min(1.0, g))
+
+
+def music_volume():
+    """지금 곡의 크기(0~128): 설정 크기 x 묶음 배율 x 먹먹함 x 낮추기. 설정 크기를 넘지 않는다."""
+    import config
+    import options
+    base = options.volume(config.MUSIC_VOLUME, options.music_level)
+    k = min(1.0, music_duck * config.MUSIC_SET_GAIN.get(config.MUSIC_SET, 1.0)) * music_gain()
+    return int(max(0, min(base, base * k)))
 
 
 def set_music_duck(k):
-    """음악 크기 배율을 바꾼다 (바뀔 때만 적용)."""
+    """음악 크기 배율을 바꾼다 (바뀔 때만 적용). 매 프레임 불리므로 낮추기(music_dip)가 돌아오는 것도 여기서 적용된다."""
     global music_duck
-    if abs(k - music_duck) > 1e-6:
+    if abs(k - music_duck) > 1e-6 or _dips or _applied_gain[0] not in (None, music_volume()):
         music_duck = k
         apply_music_volume()
 
@@ -505,11 +588,12 @@ def set_music_duck(k):
 def apply_music_volume():
     """설정에서 음악 크기를 바꿨을 때 지금 나오는 곡에 바로 적용한다."""
     import config
-    import options
     music = _music.get(current_music)
     if music is not None and config.SOUND_ENABLED:
         try:
-            music.set_volume(int(options.volume(config.MUSIC_VOLUME, options.music_level) * music_duck * config.MUSIC_SET_GAIN.get(config.MUSIC_SET, 1.0)))
+            v = music_volume()
+            music.set_volume(v)
+            _applied_gain[0] = v
         except Exception:
             pass
 

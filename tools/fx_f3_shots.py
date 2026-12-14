@@ -543,6 +543,7 @@ def perf(a):
             if i >= 0:
                 frames.append((time.perf_counter() - t0) * 1000)
         res.append(frames)
+        print("rep", rep, "max", round(max(frames), 1), "at", frames.index(max(frames)), "top", sorted(range(len(frames)), key=lambda i: -frames[i])[:4])
     s.close()
     flat = sorted(f for r in res for f in r)
     out = dict(tag=a.tag, mean=sum(flat) / len(flat), p95=flat[int(len(flat) * 0.95)], max=flat[-1])

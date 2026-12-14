@@ -3,7 +3,6 @@
 마지막 갱신: 2026-12-14 [Claude Code F3 합치기]
 
 ## 진행 중
-- [Claude Code F3-fix] F3 이펙트 키우기(적 죽음·물결 등장·문지기 내려찍기·먼지·회복). 파일: `src/effects.py`, `src/enemy*.py`, `src/stage.py`의 이펙트 줄, `tools/fx_f3*.py`, `assets/effects/f3-*`
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -21,6 +20,7 @@
 - **3차(최종) 발표: 12/2(수), 제출 마감 12/2 오전 11시 59분.** 교수님 '3차 프로젝트 발표 가이드'(2026-11-30 사용자 전달): 발표 동영상 1분 30초 = 게임 소개 + Git 개발 통계 + 게임 시연, 글자·통계 수치가 뚜렷하고 음성이 명확해야 한다. PPT는 게임 소개 1쪽(제목·장르·핵심 규칙·조작법), Git 개발 통계 1쪽(audit.py 보고서의 시작일·개발 기간·총 커밋·일별 그래프), 시연 영상 1개. 제출: YouTube 링크와 GitHub 주소를 e-class에, `audit.py`가 만든 `git-audit-report.html`과 발표 자료를 저장소에. **마감은 발표 당일(12/2) 오전 11시 59분**. 자료: `docs/presentation_3rd.pptx`(영상에 나오는 3쪽 + 영상에 나오지 않는 부록 2쪽, 3쪽에 시연 영상 `docs/demo_3rd.mp4` = 12/1부터 사용자가 직접 플레이한 녹화의 편집본 A), 녹화 대본 `docs/script_3rd.md`, 1·2쪽 그림 + 시연 영상을 이어 붙인 90초 바탕 영상 `shots/demo3/presentation_base.mp4`(커밋하지 않음, `python tools/make_presentation_3rd.py --base`).
 
 ## 다음 할 일 (12/2 발표 기준, 위에서부터. 2026-11-25 다시 정리)
+0. [ ] **(사용자) F3-fix 더 큰 이펙트 보기 (12/15)**: 적이 죽는 순간 터짐(작은·큰 적·정예 크기 차이)과 쓰러진 몸이 제 픽셀로 부서져 말려 오르는 흩어짐, 물결 예고 기둥, 문지기 내려찍기의 바닥 충격, 착지 먼지 단계, 회복 고리, 문 창살 부서짐, 증강 얻기. 세 줄 비교판 `shots/review/F3fix_*.png`, 표는 `docs/opus/TASKS.md` F3-fix. 되돌리는 한 줄도 그 표에.
 0. [ ] **(사용자) F3 새 이펙트 보기 (12/14)**: 착지·대시 먼지, 적이 헤이즈로 흩어지는 죽음, 상자, 물약·회복 보상, 문지기 내려찍기, 물결 전투의 적 등장. 전·후 사진 `shots/review/F3_*.png`, 표는 `docs/opus/TASKS.md` F3. 되돌리려면 `effects.F3_SWAP`에서 줄을 지운다.
 1. [ ] **(사용자) 플레이 확인**: `docs/project/playtest-guide.md`(25분) + 새 저장으로 한 판 끝까지. 볼 것: 문지기(체력 480·증원), 적 빈틈 0.35초, 도전방 시간(10초 + 적 하나당 3.5초), 큰 방·이벤트 방·장치, 합성 증강, 초보자 모드. 의견을 주면 Claude Code가 수치를 고친다. **11/26 추가로 볼 것: 저주 증강(증강 카드에 가끔 섞이는 붉은 카드. 고르면 화면 위 게이지 아래에 저주와 남은 전투방이 뜬다), 진화 카드의 '합성 짝' 안내, 새 이펙트(적 탄환·광선·파동, 쌍권총 탄환). 보스방에 들어서면 음악이 끊겼다가 이름 띠에서 보스 곡이 시작되는지(소리는 화면으로 확인 못 함). 보스 페이즈 전환과 궁극기 각성(강화 갈래 진화)의 실루엣 컷인이 흐름을 끊지 않는지. 방의 빛줄기, 처음 만난 크래셔가 위에서 떨어지는 등장.**
 2. [x] **3차 발표 형식 확인** (11/30 교수님 가이드 PDF): 위 "발표 일정"의 3차 줄.
@@ -599,3 +599,4 @@
 2026-12-11 [Claude Code] 사용자가 준 Notion 글 모음에서 게임 관련 글 일곱 개를 읽고 pixelfx(픽셀 이펙트 244개, MIT)와 save-systems를 새로 설치, 게임 지침 스킬 11종을 최신본으로 바꿈. pixelfx는 이 PC에서 시트가 뽑히는 것까지 확인(게임에 넣은 것은 없음) / docs/SKILLS.md 10절, docs/PROGRESS.md
 2026-12-14 [Claude Code] U3: 키 설정을 실제 배치의 키보드·마우스 그림으로(동작 표식을 끌어 다른 키에 놓으면 변경·맞바꿈, 미리 보기, 고정 키 Esc·F1~F9 자물쇠, 보조 키 추가·비우기, 키보드만으로 집고 놓기·예전 방식, 패드 배치 읽기 전용), 일시정지 '조작 보기'(K), 그림 kb_* 27장, 실제 창에서 마우스로 끌어 놓고 판에서 바꾼 키로 이동 확인 / src/keyboard_board.py(새), src/keys_mode.py, src/pause_mode.py, src/hud_kit.py(덧붙임), tools/make_ui_keyboard.py·u3_shots.py·u3_live_check.py(새), assets/ui/kb_*.png, tests/test_keys_board.py(새)·test_keybinds·test_options·test_ui_skin, shots/review/U3_*.png, docs
 2026-12-14 [Claude Code] F3: 한 판에 자주 보이던 약한 이펙트 새로 — 착지·대시 먼지, 연기, 일반 적이 헤이즈로 흩어짐, 상자, 회복(물약·보상), 문지기 내려찍기, 물결 예고·등장 시트 9종(haze-fx, pixelfx는 참고), 방 보상 조각 흡수 연출, 예전 이름은 effects.F3_SWAP으로 새 그림, 프레임 시간 전·후 같음, 봇 판 구역 1~3 튕김 0 / src/effects.py, src/player.py, src/devices.py, src/stage.py, tools/fx_f3.py, tools/fx_f3_shots.py, tools/fx_f3_look.py, tools/make_fx2.py, tests/test_f3_fx.py, assets/effects/f3-*, assets/light/glow_f3-*, shots/review/F3_*, docs
+2026-12-15 [Claude Code] F3-fix: 적이 죽는 순간 터짐 s/m/l(정예 한 단계 위)·쓰러진 몸을 제 그림 픽셀로 흩는 시트 9종, 물결 예고를 적 키만 한 헤이즈 기둥+바닥 표식·등장 터짐, 문지기 내려찍기 큰 판(달리는 흙먼지 벽·튀는 돌·바닥 금), 착지 먼지 1.5배·떨어진 높이 3단계·테두리 깨기, 대시 먼지 1.5배, 회복 연두 고리·몸 바깥 알갱이, 문 창살 부서짐, 증강·물건 얻기 연출. 모두 한 줄 스위치, 세 줄 비교판, 프레임 시간 같은 수준 / src/effects.py, src/enemy.py, src/stage.py, src/player.py, src/mutation_mode.py(3줄), tools/fx_f3.py, tools/fx_f3_shots.py, tests/test_f3_fx.py, assets/effects/f3-*, assets/light/glow_f3-*, shots/review/F3fix_*, docs

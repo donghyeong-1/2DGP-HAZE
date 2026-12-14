@@ -5855,6 +5855,11 @@ pixelfx 쓰는 길: 모두 **참고**(기법과 박자만 보고 `tools/fx_f3.py
 - 쓰러지는 순간부터 3초 최대: 문지기 32.1 → 17.7, 크래셔 23.1 → 16.3, **아크 608.9 → 19.5**(그 프레임에 N-00이 나타나며 1페이즈 판을 한꺼번에 만들었다. 아크 방에서 N-00 것도 미리 읽게 함), N-00 32.3 → 18.5.
 - 등장씬 최대: N-00 626~728 → 75~79(내려오기 시작하는 프레임 53~63). 문지기·크래셔·아크는 31~71 → 55~78로 **나아지지 않았다**: 예전 최대는 싸움이 시작되는 프레임(이웃 방 그림 읽기)이었고 지금은 그게 없어졌지만, 대신 대사가 떠 있는 동안(화면이 거의 멈춘 때) 큰 빛 시트 한 장(20~80ms, 나눌 수 없음)을 읽는 프레임이 생겼다. 카메라가 움직이는 동안(pan·drop)은 읽지 않는다. 보스방에 들어서는 첫 프레임(37~67ms)은 전과 비슷하다(방 그림이 점묘로 드러나는 중).
 
+### 5. 지휘 쪽이 F3에서 넘긴 둘 (커밋 X1-3)
+- `assets.outline_image`·`silhouette`가 임시 폴더에 판을 써 두고도 켤 때마다 Pillow로 다시 만들었다 → 원본 크기·수정 시각을 파일 이름에 넣고, 있으면 읽는다(그림이 바뀌면 이름이 달라져 새로 만든다). 실제 창, 같은 프로세스에서 A-B 번갈아 5번(N-00 2페이즈 몸 67장, 한 장당 테두리 판+실루엣): 매번 만들기 8.74~9.60ms(중앙값 8.79) → 캐시 읽기 1.61~1.73ms(중앙값 1.68). 게임을 두 번째 켤 때부터 보스 미리 읽기 대기열과 처음 그리는 자세가 그만큼 가볍다.
+- `sprites.warm_outlines`가 새(v6, `OWN_OUTLINE`) 그림에 그릴 때와 다른 두께(2·1)로 판을 만들었다 → `draw_outline`과 같은 규칙. (N-00은 X1-2에서 이 함수 대신 `boss_warm`을 쓰게 바꿨다. 이 함수를 부르는 곳은 지금 저장소에 없다.)
+- 테스트: `tests/test_x1_outline_cache.py` 3개(먼저 써서 실패 확인).
+
 ### 확인한 것
 - 실제 창(두 번째 모니터)에서 네 보스방 x 네 길 재현과 고친 뒤 숫자(위 표), 네 보스 전환 프레임 줄 사진 전·후, 전환·쓰러짐·등장씬 프레임 시간 전·후(같은 도구, main은 임시 worktree).
 - `tests/run_all.py` 183개 파일 모두 통과, `python tools/verify.py` 통과(커밋 직전).
@@ -5868,4 +5873,4 @@ pixelfx 쓰는 길: 모두 **참고**(기법과 박자만 보고 `tools/fx_f3.py
 - 대사 중 큰 빛 시트 읽기 프레임(20~80ms)은 남았다. 시작할 때 빛 시트 전부(29MB)를 미리 읽으면 없어지지만 '불러오는 중'이 몇 초 길어져 하지 않았다.
 - 일시정지·증강 고르기 밑에 깔린 잔상은 멈춘 그대로 둔다(멈춤 화면의 일부로 봄).
 ### 바꾼 파일
-`src/player.py`(잔상: `on_room_change`·`on_room_placed`·`fade_trails`), `src/blades.py`(`on_room_placed`·`fade_trails`), `src/stage.py`(`_place_player` 끝 한 줄), `src/play_mode.py`(멈춤 가지의 잔상·미리 읽기, 컷인이 덮는 동안 세계 안 그림), `src/boss_intro.py`(보스가 나타나면 대기열, `camera_moving`), `src/cut_in.py`(`LEAD`·`OPEN`·`covers`), `src/assets.py`(`queue_warm`·`tick_warm`·`load_music_quiet`), `src/origin.py`(페이즈 판 만들기 → 대기열), 새 `src/boss_warm.py`, 새 도구 `tools/x1_shots.py`·`tools/x1_perf.py`, 새 테스트 `tests/test_x1_trails.py`·`tests/test_x1_cut_in_flow.py`. 남의 영역 파일은 건드리지 않았다.
+`src/player.py`(잔상: `on_room_change`·`on_room_placed`·`fade_trails`), `src/blades.py`(`on_room_placed`·`fade_trails`), `src/stage.py`(`_place_player` 끝 한 줄), `src/play_mode.py`(멈춤 가지의 잔상·미리 읽기, 컷인이 덮는 동안 세계 안 그림), `src/boss_intro.py`(보스가 나타나면 대기열, `camera_moving`), `src/cut_in.py`(`LEAD`·`OPEN`·`covers`), `src/assets.py`(`queue_warm`·`tick_warm`·`load_music_quiet`), `src/origin.py`(페이즈 판 만들기 → 대기열), `src/sprites.py`(`warm_outlines` 두께 두 줄, 지휘 쪽이 넘긴 것), 새 `src/boss_warm.py`, 새 도구 `tools/x1_shots.py`·`tools/x1_perf.py`, 새 테스트 `tests/test_x1_trails.py`·`tests/test_x1_cut_in_flow.py`·`tests/test_x1_outline_cache.py`. 남의 영역은 `src/sprites.py` 두 줄뿐.

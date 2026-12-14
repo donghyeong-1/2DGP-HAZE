@@ -47,16 +47,37 @@ def _write_cache(img, out):
         return mine
 
 
+def _src_stamp(relative_path):
+    """X1: 캐시 파일 이름에 넣는 원본의 크기·수정 시각 (그림이 바뀌면 이름이 달라져 새로 만든다)."""
+    st = os.stat(os.path.join(ASSET_DIR, relative_path))
+    return f'{st.st_size}-{st.st_mtime_ns}_'
+
+
+def _read_cache(out):
+    """X1: 앞선 실행이 만들어 둔 판이 있으면 읽는다 (Pillow로 다시 만드는 장당 4~9ms를 아낀다). 없거나 못 읽으면 None."""
+    if not os.path.exists(out):
+        return None
+    try:
+        from pico2d import load_image
+        return load_image(out)
+    except Exception:                                  # noqa: BLE001 (깨진 파일: 새로 만든다)
+        return None
+
+
 def silhouette(relative_path):
     """그림의 모양만 흰색으로 채운 판 (색 테두리용). 처음 한 번 Pillow로 만들어 임시 폴더에 두고 불러온다.
-    알파는 원본 그대로(켜짐·꺼짐)라 픽셀 규칙을 지킨다."""
+    알파는 원본 그대로(켜짐·꺼짐)라 픽셀 규칙을 지킨다. X1: 앞선 실행이 만든 파일이 있으면 그것을 읽는다."""
     if relative_path not in _silhouettes:
         import tempfile
         from PIL import Image
         from pico2d import load_image
         folder = os.path.join(tempfile.gettempdir(), 'haze_silhouettes')
         os.makedirs(folder, exist_ok=True)
-        out = os.path.join(folder, relative_path.replace('/', '_'))
+        out = os.path.join(folder, _src_stamp(relative_path) + relative_path.replace('/', '_'))
+        cached = _read_cache(out)
+        if cached is not None:
+            _silhouettes[relative_path] = cached
+            return cached
         src = Image.open(os.path.join(ASSET_DIR, relative_path)).convert('RGBA')
         white = Image.new('RGBA', src.size, (255, 255, 255, 255))
         white.putalpha(src.getchannel('A'))
@@ -78,8 +99,12 @@ def outline_image(relative_path, radius, color=(6, 8, 14), rim=0, rim_color=(110
         from pico2d import load_image
         folder = os.path.join(tempfile.gettempdir(), 'haze_outlines')
         os.makedirs(folder, exist_ok=True)
-        tag = f'{radius}_{"-".join(map(str, color))}_{rim}_{"-".join(map(str, rim_color))}_'
+        tag = f'{radius}_{"-".join(map(str, color))}_{rim}_{"-".join(map(str, rim_color))}_' + _src_stamp(relative_path)
         out = os.path.join(folder, tag + relative_path.replace('/', '_'))
+        cached = _read_cache(out)                      # X1: 앞선 실행이 만들어 둔 판 (예전에는 있어도 다시 만들었다)
+        if cached is not None:
+            _outlines[key] = cached
+            return cached
         src = Image.open(os.path.join(ASSET_DIR, relative_path)).convert('RGBA')
         w, h = src.size
         big = radius + rim

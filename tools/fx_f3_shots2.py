@@ -213,7 +213,138 @@ def scene_pick(s):
     return rows
 
 
-SCENES = ['elite', 'gain_card', 'gain_ped', 'pick']
+# ----- 4. 문: 황금방·보스방으로 가는 문, 보스방 자체의 문 -----
+def _watch_doors():
+    """stage가 부르는 effects.doors_open을 감싸 부서진 문 목록과 그때를 적어 둔다 (그림은 그대로)."""
+    import effects
+    got = []
+    orig = effects.doors_open
+
+    def wrapped(room):
+        r = orig(room)
+        got.append(r)
+        return r
+    effects.doors_open = wrapped
+    return got, lambda: setattr(effects, 'doors_open', orig)
+
+
+def _door_crop(s, x, y, d):
+    def crop(img):
+        sx, sy = s.screen_of(x, y)
+        w, h = 520, 440
+        x0 = max(0, min(s.W - w, sx - (w - 150 if d == 'R' else 150 if d == 'L' else w // 2)))
+        y0 = max(0, min(s.H - h, sy - (300 if d in 'LR' else 120 if d == 'U' else 300)))
+        return img.crop((x0, y0, x0 + w, y0 + h))
+    return crop
+
+
+STEPS_DOOR = (2, 3, 4, 6, 8, 10, 14, 20)
+
+
+def _door_row(s, kind_next):
+    """kind_next(황금방·보스방)로 가는 문이 있는 전투방에서 마지막 적을 쓰러뜨린다."""
+    import camera
+    import game_world
+    import play_mode
+    for seed in range(41, 80):                                  # 옆문(L·R)으로 kind_next에 이어진 전투방이 있는 판을 찾는다
+        p, st = _zone_room(s, seed, 'stage1', None)
+        found = []
+        for c in st.layout:
+            if st.type_of(c) in ('gold', 'shop', 'boss', 'start', 'rift', 'event', 'gate'):
+                continue
+            for d in st.links_of(c):
+                n = st.neighbour(c, d)
+                if n is not None and st.type_of(n) == kind_next:
+                    found.append((d not in 'LR', c, d))       # 옆문을 먼저 (위·아래 문은 카메라 밖일 때가 많다)
+        if found and not min(found)[0]:
+            break
+    assert found, kind_next
+    _, c, d = min(found)
+    import transition
+    st.enter_room(c, 'L')
+    play_mode.room = st.room
+    transition.reveal(0.0)
+    for o in list(game_world.world[game_world.LAYER_ENEMY]):
+        game_world.remove_object(o)
+    st.waves, st.wave_timer = [], None
+    st.pending_reward = None
+    x, y = st.room.door_center(d)
+    p.x, p.y = x + (-200 if d == 'R' else 200 if d == 'L' else 0), p.y
+
+    def hold():
+        """위·아래 문: 주인공을 문 아래 공중에 붙잡아 카메라가 문을 담게 한다 (촬영용)."""
+        if d in 'UD':
+            p.x, p.y = x + 160, y - (300 if d == 'U' else -120)
+            p.vy = 0.0
+            camera.snap(p, st.room)
+
+    def step(n):
+        for _ in range(n):
+            s.step(1)
+            hold()
+    hold()
+    camera.snap(p, st.room)
+    step(20)
+    transition.reveal(0.0)
+    p.invuln_left = 0.0
+    e = _still('rat', p.x + (100 if d != 'R' else -100), p.y)
+    st.room.locked = True
+    step(6)
+    x, y = st.room.door_center(d)
+    crop = _door_crop(s, x, y, d)
+    got, undo = _watch_doors()
+    row = [(crop(s.grab()), f'{kind_next}로 가는 문({d}) 잠김')]
+    e.take_damage(99999, from_x=p.x)
+    n = 0
+    while not got and n < 120:
+        step(1)
+        n += 1
+    undo()
+    row.append((crop(s.grab()), f'열린 프레임 (+{n / 60:.2f}s)'))
+    out, t = [], 0
+    for k in STEPS_DOOR:
+        step(k)
+        t += k
+        out.append((crop(s.grab()), f'+{t / 60:.2f}s'))
+    return row + out
+
+
+def _boss_row(s):
+    """구역 1 보스방: 보스가 쓰러지고 방이 풀리는 순간."""
+    import camera
+    import play_mode
+    p, st = _zone_room(s, 43, 'stage1', None)
+    import game_world
+    import transition
+    play_mode._test_jump('boss')
+    st = play_mode.stage
+    play_mode.room = st.room
+    transition.reveal(0.0)
+    s.step(30)
+    transition.reveal(0.0)
+    p.invuln_left = 0.0
+    b = st.boss
+    d = next(iter(st.room.links))
+    x, y = st.room.door_center(d)
+    crop = _door_crop(s, x, y, d)
+    got, undo = _watch_doors()
+    row = [(crop(s.grab()), f'보스방 문({d}) 잠김' if st.room.locked else f'보스방 문({d})')]
+    b.hp = 1
+    b.take_damage(99999, from_x=p.x)
+    n = 0
+    while not got and n < 60 * 20:
+        s.step(1)
+        n += 1
+    undo()
+    row.append((crop(s.grab()), f'열린 프레임 (+{n / 60:.1f}s)' if got else '안 열림'))
+    return row + _times(s, STEPS_DOOR, lambda: crop(s.grab()))
+
+
+def scene_door(s):
+    return [_door_row(s, 'gold'), _door_row(s, 'gate'), _boss_row(s)]   # 구역 1의 보스방은 관문(문지기)
+
+
+SCENES = ['elite', 'gain_card', 'gain_ped', 'pick', 'door']
 TITLE = {'elite': '정예가 죽는 순간'}
 
 

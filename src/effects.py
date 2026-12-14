@@ -177,10 +177,14 @@ F3_DOOR = True                                         # 방을 깨면 잠긴 �
 F3_SHEETS = F3_SHEETS + ('f3-door-v', 'f3-door-h')
 
 
+DOOR_BREAK_AT = 0.0    # F3-fix2: 창살이 부서지기 시작하는 때 = doors_open을 부른 그 프레임 (시트 0프레임부터 쇳조각이 튄다. 미리 차오르는 앞부분 없음)
+
+
 def doors_open(room):
-    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만."""
-    if not F3_DOOR:
-        return
+    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만.
+    F3-fix2: 부서진 문 [(방향, x, 아래 y)]을 돌려준다 (부서지는 순간 = 부른 프레임, DOOR_BREAK_AT).
+    문 소리(Z2)는 이 반환값이나 부르는 줄에 붙이면 그림의 시작과 맞는다. 그림 스위치(F3_DOOR)를 꺼도 목록은 돌려준다."""
+    broke = []
     for d in getattr(room, 'links', ()) or ():
         c = room.door_center(d) if hasattr(room, 'door_center') else None
         if c is None:
@@ -189,10 +193,14 @@ def doors_open(room):
         if d == 'D':                                    # 아래 문은 윗줄에만 창살이 있다 (아랫줄은 구멍 속 어둠)
             rows = {r for _, r in room.exits.get('D', [])}
             y += config.TILE * (len(rows) - 1)
+        broke.append((d, x, y))
+        if not F3_DOOR:
+            continue
         if d in 'LR':
             spawn('f3-door-v', x, y, flip=d == 'L', duration=0.9)
         else:
             spawn('f3-door-h', x, y, duration=0.9)
+    return broke
 
 
 F3_GAIN = True                                         # 증강·진열대 물건을 얻으면 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)

@@ -267,14 +267,18 @@ def test_clearing_the_room_breaks_the_bars_of_every_linked_door():
     r.exits = {'L': [(0, 5), (0, 6), (0, 7)], 'R': [(20, 5), (20, 6), (20, 7)], 'U': [(9, 0), (10, 0), (11, 0)]}
     r.links = {'L': 1, 'R': 1}
     game_world.world[game_world.LAYER_EFFECT].clear()
-    effects.doors_open(r)
+    broke = effects.doors_open(r)
     got = sorted((f.sheet, f.flip) for f in _effects())
     assert got == [('f3-door-v', False), ('f3-door-v', True)], got            # 이어진 문만 (위 출입구는 이어지지 않았다)
+    # F3-fix2: 부서지는 순간을 한 곳에서 (Z2의 문 소리): 부른 프레임이 시트 0프레임, 돌려준 문 목록 = 부서진 문
+    assert effects.DOOR_BREAK_AT == 0.0
+    assert sorted(d for d, _, _ in broke) == ['L', 'R']
     effects.F3_DOOR = False
     try:
         game_world.world[game_world.LAYER_EFFECT].clear()
-        effects.doors_open(r)
+        broke = effects.doors_open(r)
         assert not _effects()
+        assert sorted(d for d, _, _ in broke) == ['L', 'R']        # 그림을 꺼도 문은 열린다 (소리는 그대로 붙일 수 있게)
     finally:
         effects.F3_DOOR = True
 

@@ -95,11 +95,12 @@ def icon(rows):
     return a
 
 
-# ----- 마우스 (36x56 도트 = 화면 72x112) -----
-MW, MH = 36, 56
+# ----- 마우스 (45x68 도트 = 화면 90x136. U3-fix: 72x112는 작았다. 가운데 줄이 도트 하나에 오게 홀수 폭) -----
+MW, MH = 45, 68
 M_LINE = (120, 150, 156)
 M_FACE = (14, 20, 26)
-M_SPLIT = 20                      # 버튼과 몸통을 가르는 줄 (위에서 도트)
+W_TOP, W_BOT = 7, 19              # 휠 위아래 (도트)
+M_SPLIT = 25                      # 버튼과 몸통을 가르는 줄 (위에서 도트)
 
 
 def _mouse_mask():
@@ -129,9 +130,15 @@ def mouse():
     a[_edge(m)] = _rgba(M_LINE)
     a[M_SPLIT, :][m[M_SPLIT, :]] = _rgba(M_LINE)          # 버튼 아래 줄
     cx = MW // 2
-    a[1:M_SPLIT, cx][m[1:M_SPLIT, cx]] = _rgba(M_LINE)      # 두 버튼 사이 줄
-    a[6:14, cx - 1:cx + 1] = _rgba(M_LINE)                  # 휠
-    a[7:13, cx - 1:cx + 1] = _rgba((60, 80, 88))
+    split = m[:, cx].copy()
+    split[M_SPLIT:] = False
+    split[W_TOP - 1:W_BOT + 2] = False                      # 휠 둘레는 끊는다
+    a[split, cx] = _rgba(M_LINE)                            # 두 버튼 사이 줄
+    a[W_TOP:W_BOT + 1, cx - 2:cx + 3] = _rgba(M_LINE)       # 휠: 5도트 폭 알약 (U3-fix: 2도트 폭은 글자 'I' 같았다)
+    a[W_TOP, cx - 2] = a[W_TOP, cx + 2] = a[W_BOT, cx - 2] = a[W_BOT, cx + 2] = 0
+    a[W_TOP + 1:W_BOT, cx - 1:cx + 2] = _rgba((70, 92, 100))
+    for ry in range(W_TOP + 2, W_BOT - 1, 3):               # 휠 홈
+        a[ry, cx - 1:cx + 2] = _rgba((36, 50, 56))
     # 버튼 겹 (흰색, 선 안쪽만)
     inner = m & ~_edge(m)
     sides = []
@@ -139,7 +146,7 @@ def mouse():
         b = np.zeros((MH, MW, 4), np.uint8)
         yy, xx = np.mgrid[0:MH, 0:MW]
         area = inner & (yy < M_SPLIT) & ((xx < cx - 1) if side == 'l' else (xx > cx))
-        area &= ~((yy >= 5) & (yy <= 14) & (np.abs(xx - cx + 0.5) <= 2.5))   # 휠 둘레는 비운다
+        area &= ~((yy >= W_TOP - 1) & (yy <= W_BOT + 1) & (np.abs(xx - cx) <= 3))   # 휠 둘레는 비운다
         b[area] = _rgba(WHITE)
         sides.append((side, b))
     return a, sides

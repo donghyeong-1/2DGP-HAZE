@@ -10,6 +10,7 @@
 사용:
   python tools/make_music_origin.py              (네 파일 모두)
   python tools/make_music_origin.py --wav DIR    (확인용 wav도)
+  python tools/make_music_origin.py --v1         (12/14 첫 판으로 되돌려 굽기: Z1-fix의 드럼 비키기·쇠 악기 없이)
   python tools/make_music_origin.py --stems DIR  (트랙별 wav, 믹스 확인용)
   python tools/make_music_origin.py --thicken ark boss   (3-4: v3의 아크·문지기/크래셔 곡에 녹음 재료 층을 덧입혀 다시 굽는다,
                                                          tools/music_origin/thicken.py. 예전 판은 make_music_v3.py --only ark boss)
@@ -53,6 +54,7 @@ def main():
     ap.add_argument('--out', default=OUT_DIR)
     ap.add_argument('--preview')
     ap.add_argument('--thicken', nargs='+', choices=('ark', 'boss'))
+    ap.add_argument('--v1', action='store_true', help='12/14 첫 판으로 굽는다 (Z1-fix 앞, 되돌리기용)')
     a = ap.parse_args()
     if a.thicken:
         import thicken
@@ -66,7 +68,7 @@ def main():
         return
     t0 = time.time()
     materials.ensure_all()
-    song, phases = origin_song.render()
+    song, phases = origin_song.render(a.v1)
     for ph, x in phases.items():
         write(f'origin_p{ph}', x, a.out, a.wav)
     if a.stems:
@@ -74,7 +76,7 @@ def main():
         os.makedirs(a.stems, exist_ok=True)
         for name, x in song.stems.items():
             sf.write(os.path.join(a.stems, name + '.wav'), x.T, dsp.SR, subtype='PCM_16')
-    _, end = origin_song.render_end()
+    _, end = origin_song.render_end(a.v1)
     write('origin_end', end, a.out, a.wav)
     print(f'({time.time() - t0:.0f}초)')
 

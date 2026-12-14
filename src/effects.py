@@ -88,6 +88,7 @@ def add_trauma(amount):
 def tick_shake(real_dt):
     """흔들림을 실제 시간으로 줄인다 (타격 멈춤 중에도 계속 줄어서 화면이 어긋난 채 굳지 않는다)."""
     global trauma, _shake_time, flash_left
+    _glow_used.clear()                                      # F3-fix2: 이번 프레임의 빛 층 수를 다시 센다
     flash_left = max(0.0, flash_left - real_dt)            # 섬광도 타격 멈춤 중에 실제 시간으로 줄어든다
     if trauma > 0:
         _shake_time += real_dt
@@ -177,10 +178,14 @@ F3_DOOR = True                                         # 방을 깨면 잠긴 �
 F3_SHEETS = F3_SHEETS + ('f3-door-v', 'f3-door-h')
 
 
+DOOR_BREAK_AT = 0.0    # F3-fix2: 창살이 부서지기 시작하는 때 = doors_open을 부른 그 프레임 (시트 0프레임부터 쇳조각이 튄다. 미리 차오르는 앞부분 없음)
+
+
 def doors_open(room):
-    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만."""
-    if not F3_DOOR:
-        return
+    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만.
+    F3-fix2: 부서진 문 [(방향, x, 아래 y)]을 돌려준다 (부서지는 순간 = 부른 프레임, DOOR_BREAK_AT).
+    문 소리(Z2)는 이 반환값이나 부르는 줄에 붙이면 그림의 시작과 맞는다. 그림 스위치(F3_DOOR)를 꺼도 목록은 돌려준다."""
+    broke = []
     for d in getattr(room, 'links', ()) or ():
         c = room.door_center(d) if hasattr(room, 'door_center') else None
         if c is None:
@@ -189,10 +194,14 @@ def doors_open(room):
         if d == 'D':                                    # 아래 문은 윗줄에만 창살이 있다 (아랫줄은 구멍 속 어둠)
             rows = {r for _, r in room.exits.get('D', [])}
             y += config.TILE * (len(rows) - 1)
+        broke.append((d, x, y))
+        if not F3_DOOR:
+            continue
         if d in 'LR':
             spawn('f3-door-v', x, y, flip=d == 'L', duration=0.9)
         else:
             spawn('f3-door-h', x, y, duration=0.9)
+    return broke
 
 
 F3_GAIN = True                                         # 증강·진열대 물건을 얻으면 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)
@@ -205,7 +214,49 @@ def spawn_gain(p):
         spawn('f3-gain', int(p.x) // 2 * 2, int(p.y), duration=0.8)
 
 
-F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+# F3-fix2 (12/15): 정예가 쓰러진 순간에 수식어 색 껍데기가 깨지는 한 장을 덧붙인다 (강철: 무거운 철판, 질주: 양옆 빛줄).
+# 한 단계 큰 터짐만으로는 일반 적 옆에서 차이가 읽히지 않았다. 폭발 정예는 자기 예고 고리·폭발이 있어 덧붙이지 않는다.
+F3_ELITE = True
+ELITE_SHEETS = ('tough', 'swift')
+F3_SHEETS = F3_SHEETS + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
+FLASHY = FLASHY + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
+
+# F3-fix2: 줍기. 조각 입자가 닿는 자리의 작은 반짝임(둘에 하나)·마지막 고리, 헤이즈 결정 보상의 결정 셋. 몸 빛은 첫·마지막 입자에만.
+F3_PICK = True
+F3_SHEETS = F3_SHEETS + ('f3-pick', 'f3-pick-done', 'f3-crystal')
+
+
+ABSORB_LIVE_CAP = 40    # F3-fix2 5: 한꺼번에 살아 있는 흡수 입자 상한 (적 여덟이 함께 쓰러지면 예전엔 60개 넘게, 입자마다 꼬리 6개)
+PICK_LIVE_CAP = 6       # 동시에 도는 줍기 반짝임 상한
+
+
+def _fresh(name, age):
+    """이펙트 층에서 이름이 name이고 나온 지 age초가 안 된 시트의 수."""
+    return sum(1 for o in game_world.world[game_world.LAYER_EFFECT]
+               if isinstance(o, SheetEffect) and o.name == name and o.time < age)
+
+
+GLOW_FAMILY_CAP = 4     # F3-fix2 5: 한 프레임에 빛 층(더하기 그리기)을 깔 처치 터짐·흩어짐 시트 수. 넘는 것은 색 층만 (여덟이 한꺼번에 쓰러질 때)
+_glow_used = {}
+
+
+def _glow_ok(sheet):
+    """이 시트의 빛 층을 이번 프레임에 그려도 되나. 처치 터짐(f3-kill·f3-elite)과 흩어짐(f3-dis)만 수를 센다."""
+    fam = 'kill' if sheet.startswith(('f3-kill', 'f3-elite')) else 'dis' if sheet.startswith('f3-dis-') else None
+    if fam is None or not F3_PICK:
+        return True
+    n = _glow_used.get(fam, 0)
+    _glow_used[fam] = n + 1
+    return n < GLOW_FAMILY_CAP
+
+
+def spawn_crystal(p):
+    """헤이즈 결정 보상: 머리 위에 결정 셋이 맺혔다가 몸으로 꽂힌다 (판정 없음)."""
+    if F3_PICK:
+        spawn('f3-crystal', int(p.x) // 2 * 2, int(p.y), duration=0.9)
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN', 'F3_ELITE', 'F3_PICK')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 
 def wave_warn(e, duration):
@@ -236,6 +287,8 @@ def spawn_f3_kill(e, from_x=None):
     flip = from_x is not None and from_x > e.x
     cx, cy = e.center
     spawn(f'f3-kill-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
+    if F3_ELITE and getattr(e, 'elite', None) in ELITE_SHEETS:
+        spawn(f'f3-elite-{e.elite}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
 
 
 def dissolve_sheet(corpse_name):
@@ -259,6 +312,28 @@ def warm_f3():
         g = glow_of(name)
         if g is not None:
             assets.image(g)
+    if F3_WARM_KILL:
+        warm_kill_outlines()
+
+
+F3_WARM_KILL = True    # F3-fix2: 적이 맞고 쓰러지는 그림(hurt·death)의 테두리 판을 미리 만든다
+
+
+def warm_kill_outlines():
+    """F3-fix2: 가장 붐비는 순간(여럿이 한꺼번에 쓰러짐)을 재 보니, 첫 판의 튀는 프레임(40~100ms)은 쓰러지는 그림의 테두리 판을
+    그 자리에서 처음 만드는 데서 났다(assets.outline_image: Pillow로 부풀려 임시 폴더에 쓰고 읽는다). sprites.draw_outline과 같은 열쇠로 미리 만든다.
+    (sprites.warm_outlines는 새 그림(OWN_OUTLINE) 세트의 열쇠가 draw_outline과 달라 여기서 따로 한다.)"""
+    import sprites
+    # 일반 적의 쓰러짐만 (여럿이 한꺼번에 몰리는 곳). 맞는 그림(hurt)·보스·N-00 동료는 빼서 0.2초 안쪽으로 (전부면 0.8초)
+    for name in [f'enemy_{k}_death' for k in DISSOLVE_KINDS]:
+        for n in range(1, sprites.count(name) + 1):
+            rn, rn_n = sprites.resolve(name, n)
+            black, rim = (0, sprites.OWN_RIM) if rn in sprites.OWN_OUTLINE else (sprites.OUTLINE_WIDTH, sprites.RIM_WIDTH)
+            assets.image(sprites.path(rn, rn_n))                       # 본 그림도 (처음 그리는 프레임에 읽지 않게)
+            assets.outline_image(sprites.path(rn, rn_n), black, sprites.OUTLINE_COLOR, rim, sprites.RIM_COLOR)
+    for rel in ('light/dot_48.png', 'light/bloom_128.png', 'light/bloom_256.png', 'effects/dots.png', 'light/glow_dots.png'):   # 흡수 입자·빛 번짐
+        if os.path.exists(os.path.join(assets.ASSET_DIR, rel)):
+            assets.image(rel)
 
 
 class SheetEffect:
@@ -303,7 +378,7 @@ class SheetEffect:
         dx = self.x - ((fw - px) if self.flip else px) * s
         dy = self.y - (fh - py) * s
         glow = glow_of(self.sheet)
-        if glow is not None:                       # v7: 같은 칸의 번진 빛을 아래에 더하기로 (INARI처럼 빛나게)
+        if glow is not None and _glow_ok(self.sheet):   # v7: 같은 칸의 번진 빛을 아래에 더하기로 (INARI처럼 빛나게)
             g = assets.image(glow)
             k = img.w // g.w                       # 빛 시트는 절반 크기로 저장될 수 있다
             p = self.time / self.duration
@@ -1196,11 +1271,19 @@ class AbsorbOrb:
         g = self.group
         g['arrived'] += 1
         p = self.player
-        p.absorb_glow = ABSORB_GLOW
+        last = g['arrived'] >= g['total']
+        if not F3_PICK or g['arrived'] == 1 or last:   # F3-fix2: 몸 빛은 첫·마지막에만 (여럿이 닿으며 몸이 내내 하얗게 뜨지 않게)
+            p.absorb_glow = ABSORB_GLOW
         cx, cy = p.center
         color = ABSORB_COLORS[self.kind]
-        if g['arrived'] >= g['total']:                  # 마지막 입자: 마무리 소리 + 큰 빛
+        if F3_PICK and self.kind == 'shard':            # F3-fix2: 닿은 자리의 작은 반짝임 (둘에 하나, 첫 것은 늘)
+            g['shard'] = g.get('shard', 0) + 1
+            if g['shard'] % 2 == 1 and _fresh('f3-pick', 0.2) < PICK_LIVE_CAP:
+                spawn('f3-pick', int(self.x) // 2 * 2, int(self.y) // 2 * 2, duration=0.2)
+        if last:                                        # 마지막 입자: 마무리 소리 + 큰 빛
             assets.play_sound('absorb_done')
+            if F3_PICK and _fresh('f3-pick-done', 0.15) == 0:   # F3-fix2: 몸 둘레 고리 + 오르는 알갱이 (흰 덩이 없음). 막 나온 고리가 있으면 겹치지 않는다
+                spawn('f3-pick-done', int(p.x) // 2 * 2, int(p.y), duration=0.4)
             spawn_bloom(cx, cy, (150, 255, 240), big=True, life=0.22, strength=0.55)
         else:
             if g['arrived'] % 2 == 1:                   # 소리는 두 개에 하나 (많이 겹치면 지저분하다), 차례대로 음이 오른다
@@ -1231,6 +1314,12 @@ def spawn_absorb(x, y, player, shards, gauge_orbs=3):
         return
     rng = random.Random(int(x) * 7 + int(y))
     kinds = ['shard'] * min(12, shards * 2) + ['gauge'] * (gauge_orbs * 2)
+    if F3_PICK:                                         # F3-fix2: 여럿이 한꺼번에 쓰러질 때 살아 있는 입자 수 상한 (처치마다 적어도 하나)
+        live = sum(1 for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, AbsorbOrb))
+        room_left = max(1, ABSORB_LIVE_CAP - live)
+        if len(kinds) > room_left:
+            n_shard = min(kinds.count('shard'), max(1, room_left * 2 // 3))
+            kinds = ['shard'] * n_shard + ['gauge'] * (room_left - n_shard) if kinds.count('shard') else ['gauge'] * room_left
     group = {'total': len(kinds), 'arrived': 0}
     for kind in kinds:
         game_world.add_object(AbsorbOrb(x, y, player, kind, group, rng), game_world.LAYER_EFFECT)

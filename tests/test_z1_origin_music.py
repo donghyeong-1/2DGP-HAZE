@@ -6,6 +6,9 @@ python tests/test_z1_origin_music.py
 - 파일이 없거나 config.ORIGIN_MUSIC이 False면 예전처럼 아크 곡.
 - 음악 낮추기(music_dip): 페이즈 전환·궁극기 멈춤·주인공이 쓰러질 때. 설정 크기를 넘지 않고, 시간이 지나면 돌아온다.
 - 파일: 세 판의 길이가 표본까지 같고 90초 이상, 최고값 -1dBFS 아래, 반복 이음매에 딸깍이 없고, 크기가 다른 보스 곡과 ±2dB 안.
+- Z1-fix (2026-12-15 "약한 곳 모두 수정"): 합성 합창을 쓰지 않는다, 선율·화음 악기는 4마디마다 색이 바뀐다(8마디 넘게
+  같은 음색 없음), 저음 악기는 킥이 칠 때 킥 대역에서 비키고 그 깊이는 3페이즈에서 가장 크다, 테이프 흔들림과 대역 나누기가
+  반복 이음매를 끊지 않는다.
 """
 import os
 import sys
@@ -239,6 +242,63 @@ def test_end_song_hits_at_once_and_fades_to_silence():
     assert 15 <= x.shape[1] / sr <= 35
     assert dsp.rms_db(x[:, :int(0.3 * sr)]) > -30                       # 끊기는 순간의 일격
     assert dsp.rms_db(x[:, -int(0.5 * sr):]) < -60                      # 끝은 조용히 (반복하지 않는다)
+
+
+def _built_song(v1=False):
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'music_origin'))
+    import numpy as np
+    import kit
+    import origin_song
+    real = kit.wind_bed
+    kit.wind_bed = lambda L, rng, xfade=2.0: np.zeros((2, L))             # 녹음 재료(저장소 밖) 없이 악보만
+    try:
+        return origin_song, origin_song.build(v1)
+    finally:
+        kit.wind_bed = real
+
+
+def test_fix_no_synth_choir_and_colors_change_every_4_bars():
+    import instruments as I
+    og, s = _built_song()
+    assert all(tr['inst'] is not I.choir for tr in s.tracks.values())
+    for name in ('cello', 'brass', 'lead', 'choir_hi', 'bowl', 'strings'):
+        tr = s.tracks[name]
+        assert tr['colors'] and len(tr['colors']) >= 2 and tr['loose'] and tr['tape'], name
+        cols = tr['colors']
+        for b in range(og.BARS - 8):                                       # 어느 8마디를 잡아도 색이 둘 이상
+            seen = {id(cols[(bb // 4) % len(cols)]) for bb in range(b, b + 8)}
+            assert len(seen) >= 2, (name, b)
+    _, old = _built_song(v1=True)
+    assert any(tr['inst'] is I.choir for tr in old.tracks.values())           # --v1은 예전 판 그대로 (되돌리기)
+
+
+def test_fix_low_instruments_step_aside_for_the_kick_most_in_phase_3():
+    og, s = _built_song()
+    for name in ('drone', 'bass'):
+        kick = [d for lo, hi, key, d in s.tracks[name]['sc'] if key == 'kick']
+        assert kick, name
+        d = kick[0]
+        assert d[3] >= d[2] >= d[1] > 0, (name, d)
+    snare = [d for lo, hi, key, d in s.tracks['bowl']['sc'] if key == 'snare' and lo < 300]
+    assert snare and snare[0][3] == max(snare[0].values())
+    assert s.sc_times('kick', 3) and s.sc_times('snare', 3) and not s.sc_times('snare', 1)
+
+
+def test_fix_tape_and_band_split_keep_the_loop_seamless():
+    import numpy as np
+    import dsp
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'music_origin'))
+    import origin_song as og
+    L = int(4.0 * dsp.SR)
+    t = np.arange(L) / dsp.SR
+    x = np.stack([np.sin(2 * np.pi * 220 * t), np.sin(2 * np.pi * 75 * t)])
+    y = og.tape(x, 8.0, 2.0, seed='test')
+    d = np.abs(np.diff(y, axis=1)).max()
+    assert np.abs(y[:, 0] - y[:, -1]).max() <= d * 1.01                   # 이음매 뜀이 곡 안의 이웃 차보다 크지 않다
+    assert abs(dsp.rms_db(y) - dsp.rms_db(x)) < 0.1
+    b = og.band_split(x, 45, 110)
+    assert dsp.rms_db(b[1]) > dsp.rms_db(x[1]) - 0.5                       # 75Hz는 남고
+    assert dsp.rms_db(b[0]) < dsp.rms_db(x[0]) - 40                        # 220Hz는 빠진다
 
 
 if __name__ == '__main__':

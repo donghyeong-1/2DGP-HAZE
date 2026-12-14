@@ -10,7 +10,14 @@
   지정한다(예전 방식: 그림에 없는 키도). 집지 않았을 때 키를 누르면 그 키로 커서가 간다(무엇을 하는 키인지 보려고).
 - 마지막 장치가 게임패드면 오른쪽에 패드 배치를 읽기 전용으로 보인다.
 마우스 클릭은 누르고 끌어 떼거나, 눌렀다 떼어 집은 뒤 놓을 키를 다시 누른다.
+
+U3-fix (12/15, 사용자 "약한 곳 모두 수정"):
+- 끄는 동안 고정 키(Esc·F1~F10)와 운영체제 키는 어둡게 가라앉고 자물쇠만 보인다. 빨강은 그 위에 올린 키 하나에만.
+- 960x540·1280x720 창에서는 올린 키의 이름을 큰 글자(도트 글꼴 4배)로 키 위에 띄우고, 설명 칸 글자를 한 단계 키운다.
+- 처음 연 한 번만 커서 아래 표식이 두 번 들썩인다 (끌 수 있다는 힌트).
 """
+import ctypes
+
 from pico2d import (SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP, SDL_MOUSEMOTION, SDL_QUIT, SDLK_BACKSPACE,
                     SDLK_DELETE, SDLK_DOWN, SDLK_ESCAPE, SDLK_KP_ENTER, SDLK_LEFT, SDLK_RETURN, SDLK_RIGHT, SDLK_SPACE,
                     SDLK_UP, SDLK_a, SDLK_d, SDLK_s, SDLK_w, clear_canvas, get_events, update_canvas)
@@ -37,9 +44,12 @@ LIST_Y, CHIP_W, CHIP_H, CHIP_GAP = 300, 112, 52, 10           # 아래 동작 �
 CLEAR_W = 150
 DESC_X, DESC_Y = kb.X0, 132                                   # 설명 칸 (왼쪽 아래)
 RCOL = kb.RIGHT + 60                                          # 오른쪽 기둥 (마우스·묶음·패드)
-MOUSE_X, MOUSE_Y = RCOL + 6, 740
+MOUSE_X, MOUSE_Y = RCOL + 2, 724                              # 마우스 그림 왼쪽 아래 (90x136)
 BUTTONS = (kit.Button('defaults', '기본값으로', 1360, 150, 240, 56), kit.Button('back', '돌아가기', 1620, 150, 240, 56))
 BOUNCE_T, GLOW_T, MSG_T = 0.22, 0.8, 4.0
+HINT_T, HINT_WAIT, HINT_BOB, HINT_UP = 1.3, 0.5, 0.35, 6     # 처음 한 번 표식이 들썩이는 힌트 (기다림, 한 번 길이, 높이)
+SINK = (14, 20, 26)               # 끄는 중 못 놓는 키를 가라앉히는 색
+BIG_PX = 44                       # 작은 창의 큰 이름표: Galmuri11의 4배 (960x540에서 도트 2px)
 NAV = {SDLK_w: (0, 1), SDLK_UP: (0, 1), SDLK_s: (0, -1), SDLK_DOWN: (0, -1),
        SDLK_a: (-1, 0), SDLK_LEFT: (-1, 0), SDLK_d: (1, 0), SDLK_RIGHT: (1, 0)}
 ENTER = (SDLK_RETURN, SDLK_KP_ENTER)
@@ -56,16 +66,49 @@ message_left = 0.0
 bounce = {}                    # 키 코드 -> 남은 시간: 놓인 키가 눌렸다 올라온다
 glow = {}                      # 키 코드 -> 남은 시간: 맞바뀐 두 키가 잠깐 밝다
 _under = None
+hint_left = 0.0                # 처음 한 번 힌트의 남은 시간
+hint_code = None               # 들썩이는 표식이 있는 키
+_hinted = False                # 이번 실행에서 힌트를 이미 보였나
 
 
 def enter():
     global focus, pointer, use_pointer, listening, dragging, drag_from, message, message_left, _under
+    global hint_left, hint_code, _hinted
     focus = keybinds.keys('left')[0] if keybinds.keys('left')[0] in kb.BY_CODE else SDLK_a
     pointer, use_pointer, listening, dragging, drag_from = None, False, None, False, None
     message, message_left = '', 0.0
     bounce.clear()
     glow.clear()
     _under = game_framework.stack[-2] if len(game_framework.stack) >= 2 else None
+    hint_left, hint_code = (0.0, None) if _hinted else (HINT_T, focus)
+    _hinted = True
+
+
+def hint_lift(elapsed):
+    """처음 힌트: 연 뒤 elapsed초에 표식이 떠 있는 높이 (px, 짝수). 잠깐 기다렸다 두 번 들썩이고 멈춘다."""
+    import math
+    e = elapsed - HINT_WAIT
+    if e <= 0 or e >= HINT_BOB * 2:
+        return 0
+    return int(HINT_UP * math.sin(math.pi * (e % HINT_BOB) / HINT_BOB)) // 2 * 2
+
+
+# ----- 창 크기 (작은 창에서 글자를 키운다) -----
+def _window_size():
+    import pico2d.pico2d as p2
+    win = getattr(p2, 'window', None)
+    if win is None:
+        return W, H
+    import sdl2
+    w, h = ctypes.c_int(0), ctypes.c_int(0)
+    sdl2.SDL_GetWindowSize(win, ctypes.byref(w), ctypes.byref(h))
+    return (w.value, h.value) if w.value > 0 else (W, H)
+
+
+def small_screen():
+    """960x540·1280x720 창: 작은 글자(11px 도트)가 실제 화면에서 11px 이하로 줄어든다."""
+    w, h = _window_size()
+    return min(w / W, h / H) < 0.75
 
 
 def exit():
@@ -91,11 +134,11 @@ def clear_rect():
     return kb.X0 + n * (CHIP_W + CHIP_GAP) + 20, LIST_Y, CLEAR_W, CHIP_H
 
 
-MOUSE_ROWS = {'left': 832, 'right': 794, 'move': 756}         # 마우스 옆 설명 줄 (글자 가운데 y)
+MOUSE_ROWS = {'left': 836, 'right': 796, 'move': 756}         # 마우스 옆 설명 줄 (글자 가운데 y)
 
 
 def mouse_rect(part):
-    return RCOL + 92, MOUSE_ROWS[part] - 18, 190, 36
+    return RCOL + 104, MOUSE_ROWS[part] - 18, 186, 36
 
 
 def rects():
@@ -158,8 +201,8 @@ def _say(text):
 
 
 def _pick(marker, from_name):
-    global listening, drag_from
-    listening, drag_from = marker, from_name
+    global listening, drag_from, hint_left
+    listening, drag_from, hint_left = marker, from_name, 0.0
     _say('')
     assets.play_sound('ui_select')
 
@@ -340,13 +383,14 @@ def handle_events():
 
 
 def update():
-    global message, message_left
+    global message, message_left, hint_left
     dt = game_framework.frame_time
     for table in (bounce, glow):
         for code in list(table):
             table[code] -= dt
             if table[code] <= 0:
                 del table[code]
+    hint_left = max(0.0, hint_left - dt)
     if message_left > 0:
         message_left -= dt
         if message_left <= 0:
@@ -394,7 +438,7 @@ def _drag_state(code):
         if kind == 'swap' and code in keybinds.keys(listening[0]) and \
                 code == keybinds.keys(listening[0])[1 if listening[1] is None else listening[1]]:
             return 'partner'
-    return 'deny' if blocked else 'ok'
+    return 'sunk' if blocked else 'ok'          # 못 놓는 키는 올렸을 때만 빨강, 그 밖에는 가라앉힌다
 
 
 def _draw_key(k):
@@ -409,7 +453,8 @@ def _draw_key(k):
     x, y, w, h = k.x, k.y, k.w, k.h
     if press:                                              # 눌렸다 올라온다: 처음 절반은 턱 없이 4px 낮게
         h -= 4
-    body = 'kb_cap_down' if press else ('kb_cap_hot' if on or st == 'target' else ('kb_cap' if m else 'kb_cap_off'))
+    body = 'kb_cap_down' if press else ('kb_cap_hot' if on or st == 'target' else
+                                        ('kb_cap' if m and st != 'sunk' else 'kb_cap_off'))
     kit.nine(f'ui/{body}.png', x, y, w, h)
     if m:
         rim = _group_color(m[0])
@@ -423,7 +468,9 @@ def _draw_key(k):
     if st == 'ok':
         rim = _mix(rim, (230, 240, 236), 0.5)
     elif st == 'deny':
-        rim = DENY
+        rim, thick = DENY, True
+    elif st == 'sunk':
+        rim = _mix(rim, SINK, 0.55)
     elif st == 'target':
         rim, thick = _group_color(listening[0]), True
     elif st == 'partner':
@@ -436,19 +483,25 @@ def _draw_key(k):
     lc = LABEL_ON if m else (LABEL_FIXED if fixed else LABEL_OFF)
     if on or st == 'target':
         lc = (236, 246, 240)
+    elif st == 'sunk':
+        lc = _mix(lc, SINK, 0.5)
     kit.text_cached(x + 10, top - 17, k.label, lc, small=True)
     cx = x + w // 2
     if m:
         color = _group_color(m[0])
         if held:
-            color = _mix(color, (14, 20, 26), 0.65)        # 들어 올린 자리는 흐리게 남긴다
-        _marker(m[0], cx, y + 4, color)
+            color = _mix(color, SINK, 0.65)                # 들어 올린 자리는 흐리게 남긴다
+        lift = hint_lift(HINT_T - hint_left) if code == hint_code and hint_left > 0 else 0
+        _marker(m[0], cx, y + 4 + lift, color)
         if m[1] == 1:
-            _icon('sub', x + w - 14, top - 22, _mix(color, (14, 20, 26), 0.25))
+            _icon('sub', x + w - 14, top - 22, _mix(color, SINK, 0.25))
+    elif st == 'sunk':                                     # 끄는 중: 자물쇠만 어둡게
+        _icon('lock', cx, y + 24, _mix(COLORS['fixed'], SINK, 0.4))
     elif fixed:
-        _icon('lock', cx, y + 30, COLORS['fixed'])
+        _icon('lock', cx, y + 30, DENY if st == 'deny' else COLORS['fixed'])
         what = kb.FIXED[code][0]
-        kit.text_cached(cx, y + 16, FIXED_SHORT.get(what, what), COLORS['fixed'], small=True, center=True)
+        kit.text_cached(cx, y + 16, FIXED_SHORT.get(what, what), DENY if st == 'deny' else COLORS['fixed'],
+                        small=True, center=True)
     elif st == 'deny' or (os_key and on):
         _icon('lock', cx, y + 30, DENY if st == 'deny' else OS_RIM)
 
@@ -502,8 +555,8 @@ def _draw_mouse():
         _icon({'left': 'attack', 'right': 'dash', 'move': 'aim'}[part], x + 8, y + 11, COLORS[group])
         _t(x + 24, y + h // 2, word, mm.PH if on else mm.PH_SOFT, small=True)
         _t(x + 24 + assets.text_width(word, True) + 10, y + h // 2, name, COLORS[group], small=True)
-    _t(RCOL, 880, '마우스', mm.PH, small=True)
-    _t(RCOL + 76, 880, '변경할 수 없습니다', mm.PH_DIM_TEXT, small=True)
+    _t(RCOL, 884, '마우스', mm.PH, small=True)
+    _t(RCOL + 76, 884, '변경할 수 없습니다', mm.PH_DIM_TEXT, small=True)
 
 
 def _draw_legend():
@@ -554,7 +607,9 @@ def describe(name):
                     kb.DESC[a], (note + ' · ' if note else '') + '끌어서 다른 키에 놓으면 변경됩니다')
         if name in kb.FIXED:
             what, desc = kb.FIXED[name]
-            return f'{label}  고정 · {what}', COLORS['fixed'], '', desc, '이 키에는 동작을 지정할 수 없습니다'
+            why = '디버그 모드를 켜면 게임이 먼저 쓰는 키라 늘 비워 둡니다' if what == '디버그' else \
+                '이 키에는 동작을 지정할 수 없습니다'
+            return f'{label}  고정 · {what}', COLORS['fixed'], '', desc, why
         if name in kb.OS_KEYS:
             return f'{label}', COLORS['fixed'], '', kb.OS_KEYS[name], ''
         return (f'{label}  빈 키', None, '', note or '동작이 없는 키입니다', '표식을 끌어 이 키에 놓으면 지정됩니다')
@@ -575,6 +630,111 @@ def describe(name):
     return '', None, '', '', ''
 
 
+def zoom_text():
+    """작은 창에서 올린 키 위에 크게 띄울 이름 (키가 아니면 ''). 테스트에서도 쓴다."""
+    if not isinstance(focus, int) or (use_pointer and pointer is None):
+        return ''
+    label = keybinds.key_name(focus)
+    m = kb.marker_at(focus)
+    if m:
+        return f'{label}  {keybinds.NAMES[m[0]]}' + (' (보조)' if m[1] else '')
+    if focus in kb.FIXED:
+        return f'{label}  {kb.FIXED[focus][0]} (고정)'
+    if focus in kb.OS_KEYS:
+        return f'{label}  운영체제 키'
+    return f'{label}  빈 키'
+
+
+def held_tag():
+    """집은 표식 위에 붙는 짧은 미리 보기 ('강화 ↔ 장전', '강화 → J' ...). 집지 않았으면 ''."""
+    p = preview()
+    if p is None:
+        return ''
+    kind, text = p
+    short = kb.SHORT[listening[0]]
+    t = hover_target()
+    if kind == 'swap':
+        return text.split(':')[0]
+    if kind == 'move':
+        return f'{short} → {keybinds.key_name(t)}'
+    if kind == 'add':
+        return f'{short} + {keybinds.key_name(t)}'
+    if kind == 'clear':
+        return '보조 키 비우기'
+    if kind == 'deny':
+        return '놓을 수 없음'
+    if kind == 'cancel':
+        return '놓으면 취소'
+    return '그대로'
+
+
+_big_cache = {}
+_big_font = []
+
+
+def _big(x, y, s, color, center=False):
+    """큰 글자 (Galmuri11의 4배 = 44px: 960x540에서 도트 2px). 창이 없으면 보통 글자로."""
+    import pico2d.pico2d as p2
+    if getattr(p2, 'renderer', None) is None or not s:
+        assets.draw_text(x, y, s, color, center=center)
+        return
+    if not _big_font:
+        import os
+        path = os.path.join(assets.ASSET_DIR, 'fonts', f'Galmuri{assets.FONT_SIZES["small"]}.ttf')
+        _big_font.append(p2.load_font(path, BIG_PX) if os.path.exists(path) else None)
+    f = _big_font[0]
+    if f is None:
+        return
+    key = (s, tuple(color))
+    img = _big_cache.get(key)
+    if img is None:
+        from sdl2 import SDL_Color, SDL_CreateTextureFromSurface, SDL_FreeSurface
+        from sdl2.sdlttf import TTF_RenderUTF8_Blended
+        surface = TTF_RenderUTF8_Blended(f.font, s.encode('utf-8'), SDL_Color(*color[:3]))
+        texture = SDL_CreateTextureFromSurface(p2.renderer, surface)
+        SDL_FreeSurface(surface)
+        if len(_big_cache) > 200:
+            _big_cache.clear()
+        img = _big_cache[key] = p2.Image(texture)
+    left = int(round(x)) - (img.w // 2 if center else 0)
+    img.draw(left + img.w / 2 + assets.draw_offset[0], int(round(y)) + assets.draw_offset[1])
+
+
+def big_width(s):
+    """큰 글자 폭 (작은 글자의 정확히 2배: 같은 도트 글꼴의 4배와 2배)."""
+    return assets.text_width(s, True) * 2
+
+
+def _tag(cx, y, s, color, big):
+    """그늘 위의 이름표 (가운데 cx, 글자 가운데 y). 화면 밖으로 나가지 않게 민다."""
+    tw = big_width(s) if big else assets.text_width(s, True)
+    half = (30 if big else 16) // 2 * 2
+    cx = max(tw // 2 + 24, min(W - tw // 2 - 24, int(cx)))
+    pad = 12 if big else 6
+    mm.shade(cx - tw // 2 - pad, y - half, cx + tw // 2 + pad, y + half)
+    if big:
+        _big(cx + 4, y - 4, s, kit.SHADOW, center=True)
+        _big(cx, y, s, color, center=True)
+    else:
+        _t(cx, y, s, color, small=True, center=True)
+
+
+def _draw_zoom():
+    """작은 창: 올린 키 위에 그 키의 이름을 크게 (키 위 글자는 작아서 읽기 어렵다)."""
+    if listening is not None or not small_screen():
+        return
+    s = zoom_text()
+    if not s:
+        return
+    k = kb.BY_CODE.get(focus)
+    if k is None:
+        return
+    m = kb.marker_at(focus)
+    color = _group_color(m[0]) if m else (LABEL_ON if focus in kb.FIXED else mm.PH_SOFT)
+    top_row = k.y + k.h >= kb.TOP - 4                       # 맨 윗줄은 위가 제목이라 키 아래에
+    _tag(k.x + k.w // 2, k.y - 40 if top_row else k.y + k.h + 40, s, color, True)
+
+
 def _draw_desc():
     if listening is not None:
         a = listening[0]
@@ -588,6 +748,7 @@ def _draw_desc():
         help_color = mm.PH_SOFT
         if message:
             help_text, help_color = message, mm.PH
+    small = not small_screen()                     # 작은 창에서는 설명 글자를 한 단계 키운다
     if title:
         tx = DESC_X
         if color is not None:
@@ -598,9 +759,9 @@ def _draw_desc():
         if right:
             _t(1240, DESC_Y + 102, right, mm.PH_SOFT, small=True, right=True)
     if body:
-        _t(DESC_X, DESC_Y + 62, body, mm.PH_TEXT, small=True)
+        _t(DESC_X, DESC_Y + 62, body, mm.PH_TEXT, small=small)
     if help_text:
-        _t(DESC_X, DESC_Y + 26, help_text, help_color, small=True)
+        _t(DESC_X, DESC_Y + 26, help_text, help_color, small=small)
 
 
 def _draw_held():
@@ -621,14 +782,13 @@ def _draw_held():
     kit.nine('ui/kb_cap_hot.png', x, y, kb.CAP, kb.CAP)
     kit.nine('ui/kb_rim_thick.png', x, y, kb.CAP, kb.CAP, tint=color, center=False)
     _marker(a, x + kb.CAP // 2, y + 4, color)
-    kind, text = preview()
-    if kind == 'swap':
-        short = text.split(':')[0]
-        tw = assets.text_width(short, True)
-        ly = y + kb.CAP + 22                                   # 집은 표식 위 (아래 키를 가리지 않게)
-        mm.shade(x + kb.CAP // 2 - tw // 2 - 6, ly - 14, x + kb.CAP // 2 + tw // 2 + 6, ly + 14)
-        _t(x + kb.CAP // 2, ly, short, (236, 246, 240), small=True, center=True)
-    elif kind == 'deny':
+    kind, _text = preview()
+    big = small_screen()
+    tag = held_tag()
+    if tag and kind != 'same':                              # 집은 표식 위 (아래 키를 가리지 않게)
+        color = DENY if kind == 'deny' else (mm.PH_SOFT if kind == 'cancel' else (236, 246, 240))
+        _tag(x + kb.CAP // 2, y + kb.CAP + (36 if big else 22), tag, color, big)
+    if kind == 'deny':
         _icon('lock', x + kb.CAP - 12, y + kb.CAP - 22, DENY)
 
 
@@ -660,6 +820,7 @@ def draw_board():
         _draw_mouse()
         _draw_legend()
     _draw_desc()
+    _draw_zoom()
     for b in BUTTONS:
         mm.pick(b.x + b.w // 2, b.y + b.h // 2, b.label, focus == f'btn:{b.key}')
     _draw_held()

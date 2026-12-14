@@ -30,6 +30,7 @@ SKIP = (
     'assets/concept', 'assets/presentation_examples', 'assets/store',          # 컨셉·발표·상점 그림 (게임이 읽지 않는다)
     'assets/sfx_src',                                                           # 효과음을 굽기 전 원본
     'assets/sfx_v3_s2', 'assets/sfx_v6_e2', 'assets/sfx_v6_e3',                 # 효과음 듣기 V로 옛 판과 비교하는 묶음 (개발용)
+    'assets/sfx_v6_z2a',                                                        # Z2-fix가 다시 만든 여섯 소리의 12/14 판 (되돌리기용, 게임이 읽지 않는다)
 ) + tuple('assets/' + d for d in config.MUSIC_DIRS.values() if 'assets/' + d != MUSIC_FOLDER)   # 고르지 않은 곡 묶음
 SPRITE_FOLDERS = ('assets/sprites/unified',)     # sprites 아래는 게임이 읽는 이것만 (forge 500MB·gemini·pixellab 원본은 넣지 않는다)
 

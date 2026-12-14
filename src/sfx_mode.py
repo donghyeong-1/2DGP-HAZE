@@ -45,7 +45,8 @@ GROUPS = [('swing', '휘두르기'), ('impact', '타격'), ('hit', '맞는 소�
           ('orb', '게이지 구슬'), ('enemy', '적'),             # W-F: v5 새 사건 소리
           ('exec', '처형'), ('mark', '표식'),                  # K2: 대시 3타 처형·대시 표식
           ('origin', 'N-00 원형'),                             # S5: 최종 보스 전용 소리 (v6에만 있다)
-          ('mut', '증강')]                                     # W3: 주인공 증강 소리 (v6에만 있다)
+          ('mut', '증강'),                                     # W3: 주인공 증강 소리 (v6에만 있다)
+          ('door', '문')]                                      # Z2-fix: 문이 잠기고 열리는 소리 (v6에만 있다)
 OTHER = '기타'
 MARKS = {'good': ('좋음', (150, 240, 170)), 'bad': ('다시 만들기', (255, 130, 130))}
 cat = 0
@@ -68,7 +69,7 @@ def catalog():
         buckets = {label: [] for _, label in GROUPS}
         buckets[OTHER] = []
         for n in names:
-            buckets[labels.get(n.split('_')[0], OTHER)].append(n)
+            buckets['문' if n.startswith('z2_door') else labels.get(n.split('_')[0], OTHER)].append(n)   # Z2-fix: 문 소리는 '문' 종류
         _catalog = [(label, buckets[label]) for label in [g[1] for g in GROUPS] + [OTHER] if buckets[label]]
     return _catalog
 

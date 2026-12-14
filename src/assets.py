@@ -459,7 +459,7 @@ _variant_rng = __import__('random').Random(5)
 def variant_of(name):
     """자주 나는 소리는 3버전을 차례로 돌린다 (같은 소리가 기관총처럼 반복되지 않게, 직전과 늘 다르다). 그 밖의 소리는 그대로."""
     import config
-    n = config.SFX_VARIANT_COUNT.get(name)
+    n = config.SFX_VARIANT_COUNT.get(name) or getattr(config, 'SFX_VARIANTS_Z2', {}).get(name)
     if n:                                       # S3 발소리: 변주 n개 가운데 직전과 다른 것을 무작위로
         last = _variant_turn.get(name)
         k = _variant_rng.choice([i for i in range(n) if i != last])
@@ -510,6 +510,290 @@ def limited(name):
     return False
 
 
+# ======================= Z2-fix (12/15): 넘치지 않게 여유 맞추기 =======================
+# 한 번 칠 때 휘두름·명중·각성 강조·맞는 쪽 소리가 같은 프레임에 나고, 파일마다 게임 크기 -4~-8 dBFS라 셋만 같이 서도 0 dBFS를 넘었다
+# (12/14 N-00 봇 대결 판 전체 +4~+7.5 dBFS, 일반 방도 같은 길). 전체를 낮추면 설정 8/8에서 판 전체가 작아지고 타격 힘이 빠진다.
+# 그래서 소리를 낼 때마다 아직 울리는 소리들의 실제 표본을 게임 크기로 더해 보고, 넘칠 때만 채널 크기(Mix_Volume)를 줄인다.
+# 지휘(12/15 둘째): 재질 겹과 휘두름은 타격감의 절반이니 새로 나는 타격 묶음보다 '이미 나고 있는 것'을 먼저 누르고, 줄이는 양에 한도를 둔다.
+# 한도로 못 막는 넘침은 받아들인다(얼마나 남는지는 tools/z2/balance_table.py). 줄이는 차례:
+#   1. 앞 프레임에 난 소리의 꼬리(0.06초 넘게 지난 것)와 앞 프레임의 덜 중요한 소리 (최대 config.SFX_HEADROOM_CUT_DB 'tail'·'low')
+#   2. 앞 프레임(0.06초 안)에 난 그 밖의 소리 (각 종류의 한도까지)
+#   3. 이 프레임의 덜 중요한 소리(발소리·구슬·강조)와 같은 이름 겹(적 둘을 한 번에 친 둘째 명중)
+#   4. 이 프레임의 타격 묶음(명중·재질 겹·휘두름·발사·그 밖): 모두 같은 배율로 (명중 최대 -3dB, 재질·휘두름은 명중보다 2dB 넘게 더 줄지 않게).
+#      1~3은 음악 몫을 비운 한도(headroom_ceiling)로, 4는 효과음만으로 0 dBFS(HEADROOM_BUNDLE_CEIL)를 넘을 때만 (음악과 합친 남는 넘침은 받아들인다)
+#   새 소리가 덜 중요한 소리·예고·같은 이름 겹이면 3까지만 (그것 때문에 타격 묶음을 줄이지 않는다). 예고 소리는 줄이지 않는다.
+HEADROOM_CEIL = 10 ** (-1.0 / 20)          # 효과음끼리 더한 최대가 -1 dBFS를 넘지 않게 (음악이 꺼져 있을 때)
+HEADROOM_TOTAL = 10 ** (-0.3 / 20)         # 음악까지 더해도 이 아래 (headroom_ceiling)
+HEADROOM_LOW_MIN = 10 ** (-14.0 / 20)      # 가장 깊은 바닥 (꼬리·덜 중요한 소리)
+HEADROOM_SAME = 0.06                       # '같은 순간'(같은 타격의 겹)으로 보는 간격(초). 이보다 오래된 앞 소리는 꼬리
+HEADROOM_LOOK = 0.1                        # 새 소리의 앞 몇 초를 견주나 (최대는 거의 앞 30ms 안에 있다. 계산 시간 때문에 짧게)
+HEADROOM_SMALL = 0.03                      # 이보다 작게 울리는 앞 소리는 표본 대신 최대값만 더한다 (위상과 상관없이 넘지 않는 쪽, 계산 시간)
+HEADROOM_CASES = 3                         # 묶음 경계 위상의 경우를 이만큼까지 본다
+HEADROOM_BUNDLE_GAP = 2.0                  # 한 타 안에서 재질 겹·휘두름이 명중보다 더 줄 수 있는 dB
+HEADROOM_BUNDLE_CEIL = 1.0                 # 타격의 몸통(바로 앞 프레임·새 묶음)은 효과음만으로 0 dBFS를 넘을 때만 줄인다 (지휘: 타격 묶음을 지키고 남는 넘침은 받아들임)
+# SDL_mixer는 새 소리를 다음 1024표본(23ms) 묶음에서 시작한다(pico2d Mix_OpenAudio). 그래서 두 소리가 실제로 어긋나는 표본 수는
+# 부른 시각의 차를 1024로 내림하거나 올림한 것 둘 중 하나다 (12/15 실제 창 실행: 부른 시각대로 정확히 예측하면 0.26dB 넘쳤다).
+# 같은 프레임에 부른 소리(차가 HEADROOM_FRAME표본 미만)는 보통 같은 묶음에서 함께 시작하고, 사이에 경계가 끼면 앞 소리가 한 묶음 먼저다.
+# 두 경우를 위상까지 따로 더해 큰 쪽을 본다. 다른 프레임에 난 앞 소리는 두 정렬 중 큰 절댓값으로 더한다 (위상이 맞물리는 최악)
+HEADROOM_QUANT = 1024
+HEADROOM_FRAME = 128                       # 이보다 가까이 부른 소리는 같은 프레임(한 번의 update 안)으로 본다 (2.9ms)
+_pcm = {}
+
+
+def headroom_ceiling():
+    """효과음끼리 더한 최대의 한도. 음악이 깔려 있으면 그 최대(config.SFX_HEADROOM_MUSIC_PEAK x 지금 음악 크기)만큼 비워 둔다.
+    지휘(12/15): '효과음 + 새 N-00 곡(3페이즈 판, 설정 8/8)을 합쳐 0dBFS를 넘지 않게'. 8/8이면 -3.4 dBFS, 음악을 끄면 -1 dBFS."""
+    import config
+    import options
+    mus = getattr(config, 'SFX_HEADROOM_MUSIC_PEAK', 0.0) * options.volume(config.MUSIC_VOLUME, options.music_level) / 128.0
+    return max(0.3, min(HEADROOM_CEIL, HEADROOM_TOTAL - mus))
+
+
+def headroom_class(name):
+    """여유 맞추기의 종류: 'warn'(예고, 줄이지 않음) 'hit'(주인공 명중) 'layer'(재질 겹·휘두름·발사) 'low'(발소리·구슬·강조) 'other'."""
+    import config
+    if name:
+        for cls, pre in config.SFX_HEADROOM_CLASSES:
+            if name.startswith(pre):
+                return cls
+    return 'other'
+
+
+def headroom_floor(key):
+    """종류(또는 'tail'·'twin')의 가장 작은 채널 배율."""
+    import config
+    return 10 ** (-config.SFX_HEADROOM_CUT_DB[key] / 20)
+
+
+# 게임 실행 코드는 numpy를 쓰지 않는다(tests/test_runtime_deps.py, 실행 파일에 없다). 표본 더하기는 표준 라이브러리 audioop(C)로:
+# 32비트 정수 조각, 1.0 = 2**23 (여러 소리를 더해도 넘치지 않게 위로 8비트를 남긴다). 계산을 줄이려고 표본을 하나 건너 쓴다(22050Hz).
+HEADROOM_SCALE = 1 << 23
+HEADROOM_RATE = 22050
+_frag32 = {}
+_au = []
+
+
+def _audioop():
+    """audioop 모듈 (없으면 None: 파이썬 3.13부터 빠졌다. 그때는 여유 맞추기를 하지 않는다)."""
+    if not _au:
+        try:
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore', DeprecationWarning)
+                import audioop
+            _au.append(audioop)
+        except Exception:
+            _au.append(None)
+    return _au[0]
+
+
+_audioop()                                 # 첫 소리 때 불러오며 멈칫하지 않게 시작할 때 불러 둔다
+
+
+def _samples(path):
+    """wav 표본(16비트 모노 44.1kHz의 바이트). 다른 꼴이면 None (그 소리는 여유 맞추기에서 뺀다)."""
+    if path not in _pcm:
+        x = None
+        try:
+            import wave
+            with wave.open(path, 'rb') as w:
+                if w.getnchannels() == 1 and w.getsampwidth() == 2 and w.getframerate() == 44100:
+                    x = w.readframes(w.getnframes())
+        except Exception:
+            x = None
+        _pcm[path] = x
+    return _pcm[path]
+
+
+def _game_frag(path, k):
+    """그 파일을 게임 크기 k(채널 배율 1일 때 0~1)로 한 32비트 조각 (표본 하나 건너, 1.0 = HEADROOM_SCALE). 없으면 None."""
+    au = _audioop()
+    raw = _samples(path) if path else None
+    if au is None or raw is None:
+        return None
+    if path not in _frag32:
+        import array
+        a = array.array('i')
+        a.frombytes(au.lin2lin(raw, 2, 4))
+        _frag32[path] = au.mul(a[::2].tobytes(), 4, 1.0 / 256)
+    return au.mul(_frag32[path], 4, k)
+
+
+class Headroom:
+    """울리고 있는 소리들(시작 시각, 게임 크기 표본, 채널 배율, 종류, 바닥, 채널)과 새 소리의 배율 계산.
+    게임(play_sound)과 섞음 점검 도구(tools/z2/mixdown.py)가 같은 것을 쓴다."""
+
+    def __init__(self):
+        self.live = []
+
+    def clear(self):
+        self.live = []
+
+    def start(self, now, x, low=None, ch=None, name=None):
+        """새 소리 x(게임 크기, 채널 배율 1일 때)를 now에 낸다 (low는 예전 호출과 맞추려고 남긴 것, 종류는 이름으로 정한다).
+        x는 _game_frag의 조각, 또는 (점검 도구·시험) 44.1kHz -1~1 표본 배열. (새 소리의 채널 배율, [(줄인 앞 소리, 새 채널 배율)])."""
+        au = _audioop()
+        if au is None:
+            return 1.0, []
+        if hasattr(x, 'astype'):                    # 도구·시험이 주는 표본 배열 (numpy는 도구 쪽에만 있다)
+            frag = (x[::2] * HEADROOM_SCALE).astype('<i4').tobytes()
+        else:
+            frag = x
+        R, Q, FR = HEADROOM_RATE, HEADROOM_QUANT // 2, HEADROOM_FRAME // 2
+        N = len(frag) // 4
+        self.live = [e for e in self.live if (now - e['t']) * R < e['n']]
+        n = min(N, int(HEADROOM_LOOK * R))
+        nb = n * 4
+        zero = bytes(nb)
+        cls = headroom_class(name)
+
+        def part(e, o):
+            p = e['frag'][o * 4:o * 4 + nb]
+            return p + bytes(nb - len(p)) if len(p) < nb else p
+        # SDL_mixer의 묶음 경계: 앞 소리의 실제 어긋남은 off를 Q로 내림(base) 또는 올림(base+Q). 새 소리가 묶음 안 어디(u)에서
+        # 부려졌느냐에 따라 u < r(= off % Q)인 앞 소리만 올림이 된다. u 후보(0과 각 r)마다 위상까지 더해 가장 큰 것을 본다
+        items = []                                  # [앞 소리(None이면 새 소리), 내림 조각, 올림 조각, r, 지금 배율, 바닥, 차례]
+        frame = []
+        for e in self.live:
+            off = int((now - e['t']) * R)
+            r = off % Q
+            base = off - r
+            if off < FR:
+                frame.append(e)
+            st = self._stage(e, off, now)
+            s0, s1 = part(e, base), part(e, base + Q)
+            items.append([e, s0, s1, r, e['g'], min(e['floor'], headroom_floor('tail')) if st == 1 else e['floor'], st,
+                          max(au.max(s0, 4), au.max(s1, 4)) / HEADROOM_SCALE])
+        twin = cls in ('hit', 'layer') and name is not None and any(e.get('name') == name for e in frame)
+        floor = 1.0 if cls == 'warn' else headroom_floor('twin' if twin else cls)
+        bundle = cls == 'hit' or any(e['cls'] == 'hit' for e in frame)
+        y = frag[:nb]
+        me = [None, y, y, -1, 1.0, floor, 0 if cls == 'warn' else 3 if (cls == 'low' or twin) else 4, 1.0]
+        items.append(me)
+        if me[6] == 4:                              # 타격 묶음은 새 소리가 올 때마다 1.0에서 다시 푼다 (먼저 온 재질 겹만 많이 줄어 있지 않게)
+            for it in items[:-1]:
+                if it[6] == 4:
+                    it[4] = 1.0
+        for it in items:                            # 한 타 안: 재질 겹·휘두름은 명중보다 2dB 넘게 더 줄지 않게
+            if it[6] == 4 and bundle and (it[0] is None and cls != 'hit' or it[0] is not None and it[0]['cls'] != 'hit'):
+                it[5] = max(it[5], headroom_floor('hit') * 10 ** (-HEADROOM_BUNDLE_GAP / 20))
+        big = [it for it in items if it[0] is None or it[4] * it[7] >= HEADROOM_SMALL]
+        small = [it for it in items if not (it[0] is None or it[4] * it[7] >= HEADROOM_SMALL)]
+        us = sorted({0} | {it[3] for it in big if it[3] > 0})
+        if len(us) > HEADROOM_CASES:                # 경우가 많으면 고르게 (계산 시간)
+            k = HEADROOM_CASES - 1
+            us = [us[round(i * (len(us) - 1) / k)] for i in range(k + 1)]
+        ceil = headroom_ceiling()
+
+        def peak_of(stage):
+            """차례 stage의 소리들에 곱할 f -> 가장 큰 경우의 최대. 나머지 소리의 합은 경우마다 한 번만 더한다."""
+            fixed = []
+            for u in us:
+                acc = zero
+                for it in big:
+                    if it[6] != stage and it[4] > 0:
+                        acc = au.add(acc, au.mul(it[2] if u < it[3] else it[1], 4, it[4]), 4)
+                fixed.append(acc)
+            mem = [it for it in big if it[6] == stage]
+            rest = sum(it[4] * it[7] for it in small if it[6] != stage)
+            mem_s = [it for it in small if it[6] == stage]
+
+            def f_peak(f):
+                best = 0
+                for u, acc in zip(us, fixed):
+                    for it in mem:
+                        g = max(it[4] * f, it[5])
+                        if g > 0:
+                            acc = au.add(acc, au.mul(it[2] if u < it[3] else it[1], 4, g), 4)
+                    best = max(best, au.max(acc, 4))
+                return best / HEADROOM_SCALE + rest + sum(max(it[4] * f, it[5]) * it[7] for it in mem_s)
+            return f_peak
+        # 차례: 꼬리·앞 프레임 덜 중요한 것(1) -> 이 프레임 덜 중요한 것·같은 이름 겹(3) -> 바로 앞 프레임의 몸통(2) -> 새 타격 묶음(4).
+        # 1·3은 음악 몫을 비운 한도로, 2·4(타격의 몸통)는 효과음만으로 HEADROOM_BUNDLE_CEIL을 넘을 때만.
+        # 덜 중요한 새 소리·예고·같은 이름 겹 때문에는 1·3만 (타격의 몸통을 누르지 않는다)
+        order = (1, 3) if me[6] in (0, 3) else (1, 3, 2, 4)
+        if n and peak_of(-1)(1.0) > ceil:
+            for stage in order:
+                lim = ceil if stage in (1, 3) else max(ceil, HEADROOM_BUNDLE_CEIL)
+                pk = peak_of(stage)
+                if pk(1.0) <= lim:                  # 이 한도 안이면 그만 (2·4는 느슨한 한도라 1·3을 못 맞춰도 여기서 끝날 수 있다)
+                    break
+                if not any(it[6] == stage and it[4] > it[5] for it in items):
+                    continue
+                if pk(0.0) > lim:                   # 바닥까지 줄여도 넘친다: 바닥까지 두고 다음 차례
+                    f = 0.0
+                else:
+                    lo, hi = 0.0, 1.0
+                    for _ in range(8):
+                        m = (lo + hi) / 2
+                        lo, hi = (m, hi) if pk(m) <= lim else (lo, m)
+                    f = lo
+                for it in items:
+                    if it[6] == stage:
+                        it[4] = max(it[4] * f, it[5])
+                if f > 0.0:
+                    break
+        changes = []
+        for it in items[:-1]:
+            if abs(it[4] - it[0]['g']) > 1e-6:      # 같은 프레임 묶음은 되올라갈 수도 있다 (아직 믹서가 섞기 전)
+                it[0]['g'] = it[4]
+                changes.append((it[0], it[4]))
+        self.live.append(dict(t=now, x=x, frag=frag, n=N, g=me[4], cls=cls, floor=floor, twin=twin, low=cls == 'low', ch=ch, name=name))
+        return me[4], changes
+
+    @staticmethod
+    def _stage(e, off, now):
+        """앞 소리를 줄이는 차례 (0이면 줄이지 않는다)."""
+        if e['cls'] == 'warn':
+            return 0
+        if off >= HEADROOM_FRAME:                   # 앞 프레임
+            if now - e['t'] > HEADROOM_SAME or e['cls'] == 'low':
+                return 1
+            return 2
+        return 3 if (e['cls'] == 'low' or e.get('twin')) else 4
+
+
+headroom = Headroom()
+
+
+def headroom_low(name):
+    """덜 중요한 소리인가 (예전 도구·시험이 부르는 이름)."""
+    return headroom_class(name) == 'low'
+
+
+def _play_chunk(wav, gain):
+    """채널을 받아 소리를 내고 그 채널 크기를 gain(0~1)으로 둔다 (pico2d Wav.play는 채널 번호를 버린다). 채널 번호(-1이면 못 냄)."""
+    if not hasattr(wav, 'wav'):                    # pico2d Wav가 아닌 것(테스트·기록 도구의 가짜 소리)
+        wav.play()
+        return -1
+    try:
+        from sdl2.sdlmixer import Mix_GroupAvailable, Mix_PlayChannel, Mix_Volume
+    except Exception:
+        wav.play()
+        return -1
+    # 빈 채널을 먼저 받아 크기를 정한 뒤 낸다 (내고 나서 정하면 그 사이 믹서가 한 묶음을 그 채널의 예전 크기로 섞을 수 있다)
+    ch = Mix_GroupAvailable(-1)
+    if ch < 0:
+        return -1                                  # 빈 채널이 없으면 예전(Mix_PlayChannel(-1))처럼 소리가 빠진다
+    Mix_Volume(ch, int(round(128 * gain)))
+    return Mix_PlayChannel(ch, wav.wav, 0)
+
+
+def _set_channel(e, gain):
+    """먼저 난 소리의 채널 크기를 바꾼다 (그 채널에 아직 같은 소리가 울릴 때만)."""
+    try:
+        from sdl2.sdlmixer import Mix_GetChunk, Mix_Playing, Mix_Volume
+        import ctypes
+        ch = e.get('ch')
+        if ch is None or ch < 0 or not Mix_Playing(ch):
+            return
+        cur = Mix_GetChunk(ch)
+        if cur and ctypes.addressof(cur.contents) == e.get('chunk'):
+            Mix_Volume(ch, int(round(128 * gain)))
+    except Exception:
+        pass
+
+
 def play_sound(name):
     """효과음 재생. 소리가 꺼져 있거나 오디오가 없으면 조용히 넘어간다."""
     import config
@@ -521,8 +805,24 @@ def play_sound(name):
     wav = sound(name)
     if wav is not None:
         import options
-        wav.set_volume(options.volume(config.SFX_VOLUME * sfx_gain(base) * duck(base), options.sfx_level))   # 설정 크기 x 소리별 균형 x 덕킹(Z2)
-        wav.play()
+        vol = options.volume(config.SFX_VOLUME * sfx_gain(base) * duck(base), options.sfx_level)   # 설정 크기 x 소리별 균형 x 덕킹(Z2)
+        wav.set_volume(vol)
+        gain, changes, x = 1.0, [], None
+        if getattr(config, 'SFX_HEADROOM', False):
+            x = _game_frag(sfx_path(name), vol / 128.0)
+            if x is not None:
+                gain, changes = headroom.start(sfx_clock(), x, None, name=base)
+                for e, g in changes:
+                    _set_channel(e, g)
+        ch = _play_chunk(wav, gain)
+        if x is not None and headroom.live:
+            e = headroom.live[-1]
+            e['ch'] = ch
+            try:
+                import ctypes
+                e['chunk'] = ctypes.addressof(wav.wav.contents)
+            except Exception:
+                e['chunk'] = None
 
 
 _own = {}

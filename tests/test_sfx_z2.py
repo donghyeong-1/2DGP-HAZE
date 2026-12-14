@@ -157,6 +157,117 @@ def test_big_moments_follow_the_picture():
         assert e[:4].max() >= 0.6 * e.max(), (n, e[:4].max() / e.max())           # 닿는 순간부터 세다 (몸통이 늦게 부풀지 않는다)
 
 
+def test_big_moments_duck_the_frequent_small_sounds():
+    """덕킹: 큰 N-00 순간(config.SFX_DUCK, 초)이 나면 그동안 자주 나는 작은 N-00 소리(config.SFX_DUCKED, 배율)를 줄여 낸다.
+    다른 소리(주인공 타격 등)는 그대로. 창이 지나면 원래 크기."""
+    now = [10.0]
+    old_clock, old_enabled, old_sound = assets.sfx_clock, config.SOUND_ENABLED, assets.sound
+    vols = []
+
+    class W:
+        def set_volume(self, v):
+            vols.append(v)
+
+        def play(self):
+            pass
+    try:
+        assets.sfx_clock = lambda: now[0]
+        config.SOUND_ENABLED = True
+        assets.sound = lambda name, sfx_set=None: W()
+        assets._recent.clear()
+        assets._duck.clear()
+        assets.play_sound('z2_hurt')
+        full = vols[-1]
+        assets.play_sound('origin_burst')
+        now[0] += 0.1
+        assets.play_sound('z2_hurt')
+        assert vols[-1] < full * 0.8, (vols[-1], full)                           # 폭발 바로 뒤 피격은 작게
+        assets.play_sound('impact_pipe')
+        pipe = vols[-1]
+        now[0] += config.SFX_DUCK['origin_burst'] + 0.1
+        assets.play_sound('z2_hurt')
+        assert vols[-1] == full                                                   # 창이 지나면 원래 크기
+        assets.play_sound('impact_pipe')
+        assert vols[-1] == pipe                                                   # 주인공 소리는 줄이지 않는다
+    finally:
+        assets.sfx_clock, config.SOUND_ENABLED, assets.sound = old_clock, old_enabled, old_sound
+        assets._recent.clear()
+        assets._duck.clear()
+    for n in list(config.SFX_DUCK) + list(config.SFX_DUCKED):
+        assert n in _man()['sounds'], n
+    assert all(0.0 < g < 1.0 for g in config.SFX_DUCKED.values())
+
+
+def test_overload_layers_do_not_stack_into_a_clip():
+    """오버로드 폭발은 네 겹이 같은 프레임에 난다(origin_burst + n2_burst + 방 흔들림 + 그을음). 게임 크기로 더해도 -1dBFS 아래.
+    대검 충격(+ 바닥 갈라짐 + 방 흔들림), 페이즈 전환(포효 + 정적, 0.8초 뒤 터짐 + 방 흔들림)도."""
+    import sfx_metrics as M
+    import options
+
+    def at(n):
+        g = assets.sfx_gain(n, 'v6')
+        return _read(os.path.join(V6, n + '.wav')) * options.volume(config.SFX_VOLUME * g, options.VOLUME_DEFAULT) / 128.0
+
+    for group in ((('origin_burst', 0.0), ('n2_burst', 0.0), ('z2_room_quake', 0.0), ('z2_scorch', 0.0)),
+                  (('origin_great_impact', 0.0), ('n1_great_crack', 0.0), ('z2_room_quake', 0.0), ('z2_scorch', 0.0)),
+                  (('origin_roar', 0.0), ('n2_phase', 0.0), ('z2_phase_burst', 0.8), ('z2_room_quake', 0.8))):
+        buf = np.zeros(int(44100 * 3))
+        for n, t in group:
+            x = at(n)
+            i = int(t * 44100)
+            buf[i:i + len(x)] += x
+        peak = 20 * np.log10(np.abs(buf).max())
+        assert peak <= -1.0, (group[0][0], round(peak, 2))
+
+
+def test_phase3_qi_with_six_blades_does_not_clip():
+    """가장 시끄러운 N-00 순간: 3페이즈 검기. 모음(0.71초) -> 내려찍기(검기 + 그을음 + 방 흔들림) + 여섯 자루가 바닥에 닿음(0.02초 간격)
+    + 주인공이 베임 -> 0.32초 뒤 같은 쪽으로 한 번 더. 게임의 재생 길(assets.play_sound: 소리 수 제한 + 덕킹 + 크기)로 내고
+    파일을 그 크기로 더해도 -1dBFS 아래."""
+    import options
+    clock = [0.0]
+    old_clock, old_enabled, old_sound = assets.sfx_clock, config.SOUND_ENABLED, assets.sound
+    plays = []
+
+    class W:
+        def __init__(self, f):
+            self.f, self.v = f, 0
+
+        def set_volume(self, v):
+            self.v = v
+
+        def play(self):
+            plays.append((clock[0], self.f, self.v))
+    script = [(0.0, 'n1_qi_charge')]
+    for k, t0 in enumerate((0.714, 0.714 + 0.32)):
+        script += [(t0, 'n1_qi_slash'), (t0, 'z2_scorch'), (t0, 'z2_room_quake')]
+        script += [(t0 + 0.01 + 0.02 * i, 'origin_blade_hit') for i in range(6)]
+        script += [(t0 + 0.04, 'z2_hero_cut')]
+        script += [(t0 + 0.2 + 0.02 * i, 'z2_blade_return') for i in range(6)]
+    try:
+        config.SOUND_ENABLED = True
+        assets.sfx_clock = lambda: clock[0]
+        assets.sound = lambda name, sfx_set=None: W(name)
+        assets._recent.clear()
+        assets._duck.clear()
+        for t, n in sorted(script, key=lambda s: s[0]):
+            clock[0] = t
+            assets.play_sound(n)
+    finally:
+        assets.sfx_clock, config.SOUND_ENABLED, assets.sound = old_clock, old_enabled, old_sound
+        assets._recent.clear()
+        assets._duck.clear()
+    buf = np.zeros(44100 * 3)
+    for t, f, v in plays:
+        x = _read(os.path.join(V6, f + '.wav')) * v / 128.0
+        i = int(t * 44100)
+        buf[i:i + len(x)] += x
+    assert sum(1 for p in plays if p[1].startswith('origin_blade_hit')) <= 6                 # 열둘 가운데 제한이 거른다
+    peak = 20 * np.log10(np.abs(buf).max())
+    assert peak <= -1.0, round(peak, 2)
+    assert options.volume(config.SFX_VOLUME * assets.sfx_gain('n1_qi_slash', 'v6'), options.sfx_level) > 0
+
+
 def test_new_sounds_are_one_family_and_not_synth_only():
     """몸통이 녹음 재료: 예전 합성판과 스펙트럼이 갈리고(같은 소리로 들리지 않게), 1kHz 아래 몸통이 비지 않고,
     고역 쏠림·저역 쏠림이 없다. 크기는 묶음 기준(목표 ±1.5dB, 최대 -1.2dBFS 아래)."""

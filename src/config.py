@@ -895,6 +895,12 @@ SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('z2_hurt', 'z2_blade_pull', 'z2_blade_retur
 SFX_LIMIT.update({'z2_hurt': (0.045, 3, 0.25), 'z2_blade_pull': (0.08, 2, 0.4), 'z2_blade_return': (0.06, 2, 0.3),
                   'z2_blade_dock': (0.06, 2, 0.3), 'z2_blade_hum': (0.15, 2, 1.2), 'z2_hero_cut': (0.1, 1, 0.2),
                   'z2_room_quake': (0.5, 1, 0.5), 'z2_scorch': (0.2, 2, 0.7)})
+# Z2 덕킹 (assets.duck): 큰 N-00 순간이 나면 이 초 동안 ...
+SFX_DUCK = {'origin_burst_charge': 1.75, 'origin_burst': 0.6, 'n2_burst': 0.6, 'origin_great_warn': 1.3, 'origin_great_impact': 0.7,
+            'n2_phase': 0.8, 'z2_phase_burst': 0.5, 'n1_qi_slash': 0.35, 'origin_death': 0.8, 'origin_shatter': 0.8}
+# ... 자주 나는 작은 N-00 소리를 이 배율로 낸다 (주인공·다른 적 소리는 그대로)
+SFX_DUCKED = {'z2_hurt': 0.5, 'z2_scorch': 0.5, 'z2_hero_cut': 0.5, 'z2_blade_dock': 0.5, 'z2_blade_return': 0.4,
+              'z2_blade_pull': 0.6, 'z2_blade_hum': 0.5, 'origin_blade_hit': 0.45, 'origin_blade_stick': 0.7, 'origin_guard_block': 0.7}
 # W3 (2026-12-11): 주인공 증강 소리 mut_* (tools/make_sfx_w3.py). 검 비 꽂힘은 여섯이 이어 나고, 검 방패는 연달아 날 수 있다
 SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('mut_rain_land', 'mut_guard')
 SFX_LIMIT.update({'mut_rain_land': (0.07, 3, 0.36), 'mut_guard': (0.08, 2, 0.25), 'mut_leech': (0.12, 2, 0.5),

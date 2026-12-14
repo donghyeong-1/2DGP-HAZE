@@ -499,18 +499,19 @@ def great_impact(rng, v):
                (sub(sec, 68, 32, 0.35, 1.8), 0.0, 0.35))
 
 
-@sound('n1_great_crack', 'material', -12.0, 1.2, batch=2,
+@sound('n1_great_crack', 'material', -14.0, 1.2, batch=2,
        event='대검이 꽂힌 바닥이 갈라짐(남음)')
 def great_crack(rng, v):
     """바닥이 쩍 갈라지는 '쩌적-드르륵': 마른 갑옷이 쪼개지는 '쩍'(녹음, 낮게) + 도자기가 눌려 금 가는 소리 + 돌무더기가 차례로 무너짐
-    + 잔돌 + 잔불 쉭."""
+    + 잔돌 + 잔불 쉭. 같은 프레임의 대검 충격(origin_great_impact)이 앞을 맡고, 금은 첫 0.1초 동안 번져 커진다(두 타격이 쌓이지 않게)."""
     sec = 1.2
-    return mix(sec,
+    spread = lambda n: np.minimum(1.0, 0.25 + 0.75 * np.arange(n) / (RATE * 0.1))   # noqa: E731
+    return shaped(mix(sec,
                (L('armor-break-dry-crack-and-scrape', 1, -4, fout=0.1), 0.0, 0.8),
                (L('ceramic-pot-cracked-under-pressure', 1, -5, start=0.26, dur=0.45, fout=0.2), 0.0, 0.6),
                (L('stone-cairn-progressive-collapse', 1, -2, dur=1.1, fout=0.4), 0.02, 0.7),
                (L('masonry-rubble-settling', 2, -1, fout=0.3), 0.18, 0.35),
-               (L('plasma-vent-hiss', 3, -3, dur=0.9, lp=5000, fout=0.4), 0.1, 0.12))
+               (L('plasma-vent-hiss', 3, -3, dur=0.9, lp=5000, fout=0.4), 0.1, 0.12)), spread)
 
 
 @sound('n1_ult_start', 'big', -9.0, 1.3, batch=2, room='hall', wet=0.3,
@@ -602,19 +603,21 @@ def burst(rng, v):
                (sub(sec, 80, 38, 0.2), 0.0, 0.3))
 
 
-@sound('n2_burst', 'impact', -9.0, 1.6, batch=2, room='hall', wet=0.25,
+@sound('n2_burst', 'impact', -10.5, 1.6, batch=2, room='hall', wet=0.25,
        event='N-00 오버로드 폭발: 불덩이가 겹으로 밀려 나간다 (origin_burst와 함께, 낮은 불 몸통)')
 def burst_fire(rng, v):
     """불덩이가 밀려 나가는 '쿠와앙-화르르': 수류탄 폭발(녹음) + 깊은 산업 폭파 + 폭발 몸통(ElevenLabs) + 휘발유 불길이 확 번짐
-    + 남는 불 소리(화로) + 궁극기 꼬리."""
+    + 남는 불 소리(화로) + 궁극기 꼬리. 같은 프레임의 origin_burst(결정 찢김)가 앞 타격을 맡고, 불 몸통은 첫 30ms 동안 부푼다
+    (두 타격이 같은 표본에 쌓여 깨지지 않게: tests/test_sfx_z2 오버로드 네 겹 -1dBFS 아래)."""
     sec = 1.6
-    return mix(sec,
+    swell = lambda n: np.minimum(1.0, 0.2 + 0.8 * np.arange(n) / (RATE * 0.03))   # noqa: E731
+    return shaped(mix(sec,
                (L('grenade-explosion', 1, 0, dur=1.5, hp=45, fout=0.6), 0.0, 1.0),
                (L('deep-industrial-blast', 1, 0, dur=1.5, hp=45, fout=0.7), 0.0, 0.55),
                (L('el:_boom__a__1', 1, 1, fout=0.4), 0.0, 0.6),
                peak_at(L('cinematic-petrol-flare-and-falling-cinders', 1, 0, start=1.25, dur=1.3, hp=120, fout=0.6), 0.12, 0.5),
                (L('fire-in-a-sheltered-outdoor-brazier-fire-settling', 1, 0, dur=1.3, hp=200, fout=0.6), 0.2, 0.35),
-               (L('el:_ulttail__a__1', 1, -3, dur=1.5, fout=0.7), 0.02, 0.4))
+               (L('el:_ulttail__a__1', 1, -3, dur=1.5, fout=0.7), 0.02, 0.4)), swell)
 
 
 @sound('origin_kneel', 'boss', -12.0, 0.8, batch=2,

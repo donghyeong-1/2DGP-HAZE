@@ -344,7 +344,27 @@ def scene_door(s):
     return [_door_row(s, 'gold'), _door_row(s, 'gate'), _boss_row(s)]   # 구역 1의 보스방은 관문(문지기)
 
 
-SCENES = ['elite', 'gain_card', 'gain_ped', 'pick', 'door']
+def scene_busy(s):
+    """5. 가장 붐비는 순간 (프레임 시간을 잰 장면과 같다): 잠긴 방에서 적 여덟(정예 둘)이 한꺼번에 쓰러진다 -> 조각 -> 문 -> 방 보상."""
+    import play_mode
+    p = _room(s)
+    st = play_mode.stage
+    kinds = ['slum', 'hound', 'rat', 'knight', 'slum', 'hound', 'rat', 'slum']
+    es = []
+    for i, k in enumerate(kinds):
+        dx = (-1) ** i * (140 + 70 * (i // 2))
+        es.append(_still(k, p.x + dx, p.y, elite=('tough' if i == 1 else 'swift' if i == 4 else None)))
+    st.room.locked = True
+    st.rewards[st.coord] = 'shards'
+    s.step(30)
+    p.invuln_left = 0.0
+    row = [(s.grab(), '직전')]
+    for e in es:
+        e.take_damage(99999, from_x=p.x)
+    return [row + _times(s, (3, 12, 24, 21, 20, 30), s.grab)]
+
+
+SCENES = ['elite', 'gain_card', 'gain_ped', 'pick', 'door', 'busy']
 TITLE = {'elite': '정예가 죽는 순간'}
 
 
@@ -391,6 +411,83 @@ def compose(a):
         sheet(tiles, cols, os.path.join(a.review, f'F3fix2_{name}.png'))
 
 
+# ----- 5. 가장 붐비는 순간의 프레임 시간 -----
+def perf(a):
+    """잠긴 방에서 적 여덟(정예 둘)이 한꺼번에 죽는다 -> 조각 입자가 빨려 오고 -> 방이 풀려 문이 부서지고 -> 방 보상(조각).
+    죽인 프레임부터 2초(120프레임)를 세 번. update+draw+읽기(렌더러 대기)까지 잰다."""
+    import ctypes
+    import time
+    import game_framework
+    import game_world
+    import options
+    import play_mode
+    import pico2d.pico2d as p2
+    from pico2d import clear_canvas
+    from sdl2 import SDL_PIXELFORMAT_RGBA32, SDL_Rect, SDL_RenderReadPixels
+    from x4_shots import Shooter
+    import e3_shots
+    s = Shooter(a.display)
+    e3_shots._install_clock(s)
+    options.test_mode = True
+    if a.look:                                             # 'before': F3·F3-fix·F3-fix2 스위치를 모두 끈 같은 장면 (비교용)
+        from fx_f3_shots import set_look
+        set_look(a.look)
+    px = (ctypes.c_ubyte * 4)()
+    res, worst = [], []
+    for rep in range(3):
+        p = _room(s)
+        st = play_mode.stage
+        kinds = ['slum', 'hound', 'rat', 'knight', 'slum', 'hound', 'rat', 'slum']
+        es = []
+        for i, k in enumerate(kinds):
+            dx = (-1) ** i * (140 + 70 * (i // 2))
+            es.append(_still(k, p.x + dx, p.y, elite=('tough' if i == 1 else 'swift' if i == 4 else None)))
+        st.room.locked = True
+        st.rewards[st.coord] = 'shards'
+        s.step(150)                                          # 주인공의 서 있는 그림이 한 바퀴 돈다 (실제 판에서는 싸우기 전에 이미 읽혀 있다)
+        frames = []
+        for i in range(-10, 120):
+            if i == 0:
+                for e in es:
+                    if e.alive:
+                        e.take_damage(99999, from_x=p.x)
+            p.hp = p.max_hp
+            game_framework.frame_time = DT
+            prof = None
+            if a.profile is not None and rep == a.prep and i in a.profile:
+                import cProfile
+                prof = cProfile.Profile()
+                prof.enable()
+            t0 = time.perf_counter()
+            play_mode.update()
+            clear_canvas()
+            ns = dict(play_mode.__dict__)
+            ns['update_canvas'] = lambda: None
+            ns['clear_canvas'] = lambda: None
+            exec(s.draw_src + '\ndraw()', ns)
+            SDL_RenderReadPixels(p2.renderer, SDL_Rect(0, 0, 1, 1), SDL_PIXELFORMAT_RGBA32, px, 4)
+            if prof is not None:
+                prof.disable()
+                import pstats
+                print('--- 프레임', i)
+                pstats.Stats(prof).sort_stats(a.sort).print_stats(22)
+            if i >= 0:
+                frames.append((time.perf_counter() - t0) * 1000)
+        res.append(frames)
+        top = sorted(range(len(frames)), key=lambda j: -frames[j])[:5]
+        worst.append([(j, round(frames[j], 1)) for j in top])
+        n_fx = len(game_world.world[game_world.LAYER_EFFECT])
+        print('rep', rep, 'max', round(max(frames), 1), '튀는 프레임(번호, ms)', worst[-1], '남은 이펙트', n_fx)
+    s.close()
+    flat = sorted(f for r in res for f in r)
+    over = [(r, j, round(f, 1)) for r, fr in enumerate(res) for j, f in enumerate(fr) if f > 16.7]
+    out = dict(tag=a.tag, mean=round(sum(flat) / len(flat), 2), p95=round(flat[int(len(flat) * 0.95)], 2), max=round(flat[-1], 2),
+               over_16_7=over, worst=worst)
+    print(json.dumps(out, ensure_ascii=False))
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(out, open(os.path.join(a.out, f'perf2_{a.tag}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('what', choices=('shoot', 'compose', 'perf'))
@@ -398,6 +495,11 @@ def main():
     ap.add_argument('--review', default=os.path.join(ROOT, 'shots', 'review'))
     ap.add_argument('--display', type=int)
     ap.add_argument('--scene', nargs='*')
+    ap.add_argument('--tag', default='fix2')
+    ap.add_argument('--profile', nargs='*', type=int, help='perf: --prep번째 판의 이 프레임들을 cProfile로')
+    ap.add_argument('--prep', type=int, default=0)
+    ap.add_argument('--sort', default='cumulative')
+    ap.add_argument('--look', choices=('before', 'f3', 'fix'), help='perf: 한 줄 스위치로 고른 때의 그림 (비교용)')
     a = ap.parse_args()
     if a.what == 'perf':
         perf(a)

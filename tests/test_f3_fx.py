@@ -331,6 +331,32 @@ def test_picking_shards_sparkles_small_and_finishes_with_one_ring():
         effects.F3_PICK = True
 
 
+def test_many_kills_at_once_cap_orbs_and_finishing_rings():
+    # F3-fix2 5: 여럿이 한꺼번에 쓰러지는 가장 붐비는 순간. 살아 있는 흡수 입자 수와 마무리 고리 수에 상한 (값은 이미 올랐다: 보이는 것만)
+    room, p = tc.make_world(player_x=400.0)
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    for i in range(10):
+        effects.spawn_absorb(p.x + 100 + 20 * i, p.y + 60, p, 2, gauge_orbs=3)
+    orbs = [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, effects.AbsorbOrb)]
+    assert len(orbs) <= effects.ABSORB_LIVE_CAP + 10              # 상한을 넘은 뒤에도 처치마다 하나씩은 (예전: 100개)
+    assert len({id(o.group) for o in orbs}) == 10                  # 처치마다 적어도 하나는 날아온다
+    rings = 0
+    for _ in range(200):
+        for o in list(game_world.world[game_world.LAYER_EFFECT]):
+            o.update(1 / 60)
+        rings = max(rings, len([o for o in game_world.world[game_world.LAYER_EFFECT] if getattr(o, 'name', '') == 'f3-pick-done']))
+    assert rings <= 2
+
+
+def test_only_a_few_kill_sheets_lay_their_glow_in_one_frame():
+    effects.tick_shake(1 / 60)
+    got = [effects._glow_ok('f3-dis-slum') for _ in range(8)]
+    assert got == [True] * effects.GLOW_FAMILY_CAP + [False] * (8 - effects.GLOW_FAMILY_CAP)
+    assert effects._glow_ok('f3-kill-m') and effects._glow_ok('hit-normal')
+    effects.tick_shake(1 / 60)                                     # 다음 프레임은 다시
+    assert effects._glow_ok('f3-dis-slum')
+
+
 def test_crystal_reward_shows_crystals_dropping_into_the_body():
     room, p = tc.make_world(player_x=400.0)
     game_world.world[game_world.LAYER_EFFECT].clear()

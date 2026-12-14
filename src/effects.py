@@ -142,6 +142,36 @@ F3_SHEETS = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 
 FLASHY = FLASHY + ('f3-death', 'f3-gk-slam')
 _f3_warm = [False]
 
+# F3-fix (12/15): 적이 죽는 순간. 하나씩 False로 두면 F3 그대로 돌아간다.
+F3_KILL = True        # 마지막 타가 닿은 프레임에 몸 크기만 한 터짐 (작은 적 s, 보통 m, 큰 적 l, 정예는 한 단계 위)
+F3_DISSOLVE = True    # 쓰러진 몸이 그 그림의 픽셀 알갱이로 부서지며 위로 말려 올라간다 (없는 적은 예전 death-burst)
+DISSOLVE_KINDS = ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower')
+F3_SHEETS = F3_SHEETS + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l') + tuple(f'f3-dis-{k}' for k in DISSOLVE_KINDS)
+FLASHY = FLASHY + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l')
+
+
+def kill_size(hb_h, elite=False):
+    """몸 높이(판정 상자, 화면 px)로 터짐 크기를 고른다. 정예는 한 단계 위."""
+    i = 0 if hb_h < 60 else 1 if hb_h < 115 else 2
+    return 'sml'[min(2, i + (1 if elite else 0))]
+
+
+def spawn_f3_kill(e, from_x=None):
+    """적 e가 방금 죽었다: 맞은 쪽(때린 자리의 반대편)으로 조각이 튀는 터짐. 판정·수치와는 상관없다."""
+    if not F3_KILL:
+        return
+    flip = from_x is not None and from_x > e.x
+    cx, cy = e.center
+    spawn(f'f3-kill-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
+
+
+def dissolve_sheet(corpse_name):
+    """쓰러진 그림 이름(enemy_<kind>_death)에 맞는 흩어짐 시트. 없으면 None."""
+    if not F3_DISSOLVE or not corpse_name.startswith('enemy_') or not corpse_name.endswith('_death'):
+        return None
+    kind = corpse_name[6:-6]
+    return f'f3-dis-{kind}' if kind in DISSOLVE_KINDS else None
+
 
 def warm_f3():
     """F3 시트의 json·빛 시트(assets/light, assets.preload가 읽지 않는다)를 미리 읽는다: 처음 쓰는 프레임이 끊기지 않게.

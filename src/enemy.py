@@ -242,6 +242,7 @@ class Enemy(TileBody):
         if self.hp <= 0:
             self.alive = False
             self.die()
+            effects.spawn_f3_kill(self, from_x)           # F3-fix: 마지막 타가 닿은 순간의 터짐
             self.player.run_kills = getattr(self.player, 'run_kills', 0) + 1     # 판 기록 (계획 4-2)
             got = config.SHARDS_PER_KILL.get(self.kind, 1) * (config.ELITE_SHARD_MULT if self.elite else 1)
             self.player.shards += got
@@ -1584,6 +1585,11 @@ class Corpse:
         self.vx *= max(0.0, 1.0 - 9.0 * dt)               # 밀려나던 힘이 줄어든다
         if not self.burst and self.time >= self.stay:
             self.burst = True
+            dis = effects.dissolve_sheet(self.name)        # F3-fix: 그 몸의 픽셀이 알갱이로 부서진다 (그림은 이 시트가 이어 그린다)
+            if dis:
+                effects.spawn(dis, int(self.x), int(self.y), flip=self.face_dir < 0, duration=1.0)
+                game_world.remove_object(self)
+                return
             effects.spawn('death-burst', self.x, self.y + 20, duration=0.45)
         if self.time >= self.stay + config.CORPSE_FADE:
             game_world.remove_object(self)

@@ -11,7 +11,8 @@ import math
 
 M = None          # make_fx2 모듈 (register에서 받는다)
 
-F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear')
+F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
+            'f3-kill-s', 'f3-kill-m', 'f3-kill-l') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -86,6 +87,7 @@ def register(mod):
                      _simple(_surge_setup, _surge_draw))
     E['f3-appear'] = (dict(size=[110, 110], origin=[55, 98], duration=0.5, fps=30, options=dict(ramp='haze', seed=819, ground=0)),
                       _simple(_appear_setup, _none))
+    register_fix(mod)
 
 
 def _none(p, u, R, o, x):
@@ -393,3 +395,172 @@ def _appear_setup(ps, lights, rng, R, o):
         ps.spawn(k['EMBER'], rng.range(-14, 14), -rng.range(4, 36), rng.range(-40, 40), -rng.range(40, 120), rng.range(0.3, 0.5),
                  1.0, delay=rng.range(0.0, 0.12), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
     lights.add(0, -20, 30, (168, 255, 244), 110, 0.14)
+
+
+# =====================================================================================================
+# F3-fix (2026-12-15): 지휘 쪽이 원래 크기 사진으로 본 뒤 "전보다 작고 조용하다"고 짚은 것.
+# =====================================================================================================
+F3FIX_KINDS = ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower')
+KILL_SIZES = {'s': 0.62, 'm': 1.0, 'l': 1.45}
+
+
+def register_fix(mod):
+    E = mod.EFFECTS
+    _simple = mod._simple
+    for key, k in KILL_SIZES.items():
+        R = int(70 * k) + 40
+        E[f'f3-kill-{key}'] = (dict(size=[R * 2, R * 2], origin=[R - int(16 * k), R], duration=0.7, fps=30,
+                                    options=dict(ramp='haze', seed=830 + int(k * 10), k=k, ground=None)),
+                               _simple(_kill_setup, _kill_draw))
+    for kind in F3FIX_KINDS:
+        meta, create = _dissolve_entry(kind)
+        E[f'f3-dis-{kind}'] = (meta, create)
+
+
+# ----- 10. 마지막 타가 닿은 순간 (기준점 = 몸 가운데, 오른쪽으로 맞아 날아간다. 게임이 맞은 방향으로 뒤집는다) -----
+#   몸 크기만 한 흰 덩이 한두 장 -> 몸 색(어두운 남보라)·헤이즈 색 조각이 맞은 쪽으로 부채처럼 튄다 -> 헤이즈 불티가 같은 쪽으로 긴 줄을 긋고
+#   -> 몸 자리에서 청록 헤이즈가 새어 올라온다. 흰 것은 가운데 작게만 (주인공 타격 불꽃을 가리지 않게, 빛깔 있는 조각이 주인공).
+def _kill_setup(ps, lights, rng, R, o):
+    k_ = _K()
+    k = o['k']
+    hot, ink = _haze_hot(), _ink()
+    ps.cool_pow = 0.8
+    for _ in range(int(7 * k) + 3):                                # 흰 덩이 (몸 가운데)
+        ps.spawn(k_['FLAME'], rng.range(-6, 6) * k, rng.range(-8, 8) * k, rng.range(-30, 90), rng.range(-50, 50),
+                 rng.range(0.05, 0.1), rng.range(2.2, 3.6) * (0.7 + 0.3 * k), ramp=hot)
+    for _ in range(int(14 * k) + 4):                               # 몸 조각 (맞은 쪽으로)
+        a = rng.range(-0.9, 0.6)
+        sp = rng.range(140, 360) * (0.8 + 0.2 * k)
+        ps.spawn(k_['CHUNK'], rng.range(-6, 6) * k, rng.range(-10, 10) * k, math.cos(a) * sp, math.sin(a) * sp - 60,
+                 rng.range(0.4, 0.7), rng.range(2.0, 3.4) * (0.8 + 0.25 * k), delay=rng.range(0.0, 0.03), ramp=ink[1:])
+    for _ in range(int(10 * k) + 3):                               # 헤이즈 결정 조각 (돌며 날아감)
+        a = rng.range(-1.0, 0.7)
+        sp = rng.range(160, 380)
+        ps.spawn(k_['SHARD'], rng.range(-4, 4) * k, rng.range(-8, 8) * k, math.cos(a) * sp, math.sin(a) * sp - 40,
+                 rng.range(0.3, 0.55), rng.range(0.6, 1.2) * (0.8 + 0.2 * k), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    for _ in range(int(14 * k) + 4):                               # 헤이즈 불티 (맞은 쪽으로 긴 줄)
+        a = rng.range(-0.7, 0.45)
+        sp = rng.range(260, 620)
+        ps.spawn(k_['SPARK'], 0, rng.range(-6, 6) * k, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.14, 0.32), 1.0,
+                 ramp=_hex('#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    for _ in range(int(16 * k) + 4):                               # 새어 나오는 헤이즈 (몸 자리에서 오른다)
+        ps.spawn(k_['FLAME'], rng.range(-12, 14) * k, rng.range(-12, 8) * k, rng.range(-10, 60), -rng.range(40, 110),
+                 rng.range(0.4, 0.7), rng.range(2.2, 3.6) * (0.8 + 0.2 * k), delay=rng.range(0.02, 0.22), ramp=hot[2:7])
+    for _ in range(int(10 * k) + 3):                               # 늦게까지 떠도는 헤이즈 불씨 (오르며 흔들린다)
+        ps.spawn(k_['EMBER'], rng.range(-10, 20) * k, rng.range(-10, 6) * k, rng.range(10, 70), -rng.range(30, 80),
+                 rng.range(0.45, 0.7), 1.0, delay=rng.range(0.05, 0.25), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    lights.add(0, 0, 22 + 16 * k, (168, 255, 244), 130, 0.12)
+    lights.add(10 * k, -4, 34 + 20 * k, (46, 230, 214), 60, 0.4)
+
+
+def _kill_draw(p, u, R, o, x):
+    k = o['k']
+    if u < 0.075:                                                  # 맞은 쪽으로 길게 찢긴 흰 심 (두 장)
+        p.blob(2 * k, 0, 6 * k, WHITE, seed=0.6, rough=0.4)
+        p.blob(12 * k, -2 * k, 3.5 * k, (230, 255, 251), seed=1.4, rough=0.45)
+
+
+# ----- 11. 쓰러진 몸이 흩어진다: 그 적의 쓰러진 그림 픽셀로 굽는다 (기준점 = 발밑, 그림과 같은 자리) -----
+#   흩어지는 앞줄이 머리(위)에서 발(아래)로 내려간다. 앞줄에 닿은 픽셀은 한 장 희게 달았다가 청록 헤이즈 알갱이가 되어 위로 말려 올라가며
+#   (점점 빨라지고 좌우로 흔들림) 식어 사라진다. 일부는 재가 되어 아래로 떨어진다. 앞줄을 따라 청록 빛이 흐른다. (pixelfx disintegrate의 박자)
+def _dissolve_entry(kind):
+    import os
+    import sys
+    from PIL import Image
+    import numpy as np
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(root, 'src'))
+    import sprites
+    nm, _ = sprites.resolve(f'enemy_{kind}_death', 3)
+    n = sprites.FRAMES[nm][0]
+    im = Image.open(os.path.join(root, 'assets', sprites.path(nm, n))).convert('RGBA')
+    W, H = im.size
+    dx, foot = sprites.place(nm, n, W, H, 1)
+    pvx, pvy = W // 2 - dx, H - foot                               # 화면 px, 그림 왼쪽 위 기준 (발밑)
+    a = np.array(im)[::2, ::2]                                     # 도트 2px -> 1칸
+    ys, xs = np.nonzero(a[:, :, 3] > 128)
+    cols = a[ys, xs, :3].astype(int)
+    lx, ly = xs - pvx // 2, ys - pvy // 2                          # 발밑 기준 논리 좌표 (y 아래)
+    x0, x1, y0, y1 = lx.min(), lx.max(), ly.min(), ly.max()
+    ml, mr, mt, mb = 18, 34, 76, 6
+    size = [int(x1 - x0 + 1 + ml + mr), int(y1 - y0 + 1 + mt + mb)]
+    origin = [int(-x0 + ml), int(-y0 + mt)]
+    pix = dict(x=lx.astype(float), y=ly.astype(float), c=cols, top=float(y0), bot=float(y1))
+    meta = dict(size=size, origin=origin, duration=1.0, fps=30, options=dict(ramp='haze', seed=840 + len(kind), kind=kind))
+
+    def create(o):
+        return _Dissolve(pix, o['seed'])
+    return meta, create
+
+
+class _Dissolve:
+    SWEEP = 0.42                                                   # 앞줄이 머리에서 발까지 내려가는 시간
+
+    def __init__(self, pix, seed):
+        import numpy as np
+        rs = np.random.RandomState(seed)
+        self.np = np
+        self.x0, self.y0, self.c = pix['x'], pix['y'], pix['c']
+        n = len(self.x0)
+        span = max(1.0, pix['bot'] - pix['top'])
+        self.t0 = 0.04 + self.SWEEP * (self.y0 - pix['top']) / span + rs.uniform(-0.05, 0.05, n)   # 들쭉날쭉한 앞줄
+        self.life = rs.uniform(0.35, 0.62, n)
+        self.v0 = rs.uniform(10, 40, n)
+        self.acc = rs.uniform(150, 290, n)
+        self.wind = rs.uniform(-12, 34, n)
+        self.amp = rs.uniform(2, 7, n)
+        self.freq = rs.uniform(7, 13, n)
+        self.ph = rs.uniform(0, 6.3, n)
+        self.ash = rs.uniform(0, 1, n) < 0.1                       # 재: 아래로 떨어진다
+        self.flash = rs.uniform(0, 1, n) < 0.35                    # 앞줄에서 희게 다는 것 (전부 달면 흰 띠가 된다)
+        self.keep = rs.uniform(0, 1, n) < 0.72                     # 알갱이가 되어 보이는 것 (나머지는 바로 사라짐: 너무 빽빽하지 않게)
+        self.t = 0.0
+        self.top, self.bot = pix['top'], pix['bot']
+        self.ramp = np.array([(255, 255, 255), (168, 255, 244), (46, 230, 214), (20, 176, 176), (14, 127, 147), (11, 63, 82)])
+
+    def update(self, dt):
+        self.t += dt
+
+    def draw(self, p):
+        np = self.np
+        t = self.t
+        body = t < self.t0
+        hot = (t >= self.t0) & (t < self.t0 + 0.035) & self.flash
+        age = t - self.t0
+        fly = (age >= 0.035) & (age < self.life) & self.keep
+        # 남은 몸
+        self._put(p, self.x0[body], self.y0[body], self.c[body])
+        # 앞줄: 흰 한 장
+        self._put(p, self.x0[hot], self.y0[hot], np.full((hot.sum(), 3), 255))
+        # 날아가는 알갱이
+        g = age[fly] - 0.035
+        up = np.where(self.ash[fly], -1.0, 1.0)
+        yy = self.y0[fly] - up * (self.v0[fly] * g + 0.5 * self.acc[fly] * g * g) * np.where(self.ash[fly], 0.35, 1.0)
+        xx = self.x0[fly] + self.wind[fly] * g + self.amp[fly] * np.sin(self.freq[fly] * g + self.ph[fly]) * np.minimum(1, g * 6)
+        u = g / (self.life[fly] - 0.035)
+        idx = np.minimum(len(self.ramp) - 1, 1 + (u * (len(self.ramp) - 1)).astype(int))
+        cols = self.ramp[idx]
+        ashc = np.array([(70, 60, 90)])
+        cols = np.where(self.ash[fly][:, None], ashc, cols)
+        self._put(p, xx, yy, cols)
+        # 앞줄을 따라 흐르는 빛
+        f = (t - 0.04) / self.SWEEP
+        if 0 <= f <= 1.05:
+            fy = self.top + f * (self.bot - self.top)
+            row = self.x0[np.abs(self.y0 - fy) < 1.5]
+            if len(row):
+                for gx in np.linspace(row.min(), row.max(), max(2, int((row.max() - row.min()) / 14) + 1)):
+                    p.glow(gx, fy, 12, (46, 230, 214), 55)
+        if 0.04 < t < 0.6:
+            for gx, gy in zip(xx[::18], yy[::18]):
+                p.glow(gx, gy, 4, (46, 230, 214), 18)
+
+    def _put(self, p, xs, ys, cols):
+        np = self.np
+        if len(xs) == 0:
+            return
+        c = np.floor(xs + p.ox).astype(int)
+        r = np.floor(ys + p.oy).astype(int)
+        ok = (c >= 0) & (c < p.w) & (r >= 0) & (r < p.h)
+        p.rgb[r[ok], c[ok]] = np.asarray(cols)[ok]
+        p.on[r[ok], c[ok]] = True

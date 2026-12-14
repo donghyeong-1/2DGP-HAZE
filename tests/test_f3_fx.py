@@ -23,7 +23,12 @@ import test_combat as tc  # noqa: E402
 
 SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 84), 'f3-death': (150, 130),
          'f3-crate': (160, 124), 'f3-heal': (104, 140), 'f3-gk-slam': (300, 170),
-         'f3-surge': (96, 120), 'f3-appear': (110, 110)}
+         'f3-surge': (96, 120), 'f3-appear': (110, 110),
+         # F3-fix: 죽는 순간 터짐 (작은·보통·큰) + 쓰러진 그림을 픽셀째 흩는 시트 (그림 크기를 따른다)
+         'f3-kill-s': (166, 166), 'f3-kill-m': (220, 220), 'f3-kill-l': (282, 282),
+         'f3-dis-slum': (119, 111), 'f3-dis-rat': (100, 104), 'f3-dis-knight': (141, 109), 'f3-dis-hound': (144, 104),
+         'f3-dis-guard': (138, 117), 'f3-dis-wraith': (83, 123), 'f3-dis-eye': (99, 122), 'f3-dis-shaman': (146, 95),
+         'f3-dis-thrower': (136, 118)}
 
 
 def _effects():
@@ -118,6 +123,65 @@ def test_shard_reward_flies_shards_into_the_player():
     st.grant_reward('shards')
     orbs = [o for o in game_world.world[game_world.LAYER_EFFECT] if type(o).__name__ == 'AbsorbOrb']
     assert p.shards > before and orbs                      # 조각 수는 예전처럼 바로 오르고, 그림만 더해진다
+
+
+def _kill(kind, elite=None, from_x=None):
+    room, p = tc.make_world(player_x=300.0)
+    e = tc.add_enemy(kind, 600.0, room, p)
+    if elite:
+        e.elite = elite
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    e.hp = 1
+    assert e.take_damage(999, from_x=from_x if from_x is not None else p.x)
+    return e, _effects()
+
+
+def test_kill_burst_size_follows_the_body_and_elites_go_one_up():
+    assert effects.kill_size(36) == 's' and effects.kill_size(100) == 'm' and effects.kill_size(120) == 'l'
+    assert effects.kill_size(36, elite=True) == 'm' and effects.kill_size(120, elite=True) == 'l'
+    _, fx = _kill('rat')
+    assert [f.name for f in fx if f.name.startswith('f3-kill')] == ['f3-kill-s']
+    _, fx = _kill('knight')
+    assert [f.name for f in fx if f.name.startswith('f3-kill')] == ['f3-kill-l']
+
+
+def test_kill_burst_flies_away_from_the_hit():
+    e, fx = _kill('slum', from_x=300.0)                     # 왼쪽에서 맞았다 -> 오른쪽으로 (뒤집지 않음)
+    assert [f.flip for f in fx if f.name.startswith('f3-kill')] == [False]
+    e, fx = _kill('slum', from_x=900.0)
+    assert [f.flip for f in fx if f.name.startswith('f3-kill')] == [True]
+
+
+def test_kill_burst_can_be_switched_off_in_one_line():
+    effects.F3_KILL = False
+    try:
+        _, fx = _kill('slum')
+        assert not [f for f in fx if f.name.startswith('f3-kill')]
+    finally:
+        effects.F3_KILL = True
+
+
+def test_corpse_dissolves_into_its_own_pixels_and_leaves():
+    import enemy as enemy_mod
+    for kind in effects.DISSOLVE_KINDS:
+        tc.make_world(player_x=300.0)
+        c = enemy_mod.Corpse(f'enemy_{kind}_death', 600.0, 200.0, -1, 0.0)
+        game_world.add_object(c, game_world.LAYER_EFFECT)
+        for _ in range(int(config.CORPSE_TIME / 0.02) + 2):
+            c.update(0.02)
+        fx = _effects()
+        assert [(f.name, f.flip) for f in fx] == [(f'f3-dis-{kind}', True)], kind
+        assert c not in game_world.world[game_world.LAYER_EFFECT], kind       # 그림은 시트가 이어 그린다
+    effects.F3_DISSOLVE = False
+    try:
+        tc.make_world(player_x=300.0)
+        c = enemy_mod.Corpse('enemy_rat_death', 600.0, 200.0, 1, 0.0)
+        game_world.add_object(c, game_world.LAYER_EFFECT)
+        for _ in range(int(config.CORPSE_TIME / 0.02) + 2):
+            c.update(0.02)
+        assert [f.name for f in _effects()] == ['death-burst']
+    finally:
+        effects.F3_DISSOLVE = True
 
 
 if __name__ == '__main__':

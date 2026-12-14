@@ -109,6 +109,17 @@ def test_wave_warn_and_appear_use_the_new_haze_sheets():
     assert 'f3-appear' in [o.sheet for o in _effects()]
 
 
+def test_shard_reward_flies_shards_into_the_player():
+    import stage as stage_mod
+    room, p = tc.make_world(player_x=400.0)
+    st = stage_mod.Stage.__new__(stage_mod.Stage)
+    st.player, st.seed, st.coord = p, 1, (0, 0)
+    before = p.shards
+    st.grant_reward('shards')
+    orbs = [o for o in game_world.world[game_world.LAYER_EFFECT] if type(o).__name__ == 'AbsorbOrb']
+    assert p.shards > before and orbs                      # 조각 수는 예전처럼 바로 오르고, 그림만 더해진다
+
+
 if __name__ == '__main__':
     n = 0
     for k, v in list(globals().items()):

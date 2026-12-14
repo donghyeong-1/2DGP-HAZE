@@ -34,6 +34,8 @@ def _room(s, cell=(5, 0)):
     p = s.new_room(cell=cell, gauge=50)
     options.test_mode = True
     s.step(20)
+    import b0_shots as B
+    B.clear_cards()                     # 구역 이름 카드가 화면 가운데를 가리지 않게
     return p
 
 
@@ -239,8 +241,33 @@ def scene_volatile_factory(s):
     return _series(s, cx, cy, 8, 3, w=520, h=420)
 
 
+def scene_mass_kill(s):
+    """실제 싸움 화면: 적 여섯이 한꺼번에 쓰러지고 흩어진다 (전체 화면, 원래 크기)."""
+    import enemy_kinds
+    import game_world
+    import play_mode
+    p = _room(s)
+    es = []
+    for i, k in enumerate(['slum', 'hound', 'rat', 'slum', 'hound', 'rat']):
+        dx = (-1) ** i * (150 + 90 * (i // 2))
+        e = enemy_kinds.make(k, p.x + dx, p.y, play_mode.room, p)
+        e.stats = dict(e.stats, speed=0.0, sight=0)
+        game_world.add_object(e, game_world.LAYER_ENEMY)
+        es.append(e)
+    s.step(6)
+    for e in es:
+        e.take_damage(99999, from_x=p.x)
+    s.mouse_at(p.x + 300, p.y + 30)
+    p.request_dash()
+    out = []
+    for t in (6, 30, 26, 6):
+        s.step(t)
+        out.append((s.grab(), ''))
+    return [(img, f'{lab}') for img, lab in zip([o[0] for o in out], ['+0.10s 대시 출발', '+0.60s', '+1.03s 흩어짐', '+1.13s'])]
+
+
 SCENES = ['land', 'dash', 'death_slum', 'death_hound', 'death_drone', 'death_rat', 'death_knight',
-          'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile', 'wave', 'volatile_factory']
+          'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile', 'wave', 'volatile_factory', 'mass_kill']
 TITLE = {'land': '착지 먼지', 'dash': '대시 출발 먼지', 'death_slum': '죽음: 슬럼 죄수', 'death_hound': '죽음: 사냥개',
          'death_drone': '죽음: 드론', 'death_rat': '죽음: 쥐', 'death_knight': '죽음: 기사', 'crate': '상자 부서짐',
          'potion': '물약 회복', 'reward': '방 보상(회복·조각)', 'gk_slam': '문지기 내려찍기', 'boss_hit': '보스가 맞을 때',

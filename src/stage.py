@@ -252,6 +252,7 @@ class Stage:
         if kind == 'shards':
             n = rng.randint(*mutations.REWARD_SHARDS) * mult
             p.shards += n
+            effects.spawn_absorb(cx, cy + 110, p, n, gauge_orbs=0)       # F3: 조각이 머리 위에서 흩어졌다 몸으로 빨려 든다 (처치 흡수와 같은 연출)
             effects.float_text(cx, cy + 90, f'조각 +{n}', mutations.REWARDS[kind][2])
         elif kind == 'heal':
             n = mutations.REWARD_HEAL * mult

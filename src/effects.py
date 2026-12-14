@@ -173,7 +173,29 @@ def land_dust(x, y, air_time):
     step = 1 if air_time < 0.85 else 2 if air_time < 1.2 else 3
     spawn(f'f3-land-{step}', x, y, duration=0.5)
 FLASHY = FLASHY + ('f3-gk-slam2',)
-F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+F3_DOOR = True                                         # 방을 깨면 잠긴 문의 붉은 쇠창살이 부서진다 (예전: 그림만 바뀌었다)
+F3_SHEETS = F3_SHEETS + ('f3-door-v', 'f3-door-h')
+
+
+def doors_open(room):
+    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만."""
+    if not F3_DOOR:
+        return
+    for d in getattr(room, 'links', ()) or ():
+        c = room.door_center(d) if hasattr(room, 'door_center') else None
+        if c is None:
+            continue
+        x, y = int(c[0]) // 2 * 2, int(c[1])
+        if d == 'D':                                    # 아래 문은 윗줄에만 창살이 있다 (아랫줄은 구멍 속 어둠)
+            rows = {r for _, r in room.exits.get('D', [])}
+            y += config.TILE * (len(rows) - 1)
+        if d in 'LR':
+            spawn('f3-door-v', x, y, flip=d == 'L', duration=0.9)
+        else:
+            spawn('f3-door-h', x, y, duration=0.9)
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 
 def wave_warn(e, duration):

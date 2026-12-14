@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-door-v",
+ "frames": 27,
+ "frameSize": [
+  110,
+  140
+ ],
+ "columns": 27,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  55,
+  120
+ ],
+ "scale": 2,
+ "duration": 0.9,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

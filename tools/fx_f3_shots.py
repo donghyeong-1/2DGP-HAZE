@@ -282,6 +282,32 @@ def scene_volatile_factory(s):
     return _series(s, cx, cy, 8, 3, w=520, h=420)
 
 
+def scene_door(s):
+    """F3-fix: 방의 마지막 적을 쓰러뜨리면 잠긴 문의 창살이 부서진다 (전체 화면)."""
+    import enemy_kinds
+    import game_world
+    import play_mode
+    p = _room(s)
+    e = enemy_kinds.make('slum', p.x + 200, p.y, play_mode.room, p)
+    e.stats = dict(e.stats, speed=0.0, sight=0)
+    game_world.add_object(e, game_world.LAYER_ENEMY)
+    play_mode.room.locked = True
+    s.step(10)
+    out = [(s.grab(), '잠김')]
+    e.take_damage(99999, from_x=p.x)
+    for t in (3, 4, 6, 8, 10, 14):
+        s.step(t)
+        out.append((s.grab(), ''))
+    n = 0
+    lab = []
+    for t in (3, 4, 6, 8, 10, 14):
+        n += t
+        lab.append(f'+{n / 60:.2f}s')
+    W, H = out[0][0].size
+    box = (W - 520, H - 520, W, H - 40)                  # 오른쪽 문 둘레 (원래 크기)
+    return [(out[0][0].crop(box), '잠김')] + [(img.crop(box), l) for (img, _), l in zip(out[1:], lab)]
+
+
 def scene_mass_kill(s):
     """실제 싸움 화면: 적 여섯이 한꺼번에 쓰러지고 흩어진다 (전체 화면, 원래 크기)."""
     import enemy_kinds

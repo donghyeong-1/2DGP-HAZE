@@ -14,7 +14,7 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
             'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
             'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2',
-            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
+            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2', 'f3-door-v', 'f3-door-h') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -428,6 +428,10 @@ def register_fix(mod):
                           _post(_simple(_kick2_setup, _kick2_draw), _break_edges))
     E['f3-heal2'] = (dict(size=[124, 160], origin=[62, 140], duration=1.0, fps=30, options=dict(ramp='haze', seed=816, ground=None)),
                      _simple(_heal2_setup, _heal2_draw))
+    E['f3-door-v'] = (dict(size=[110, 140], origin=[55, 120], duration=0.9, fps=30, options=dict(ramp='haze', seed=870, ground=0, v=True)),
+                      _simple(_door_setup, _door_draw))
+    E['f3-door-h'] = (dict(size=[150, 160], origin=[75, 50], duration=0.9, fps=30, options=dict(ramp='haze', seed=871, ground=None, v=False)),
+                      _simple(_door_setup, _door_draw))
     for key, (H, W) in WAVE_SIZES.items():
         E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
                                       options=dict(ramp='haze', seed=850 + H, h=H, w=W, ground=None)),
@@ -955,3 +959,59 @@ def _heal2_draw(p, u, R, o, x):
         p.line(px0 - arm, y, px0 + arm, y, c, 2)
         p.line(px0, y - arm, px0, y + arm, c, 2)
         p.glow(px0, y, 7, (124, 240, 106), 50 * (1 - t))
+
+
+# ----- 17. 방을 깨면 잠긴 문의 붉은 쇠창살이 부서진다 (예전: 그림만 바뀌었다) -----
+#   v = 옆문(1칸 x 3칸, 기준점 = 문 아래 가운데), h = 위·아래 문(3칸 x 1칸, 기준점 = 문 칸 아래 가운데).
+#   창살 자리에 붉은 흰 빛 한 장 -> 창살이 쇳조각으로 끊겨 떨어지며 바닥에서 튄다(붉게 달았다 식는다) -> 붉은 불티 몇 개
+#   -> 문틀에서 흙먼지가 떨어진다 -> 문 너머 청록 빛 알갱이가 새어 든다.
+def _bars():
+    return _hex('#141016', '#2a2026', '#44303a', '#6a3a46', '#a04a58')       # 쇳조각: 어두운 쇠에 붉은 기 (분홍 종이 조각처럼 보이지 않게)
+
+
+def _door_setup(ps, lights, rng, R, o):
+    k = _K()
+    v = o['v']
+    dust = _cool_dust()
+    bar = _bars()
+    ps.cool_pow = 1.0
+    xs = (-9, 0, 9) if v else tuple(range(-40, 41, 10))           # 창살 줄 (옆문은 세로 셋, 위아래 문은 가로로 촘촘히)
+    for bx in xs:
+        n = 7 if v else 2
+        for j in range(n):
+            y0 = -(j + 0.5) * (90 / n) if v else -rng.range(4, 26)
+            ps.spawn(k['CHUNK'], bx + rng.range(-2, 2), y0, rng.range(-50, 50), rng.range(-90, 10), rng.range(0.6, 0.9),
+                     rng.range(2.6, 3.8), delay=rng.range(0.0, 0.06), ramp=bar)
+    for bx in xs:                                                  # 끊기는 순간 창살 자리의 붉은 흰 덩이 (불덩이라 테두리가 울퉁불퉁)
+        for j in range(5 if v else 2):
+            y0 = -(j + 0.5) * 18 if v else -rng.range(6, 24)
+            ps.spawn(k['FLAME'], bx + rng.range(-1, 1), y0, rng.range(-20, 20), rng.range(-20, 20), rng.range(0.06, 0.1),
+                     rng.range(1.6, 2.4), ramp=_hex('#ffffff', '#ffe0e4', '#ffb0b8', '#e05060', '#6a2030'))
+    for _ in range(14):                                            # 붉은 불티
+        a = rng.range(0, TAU)
+        sp = rng.range(120, 300)
+        ps.spawn(k['SPARK'], rng.range(-10, 10) if v else rng.range(-40, 40), -rng.range(10, 80) if v else -rng.range(4, 26),
+                 math.cos(a) * sp, math.sin(a) * sp, rng.range(0.12, 0.24), 1.0, ramp=_hex('#6a2030', '#e05060', '#ffc0c8', '#ffffff'))
+    for _ in range(12):                                            # 문틀에서 부스러지는 돌가루 (떨어진다)
+        ps.spawn(k['MOTE'], rng.range(-14, 14) if v else rng.range(-45, 45), -rng.range(60, 92) if v else -rng.range(20, 32),
+                 rng.range(-30, 30), rng.range(0, 60), rng.range(0.4, 0.7), 1.0, delay=rng.range(0.0, 0.2), ramp=dust[1:5])
+    if v:
+        for side in (-1, 1):                                       # 조각이 떨어진 바닥에서 이는 먼지
+            for _ in range(4):
+                ps.spawn(k['FLAME'], side * rng.range(2, 12), -rng.range(1, 3), side * rng.range(40, 120), -rng.range(5, 30),
+                         rng.range(0.3, 0.45), rng.range(2.0, 3.0), delay=rng.range(0.18, 0.3), ramp=dust[1:6])
+    for _ in range(16):                                            # 문 너머 청록 빛 알갱이 (새어 든다)
+        ps.spawn(k['EMBER'], rng.range(-10, 10) if v else rng.range(-40, 40), -rng.range(5, 85) if v else -rng.range(2, 28),
+                 rng.range(-40, 40), -rng.range(10, 60), rng.range(0.5, 0.9), 1.0, delay=rng.range(0.08, 0.4),
+                 ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    lights.add(0, -45 if v else -15, 40, (255, 140, 150), 90, 0.16)
+    lights.add(0, -45 if v else -15, 46, (46, 230, 214), 45, 0.8)
+
+
+def _door_draw(p, u, R, o, x):
+    v = o['v']
+    if u < 0.07:                                                   # 창살 자리의 붉은 빛 (빛 시트에만: 색 층에 무늬가 생기지 않게)
+        if v:
+            p.glow_line(0, 0, 0, -90, 16, (255, 150, 160), 90)
+        else:
+            p.glow_line(-45, -15, 45, -15, 16, (255, 150, 160), 90)

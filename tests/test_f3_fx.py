@@ -33,7 +33,7 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),
          'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
-         'f3-heal2': (124, 160)}
+         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160)}
 
 
 def _effects():
@@ -240,6 +240,25 @@ def test_landing_steps_can_be_switched_off_in_one_line():
         assert [f.name for f in _effects()] == ['dust-land']
     finally:
         effects.F3_LAND_STEPS = True
+
+
+def test_clearing_the_room_breaks_the_bars_of_every_linked_door():
+    from room import Room
+    tc.make_world(player_x=400.0)
+    r = Room.load('test_01', links=None)
+    r.exits = {'L': [(0, 5), (0, 6), (0, 7)], 'R': [(20, 5), (20, 6), (20, 7)], 'U': [(9, 0), (10, 0), (11, 0)]}
+    r.links = {'L': 1, 'R': 1}
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    effects.doors_open(r)
+    got = sorted((f.sheet, f.flip) for f in _effects())
+    assert got == [('f3-door-v', False), ('f3-door-v', True)], got            # 이어진 문만 (위 출입구는 이어지지 않았다)
+    effects.F3_DOOR = False
+    try:
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        effects.doors_open(r)
+        assert not _effects()
+    finally:
+        effects.F3_DOOR = True
 
 
 if __name__ == '__main__':

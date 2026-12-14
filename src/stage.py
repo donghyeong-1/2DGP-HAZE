@@ -821,6 +821,7 @@ class Stage:
             self._advance_wave(dt)                 # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
         elif self.room.locked and self.enemy_count() == 0:
             self.room.locked = False
+            effects.doors_open(self.room)          # F3-fix: 붉은 쇠창살이 부서져 떨어진다
             before = self.gold_rooms_left()
             self.cleared.add(self.coord)
             if self.player is not None:            # 판이 끝날 때 헤이즈 결정 보상에 센다

@@ -11347,15 +11347,19 @@
    "origin": "z2_lumina",
    "sources": [
     "assets/sfx_src/lumina_z2/energy-blade-hum-loop__2.wav",
-    "assets/sfx_src/lumina_z2/helicopter-tail-rotor-high-blade-flutter-loop__1.wav",
-    "assets/sfx_src/lumina_z2/light-blade-swish__1.wav",
-    "assets/sfx_src/lumina_z2/light-blade-swish__2.wav",
-    "assets/sfx_src/lumina_z2/light-blade-swish__3.wav",
+    "assets/sfx_src/lumina_z2/dust-whirl-across-dry-soil__1.wav",
+    "assets/sfx_src/lumina_z2/dust-whirl-across-dry-soil__2.wav",
+    "assets/sfx_src/lumina_z2/staff-sweep__1.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__1.wav",
+    "assets/sfx_src/lumina_z2/staff-sweep__2.wav",
+    "assets/sfx_src/lumina_z2/staff-sweep__3.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__2.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__3.wav",
     "code:tools/make_sfx_z2.py#origin_guard"
    ],
    "situation": "검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다",
    "borrowed": "chain_throw",
-   "design": "여섯 자루가 몸 둘레를 빠르게 도는 '우웅우웅-': 꼬리 날개가 도는 떨림(녹음, 낮은 쪽을 덜어 칼날 바람으로) + 에너지 칼날 웅웅\n    (녹음)을 도는 빠르기로 흔듦 + 칼날이 스치는 휙 열두 번(녹음, 높이·크기 조금씩 다르게) + 결정 울림. 끝에서 잦아든다.",
+   "design": "여섯 자루가 몸 둘레를 빠르게 도는 '휙휙휙-' (Z2-fix 12/15: 예전 판은 칼바람 녹음이 어두워(밝기 250Hz) 낮은 웅웅거림 2.4초뿐,\n    1~4kHz 5%라 '칼'이 안 들렸다): 지팡이 휘두름(녹음, 밝은 칼바람) 열두 번이 몸통 + 두 바퀴마다 칼집 쇠 '스릉'(녹음, 높은 쪽만)\n    + 회오리 먼지 바람(녹음)을 도는 빠르기로 흔듦 + 에너지 칼날 웅웅(녹음, 작게) + 결정 울림. 끝에서 잦아든다.",
    "s5_origin": "s5_synth"
   },
   "origin_pillar": {
@@ -11838,25 +11842,30 @@
    ],
    "origin": "z2_mix",
    "sources": [
+    "assets/sfx_src/lumina_z2/beam-cutter-strike__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__1.wav",
     "assets/sfx_src/lumina_z2/lion-calls-into-the-dark__1.wav",
-    "assets/sfx_src/elevenlabs_e3/_energy__a__2.wav",
-    "assets/sfx_src/lumina_z2/frost-spell-cast__1.wav",
-    "assets/sfx_src/lumina_z2/grizzly-grumbles-under-brush__1.wav",
+    "assets/sfx_src/lumina_z2/steel-guardrail-buckles-under-door-scrape__1.wav",
+    "assets/sfx_src/lumina_z2/goose-hissing-in-warning__1.wav",
     "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
     "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "assets/sfx_src/lumina_z2/beam-cutter-strike__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__2.wav",
     "assets/sfx_src/lumina_z2/two-lions-call-across-an-enclosure__2.wav",
-    "assets/sfx_src/lumina_z2/frost-spell-cast__2.wav",
-    "assets/sfx_src/lumina_z2/grizzly-grumbles-under-brush__2.wav",
+    "assets/sfx_src/lumina_z2/steel-guardrail-buckles-under-door-scrape__2.wav",
+    "assets/sfx_src/lumina_z2/goose-hissing-in-warning__2.wav",
     "assets/sfx_src/lumina_z2/plasma-vent-hiss__2.wav",
+    "assets/sfx_src/lumina_z2/beam-cutter-strike__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__3.wav",
     "assets/sfx_src/lumina_z2/lion-calls-into-the-dark__3.wav",
-    "assets/sfx_src/lumina_z2/frost-spell-cast__3.wav",
-    "assets/sfx_src/lumina_z2/grizzly-grumbles-under-brush__3.wav",
+    "assets/sfx_src/lumina_z2/steel-guardrail-buckles-under-door-scrape__3.wav",
+    "assets/sfx_src/lumina_z2/goose-hissing-in-warning__3.wav",
     "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
     "code:tools/make_sfx_z2.py#origin_roar"
    ],
    "situation": "N-00 등장(내려옴 끝)·페이즈 전환·동료 지휘 끝",
    "borrowed": "ark_roar",
-   "design": "결정 몸의 포효 '그워어어-': 사자 울음(녹음)을 낮춰 늘리고 N-00 결정 높이(1245Hz)의 빗살 거르개로 쇠·결정 몸통을 입힘\n    + 곰 으르렁(녹음, 아래) + 쇠 울림(ElevenLabs) + 결정 울림 + 진홍 숨(쉭) + 낮은 받침. 변주마다 다른 녹음·높이.",
+   "design": "결정 몸의 포효 '크아아아-' (Z2-fix 12/15: 예전 판은 1~4kHz가 3%뿐이라 벽 너머처럼 먹먹했고, 사자를 4반음 내린 위에\n    빗살 거르개를 걸어 한 음이 웅웅 우는 합성 티가 났다): 앞에 빔 커터 '탁'(녹음)과 둔탁한 '쿵'(ElevenLabs)으로 시작을 세우고,\n    몸통은 사자 울음(녹음, 2반음만 내림) + 쇠 난간이 휘며 긁히는 비명(녹음, 3반음 내림: 결정이 갈리는 가운데 결) + 거위가 위협하는\n    쉿(녹음, 크게 낮춤: 짐승의 숨) + 쇠 울림(ElevenLabs) + N-00 결정 울림 조금 + 진홍 쉭 + 낮은 받침. 빗살 거르개는 뺐다.",
    "s5_origin": "s5_synth"
   },
   "origin_death": {
@@ -11937,12 +11946,16 @@
    "sources": [
     "assets/sfx_src/elevenlabs_e3/_ulttail__a__2.wav",
     "assets/sfx_src/lumina_z2/explosion-through-plate-glass-shower__2.wav",
+    "assets/sfx_src/lumina_z2/window-glass-shatter__1.wav",
+    "assets/sfx_src/lumina_z2/rocket-launch-whoosh__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__4.wav",
+    "assets/sfx_src/lumina_z2/gravity-implosion-pop__1.wav",
     "assets/sfx_src/lumina_z2/gravity-field-collapse__2.wav",
     "code:tools/make_sfx_z2.py#n1_burst_suck"
    ],
    "situation": "N-00 오버로드 모음: 방의 빛·공기가 빨려 든다",
    "borrowed": "",
-   "design": "빨려 드는 '스으으읍': 궁극기 꼬리(ElevenLabs)를 거꾸로 + 유리창 폭발을 거꾸로(결정 조각이 모여든다) + 중력장 '우웅'.",
+   "design": "빨려 드는 '스으으읍' (Z2-fix 12/15: 예전 판은 120Hz 아래가 51%, 밝기 246Hz로 우르릉뿐이라 '모여든다'가 안 들렸다):\n    궁극기 꼬리(ElevenLabs)를 거꾸로(낮은 쪽 덜어) + 유리창 깨짐을 거꾸로(결정 조각이 높은 쪽에서 모여든다, 녹음) + 로켓 바람을\n    거꾸로(공기를 들이쉼, 녹음) + 쇠 울림을 거꾸로 + 중력장 '우웅' 작게 + 끝에 안으로 터지는 '퍽'(Lumina). 다음 폭발과 이어진다.",
    "s5_origin": "n1_synth"
   },
   "n1_qi_charge": {
@@ -11953,17 +11966,23 @@
    "files": [
     "n1_qi_charge"
    ],
-   "origin": "z2_lumina",
+   "origin": "z2_mix",
    "sources": [
     "assets/sfx_src/lumina_z2/energy-blade-hum-loop__3.wav",
+    "assets/sfx_src/lumina_z2/power-core-spool-up__2.wav",
     "assets/sfx_src/lumina_z2/sharpen-garden-blade__1.wav",
     "assets/sfx_src/lumina_z2/capacitor-charge-up__3.wav",
-    "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__4.wav",
+    "assets/sfx_src/lumina_z2/electrical-arc-snap__1.wav",
+    "assets/sfx_src/lumina_z2/electrical-arc-snap__2.wav",
+    "assets/sfx_src/lumina_z2/electrical-arc-snap__3.wav",
     "code:tools/make_sfx_z2.py#n1_qi_charge"
    ],
    "situation": "N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다 (3페이즈는 0.71초 뒤 내리찍음)",
    "borrowed": "",
-   "design": "여섯 자루가 떨며 달아오르는 '지이이잉-': 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음) + 축전기 충전\n    + 진홍 쉭 + 결정 울림. 0.7초쯤 가장 크고(3페이즈 내리찍음) 0.85초에 닫힌다.",
+   "design": "여섯 자루가 떨며 달아오르는 '지이이잉-' (Z2-fix 12/15: 예전 판은 120Hz~1kHz가 83%라 웅웅거림만 있고 차오르는 '잉'이 묻혔다):\n    동력 코어가 돌아 오르는 소리(Lumina 설계, 오르는 음)가 몸통 + 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음,\n    높은 쪽) + 오를수록 높아지는 쇠 울림 셋(ElevenLabs, 0·+3·+6반음) + 진홍 전기 '파직' 셋(Lumina) + 결정 울림. 0.7초쯤 가장 크고\n    (3페이즈 내리찍음) 0.85초에 닫힌다.",
    "s5_origin": "n1_synth"
   },
   "n1_qi_slash": {
@@ -12435,9 +12454,12 @@
    ],
    "origin": "z2_mix",
    "sources": [
+    "assets/sfx_src/lumina_z2/staff-sweep__1.wav",
     "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__3.wav",
     "assets/sfx_src/elevenlabs_e3/swing_dash__a__4.wav",
     "assets/sfx_src/lumina_z2/energy-blade-swing__1.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__2.wav",
+    "assets/sfx_src/lumina_z2/staff-sweep__2.wav",
     "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__5.wav",
     "assets/sfx_src/lumina_z2/energy-blade-swing__2.wav",
     "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__3.wav",
@@ -12445,7 +12467,7 @@
    ],
    "situation": "강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎(0.27초에 한 바퀴)",
    "borrowed": "swing_enh3",
-   "design": "두 바퀴 도는 바람 '휘잉-휘잉': 낮은 휙(ElevenLabs)과 대시 휘두름(ElevenLabs)을 바퀴마다 + 에너지 날 둘 + 칼날 스치는 휙이 바퀴에 맞춰\n    커졌다 작아짐 + 쇠 긁힘 얇게.",
+   "design": "두 바퀴 도는 칼바람 '휘익-휘익' (Z2-fix 12/15: 예전 판은 낮은 휙 둘이라 밝기 550Hz, 1~4kHz 4%로 '칼'이 아니라 '바람'이었다):\n    바퀴마다 지팡이 휘두름(녹음, 밝은 칼바람)이 몸통 + 대시 휘두름(ElevenLabs) + 에너지 날(녹음) + 낮은 휙(ElevenLabs, 작게)\n    + 칼집 쇠 '스릉'(녹음, 높은 쪽) 바퀴마다. 바퀴에 맞춰 커졌다 작아진다.",
    "s5_origin": "b1_synth"
   },
   "b1_storm_cut": {
@@ -12782,14 +12804,17 @@
    "origin": "z2_lumina",
    "sources": [
     "assets/sfx_src/lumina_z2/water-hissing-on-stove-coals-fire-settling__1.wav",
+    "assets/sfx_src/lumina_z2/spark-shower-across-steel-grating__1.wav",
     "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
-    "assets/sfx_src/lumina_z2/ember-bed-under-damp-kindling-low-simmer-loop__1.wav",
     "assets/sfx_src/lumina_z2/water-hissing-on-stove-coals-low-simmer-loop__2.wav",
+    "assets/sfx_src/lumina_z2/arcade-cracker-pop__1.wav",
+    "assets/sfx_src/lumina_z2/arcade-cracker-pop__2.wav",
+    "assets/sfx_src/lumina_z2/arcade-cracker-pop__3.wav",
     "code:tools/make_sfx_z2.py#z2_scorch"
    ],
    "situation": "바닥에 남는 그을음·잔불 자국(검기·검 비·대검이 닿은 자리)",
    "borrowed": "",
-   "design": "뜨거운 칼자국이 바닥을 지지는 '치이익': 달군 숯에 물이 닿는 쉭(녹음, 높은 쪽만) + 진홍 쉭(플라스마) + 잔불 탁탁\n    + 숯이 끓는 낮은 보글거림(녹음, 몸통)."
+   "design": "뜨거운 칼자국이 바닥을 지지는 '치익-탁탁' (Z2-fix 12/15: 예전 판은 쉭 소리가 고르게 깔려(평탄도 0.64) 흰 잡음처럼 들렸다):\n    달군 숯에 물이 닿는 쉭(녹음, 높은 쪽만, 짧게 잦아듦) + 쇠 창살 위로 튀는 불꽃(Lumina, 탁탁 튀는 알갱이) + 잔불이 튀는 '톡'\n    일곱(녹음, 높게) + 진홍 쉭(플라스마) 작게 + 숯이 끓는 낮은 보글거림(녹음, 몸통)."
   },
   "z2_descend": {
    "group": "boss",

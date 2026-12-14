@@ -385,6 +385,23 @@ def test_door_sounds_are_quiet_and_leave_the_low_end_to_the_last_kill():
     assert man['z2_door_close']['target'] < man['z2_door_open']['target'] < man['z2_door_open_heavy']['target']
 
 
+
+def test_six_weak_sounds_got_their_edge_back():
+    """Z2-fix (12/15): Z2가 자신 없다고 적은 여섯 소리. 예전 판(assets/sfx_v6_z2a)은 1~4kHz가 3~13%라 먹먹하거나(포효·방벽·검기
+    모음·검 폭풍) 저역이 반을 넘었다(빨아들임). 다시 짠 판은 칼날·결정의 가운데 결이 들리고, 예전 판은 되돌릴 수 있게 남는다."""
+    import make_sfx_e4 as E4
+    keep = os.path.join(ROOT, 'assets', 'sfx_v6_z2a')
+    floor = {'origin_roar': 0.12, 'origin_guard': 0.3, 'n1_qi_charge': 0.25, 'n1_burst_suck': 0.1, 'b1_storm_spin': 0.15}
+    for n, lo in floor.items():
+        for f in _man()['sounds'][n]['files']:
+            new, old = E4.metrics(_read(os.path.join(V6, f + '.wav'))), E4.metrics(_read(os.path.join(keep, f + '.wav')))
+            assert new['mid'] >= lo and new['mid'] > old['mid'] * 2, (f, new['mid'], old['mid'])
+    assert E4.metrics(_read(os.path.join(V6, 'n1_burst_suck.wav')))['sub'] < 0.3                 # 예전 0.51 (우르릉뿐)
+    assert E4.metrics(_read(os.path.join(V6, 'origin_roar.wav')))['sub'] < 0.15                  # 예전 0.26
+    assert os.path.exists(os.path.join(keep, 'z2_scorch.wav'))
+    assert 'comb(' not in open(os.path.join(ROOT, 'tools', 'make_sfx_z2.py'), encoding='utf-8').read().split('def roar')[1][:2500]
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     for t in tests:

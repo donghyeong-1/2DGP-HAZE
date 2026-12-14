@@ -22,7 +22,9 @@ OLD = Z.KEEP
 R = M.RATE
 
 
-def board(names, path, title, ref=('impact_pipe', 'swing_1')):
+def board(names, path, title, ref=('impact_pipe', 'swing_1'), old_dir=None, labels=None):
+    """old_dir: 왼쪽 줄의 폴더 (기본 assets/sfx_v6_s5). labels: (왼쪽 제목, 오른쪽 제목). Z2-fix는 assets/sfx_v6_z2a(12/14 Z2판)."""
+    old_dir = old_dir or OLD
     from PIL import Image, ImageDraw
     cw, wh, sh = 520, 40, 58
     rowh = wh + sh + 24
@@ -32,12 +34,13 @@ def board(names, path, title, ref=('impact_pipe', 'swing_1')):
     font = RS._font(12)
     d.text((10, 8), title + '  (가로는 줄마다 긴 쪽에 맞춤, 스펙트로그램 0~11kHz, 막대 파랑 <120Hz / 초록 ~1kHz / 노랑 1~4kHz / 빨강 >4kHz)',
            fill=(240, 220, 160), font=RS._font(14))
-    d.text((230, 40), '예전 (S5·N1·N2 코드 합성)', fill=(200, 200, 200), font=font)
-    d.text((230 + cw + 16, 40), 'Z2 (녹음·ElevenLabs 층 + 받침)', fill=(200, 200, 200), font=font)
+    left, right = labels or ('예전 (S5·N1·N2 코드 합성)', 'Z2 (녹음·ElevenLabs 층 + 받침)')
+    d.text((230, 40), left, fill=(200, 200, 200), font=font)
+    d.text((230 + cw + 16, 40), right, fill=(200, 200, 200), font=font)
     for i, (kind, n) in enumerate(rows):
         y0 = 70 + i * rowh
         new = os.path.join(V6, n + '.wav')
-        old = os.path.join(OLD, n + '.wav')
+        old = os.path.join(old_dir, n + '.wav')
         has_old = kind == 'z2' and os.path.exists(old)
         ln = len(M.read_wav(new)[0]) / R
         if has_old:
@@ -63,11 +66,16 @@ def main():
     ap.add_argument('--batch', type=int, nargs='*')
     ap.add_argument('--names', nargs='*')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--old', help='왼쪽 줄 폴더 (예: assets/sfx_v6_z2a = 12/14 Z2판)')
+    ap.add_argument('--left', default=None)
+    ap.add_argument('--right', default=None)
+    ap.add_argument('--title', default=None)
     a = ap.parse_args()
     names = list(a.names or [])
     if a.batch:
         names += [n for n, s in Z.SOUNDS.items() if s['batch'] in a.batch and n not in names]
-    board(names, a.out, f"Z2 N-00 효과음 묶음 {a.batch or ''}")
+    labels = (a.left, a.right) if a.left and a.right else None
+    board(names, a.out, a.title or f"Z2 N-00 효과음 묶음 {a.batch or ''}", old_dir=os.path.join(ROOT, a.old) if a.old else None, labels=labels)
     print('->', a.out)
 
 

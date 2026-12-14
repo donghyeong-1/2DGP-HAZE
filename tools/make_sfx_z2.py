@@ -575,14 +575,24 @@ def burst_charge(rng, v):
 @sound('n1_burst_suck', 'boss', -12.0, 1.7, batch=2, room='hall', wet=0.2,
        event='N-00 오버로드 모음: 방의 빛·공기가 빨려 든다')
 def burst_suck(rng, v):
-    """빨려 드는 '스으으읍': 궁극기 꼬리(ElevenLabs)를 거꾸로 + 유리창 폭발을 거꾸로(결정 조각이 모여든다) + 중력장 '우웅'."""
+    """빨려 드는 '스으으읍' (Z2-fix 12/15: 예전 판은 120Hz 아래가 51%, 밝기 246Hz로 우르릉뿐이라 '모여든다'가 안 들렸다):
+    궁극기 꼬리(ElevenLabs)를 거꾸로(낮은 쪽 덜어) + 유리창 깨짐을 거꾸로(결정 조각이 높은 쪽에서 모여든다, 녹음) + 로켓 바람을
+    거꾸로(공기를 들이쉼, 녹음) + 쇠 울림을 거꾸로 + 중력장 '우웅' 작게 + 끝에 안으로 터지는 '퍽'(Lumina). 다음 폭발과 이어진다."""
     sec = 1.7
-    t = L('el:_ulttail__a__2', 1, -1, dur=1.65, rev=True, fout=0.01)
+    t = L('el:_ulttail__a__2', 1, -1, dur=1.65, hp=90, rev=True, fout=0.01)
     g = L('explosion-through-plate-glass-shower', 2, 0, dur=1.3, rev=True, fout=0.01)
+    w = L('window-glass-shatter', 1, -2, dur=1.0, rev=True, fout=0.01)
+    a = L('rocket-launch-whoosh', 1, 0, dur=1.6, hp=180, rev=True, fout=0.01)
+    r = L('el:_steelring__a__4', 1, 2, dur=1.2, rev=True, fout=0.01)
+    pop = L('gravity-implosion-pop', 1, 0, dur=0.3, hp=50, fout=0.1)
     return mix(sec,
-               (t, ending_at(t, sec - 0.02), 1.0),
-               (g, ending_at(g, sec - 0.03), 0.7),
-               (L('gravity-field-collapse', 2, -3, dur=1.4, fout=0.5), 0.1, 0.35))
+               (t, ending_at(t, sec - 0.02), 0.7),
+               (g, ending_at(g, sec - 0.03), 0.6),
+               (w, ending_at(w, sec - 0.04), 0.45),
+               (a, ending_at(a, sec - 0.02), 0.55),
+               (r, ending_at(r, sec - 0.03), 0.25),
+               (L('gravity-field-collapse', 2, -3, dur=1.4, hp=60, fout=0.5), 0.1, 0.2),
+               peak_at(pop, sec - 0.06, 0.25))
 
 
 @sound('origin_burst', 'big', -7.5, 1.6, batch=2, room='hall', wet=0.3,
@@ -653,23 +663,23 @@ def phase(rng, v):
 @sound('origin_roar', 'boss', -9.0, 1.2, variants=3, batch=2, room='hall', wet=0.3,
        event='N-00 등장(내려옴 끝)·페이즈 전환·동료 지휘 끝')
 def roar(rng, v):
-    """결정 몸의 포효 '그워어어-': 사자 울음(녹음)을 낮춰 늘리고 N-00 결정 높이(1245Hz)의 빗살 거르개로 쇠·결정 몸통을 입힘
-    + 곰 으르렁(녹음, 아래) + 쇠 울림(ElevenLabs) + 결정 울림 + 진홍 숨(쉭) + 낮은 받침. 변주마다 다른 녹음·높이."""
+    """결정 몸의 포효 '크아아아-' (Z2-fix 12/15: 예전 판은 1~4kHz가 3%뿐이라 벽 너머처럼 먹먹했고, 사자를 4반음 내린 위에
+    빗살 거르개를 걸어 한 음이 웅웅 우는 합성 티가 났다): 앞에 빔 커터 '탁'(녹음)과 둔탁한 '쿵'(ElevenLabs)으로 시작을 세우고,
+    몸통은 사자 울음(녹음, 2반음만 내림) + 쇠 난간이 휘며 긁히는 비명(녹음, 3반음 내림: 결정이 갈리는 가운데 결) + 거위가 위협하는
+    쉿(녹음, 크게 낮춤: 짐승의 숨) + 쇠 울림(ElevenLabs) + N-00 결정 울림 조금 + 진홍 쉭 + 낮은 받침. 빗살 거르개는 뺐다."""
     s, st = SEEDS[v], ST[v]
     sec = 1.2
     lion = ('lion-calls-into-the-dark', 'two-lions-call-across-an-enclosure', 'lion-calls-into-the-dark')[v]
-    voice = L(lion, s, -4 + st, start=0.25, dur=0.95, lp=7000, fout=0.25)
-    metal = comb(D.highpass(voice, 300), ORIGIN_HZ / 2, 0.7)
     return mix(sec,
-               (voice, 0.0, 0.8),
-               (metal / (np.abs(metal).max() + 1e-12), 0.0, 0.6),
-               (L('el:_energy__a__2', 1, -5 + st, fout=0.3), 0.02, 0.3),
-               (L('frost-spell-cast', s, -3 + st, dur=0.9, lp=8000, fout=0.4), 0.05, 0.18),
-               (L('grizzly-grumbles-under-brush', s, -4 + st, start=1.9, dur=0.75, lp=2500, fout=0.3), 0.04, 0.35),
-               (L('el:_steelring__a__3', 1, -3 + st, dur=1.1, fout=0.5), 0.0, 0.4),
-               (ring(rng, sec, 1.0, 0.7, 0.8), 0.0, 0.25),
+               (L('beam-cutter-strike', s, -4 + st, dur=0.3, fout=0.15), 0.0, 0.45),
+               (L('el:_boom__a__%d' % (1 + v), 1, -2, dur=0.6, hp=60, fout=0.3), 0.0, 0.3),
+               (L(lion, s, -2 + st, start=0.25, dur=0.95, lp=9000, fin=0.02, fout=0.25), 0.02, 0.75),
+               (L('steel-guardrail-buckles-under-door-scrape', s, -3 + st, dur=1.05, hp=500, fin=0.03, fout=0.35), 0.03, 0.55),
+               (L('goose-hissing-in-warning', s, -6 + st, start=0.15, dur=0.9, hp=250, fin=0.05, fout=0.3), 0.06, 0.3),
+               (L('el:_steelring__a__3', 1, -3 + st, dur=1.1, fout=0.5), 0.0, 0.3),
+               (ring(rng, sec, 1.0, 0.7, 0.9), 0.0, 0.15),
                (L('plasma-vent-hiss', s, -3, dur=1.0, hp=1500, fout=0.4), 0.05, 0.15),
-               (sub(sec, 70, 45, 0.4), 0.0, 0.3))
+               (sub(sec, 70, 45, 0.35), 0.0, 0.22))
 
 
 @sound('origin_death', 'big', -8.0, 1.0, batch=2, room='hall', wet=0.3,
@@ -736,15 +746,19 @@ def room_quake(rng, v):
 @sound('z2_scorch', 'boss', -23.0, 0.7, batch=2, room='room',
        event='바닥에 남는 그을음·잔불 자국(검기·검 비·대검이 닿은 자리)')
 def scorch(rng, v):
-    """뜨거운 칼자국이 바닥을 지지는 '치이익': 달군 숯에 물이 닿는 쉭(녹음, 높은 쪽만) + 진홍 쉭(플라스마) + 잔불 탁탁
-    + 숯이 끓는 낮은 보글거림(녹음, 몸통)."""
+    """뜨거운 칼자국이 바닥을 지지는 '치익-탁탁' (Z2-fix 12/15: 예전 판은 쉭 소리가 고르게 깔려(평탄도 0.64) 흰 잡음처럼 들렸다):
+    달군 숯에 물이 닿는 쉭(녹음, 높은 쪽만, 짧게 잦아듦) + 쇠 창살 위로 튀는 불꽃(Lumina, 탁탁 튀는 알갱이) + 잔불이 튀는 '톡'
+    일곱(녹음, 높게) + 진홍 쉭(플라스마) 작게 + 숯이 끓는 낮은 보글거림(녹음, 몸통)."""
     sec = 0.7
-    dn = lambda n: fall(n, 1.3)          # noqa: E731
-    return mix(sec,
-               (L('water-hissing-on-stove-coals-fire-settling', 1, 0, start=0.9, dur=0.7, hp=1500, lp=6000, env=dn, fout=0.2), 0.0, 1.0),
-               (L('plasma-vent-hiss', 3, -4, dur=0.6, bp=(900, 5000), env=dn, fout=0.2), 0.0, 0.5),
-               (L('ember-bed-under-damp-kindling-low-simmer-loop', 1, 0, start=1.0, dur=0.7, hp=900, fout=0.3), 0.02, 0.4),
-               (L('water-hissing-on-stove-coals-low-simmer-loop', 2, 0, start=2.0, dur=0.7, hp=150, lp=1100, env=dn, fout=0.2), 0.0, 0.3))
+    dn = lambda n: fall(n, 1.6)          # noqa: E731
+    parts = [(L('water-hissing-on-stove-coals-fire-settling', 1, 0, start=0.9, dur=0.6, hp=1500, lp=7000, env=dn, fout=0.2), 0.0, 0.75),
+             (L('spark-shower-across-steel-grating', 1 + v, -3, dur=0.5, hp=1500, lp=9000, env=dn, fout=0.2), 0.0, 0.5),
+             (L('plasma-vent-hiss', 3, -4, dur=0.5, bp=(900, 5000), env=dn, fout=0.2), 0.0, 0.25),
+             (L('water-hissing-on-stove-coals-low-simmer-loop', 2, 0, start=2.0, dur=0.7, hp=150, lp=1100, env=dn, fout=0.2), 0.0, 0.35)]
+    for k in range(7):
+        parts.append((L('arcade-cracker-pop', 1 + k % 3, 7 + float(rng.uniform(-2, 2)), dur=0.05, hp=1200, fout=0.025),
+                      0.02 + 0.075 * k + float(rng.uniform(0, 0.03)), 0.45 * float(rng.uniform(0.6, 1.0)) * (1 - 0.08 * k)))
+    return mix(sec, *parts)
 
 
 @sound('z2_descend', 'boss', -16.0, 2.5, batch=2, room='hall', wet=0.3,
@@ -796,21 +810,27 @@ def appear(rng, v):
 
 @sound('origin_guard', 'boss', -15.0, 2.4, batch=3, event='검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다')
 def guard(rng, v):
-    """여섯 자루가 몸 둘레를 빠르게 도는 '우웅우웅-': 꼬리 날개가 도는 떨림(녹음, 낮은 쪽을 덜어 칼날 바람으로) + 에너지 칼날 웅웅
-    (녹음)을 도는 빠르기로 흔듦 + 칼날이 스치는 휙 열두 번(녹음, 높이·크기 조금씩 다르게) + 결정 울림. 끝에서 잦아든다."""
+    """여섯 자루가 몸 둘레를 빠르게 도는 '휙휙휙-' (Z2-fix 12/15: 예전 판은 칼바람 녹음이 어두워(밝기 250Hz) 낮은 웅웅거림 2.4초뿐,
+    1~4kHz 5%라 '칼'이 안 들렸다): 지팡이 휘두름(녹음, 밝은 칼바람) 열두 번이 몸통 + 두 바퀴마다 칼집 쇠 '스릉'(녹음, 높은 쪽만)
+    + 회오리 먼지 바람(녹음)을 도는 빠르기로 흔듦 + 에너지 칼날 웅웅(녹음, 작게) + 결정 울림. 끝에서 잦아든다."""
     sec = 2.4
     n = D.n_of(sec)
     tt = np.arange(n) / RATE
-    spin = 0.25 + 0.75 * np.sin(2 * np.pi * 6.0 * tt) ** 2
+    spin = 0.35 + 0.65 * np.sin(2 * np.pi * 3.03 * tt) ** 2
     env = D.env_points(sec, [(0, 0.3), (0.15, 1.0), (2.0, 0.85), (sec, 0.0)])
     hum = S.pad(L('energy-blade-hum-loop', 2, 0, start=1.0, dur=2.4, hp=200, lp=5000, fout=0.3), sec)[:n]
-    parts = [(L('helicopter-tail-rotor-high-blade-flutter-loop', 1, 3, start=1.0, dur=2.0, hp=250, fout=0.3), 0.0, 0.35),
-             (nz(hum * spin) * env, 0.0, 0.6),
-             (ring(rng, sec, 0.5, 2.5, 0.7) * env, 0.0, 0.2)]
+    wind = S.pad(L('dust-whirl-across-dry-soil', 1, 0, dur=1.55, hp=400, fout=0.3), sec)[:n]
+    wind2 = S.pad(L('dust-whirl-across-dry-soil', 2, -1, dur=1.2, hp=400, fin=0.2, fout=0.3), sec)
+    parts = [(nz(wind * spin), 0.0, 0.3), (wind2[:D.n_of(1.2)] * spin[D.n_of(1.2):D.n_of(2.4)], 1.2, 0.25),
+             (nz(hum * spin) * env, 0.0, 0.45),
+             (ring(rng, sec, 0.5, 2.5, 0.8) * env, 0.0, 0.15)]
     for i in range(12):
-        t = 0.05 + i * 0.165 + float(rng.uniform(-0.015, 0.015))
-        parts.append((L('light-blade-swish', 1 + i % 3, float(rng.uniform(-1.5, 1.5)), dur=0.14, fout=0.06), t,
-                      0.9 * (1.0 if i < 10 else 0.6) * float(rng.uniform(0.75, 1.0))))
+        t = 0.05 + i * 0.165 + float(rng.uniform(-0.012, 0.012))
+        parts.append((L('staff-sweep', 1 + i % 3, float(rng.uniform(-1.0, 1.5)), dur=0.3, fout=0.12), t,
+                      0.85 * (1.0 if i < 10 else 0.6) * float(rng.uniform(0.8, 1.0))))
+        if i % 2 == 0:
+            parts.append((L('magnetic-sheath-heavy-blade-draw', 1 + (i // 2) % 3, 2 + float(rng.uniform(-1, 1)), start=0.1,
+                            dur=0.2, hp=1800, fout=0.1), t + 0.04, 0.2))
     return mix(sec, *parts) * env
 
 
@@ -986,20 +1006,26 @@ def ally_fall(rng, v):
 @sound('n1_qi_charge', 'boss', -14.0, 0.85, batch=3, room='hall', wet=0.2,
        event='N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다 (3페이즈는 0.71초 뒤 내리찍음)')
 def qi_charge(rng, v):
-    """여섯 자루가 떨며 달아오르는 '지이이잉-': 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음) + 축전기 충전
-    + 진홍 쉭 + 결정 울림. 0.7초쯤 가장 크고(3페이즈 내리찍음) 0.85초에 닫힌다."""
+    """여섯 자루가 떨며 달아오르는 '지이이잉-' (Z2-fix 12/15: 예전 판은 120Hz~1kHz가 83%라 웅웅거림만 있고 차오르는 '잉'이 묻혔다):
+    동력 코어가 돌아 오르는 소리(Lumina 설계, 오르는 음)가 몸통 + 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음,
+    높은 쪽) + 오를수록 높아지는 쇠 울림 셋(ElevenLabs, 0·+3·+6반음) + 진홍 전기 '파직' 셋(Lumina) + 결정 울림. 0.7초쯤 가장 크고
+    (3페이즈 내리찍음) 0.85초에 닫힌다."""
     sec = 0.85
     n = D.n_of(sec)
     tt = np.arange(n) / RATE
     shake = 0.7 + 0.3 * np.sin(2 * np.pi * (18 + 14 * tt) * tt)
-    env = D.env_points(sec, [(0, 0.2), (0.7, 1.0), (sec, 0.6)])
+    env = D.env_points(sec, [(0, 0.25), (0.7, 1.0), (sec, 0.6)])
     hum = S.pad(L('energy-blade-hum-loop', 3, 1, start=2.0, dur=0.85, lp=4000, fout=0.05), sec)[:n]
-    return mix(sec,
-               (nz(hum * shake), 0.0, 0.7),
-               (L('sharpen-garden-blade', 1, -2, dur=0.8, fout=0.15), 0.0, 0.6),
-               (L('capacitor-charge-up', 3, -3, dur=0.8, fout=0.1), 0.0, 0.5),
-               (L('plasma-vent-hiss', 1, -2, dur=0.8, hp=1800, fout=0.1), 0.0, 0.2),
-               (ring(rng, sec, 0.5, 1.5, 0.8), 0.0, 0.2)) * env
+    parts = [(L('power-core-spool-up', 2, 0, dur=0.8, fout=0.08), 0.0, 0.65),
+             (nz(hum * shake), 0.0, 0.4),
+             (L('sharpen-garden-blade', 1, -1, dur=0.8, hp=1200, fout=0.15), 0.0, 0.5),
+             (L('capacitor-charge-up', 3, -3, dur=0.8, fout=0.1), 0.0, 0.25),
+             (ring(rng, sec, 0.5, 1.5, 0.9), 0.0, 0.15)]
+    for k, (t, f) in enumerate(((0.12, 0), (0.36, 3), (0.56, 6))):
+        parts.append((L('el:_steelring__a__%d' % (2 + k), 1, f, dur=0.35, hp=900, fout=0.2), t, 0.15 + 0.04 * k))
+    for k, t in enumerate((0.3, 0.5, 0.64)):
+        parts.append((L('electrical-arc-snap', 1 + k, -2, dur=0.09, hp=1500, fout=0.05), t, 0.18 + 0.04 * k))
+    return mix(sec, *parts) * env
 
 
 @sound('n1_qi_slash', 'impact', -9.5, 0.9, batch=3, room='hall', wet=0.2,
@@ -1061,17 +1087,19 @@ def b1_enh1_burst(rng, v):
 
 @sound('b1_storm_spin', 'swing', -13.0, 0.66, batch=4, event='강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎(0.27초에 한 바퀴)')
 def b1_storm_spin(rng, v):
-    """두 바퀴 도는 바람 '휘잉-휘잉': 낮은 휙(ElevenLabs)과 대시 휘두름(ElevenLabs)을 바퀴마다 + 에너지 날 둘 + 칼날 스치는 휙이 바퀴에 맞춰
-    커졌다 작아짐 + 쇠 긁힘 얇게."""
+    """두 바퀴 도는 칼바람 '휘익-휘익' (Z2-fix 12/15: 예전 판은 낮은 휙 둘이라 밝기 550Hz, 1~4kHz 4%로 '칼'이 아니라 '바람'이었다):
+    바퀴마다 지팡이 휘두름(녹음, 밝은 칼바람)이 몸통 + 대시 휘두름(ElevenLabs) + 에너지 날(녹음) + 낮은 휙(ElevenLabs, 작게)
+    + 칼집 쇠 '스릉'(녹음, 높은 쪽) 바퀴마다. 바퀴에 맞춰 커졌다 작아진다."""
     sec = 0.66
     t = np.arange(D.n_of(sec)) / RATE
     wob = 0.45 + 0.55 * np.sin(2 * np.pi * t / 0.27 - np.pi / 2) ** 2
     parts = []
     for k, t0 in enumerate((0.0, 0.27)):
-        parts += [(L(('el:_lowwhoosh__a__3', 'el:_lowwhoosh__a__5')[k], 1, 1, dur=0.36, fout=0.12), t0, 0.7),
-                  (L('el:swing_dash__a__4', 1, 1 + k, start=0.08, dur=0.32, fout=0.12), t0 + 0.03, 0.55),
-                  (L('energy-blade-swing', 1 + k, 1 + k, start=0.02, dur=0.32, fout=0.12), t0 + 0.05, 0.5)]
-    parts.append((L('magnetic-sheath-heavy-blade-draw', 3, 2, start=0.08, dur=0.5, hp=900, fout=0.15), 0.05, 0.15))
+        parts += [(L('staff-sweep', 1 + k, 0.5 * k, dur=0.32, fout=0.12), t0 + 0.02, 0.85),
+                  (L(('el:_lowwhoosh__a__3', 'el:_lowwhoosh__a__5')[k], 1, 1, dur=0.36, fout=0.12), t0, 0.35),
+                  (L('el:swing_dash__a__4', 1, 1 + k, start=0.08, dur=0.32, fout=0.12), t0 + 0.03, 0.45),
+                  (L('energy-blade-swing', 1 + k, 1 + k, start=0.02, dur=0.32, fout=0.12), t0 + 0.05, 0.4),
+                  (L('magnetic-sheath-heavy-blade-draw', 2 + k, 2, start=0.1, dur=0.22, hp=1600, fout=0.1), t0 + 0.08, 0.25)]
     return mix(sec, *parts) * wob * np.clip((sec - t) / 0.06, 0, 1)
 
 

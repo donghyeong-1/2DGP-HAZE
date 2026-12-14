@@ -201,3 +201,129 @@ def wind_bed(L, rng, xfade=2.0):
             out[ch, i:i + m] += src * win
             pos += hop
     return out
+
+
+# ==================================================================== Z1-fix (2026-12-15): '이 게임의 소리'로 바꾼 악기
+# 사용자가 "약한 곳 모두 수정"이라 했다. 합성 첼로·금관·합창은 진짜 악기를 흉내 내다 모자라 싸게 들릴 위험이 컸다.
+# 진짜 악기에 다가가는 대신 이 게임(감옥 탑, 쇠, 헤이즈 안개)의 소리로 바꾼다:
+#   - 활 긁는 잡음: 송진 알갱이처럼 고르지 않게 끊기는 잡음(어택에 세게, 지속 중에도 조금)
+#   - 금속 울림: 음마다 비정수배(종·쇠판) 배음이 살짝 맞아 울린다
+#   - 음마다 시작·세기·어택·음 높이 들어감을 흩는다 (Layered의 loose, 여기의 난수)
+#   - 색(color): 같은 음색이 8마디 넘게 가지 않게 4마디마다 바뀌는 값 묶음 (origin_song.COLORS)
+#   - 테이프 흔들림은 트랙 전체에 원형으로 건다 (origin_song.tape)
+
+
+def rosin(n, rng, center=2600.0, amt=1.0, attack=0.12, grain=70.0):
+    """활 긁는 잡음: 대역 잡음 x 알갱이 진폭(초당 grain개 남짓 무작위로 툭툭). 어택 attack초 동안 세다. 스테레오."""
+    t = np.arange(n) / SR
+    k = max(2, int(n / SR * grain))
+    g = rng.uniform(0.2, 1.0, (2, k)) ** 3
+    gi = np.stack([np.interp(np.linspace(0, k - 1, n), np.arange(k), g[c]) for c in range(2)])
+    noise = bp(rng.standard_normal((2, n)), center * rng.uniform(0.85, 1.2), 0.8)
+    env = 0.25 + 1.6 * np.exp(-t / attack)
+    return noise * gi * env * amt
+
+
+def metal_partials(freq, n, rng, amt=1.0, decay=1.2, ratios=(2.76, 4.07, 5.40, 8.93)):
+    """금속 울림: 음 높이의 비정수배 배음이 치는 순간 울리고 잦아든다 (쇠판·종처럼). 좌우 다른 위상·살짝 다른 음."""
+    t = np.arange(n) / SR
+    out = np.zeros((2, n))
+    for i, r in enumerate(ratios):
+        f = freq * r * 2 ** (rng.uniform(-15, 15) / 1200)
+        if f > 9000:
+            continue
+        a = amt * (0.6 ** i) * np.exp(-t / (decay / (1 + 0.5 * i)))
+        for c in range(2):
+            out[c] += np.sin(2 * np.pi * f * (1 + 0.0008 * c) * t + rng.uniform(0, 6)) * a
+    return out * 0.25
+
+
+def _scoop(freq, n, rng, cents):
+    """음 들어감: cents 아래에서 40~90ms 동안 제 음으로 (기계처럼 바로 맞지 않게)."""
+    t = np.arange(n) / SR
+    tau = rng.uniform(0.04, 0.09)
+    return freq * 2 ** (-cents * np.exp(-t / tau) / 1200)
+
+
+def iron_cello(freq, dur, vel, rng, cutoff=1400, rosin_amt=1.0, ring=0.6, scoop=22.0, body=280.0, **_):
+    """쇠줄 첼로: 첼로 몸통 + 송진 긁힘 + 쇠 울림 + 음 들어감. 어택·세기는 음마다 흩는다. 스테레오(두 활)."""
+    attack = rng.uniform(0.05, 0.16)
+    vel = vel * rng.uniform(0.86, 1.07)
+    n_gate = _n(dur)
+    env = adsr(n_gate, attack, 0.4, 0.85, 0.35)
+    n = len(env)
+    out = np.zeros((2, n))
+    for c in range(2):
+        f0 = _scoop(freq * 2 ** (rng.uniform(-5, 5) / 1200), n, rng, scoop * rng.uniform(0.5, 1.3))
+        f = f0 * vibrato(1.0, n, rate=rng.uniform(4.6, 5.8), cents=rng.uniform(10, 20), delay=rng.uniform(0.25, 0.5),
+                         phase=rng.uniform(0, 6))
+        x = saw(f, n, rng.uniform()) + saw(f * 1.0035, n, rng.uniform()) * 0.6
+        x = tv_lowpass(x, cutoff * (0.7 + 0.6 * np.exp(-np.arange(n) / (0.2 * SR))), 0.8)
+        out[c] = x + bp(x, body, 1.5) * 0.8 + bp(x, body * 3.2, 2.0) * 0.4
+    out = out * 0.22
+    out += rosin(n, rng, 2400, 0.09 * rosin_amt, attack=attack + 0.05)
+    out += metal_partials(freq, n, rng, ring * 0.35, decay=0.9)
+    m = out.mean(axis=0)
+    out = np.stack([m * 0.3 + out[0] * 0.7, m * 0.3 + out[1] * 0.7])
+    return out * env * vel
+
+
+def iron_horn(freq, dur, vel, rng, cutoff=850, env_amt=2.5, growl=0.18, ring=0.5, blat=1.0, **_):
+    """쇠 나팔: 금관 톱니 묶음에 으르렁(느린 잡음 진폭), 어택의 쇠 긁힘, 치는 순간 종 배음. 어택·세기는 음마다 흩는다."""
+    attack = rng.uniform(0.02, 0.07)
+    vel = vel * rng.uniform(0.86, 1.07)
+    n_gate = _n(dur)
+    env = adsr(n_gate, attack, 0.3, 0.8, 0.25)
+    n = len(env)
+    t = np.arange(n) / SR
+    fenv = cutoff * rng.uniform(0.85, 1.15) * (1 + env_amt * (1 - np.exp(-t / 0.06)) * np.exp(-t / 0.35))
+    f = _scoop(freq, n, rng, rng.uniform(10, 35))
+    out = []
+    for c in (-8, 8):
+        x = saw(f * 2 ** (c / 1200), n, rng.uniform()) + saw(f * 2 ** (-c / 2400) * 0.5, n) * 0.4
+        out.append(tv_lowpass(x, fenv, 1.0))
+    out = np.stack(out)
+    k = max(2, int(n / SR * 30))
+    gr = np.interp(np.linspace(0, k - 1, n), np.arange(k), rng.uniform(-1, 1, k))
+    out = out * (1 + growl * gr)
+    out = drive(out * env * 0.3, 0.6)
+    out += rosin(n, rng, 1300, 0.05 * blat, attack=0.05) * env
+    out += metal_partials(freq * 0.5, n, rng, ring * 0.3, decay=1.4, ratios=(2.0, 2.76, 5.40, 6.6)) * env
+    return out * vel
+
+
+def bowl(freq, dur, vel, rng, attack=0.8, release=1.6, q=70.0, shimmer=0.35, bright=1.0, **_):
+    """쇠 사발 (합창 대신): 잡음을 아주 좁은 대역 여럿(음 높이의 배음 + 쇠 배음)에 통과 = 쇠를 활로 긁은 듯한 지속음.
+    사람 목소리 흉내가 아니라서 '싸구려 합창'으로 들릴 일이 없다. 좌우는 다른 잡음."""
+    n_gate = _n(dur)
+    env = adsr(n_gate, attack * rng.uniform(0.7, 1.3), 0.5, 0.9, release)
+    n = len(env)
+    t = np.arange(n) / SR
+    parts = ((1.0, 1.0), (2.003, 0.55 * bright), (3.01, 0.3 * bright), (2.76, 0.25 * shimmer), (5.40, 0.12 * shimmer))
+    out = np.zeros((2, n))
+    exc = rng.standard_normal((2, n))
+    for r, g in parts:
+        f = freq * r
+        if f > 9000:
+            continue
+        y = bp(exc, f * 2 ** (rng.uniform(-4, 4) / 1200), q * (1 + 0.3 * r))
+        out += y * g * np.sqrt(q / 10)
+    beat = 1 + 0.15 * np.sin(2 * np.pi * rng.uniform(0.3, 0.9) * t + rng.uniform(0, 6))
+    return out * env * beat * vel * 0.16
+
+
+def rev_metal(freq, dur, vel, rng, **_):
+    """역재생 쇠 울림 (화음이 바뀌는 자리로 빨려 드는 소리): 종 배음이 잦아드는 소리를 거꾸로. 길이 dur, 마지막에 가장 크다."""
+    n = _n(dur)
+    t = np.arange(n) / SR
+    out = np.zeros((2, n))
+    for i, (r, g) in enumerate(((1.0, 1.0), (2.0, 0.5), (2.76, 0.4), (4.07, 0.25), (5.40, 0.15))):
+        f = freq * r * 2 ** (rng.uniform(-6, 6) / 1200)
+        a = g * np.exp(-t / (dur * 0.45 / (1 + 0.4 * i)))
+        for c in range(2):
+            out[c] += np.sin(2 * np.pi * f * (1 + 0.001 * c) * t + rng.uniform(0, 6)) * a
+    out += bp(rng.standard_normal((2, n)), freq * 4, 3.0) * np.exp(-t / (dur * 0.2)) * 0.3
+    out = out[:, ::-1].copy()
+    k = _n(0.004)
+    out[:, -k:] *= np.linspace(1, 0, k)
+    return out * vel * 0.22

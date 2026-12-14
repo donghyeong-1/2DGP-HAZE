@@ -11,6 +11,8 @@ W-F (11/29): 참고 게임의 문법으로 새로 합성한 v5('참고 v5')를 V
 무기 개편의 새 사건 소리(v5에만 있는 이름)도 목록에 보인다: 지금 묶음에 그 파일이 없으면 v5로 들려준다.
 E2 (11/30): 기본은 ElevenLabs로 만든 v6('ElevenLabs v6'). V는 v6 -> 참고 v5 -> v1 -> v4 -> v3 -> S2 -> 예전.
 v6에 없는 이름은 게임이 v5 합성을 쓴다(같은 파일이라 V 순서에서 한 번만 나온다).
+Z2 (12/14): N-00 소리를 다시 만들었다. V를 누르면 'N-00 S5 합성판'(예전 코드 합성, assets/sfx_v6_s5)과 번갈아 듣는다.
+새 사건 소리 z2_*도 'N-00 원형' 묶음에 있다.
 S5 (12/10): 최종 보스 N-00 원형 전용 소리(origin_*, v6에만)는 'N-00 원형' 종류로 묶인다. 다른 묶음에는 그 이름의 파일이 없어
 V를 눌러도 v6 하나뿐이다(전에 빌려 쓰던 소리는 제 이름으로 따로 듣는다: docs/opus/TASKS.md 'S5'의 표).
 표시는 게임이 쓰는 묶음(config.SFX_SET)의 것으로 남는다: v2는 'marks', 그 밖은 'marks_<묶음>'.
@@ -62,6 +64,7 @@ def catalog():
         labels = dict(GROUPS)
         labels['n1'] = 'N-00 원형'                     # N1: N-00 궁극기·검기 날리기 소리(n1_*)도 같은 묶음
         labels['n2'] = 'N-00 원형'                     # N2: 눈 띠·페이즈 정적·오버로드 폭발 소리(n2_*)도 같은 묶음
+        labels['z2'] = 'N-00 원형'                     # Z2: 새로 소리가 붙은 N-00 사건(z2_*)도 같은 묶음
         buckets = {label: [] for _, label in GROUPS}
         buckets[OTHER] = []
         for n in names:
@@ -133,8 +136,8 @@ def listening():
     return listen or config.SFX_SET
 
 
-LISTEN_SETS = ('v6', 'v6e3', 'v6e2', 'v5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # E2: ElevenLabs v6 -> (E4: E3판 v6) -> (E3: E2판 v6) -> 참고 v5 -> 2차 발표 v1 -> 합성 v4 -> 녹음 v3 -> S2 -> 예전
-LISTEN_NAMES = {'v6': 'ElevenLabs v6', 'v6e3': 'E3판 v6', 'v6e2': 'E2판 v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
+LISTEN_SETS = ('v6', 'v6e3', 'v6e2', 'v5', 'v6s5', 'v1', 'v4', 'v3', 'v3s2', 'v2')   # Z2: N-00 소리는 v6 -> S5 합성판(다른 묶음은 같은 파일이라 건너뜀). E2: ElevenLabs v6 -> (E4: E3판 v6) -> (E3: E2판 v6) -> 참고 v5 -> 2차 발표 v1 -> 합성 v4 -> 녹음 v3 -> S2 -> 예전
+LISTEN_NAMES = {'v6': 'ElevenLabs v6', 'v6s5': 'N-00 S5 합성판', 'v6e3': 'E3판 v6', 'v6e2': 'E2판 v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리', 'v2': '예전 소리'}
 
 
 def listen_order(name):

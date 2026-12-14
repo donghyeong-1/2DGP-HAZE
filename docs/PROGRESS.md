@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-11 [Claude Code 스킬 설치]
 
 ## 진행 중
-- (없음)
+- [Claude Code Z2, 브랜치 donghyeong-1/z2-origin-sfx] 최종 보스 N-00 싸움 효과음 다시 만들기: assets/sfx_v6/(origin_*·n1_*·n2_*·새 z2_*), assets/sfx_v6_s5/(예전판), tools/make_sfx_z2.py, tools/z2_*, src/sfx_mode.py, src/origin*.py·src/n2_fx.py의 소리 줄, src/assets.py 효과음 함수, src/config.py 효과음 줄(SFX_DIRS·SFX_CHAIN·SFX_LIMIT 근처), tests/test_sfx_z2.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.

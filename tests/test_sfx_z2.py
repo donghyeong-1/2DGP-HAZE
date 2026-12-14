@@ -1,0 +1,182 @@
+"""Z2 (2026-12-14) 최종 보스 N-00 싸움 효과음 다시 만들기. 창·오디오 없이: python tests/test_sfx_z2.py
+
+사용자(12/14): "효과음, 그리고 배경음악 작업 진행하자. 최종 보스전 효과음이랑 배경음악 너무 빈약함."
+- 예전 N-00 소리(S5·N1·N2, 코드 합성)는 이름 그대로 내용만 바꿨다(tools/make_sfx_z2.py): 몸통은 lumina-sfx 녹음 재료와
+  E3 ElevenLabs 층. 예전 판은 assets/sfx_v6_s5에 남아 효과음 듣기 V로 비교한다(config.SFX_CHAIN['v6s5']).
+- 소리가 없던 사건은 z2_* 새 이름: 게임이 부르는 이름은 모두 파일·묶음 표가 있고, 만든 새 이름은 모두 게임이 부른다.
+- 자주 나는 새 소리는 변주 셋 + 소리 수 제한. 검 감옥의 맞물림은 파일 0.1초(모여들기 시작에 부른다).
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..')
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path.insert(0, HERE)
+
+import numpy as np  # noqa: E402
+
+import config  # noqa: E402
+import assets  # noqa: E402
+
+V6 = os.path.join(ROOT, 'assets', 'sfx_v6')
+OLD = os.path.join(ROOT, 'assets', 'sfx_v6_s5')
+SRC_FILES = ('origin.py', 'origin_allies.py', 'origin_hazards.py', 'n2_fx.py', 'boss_intro.py')
+Z2_ORIGINS = ('z2_mix', 'z2_lumina', 'z2_elevenlabs', 'z2_synth')
+
+
+def _man(folder=V6):
+    with open(os.path.join(folder, 'MANIFEST.json'), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def _calls():
+    """N-00 코드의 play_new 첫 인자 (origin_*·n1_*·n2_*·z2_*)."""
+    out = set()
+    for f in SRC_FILES:
+        text = open(os.path.join(ROOT, 'src', f), encoding='utf-8').read()
+        out |= set(re.findall(r"play_new\('((?:origin|n1|n2|z2)_[a-z0-9_]+)'", text))
+        if "'n2_cutin_short'" in text:                                       # n2_fx: play_new('n2_cutin' if full else 'n2_cutin_short')
+            out.add('n2_cutin_short')
+    return out
+
+
+def _read(path):
+    import sfx_metrics as M
+    return M.read_wav(path)[0]
+
+
+def test_rebuilt_names_keep_their_names_and_old_copy_is_kept():
+    import make_sfx_z2 as Z
+    doc = _man()
+    man, old = doc['sounds'], _man(OLD)['sounds']
+    rebuilt = [n for n in doc['z2_names'] if not Z.SOUNDS[n]['new']]
+    assert len(rebuilt) >= 9, rebuilt
+    for n in rebuilt:
+        e = man[n]
+        assert e['origin'] in Z2_ORIGINS and e['s5_origin'] in ('s5_synth', 'n1_synth', 'n2_synth'), n
+        assert e['sources'][-1] == 'code:tools/make_sfx_z2.py#' + n, n
+        assert any(s.startswith(('assets/sfx_src/lumina_z2/', 'assets/sfx_src/elevenlabs_e3/')) for s in e['sources']), n
+        assert old[n]['files'] == e['files'], n                              # 이름·변주 수 그대로 (코드가 안 바뀐다)
+        for f in e['files']:
+            a, b = open(os.path.join(V6, f + '.wav'), 'rb').read(), open(os.path.join(OLD, f + '.wav'), 'rb').read()
+            assert a != b, f
+        assert old[n]['origin'] == e['s5_origin'], n
+    assert config.SFX_CHAIN['v6s5'] == ('sfx_v6_s5', 'sfx_v6', 'sfx_v5')
+    for f in os.listdir(OLD):                                                 # 남긴 것은 N-00 소리뿐
+        assert f == 'MANIFEST.json' or re.sub(r'(_v\d)?\.wav$', '', f) in rebuilt, f
+
+
+def test_every_n00_call_has_a_file_and_every_new_name_is_called():
+    import make_sfx_z2 as Z
+    man = _man()['sounds']
+    calls = _calls()
+    for n in calls:
+        assert n in man and assets.has_own(n, 'v6'), n
+        for f in man[n]['files']:
+            assert os.path.exists(os.path.join(V6, f + '.wav')), f
+    new = {n for n, s in Z.SOUNDS.items() if s['new']}
+    assert new <= calls, sorted(new - calls)                                    # 만든 새 소리는 모두 게임이 부른다
+    assert len(new) >= 6, new
+    for n in new:
+        assert man[n]['origin'] in Z2_ORIGINS, n
+
+
+def test_old_sets_stay_as_before():
+    import test_sfx_v5
+    got = test_sfx_v5._played('v5', lambda: assets.play_new('z2_hurt', 'hit_boss_crystal'))
+    assert got == ['hit_boss_crystal'], got                                     # 예전 묶음·다른 보스는 그대로
+    got = test_sfx_v5._played('v6', lambda: assets.play_new('z2_hurt', 'hit_boss_crystal'))
+    assert got and got[0].startswith('z2_hurt'), got
+    for n in ('z2_blade_return', 'z2_blade_dock', 'z2_blade_pull', 'z2_hero_cut', 'z2_blade_hum'):
+        assert test_sfx_v5._played('v5', lambda n=n: assets.play_new(n)) == [], n   # 예전 묶음에서는 조용히 (예전처럼)
+    src = open(os.path.join(ROOT, 'src', 'gatekeeper.py'), encoding='utf-8').read() + open(
+        os.path.join(ROOT, 'src', 'ark.py'), encoding='utf-8').read()
+    assert 'z2_' not in src                                                     # 다른 보스의 소리는 건드리지 않았다
+
+
+def test_frequent_new_sounds_vary_and_are_limited():
+    import sfx_metrics as M
+    import make_sfx_z2 as Z
+    for n, s in Z.SOUNDS.items():
+        if s['variants'] == 3:
+            assert n in config.SFX_VARIANTS_S5, n
+            xs = [_read(os.path.join(V6, f + '.wav')) for f in Z.file_names(n)]
+            for i in range(3):
+                for j in range(i + 1, 3):
+                    assert M.spectrum_distance(xs[i], xs[j]) > 0.15, (n, i, j)
+    for n in ('z2_hurt', 'z2_blade_pull', 'z2_blade_return', 'z2_blade_dock', 'z2_blade_hum', 'z2_hero_cut'):
+        assert n in config.SFX_LIMIT, n
+    for n in config.SFX_LIMIT:
+        if n.startswith('z2_'):
+            assert n in _man()['sounds'], n
+
+
+def _env(x, win=0.005):
+    h = int(44100 * win)
+    k = len(x) // h
+    return np.sqrt((x[:k * h].reshape(k, h) ** 2).mean(axis=1))
+
+
+def test_prison_clash_lands_when_the_blades_meet():
+    env = _env(_read(os.path.join(V6, 'origin_prison.wav')))
+    k = int(np.argmax(env))
+    assert abs(k * 0.005 - 0.1) <= 0.02, k * 0.005                             # 모여드는 0.1초 뒤 맞물림
+    text = open(os.path.join(ROOT, 'src', 'origin.py'), encoding='utf-8').read()
+    i, j = text.index("pd['converge'] = True"), text.index("pd['closed'] = True")
+    assert i < j and "play_new('origin_prison'" in text[i:j] and "play_new('origin_prison'" not in text[j:j + 600]
+
+
+def test_new_sounds_are_one_family_and_not_synth_only():
+    """몸통이 녹음 재료: 예전 합성판과 스펙트럼이 갈리고(같은 소리로 들리지 않게), 1kHz 아래 몸통이 비지 않고,
+    고역 쏠림·저역 쏠림이 없다. 크기는 묶음 기준(목표 ±1.5dB, 최대 -1.2dBFS 아래)."""
+    import sfx_metrics as M
+    import make_sfx_e4 as E4
+    man = _man()['sounds']
+    for n in _man()['z2_names']:
+        e = man[n]
+        for f in e['files']:
+            x = _read(os.path.join(V6, f + '.wav'))
+            m, q = E4.metrics(x), M.measure(x)
+            assert q['peak_db'] <= -1.19 and not q['clip'], (f, q['peak_db'])
+            assert abs(q['loud_db'] - e['target']) <= 1.5, (f, q['loud_db'], e['target'])
+            assert m['sub'] < 0.75 and m['high'] < 0.6, (f, m)
+            assert m['sub'] + m['lowmid'] > 0.15, (f, m)
+            if os.path.exists(os.path.join(OLD, f + '.wav')):
+                assert M.spectrum_distance(x, _read(os.path.join(OLD, f + '.wav'))) > 1.0, f
+
+
+def test_tool_is_offline_and_records_the_licence():
+    tool = open(os.path.join(ROOT, 'tools', 'make_sfx_z2.py'), encoding='utf-8').read().lower()
+    for b in ('urllib', 'requests', 'http', 'xi-api-key', 'elevenlabs_api_key'):
+        assert b not in tool, b
+    assets_md = open(os.path.join(ROOT, 'docs', 'ASSETS.md'), encoding='utf-8').read()
+    assert 'lumina-sfx' in assets_md and 'Lumina Open Game Audio License' in assets_md
+    gi = open(os.path.join(ROOT, '.gitignore'), encoding='utf-8').read()
+    assert 'assets/sfx_src/lumina_z2/*.wav' in gi                              # 재료 원본은 묶음으로 올리지 않는다(라이선스)
+
+
+def test_sfx_room_lists_new_names_and_v_goes_to_the_old_synth():
+    import sfx_mode
+    sfx_mode._catalog = None
+    cats = dict(sfx_mode.catalog())
+    sfx_mode._catalog = None
+    for n in _man()['z2_names']:
+        assert n in cats['N-00 원형'], n
+    sfx_mode._order_cache.clear()
+    assert sfx_mode.listen_order('origin_fan') == ['v6', 'v6s5']
+    assert sfx_mode.listen_order('z2_hurt') == ['v6']
+    sfx_mode._order_cache.clear()
+    assert abs(assets.sfx_gain('origin_fan', 'v6s5') - config.SFX_V6_LEVEL) < 1e-9
+
+
+if __name__ == '__main__':
+    tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
+    for t in tests:
+        t()
+        print('통과', t.__name__)
+    print(f'{len(tests)}개 통과')

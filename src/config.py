@@ -886,6 +886,14 @@ SFX_LIMIT = {'origin_blade_fly': (0.06, 3, 0.3), 'origin_blade_hit': (0.05, 3, 0
              'origin_meteor': (0.1, 3, 0.55), 'origin_ally_throw': (0.05, 3, 0.3), 'origin_bolt_pop': (0.05, 3, 0.25),
              'origin_blink': (0.1, 2, 0.4), 'origin_summon': (0.15, 2, 0.6), 'origin_absorb_stream': (0.2, 2, 1.1),
              'origin_absorb': (0.15, 2, 0.7), 'origin_ally_fall': (0.1, 2, 0.5), 'origin_ally_windup': (0.08, 2, 0.4)}
+# Z2 (2026-12-14, 사용자 "최종 보스전 효과음이랑 배경음악 너무 빈약함"): N-00 소리를 녹음 재료·ElevenLabs 층으로 다시 만들었다
+# (tools/make_sfx_z2.py, 이름 그대로). 예전 합성판(S5·N1·N2)은 assets/sfx_v6_s5: 효과음 듣기 V로 비교, 되돌리려면 그 파일을 sfx_v6에 복사.
+# 새로 소리가 붙은 사건 z2_*: 검이 돌아감·맺힘·뽑힘, 꽂힌 검의 울림, N-00 피격, 주인공이 베임 등. 자주 나는 것은 변주 셋 + 소리 수 제한
+SFX_DIRS['v6s5'] = 'sfx_v6_s5'
+SFX_CHAIN['v6s5'] = ('sfx_v6_s5', 'sfx_v6', 'sfx_v5')
+SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('z2_hurt', 'z2_blade_pull', 'z2_blade_return', 'z2_blade_dock', 'z2_hero_cut')
+SFX_LIMIT.update({'z2_hurt': (0.045, 3, 0.25), 'z2_blade_pull': (0.08, 2, 0.4), 'z2_blade_return': (0.06, 2, 0.3),
+                  'z2_blade_dock': (0.06, 2, 0.3), 'z2_blade_hum': (0.15, 2, 1.2), 'z2_hero_cut': (0.1, 1, 0.2)})
 # W3 (2026-12-11): 주인공 증강 소리 mut_* (tools/make_sfx_w3.py). 검 비 꽂힘은 여섯이 이어 나고, 검 방패는 연달아 날 수 있다
 SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('mut_rain_land', 'mut_guard')
 SFX_LIMIT.update({'mut_rain_land': (0.07, 3, 0.36), 'mut_guard': (0.08, 2, 0.25), 'mut_leech': (0.12, 2, 0.5),

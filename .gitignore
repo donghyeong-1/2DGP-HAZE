@@ -19,3 +19,5 @@ assets/sfx_src/elevenlabs_api/*.wav
 assets/sfx_src/elevenlabs_e3/*.wav
 # S5 ElevenLabs API 원본 wav (크다: 목록은 assets/sfx_src/elevenlabs_s5/LOG.md)
 assets/sfx_src/elevenlabs_s5/*.wav
+# Z2 lumina-sfx 재료 원본 (tools/make_sfx_z2.py가 없으면 tools/z2/lumina_render.mjs로 다시 굽는다. 라이선스: 소리 묶음으로 재배포 금지)
+assets/sfx_src/lumina_z2/*.wav

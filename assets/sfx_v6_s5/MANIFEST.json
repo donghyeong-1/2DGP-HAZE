@@ -1,0 +1,157 @@
+{
+ "about": "Z2(2026-12-14)가 다시 만들기 전 N-00 소리(S5·N1·N2 코드 합성). 효과음 듣기 V로 비교(config.SFX_CHAIN v6s5).",
+ "sounds": {
+  "origin_blade_fly": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.38,
+   "variants": 3,
+   "files": [
+    "origin_blade_fly",
+    "origin_blade_fly_v2",
+    "origin_blade_fly_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_fly"
+   ],
+   "situation": "찌르기 검 출발(한 자루씩), 지휘 중 찌르기",
+   "borrowed": "swing_critical",
+   "design": "칼날 '싱'(출발) + 가는 휘파람이 내려감(도플러) + 높은 바람이 지나감 + 아주 작은 밀림 '쿵'."
+  },
+  "origin_blade_hit": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.28,
+   "variants": 3,
+   "files": [
+    "origin_blade_hit",
+    "origin_blade_hit_v2",
+    "origin_blade_hit_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_hit"
+   ],
+   "situation": "검이 벽·바닥·기둥·사거리 끝에서 멈춤",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 결정 울림(짧게) + 칼날 '싱' 조금 + 돌이 받는 '툭' + 작은 파편."
+  },
+  "origin_blade_stick": {
+   "group": "impact",
+   "target": -12.0,
+   "length": 0.36,
+   "variants": 3,
+   "files": [
+    "origin_blade_stick",
+    "origin_blade_stick_v2",
+    "origin_blade_stick_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blade_stick"
+   ],
+   "situation": "검 비: 검이 바닥에 꽂힘(0.09초 간격으로 여섯)",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 칼날이 박히는 '싱'(짧고 낮게) + 무게 '쿵' + 돌 '툭' + 결정 울림 꼬리 + 돌 부스러기."
+  },
+  "origin_guard_block": {
+   "group": "material",
+   "target": -12.0,
+   "length": 0.26,
+   "variants": 3,
+   "files": [
+    "origin_guard_block",
+    "origin_guard_block_v2",
+    "origin_guard_block_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_guard_block"
+   ],
+   "situation": "검 방벽이 앞에서 오는 공격을 막음",
+   "borrowed": "chain_clash",
+   "design": "밝은 '쨍': 칼날 '싱'(크게) + 결정 울림(높게) + 불꽃 같은 작은 딱딱 + 얇은 '툭'."
+  },
+  "origin_fan": {
+   "group": "swing",
+   "target": -11.0,
+   "length": 0.5,
+   "variants": 1,
+   "files": [
+    "origin_fan"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_fan"
+   ],
+   "situation": "순간이동 부채 베기: 여섯 자루가 앞을 쓸어 벰",
+   "borrowed": "swing_enh3",
+   "design": "넓고 무거운 바람(낮게 미는 '부웅' 포함) + 칼날 '싱' 여섯이 부채를 따라 0~0.14초에 퍼짐 + 결정 울림."
+  },
+  "origin_volley_out": {
+   "group": "swing",
+   "target": -12.0,
+   "length": 0.46,
+   "variants": 1,
+   "files": [
+    "origin_volley_out"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_volley_out"
+   ],
+   "situation": "일제 관통: 여섯 자루가 사방으로 뻗음(파도마다)",
+   "borrowed": "swing_critical",
+   "design": "여섯 '싱'이 8~40ms 사이에 잇달아(음 높이가 조금씩 다름) + 넓은 바람 + 낮은 밀림 + 결정 울림 꼬리."
+  },
+  "origin_volley_back": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.62,
+   "variants": 1,
+   "files": [
+    "origin_volley_back"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_volley_back"
+   ],
+   "situation": "일제 관통: 검이 몸으로 돌아와 꽂힘(돌아오는 0.32초 + 꽂힘)",
+   "borrowed": "chain_latch",
+   "design": "돌아오는 바람이 0.31초까지 부풀고(띠가 오른다) 0.315초에 여섯 자루가 20ms 안에 '착' 꽂힘(유리 딸깍 + 낮은 틱) +\n    짧은 '쿵' + 결정 울림 꼬리. 돌아오는 시간(config ORIGIN volley_back 0.32초)에 맞춘다."
+  },
+  "origin_rain_fall": {
+   "group": "swing",
+   "target": -14.0,
+   "length": 0.3,
+   "variants": 1,
+   "files": [
+    "origin_rain_fall"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_rain_fall"
+   ],
+   "situation": "검 비: 첫 자루가 내리꽂히기 시작(새 사건, 바닥까지 약 0.25초)",
+   "borrowed": "(없음)",
+   "design": "칼날 떼가 내리꽂히는 휘파람(여럿이 음이 내려감) + 내려가는 바람, 꽂히기 직전(0.25초)이 가장 크다."
+  },
+  "origin_prison": {
+   "group": "boss",
+   "target": -10.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "origin_prison"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_prison"
+   ],
+   "situation": "검 감옥: 여섯 자루가 한 점으로 모여 찌름",
+   "borrowed": "chain_latch_heavy",
+   "design": "모인 순간 여섯 '쨍'이 15ms 안에 겹침(무거운 결정 부딪힘) + 칼날이 서로 긁히는 꼬리 + 무게 '쿵' + 결정 울림."
+  }
+ }
+}

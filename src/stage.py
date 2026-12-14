@@ -638,7 +638,7 @@ class Stage:
             self.wave_timer = config.WAVE_WARN
             assets.play_sound('warn_low')
             for e in self.waves[0]:
-                effects.spawn('f3-surge', e.x, e.y, duration=config.WAVE_WARN)   # F3: 바닥에서 헤이즈가 모여 솟는다 (예전 흰 세로줄·고리)
+                effects.wave_warn(e, config.WAVE_WARN)    # F3-fix: 적 키만 한 헤이즈 기둥이 바닥 표식에서 차오른다 (예전 흰 세로줄·고리)
                 effects.spawn_bloom(e.x, e.y + 40, (255, 96, 96), big=True, life=config.WAVE_WARN, strength=0.8)
             return
         self.wave_timer -= dt
@@ -647,7 +647,7 @@ class Stage:
         self.wave_timer = None
         self.wave_index += 1
         for e in self.waves.pop(0):
-            effects.spawn('f3-appear', e.x, e.y, duration=0.5)          # F3: 헤이즈에서 나타난다 (예전 회색 연기 한 줌)
+            effects.wave_appear(e)                      # F3-fix: 흰 한 장 + 조각이 바깥으로 + 바닥 먼지 (예전 회색 연기 한 줌)
             game_world.add_object(e, game_world.LAYER_ENEMY)
 
     def _spawn_pedestals(self, coord, kind):
@@ -768,6 +768,7 @@ class Stage:
         if rift and items.can_take(p, ped.item_id):
             items.apply(p, ped.item_id)            # 균열방 업그레이드는 두 단계를 한꺼번에
         info = items.ITEMS[ped.item_id]
+        effects.spawn_gain(p)                             # F3-fix: 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)
         if self.on_pickup:                                # 화면 아래 이름·효과 띠 (11/22)
             self.on_pickup(ped.item_id, text)
         else:
@@ -789,6 +790,8 @@ class Stage:
                     other.gone = True
         if ped.mode in ('gold', 'rift'):       # 황금방·균열방은 하나만: 나머지는 사라진다
             for other in self.pedestals:
+                if not other.gone and other is not ped:
+                    effects.spawn('puff', other.x, other.y + 50, duration=0.45)   # F3-fix: 남은 물건이 연기로 사라진다
                 other.gone = True
                 saved['gone'].add(other.slot)
         return True
@@ -821,6 +824,7 @@ class Stage:
             self._advance_wave(dt)                 # v8 물결 전투: 아직 나올 물결이 있다 (방은 잠긴 채)
         elif self.room.locked and self.enemy_count() == 0:
             self.room.locked = False
+            effects.doors_open(self.room)          # F3-fix: 붉은 쇠창살이 부서져 떨어진다
             before = self.gold_rooms_left()
             self.cleared.add(self.coord)
             if self.player is not None:            # 판이 끝날 때 헤이즈 결정 보상에 센다

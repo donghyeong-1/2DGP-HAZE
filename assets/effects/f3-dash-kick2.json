@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-dash-kick2",
+ "frames": 14,
+ "frameSize": [
+  180,
+  76
+ ],
+ "columns": 14,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  120,
+  68
+ ],
+ "scale": 2,
+ "duration": 0.45,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

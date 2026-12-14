@@ -470,7 +470,7 @@ class Player(TileBody):
         """땅에 닿았을 때: 충분히 높은 곳에서 떨어졌으면 착지 소리를 낸다."""
         if self.air_time > 0.25:
             assets.play_sound('land')
-            effects.spawn('dust-land', self.x, self.y, duration=0.3)     # 착지 먼지
+            effects.land_dust(self.x, self.y, self.air_time)               # 착지 먼지 (F3-fix: 높이 떨어질수록 크게)
         self.air_time = 0.0
         if getattr(self, 'bolt_armed', False):                          # v7 진화 '낙뢰 내려찍기'
             self.bolt_armed = False

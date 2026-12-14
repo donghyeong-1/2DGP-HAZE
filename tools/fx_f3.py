@@ -11,7 +11,10 @@ import math
 
 M = None          # make_fx2 모듈 (register에서 받는다)
 
-F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear')
+F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
+            'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
+            'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2',
+            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2', 'f3-door-v', 'f3-door-h', 'f3-gain') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -22,8 +25,8 @@ def _hex(*cs):
 
 
 def _K():
-    from fxkit import CHUNK, EMBER, FLAME, MOTE, PUFF, SHARD, SPARK  # noqa: F401
-    return dict(CHUNK=CHUNK, EMBER=EMBER, FLAME=FLAME, MOTE=MOTE, PUFF=PUFF, SHARD=SHARD, SPARK=SPARK)
+    from fxkit import CHUNK, EMBER, FLAME, MOTE, PUFF, SHARD, SPARK, STREAK  # noqa: F401
+    return dict(CHUNK=CHUNK, EMBER=EMBER, FLAME=FLAME, MOTE=MOTE, PUFF=PUFF, SHARD=SHARD, SPARK=SPARK, STREAK=STREAK)
 
 
 def _oe(t):
@@ -86,6 +89,7 @@ def register(mod):
                      _simple(_surge_setup, _surge_draw))
     E['f3-appear'] = (dict(size=[110, 110], origin=[55, 98], duration=0.5, fps=30, options=dict(ramp='haze', seed=819, ground=0)),
                       _simple(_appear_setup, _none))
+    register_fix(mod)
 
 
 def _none(p, u, R, o, x):
@@ -393,3 +397,676 @@ def _appear_setup(ps, lights, rng, R, o):
         ps.spawn(k['EMBER'], rng.range(-14, 14), -rng.range(4, 36), rng.range(-40, 40), -rng.range(40, 120), rng.range(0.3, 0.5),
                  1.0, delay=rng.range(0.0, 0.12), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
     lights.add(0, -20, 30, (168, 255, 244), 110, 0.14)
+
+
+# =====================================================================================================
+# F3-fix (2026-12-15): 지휘 쪽이 원래 크기 사진으로 본 뒤 "전보다 작고 조용하다"고 짚은 것.
+# =====================================================================================================
+F3FIX_KINDS = ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower')
+KILL_SIZES = {'s': 0.62, 'm': 1.0, 'l': 1.45}
+
+
+def register_fix(mod):
+    E = mod.EFFECTS
+    _simple = mod._simple
+    for key, k in KILL_SIZES.items():
+        R = int(70 * k) + 40
+        E[f'f3-kill-{key}'] = (dict(size=[R * 2, R * 2], origin=[R - int(16 * k), R], duration=0.7, fps=30,
+                                    options=dict(ramp='haze', seed=830 + int(k * 10), k=k, ground=None)),
+                               _simple(_kill_setup, _kill_draw))
+    for kind in F3FIX_KINDS:
+        meta, create = _dissolve_entry(kind)
+        E[f'f3-dis-{kind}'] = (meta, create)
+    E['f3-gk-slam2'] = (dict(size=[440, 230], origin=[220, 200], duration=0.95, fps=30,
+                             options=dict(ramp='ember', seed=817, ground=0)), _simple(_gk2_setup, _gk2_draw))
+    for key, sc in LAND_STEPS.items():
+        w, h = int(128 * sc) // 2 * 2, int(44 * sc) // 2 * 2
+        E[f'f3-land-{key}'] = (dict(size=[w, h], origin=[w // 2, h - 6], duration=0.5, fps=30,
+                                    options=dict(ramp='dust', seed=811, ground=0, sc=sc)),
+                               _post(_simple(_land2_setup, _land2_draw), _break_edges))
+    E['f3-dash-kick2'] = (dict(size=[180, 76], origin=[120, 68], duration=0.45, fps=30, options=dict(ramp='dust', seed=812, ground=0, sc=1.5)),
+                          _post(_simple(_kick2_setup, _kick2_draw), _break_edges))
+    E['f3-heal2'] = (dict(size=[124, 160], origin=[62, 140], duration=1.0, fps=30, options=dict(ramp='haze', seed=816, ground=None)),
+                     _simple(_heal2_setup, _heal2_draw))
+    E['f3-door-v'] = (dict(size=[110, 140], origin=[55, 120], duration=0.9, fps=30, options=dict(ramp='haze', seed=870, ground=0, v=True)),
+                      _simple(_door_setup, _door_draw))
+    E['f3-door-h'] = (dict(size=[150, 160], origin=[75, 50], duration=0.9, fps=30, options=dict(ramp='haze', seed=871, ground=None, v=False)),
+                      _simple(_door_setup, _door_draw))
+    E['f3-gain'] = (dict(size=[150, 150], origin=[75, 110], duration=0.8, fps=30, options=dict(ramp='haze', seed=880, ground=None)),
+                    _simple(_gain_setup, _gain_draw))
+    for key, (H, W) in WAVE_SIZES.items():
+        E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
+                                      options=dict(ramp='haze', seed=850 + H, h=H, w=W, ground=None)),
+                                 _simple(_pillar_setup, _pillar_draw))
+        E[f'f3-burst-in-{key}'] = (dict(size=[W * 4 + 120, H + 90], origin=[W * 2 + 60, H + 60], duration=0.55, fps=30,
+                                        options=dict(ramp='haze', seed=860 + H, h=H, w=W, ground=0)),
+                                   _simple(_burst_in_setup, _burst_in_draw))
+
+
+# ----- 10. 마지막 타가 닿은 순간 (기준점 = 몸 가운데, 오른쪽으로 맞아 날아간다. 게임이 맞은 방향으로 뒤집는다) -----
+#   몸 크기만 한 흰 덩이 한두 장 -> 몸 색(어두운 남보라)·헤이즈 색 조각이 맞은 쪽으로 부채처럼 튄다 -> 헤이즈 불티가 같은 쪽으로 긴 줄을 긋고
+#   -> 몸 자리에서 청록 헤이즈가 새어 올라온다. 흰 것은 가운데 작게만 (주인공 타격 불꽃을 가리지 않게, 빛깔 있는 조각이 주인공).
+def _kill_setup(ps, lights, rng, R, o):
+    k_ = _K()
+    k = o['k']
+    hot, ink = _haze_hot(), _ink()
+    ps.cool_pow = 0.8
+    for _ in range(int(7 * k) + 3):                                # 흰 덩이 (몸 가운데)
+        ps.spawn(k_['FLAME'], rng.range(-6, 6) * k, rng.range(-8, 8) * k, rng.range(-30, 90), rng.range(-50, 50),
+                 rng.range(0.05, 0.1), rng.range(2.2, 3.6) * (0.7 + 0.3 * k), ramp=hot)
+    for _ in range(int(14 * k) + 4):                               # 몸 조각 (맞은 쪽으로)
+        a = rng.range(-0.9, 0.6)
+        sp = rng.range(140, 360) * (0.8 + 0.2 * k)
+        ps.spawn(k_['CHUNK'], rng.range(-6, 6) * k, rng.range(-10, 10) * k, math.cos(a) * sp, math.sin(a) * sp - 60,
+                 rng.range(0.4, 0.7), rng.range(2.0, 3.4) * (0.8 + 0.25 * k), delay=rng.range(0.0, 0.03), ramp=ink[1:])
+    for _ in range(int(10 * k) + 3):                               # 헤이즈 결정 조각 (돌며 날아감)
+        a = rng.range(-1.0, 0.7)
+        sp = rng.range(160, 380)
+        ps.spawn(k_['SHARD'], rng.range(-4, 4) * k, rng.range(-8, 8) * k, math.cos(a) * sp, math.sin(a) * sp - 40,
+                 rng.range(0.3, 0.55), rng.range(0.6, 1.2) * (0.8 + 0.2 * k), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    for _ in range(int(14 * k) + 4):                               # 헤이즈 불티 (맞은 쪽으로 긴 줄)
+        a = rng.range(-0.7, 0.45)
+        sp = rng.range(260, 620)
+        ps.spawn(k_['SPARK'], 0, rng.range(-6, 6) * k, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.14, 0.32), 1.0,
+                 ramp=_hex('#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    for _ in range(int(16 * k) + 4):                               # 새어 나오는 헤이즈 (몸 자리에서 오른다)
+        ps.spawn(k_['FLAME'], rng.range(-12, 14) * k, rng.range(-12, 8) * k, rng.range(-10, 60), -rng.range(40, 110),
+                 rng.range(0.4, 0.7), rng.range(2.2, 3.6) * (0.8 + 0.2 * k), delay=rng.range(0.02, 0.22), ramp=hot[2:7])
+    for _ in range(int(10 * k) + 3):                               # 늦게까지 떠도는 헤이즈 불씨 (오르며 흔들린다)
+        ps.spawn(k_['EMBER'], rng.range(-10, 20) * k, rng.range(-10, 6) * k, rng.range(10, 70), -rng.range(30, 80),
+                 rng.range(0.45, 0.7), 1.0, delay=rng.range(0.05, 0.25), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    lights.add(0, 0, 22 + 16 * k, (168, 255, 244), 130, 0.12)
+    lights.add(10 * k, -4, 34 + 20 * k, (46, 230, 214), 60, 0.4)
+
+
+def _kill_draw(p, u, R, o, x):
+    k = o['k']
+    if u < 0.075:                                                  # 맞은 쪽으로 길게 찢긴 흰 심 (두 장)
+        p.blob(2 * k, 0, 6 * k, WHITE, seed=0.6, rough=0.4)
+        p.blob(12 * k, -2 * k, 3.5 * k, (230, 255, 251), seed=1.4, rough=0.45)
+
+
+# ----- 11. 쓰러진 몸이 흩어진다: 그 적의 쓰러진 그림 픽셀로 굽는다 (기준점 = 발밑, 그림과 같은 자리) -----
+#   흩어지는 앞줄이 머리(위)에서 발(아래)로 내려간다. 앞줄에 닿은 픽셀은 한 장 희게 달았다가 청록 헤이즈 알갱이가 되어 위로 말려 올라가며
+#   (점점 빨라지고 좌우로 흔들림) 식어 사라진다. 일부는 재가 되어 아래로 떨어진다. 앞줄을 따라 청록 빛이 흐른다. (pixelfx disintegrate의 박자)
+def _dissolve_entry(kind):
+    import os
+    import sys
+    from PIL import Image
+    import numpy as np
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(root, 'src'))
+    import sprites
+    nm, _ = sprites.resolve(f'enemy_{kind}_death', 3)
+    n = sprites.FRAMES[nm][0]
+    im = Image.open(os.path.join(root, 'assets', sprites.path(nm, n))).convert('RGBA')
+    W, H = im.size
+    dx, foot = sprites.place(nm, n, W, H, 1)
+    pvx, pvy = W // 2 - dx, H - foot                               # 화면 px, 그림 왼쪽 위 기준 (발밑)
+    a = np.array(im)[::2, ::2]                                     # 도트 2px -> 1칸
+    m = a[:, :, 3] > 128
+    ys, xs = np.nonzero(m)
+    cols = a[ys, xs, :3].astype(int)
+    # 게임은 시체 밑에 테두리를 깐다 (sprites.draw_outline: 테두리를 가진 v6 그림은 밝은 선 1칸, 아니면 검은 테두리 1칸).
+    # 흩어지기 시작할 때 윤곽이 갑자기 사라지지 않게 같이 굽는다
+    edge = sprites.RIM_COLOR if nm in getattr(sprites, 'OWN_OUTLINE', ()) else sprites.OUTLINE_COLOR
+    if True:
+        mp = np.pad(m, 1)
+        ring = (mp[:-2, 1:-1] | mp[2:, 1:-1] | mp[1:-1, :-2] | mp[1:-1, 2:]) & ~m
+        oy, ox = np.nonzero(ring)
+        ys, xs = np.concatenate([ys, oy]), np.concatenate([xs, ox])
+        cols = np.concatenate([cols, np.tile(np.array(edge[:3]), (len(oy), 1))])
+    lx, ly = xs - pvx // 2, ys - pvy // 2                          # 발밑 기준 논리 좌표 (y 아래)
+    x0, x1, y0, y1 = lx.min(), lx.max(), ly.min(), ly.max()
+    ml, mr, mt, mb = 18, 34, 76, 6
+    size = [int(x1 - x0 + 1 + ml + mr), int(y1 - y0 + 1 + mt + mb)]
+    origin = [int(-x0 + ml), int(-y0 + mt)]
+    pix = dict(x=lx.astype(float), y=ly.astype(float), c=cols, top=float(y0), bot=float(y1))
+    meta = dict(size=size, origin=origin, duration=1.0, fps=30, options=dict(ramp='haze', seed=840 + len(kind), kind=kind))
+
+    def create(o):
+        return _Dissolve(pix, o['seed'])
+    return meta, create
+
+
+class _Dissolve:
+    SWEEP = 0.42                                                   # 앞줄이 머리에서 발까지 내려가는 시간
+
+    def __init__(self, pix, seed):
+        import numpy as np
+        rs = np.random.RandomState(seed)
+        self.np = np
+        self.x0, self.y0, self.c = pix['x'], pix['y'], pix['c']
+        n = len(self.x0)
+        span = max(1.0, pix['bot'] - pix['top'])
+        self.t0 = 0.04 + self.SWEEP * (self.y0 - pix['top']) / span + rs.uniform(-0.05, 0.05, n)   # 들쭉날쭉한 앞줄
+        self.life = rs.uniform(0.35, 0.62, n)
+        self.v0 = rs.uniform(10, 40, n)
+        self.acc = rs.uniform(150, 290, n)
+        self.wind = rs.uniform(-12, 34, n)
+        self.amp = rs.uniform(2, 7, n)
+        self.freq = rs.uniform(7, 13, n)
+        self.ph = rs.uniform(0, 6.3, n)
+        self.ash = rs.uniform(0, 1, n) < 0.1                       # 재: 아래로 떨어진다
+        self.flash = rs.uniform(0, 1, n) < 0.35                    # 앞줄에서 희게 다는 것 (전부 달면 흰 띠가 된다)
+        self.keep = rs.uniform(0, 1, n) < 0.72                     # 알갱이가 되어 보이는 것 (나머지는 바로 사라짐: 너무 빽빽하지 않게)
+        self.t = 0.0
+        self.top, self.bot = pix['top'], pix['bot']
+        self.ramp = np.array([(255, 255, 255), (168, 255, 244), (46, 230, 214), (20, 176, 176), (14, 127, 147), (11, 63, 82)])
+
+    def update(self, dt):
+        self.t += dt
+
+    def draw(self, p):
+        np = self.np
+        t = self.t
+        body = t < self.t0
+        hot = (t >= self.t0) & (t < self.t0 + 0.035) & self.flash
+        age = t - self.t0
+        fly = (age >= 0.035) & (age < self.life) & self.keep
+        # 남은 몸
+        self._put(p, self.x0[body], self.y0[body], self.c[body])
+        # 앞줄: 흰 한 장
+        self._put(p, self.x0[hot], self.y0[hot], np.full((hot.sum(), 3), 255))
+        # 날아가는 알갱이
+        g = age[fly] - 0.035
+        up = np.where(self.ash[fly], -1.0, 1.0)
+        yy = self.y0[fly] - up * (self.v0[fly] * g + 0.5 * self.acc[fly] * g * g) * np.where(self.ash[fly], 0.35, 1.0)
+        xx = self.x0[fly] + self.wind[fly] * g + self.amp[fly] * np.sin(self.freq[fly] * g + self.ph[fly]) * np.minimum(1, g * 6)
+        u = g / (self.life[fly] - 0.035)
+        idx = np.minimum(len(self.ramp) - 1, 1 + (u * (len(self.ramp) - 1)).astype(int))
+        cols = self.ramp[idx]
+        ashc = np.array([(70, 60, 90)])
+        cols = np.where(self.ash[fly][:, None], ashc, cols)
+        self._put(p, xx, yy, cols)
+        # 앞줄을 따라 흐르는 빛
+        f = (t - 0.04) / self.SWEEP
+        if 0 <= f <= 1.05:
+            fy = self.top + f * (self.bot - self.top)
+            row = self.x0[np.abs(self.y0 - fy) < 1.5]
+            if len(row):
+                for gx in np.linspace(row.min(), row.max(), max(2, int((row.max() - row.min()) / 14) + 1)):
+                    p.glow(gx, fy, 12, (46, 230, 214), 55)
+        if 0.04 < t < 0.6:
+            for gx, gy in zip(xx[::18], yy[::18]):
+                p.glow(gx, gy, 4, (46, 230, 214), 18)
+
+    def _put(self, p, xs, ys, cols):
+        np = self.np
+        if len(xs) == 0:
+            return
+        c = np.floor(xs + p.ox).astype(int)
+        r = np.floor(ys + p.oy).astype(int)
+        ok = (c >= 0) & (c < p.w) & (r >= 0) & (r < p.h)
+        p.rgb[r[ok], c[ok]] = np.asarray(cols)[ok]
+        p.on[r[ok], c[ok]] = True
+
+
+# ----- 12. 물결 예고: 다음 적이 설 자리에 그 적 키만 한 헤이즈 기둥이 아래에서부터 찬다 (기준점 = 발밑, 0.6초) -----
+#   바닥에 적 너비만 한 표식(붉은 기 도는 헤이즈 조각이 납작하게 깜박이며 모인다) -> 기둥이 발에서 머리 높이까지 차오른다
+#   (덩이를 쌓아 테두리가 울퉁불퉁, 꼭대기가 가장 밝다, 옆으로 혀가 날름) -> 끝 무렵 기둥 심이 하얘진다. 노랑은 쓰지 않는다 (노랑은 적 공격 예고).
+WAVE_SIZES = {'s': (22, 18), 'm': (54, 22), 'l': (66, 26)}      # (기둥 높이, 바닥 표식 반너비) 논리 px
+
+
+def _pillar_setup(ps, lights, rng, R, o):
+    k = _K()
+    H, W = o['h'], o['w']
+    hot = _haze_hot()
+    ps.cool_pow = 0.9
+    for i in range(int(W * 0.9)):                                  # 바닥 표식으로 기어 모이는 조각 (납작, 붉은 기)
+        a = TAU * (i + rng.range(0, 0.9)) / int(W * 0.9)
+        r = rng.range(W * 1.1, W * 1.6)
+        x0, y0 = math.cos(a) * r, math.sin(a) * r * 0.16 - 1
+        t = rng.range(0.25, 0.45)
+        ps.spawn(k['FLAME'], x0, y0, -x0 / t * 0.55, -y0 / t * 0.55, t, rng.range(1.0, 1.7), delay=rng.range(0.0, 0.15),
+                 ramp=_hex('#ffd8d8', '#ff8a8a', '#e0485a', '#2ee6d6', '#0e7f93', '#0b3f52') if i % 3 == 0 else hot[2:7])
+    for _ in range(int(H * 0.9)):                                  # 기둥을 타고 오르는 불씨
+        ps.spawn(k['EMBER'], rng.range(-W * 0.4, W * 0.4), -rng.range(0, H * 0.4), rng.range(-14, 14), -rng.range(60, 160),
+                 rng.range(0.3, 0.55), 1.0, delay=rng.range(0.0, 0.45), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    lights.add(0, -H * 0.5, H * 0.6 + 14, (46, 230, 214), 55, 0.6)
+
+
+def _pillar_draw(p, u, R, o, x):
+    import random as _r
+    H, W = o['h'], o['w']
+    T = 0.6
+    f = _oe(min(1.0, u / (T * 0.8)))                               # 찬 높이 (빨리 오르다 머리에서 멎는다)
+    top = H * f
+    rr = _r.Random(int(u * 30) * 7919 + o['seed'])                 # 프레임마다 다른 일렁임 (구운 시트라 그대로 남는다)
+    cw = max(4.0, W * 0.34)                                        # 기둥 반너비
+    # 바닥 표식: 납작한 고리 모양으로 놓인 덩이들 (고른 원이 되지 않게 흩는다)
+    n = int(W * 0.7)
+    for i in range(n):
+        a = TAU * (i + rr.uniform(0, 0.6)) / n
+        r = W * (0.9 + rr.uniform(-0.12, 0.12))
+        c = (224, 72, 90) if i % 4 == 0 else (46, 230, 214) if i % 2 else (14, 127, 147)
+        p.blob(math.cos(a) * r, math.sin(a) * r * 0.18 - 1, 1.1 + rr.uniform(0, 0.8), c, seed=rr.uniform(0, 9), rough=0.5)
+    p.glow_ring(0, -1, W * 0.9, 3, (46, 230, 214), 40 + 40 * f, sy=0.18)
+    # 기둥: 아래에서 위로 덩이를 쌓는다 (어두운 바깥 -> 밝은 심). 바깥 덩이는 듬성듬성 (속이 비치는 아지랑이)
+    g = min(1.0, max(0.0, (u - T * 0.6) / (T * 0.35)))             # 끝 무렵 심이 밝아지는 정도
+    y = 0.0
+    while y < top:
+        w = cw * (0.7 + 0.45 * rr.random())
+        xo = rr.uniform(-2.0, 2.0) + math.sin(y * 0.35 + u * 14) * 1.2
+        if rr.random() < 0.75:
+            p.blob(xo, -y, w, (11, 63, 82), seed=rr.uniform(0, 9), rough=0.65)
+        p.blob(xo * 0.6, -y, w * 0.62, (14, 127, 147), seed=rr.uniform(0, 9), rough=0.6)
+        p.blob(xo * 0.3, -y, w * (0.3 + 0.2 * g), (46, 230, 214) if g < 0.5 else (168, 255, 244), seed=rr.uniform(0, 9), rough=0.5)
+        if rr.random() < 0.22:                                     # 옆으로 날름이는 혀
+            sd = rr.choice((-1, 1))
+            p.blob(sd * (w + 1.5), -y - 2, 1.0 + rr.random() * 1.4, (14, 127, 147), seed=rr.uniform(0, 9), rough=0.7)
+        y += 2.4 + rr.random() * 1.6
+    # 꼭대기: 차오르는 머리가 가장 밝다 (불꽃처럼 일렁, 별 모양이 되지 않게 작고 거칠게)
+    for i in range(3):
+        p.blob(rr.uniform(-cw * 0.4, cw * 0.4), -top - rr.uniform(0, 3), cw * 0.32, (168, 255, 244), seed=rr.uniform(0, 9), rough=0.7)
+    p.blob(0, -top + 1, cw * 0.2, WHITE, seed=rr.uniform(0, 9), rough=0.6)
+    p.glow_line(0, 0, 0, -top, cw + 6, (46, 230, 214), 40 + 40 * g)
+    p.glow(0, -top, cw + 8, (168, 255, 244), 55)
+
+
+# ----- 13. 물결 등장: 기둥 자리에서 적이 나타난다 (기준점 = 발밑, 0.55초) -----
+#   몸 크기 흰 기둥 한 장 -> 몸 조각·헤이즈 조각이 바깥으로 터진다 -> 바닥 먼지가 양옆으로 -> 헤이즈 연기가 몸 둘레로 부풀며 흩어진다.
+def _burst_in_setup(ps, lights, rng, R, o):
+    k = _K()
+    H, W = o['h'], o['w']
+    s = H / 54
+    hot = _haze_hot()
+    smoke = _hex('#a8d8dc', '#78aab4', '#5a8a96', '#43707e', '#335a68', '#26485a', '#1c3848')
+    dust = _cool_dust()
+    ink = _ink()
+    ps.cool_pow = 0.8
+    for _ in range(int(18 * s) + 6):                               # 바깥으로 터지는 몸 조각
+        a = rng.range(0, TAU)
+        sp = rng.range(120, 300) * (0.7 + 0.3 * s)
+        ps.spawn(k['CHUNK'], rng.range(-W * 0.3, W * 0.3), -rng.range(H * 0.15, H * 0.85), math.cos(a) * sp, math.sin(a) * sp * 0.8 - 70,
+                 rng.range(0.35, 0.55), rng.range(1.8, 3.0), ramp=ink[1:])
+    for _ in range(int(14 * s) + 4):
+        a = rng.range(0, TAU)
+        sp = rng.range(150, 340)
+        ps.spawn(k['SHARD'], rng.range(-W * 0.3, W * 0.3), -rng.range(H * 0.15, H * 0.85), math.cos(a) * sp, math.sin(a) * sp * 0.8 - 40,
+                 rng.range(0.3, 0.5), rng.range(0.7, 1.2), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    for i in range(int(16 * s) + 6):                               # 몸 둘레로 부푸는 헤이즈 연기
+        a = rng.range(0, TAU)
+        sp = rng.range(20, 150)
+        ps.spawn(k['FLAME'], rng.range(-W * 0.3, W * 0.3), -rng.range(H * 0.1, H * 0.8), math.cos(a) * sp, math.sin(a) * sp * 0.7 - 25,
+                 rng.range(0.28, 0.5), rng.range(2.4, 4.2) * (0.75 + 0.25 * s), delay=rng.range(0.02, 0.08), ramp=smoke)
+    for side in (-1, 1):                                           # 바닥 먼지
+        for _ in range(int(5 * s) + 3):
+            ps.spawn(k['FLAME'], side * rng.range(2, W * 0.6), -rng.range(0.5, 3), side * rng.range(90, 260), -rng.range(10, 50),
+                     rng.range(0.26, 0.42), rng.range(2.0, 3.2), delay=rng.range(0.0, 0.04), ramp=dust[1:6])
+        ps.burst(k['MOTE'], side * W * 0.4, -2, int(5 * s) + 2, (80, 220), (0.15, 0.3), spread=0.5, aim=0 if side > 0 else math.pi, up=40)
+    for _ in range(int(14 * s) + 4):
+        ps.spawn(k['EMBER'], rng.range(-W * 0.5, W * 0.5), -rng.range(4, H), rng.range(-40, 40), -rng.range(40, 120), rng.range(0.3, 0.55),
+                 1.0, delay=rng.range(0.0, 0.12), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    lights.add(0, -H * 0.5, H * 0.6 + 20, (168, 255, 244), 120, 0.14)
+
+
+def _burst_in_draw(p, u, R, o, x):
+    H, W = o['h'], o['w']
+    if u < 0.045:                                                  # 흰 한 장: 몸 크기의 기둥
+        cw = max(4.0, W * 0.5)
+        y = 0.0
+        i = 0
+        while y < H:
+            p.blob(0, -y, cw * (1 - 0.25 * y / H), WHITE, seed=i * 1.7, rough=0.45)
+            y += 4
+            i += 1
+        p.glow_line(0, 0, 0, -H, cw + 10, (168, 255, 244), 110)
+
+
+# ----- 14. 문지기 방패 내려찍기 (큰 판, 기준점 = 닿은 바닥) -----
+#   F3 판(흰 가시·흰 덩이·흙먼지) 위에, 문지기 몸(주인공 두 배)에 맞춘 것을 더한다:
+#   바닥을 따라 양옆으로 달리는 흙먼지 벽(키 20~30px, 앞머리가 가장 진하다) + 그 앞에서 낮게 통통 튀는 돌 조각
+#   + 닿은 자리의 바닥 갈라짐(어두운 금이 갈래로 뻗었다가 천천히 옅어진다) + 높이 솟았다 떨어지는 굵은 파편 + 늦게 퍼지는 큰 먼지.
+def _gk2_setup(ps, lights, rng, R, o):
+    k = _K()
+    extra = _gk_setup(ps, lights, rng, R, o)
+    import fx_e3
+    dusty = fx_e3._dusty()
+    stone = _stone()
+    for side in (-1, 1):
+        for i in range(26):                                        # 달리는 흙먼지 벽: 늦게 날수록 멀리서 일어난다 (벽이 바닥을 따라 간다)
+            d = rng.range(0.0, 0.2)
+            x0 = side * (10 + 600 * d)
+            ps.spawn(k['FLAME'], x0, -rng.range(1, 6), side * rng.range(60, 160), -rng.range(20, 90), rng.range(0.3, 0.5),
+                     rng.range(3.0, 5.2) * (1.15 - d * 1.6), delay=d, ramp=dusty[1:])
+        for _ in range(10):                                        # 낮게 튀는 돌 (바닥에 닿으면 한 번 더 튄다)
+            ps.spawn(k['CHUNK'], side * rng.range(8, 30), -rng.range(2, 6), side * rng.range(160, 420), -rng.range(60, 160),
+                     rng.range(0.45, 0.75), rng.range(1.6, 2.8), delay=rng.range(0.0, 0.08), ramp=stone)
+        ps.burst(k['MOTE'], side * 14, -2, 10, (200, 480), (0.2, 0.4), spread=0.25, aim=0 if side > 0 else math.pi, up=30)
+    for _ in range(9):                                             # 높이 솟는 굵은 파편
+        a = -math.pi / 2 + rng.range(-0.7, 0.7)
+        sp = rng.range(260, 440)
+        ps.spawn(k['CHUNK'], rng.range(-14, 14), -rng.range(2, 8), math.cos(a) * sp, math.sin(a) * sp, rng.range(0.6, 0.85),
+                 rng.range(2.8, 4.2), ramp=stone)
+    for _ in range(8):                                             # 늦게 퍼지는 큰 먼지 (양옆으로 낮게)
+        side = rng.pick((-1, 1))
+        ps.spawn(k['FLAME'], side * rng.range(20, 90), -rng.range(6, 18), side * rng.range(20, 60), -rng.range(15, 40),
+                 rng.range(0.55, 0.8), rng.range(5.5, 8.0), delay=rng.range(0.15, 0.3), ramp=dusty[4:])
+    cracks = []                                                    # 바닥 금: 닿은 자리에서 양옆·아래로 갈래
+    for side in (-1, 1):
+        for b in range(3):
+            pts = [(side * rng.range(2, 6), 0.0)]
+            x, y = pts[0]
+            ln = rng.range(30, 70) * (1.0 if b == 0 else 0.6)
+            while abs(x) < ln:
+                x += side * rng.range(4, 9)
+                y = max(0.0, min(16.0, y + rng.range(-2, 3.5) + (1.2 if b else 0.3)))
+                pts.append((x, y))
+            cracks.append(pts)
+    extra = dict(extra or {}, cracks=cracks)
+    lights.add(0, -6, 90, (255, 230, 190), 120, 0.18)
+    return extra
+
+
+def _gk2_draw(p, u, R, o, x):
+    for pts in x['cracks']:                                        # 금: 빨리 뻗었다가 천천히 옅어진다 (밝은 가장자리 한 줄)
+        grow = min(1.0, u / 0.08)
+        n = max(2, int(len(pts) * grow))
+        fade = max(0.0, 1.0 - max(0.0, u - 0.35) / 0.45)
+        if fade <= 0:
+            continue
+        c_in = (int(20 + 60 * (1 - fade)), int(18 + 60 * (1 - fade)), int(26 + 70 * (1 - fade)))
+        for (x0, y0), (x1, y1) in zip(pts[:n - 1], pts[1:n]):
+            if u < 0.12:
+                p.line(x0, y0 - 1, x1, y1 - 1, (255, 236, 200), 1)
+            p.line(x0, y0, x1, y1, c_in, 2 if abs(x0) < 20 else 1)
+    _gk_draw(p, u, R, o, x)
+
+
+# ----- 15. 착지·대시 먼지 F3-fix: 1.5배, 첫 장을 더 밝게, 높이 떨어질수록 한 단계씩 크게, 덩이 가장자리를 깨서 낱알을 섞는다 -----
+#   솜뭉치처럼 보이던 까닭: 둥근 덩이의 매끈한 테두리. 다 그린 뒤 테두리 픽셀 일부를 지우고 그중 몇을 바깥으로 한두 칸 흩뿌린다.
+LAND_STEPS = {'1': 1.5, '2': 1.9, '3': 2.35}                     # 1 = 보통(살짝 뛰어도), 2 = 높이, 3 = 아주 높이 (F3 대비 배율)
+
+
+def _post(create, post):
+    def wrapped(o):
+        inner = create(o)
+        st = dict(t=0.0)
+
+        class F:
+            def update(self, dt):
+                st['t'] += dt
+                inner.update(dt)
+
+            def draw(self, p):
+                inner.draw(p)
+                post(p, st['t'], o)
+        return F()
+    return wrapped
+
+
+def _break_edges(p, t, o):
+    import numpy as np
+    on = p.on
+    if not on.any():
+        return
+    rs = np.random.RandomState(int(t * 30 + 0.5) * 131 + o['seed'])
+    inner = on.copy()
+    inner[1:, :] &= on[:-1, :]
+    inner[:-1, :] &= on[1:, :]
+    inner[:, 1:] &= on[:, :-1]
+    inner[:, :-1] &= on[:, 1:]
+    edge = on & ~inner
+    ys, xs = np.nonzero(edge)
+    if len(ys) == 0:
+        return
+    kill = rs.uniform(0, 1, len(ys)) < o.get('erode', 0.45)
+    ky, kx = ys[kill], xs[kill]
+    cols = p.rgb[ky, kx].copy()
+    on[ky, kx] = False
+    fly = rs.uniform(0, 1, len(ky)) < 0.35                         # 지운 것 일부를 바깥으로 한두 칸 (낱알)
+    if fly.any():
+        cy, cx = np.nonzero(on)
+        my, mx = (cy.mean(), cx.mean()) if len(cy) else (ky.mean(), kx.mean())
+        dy, dx = ky[fly] - my, kx[fly] - mx
+        n = np.maximum(1e-3, np.hypot(dx, dy))
+        step = rs.randint(1, 4, fly.sum())
+        ny = np.clip(np.round(ky[fly] + dy / n * step).astype(int), 0, p.h - 1)
+        nx = np.clip(np.round(kx[fly] + dx / n * step).astype(int), 0, p.w - 1)
+        free = ~on[ny, nx]
+        on[ny[free], nx[free]] = True
+        p.rgb[ny[free], nx[free]] = cols[fly][free]
+
+
+def _land2_setup(ps, lights, rng, R, o):
+    k = _K()
+    s = o['sc']
+    dust, pale = _cool_dust(), _pale()
+    ps.cool_pow = 1.3
+    for side in (-1, 1):
+        for _ in range(int(3 * s)):
+            ps.spawn(k['FLAME'], side * rng.range(1, 6) * s, -rng.range(0.5, 2), side * rng.range(150, 330) * s, -rng.range(0, 25) * s,
+                     rng.range(0.07, 0.12), rng.range(1.4, 2.2) * s ** 0.7, ramp=pale)
+        for _ in range(int(rng.range(13, 16) * s)):
+            sp = rng.range(0.25, 1.0)
+            ps.spawn(k['FLAME'], side * rng.range(2, 10) * s, -rng.range(0.5, 4), side * 290 * sp * s, -rng.range(15, 80) * (1.1 - sp) * s,
+                     rng.range(0.3, 0.5), rng.range(2.2, 3.8) * s ** 0.7, delay=rng.range(0.0, 0.05), ramp=dust[1:6])
+        for _ in range(int(3 * s)):
+            ps.spawn(k['FLAME'], side * rng.range(4, 14) * s, -rng.range(2, 6), side * rng.range(25, 80) * s, -rng.range(20, 50) * s,
+                     rng.range(0.34, 0.5), rng.range(3.4, 4.8) * s ** 0.7, delay=rng.range(0.04, 0.1), ramp=dust[2:7])
+        for _ in range(1 + int(rng.range(0, 2.2) * s)):
+            a = -math.pi / 2 + side * rng.range(0.5, 1.1)
+            sp = rng.range(110, 200) * s ** 0.8
+            ps.spawn(k['CHUNK'], side * rng.range(2, 8), -1, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.34, 0.5), 1.0 + 0.3 * (s - 1.5),
+                     ramp=_stone()[1:])
+        ps.burst(k['MOTE'], side * 5, -2, int(6 * s), (70 * s, 220 * s), (0.14, 0.3), spread=0.7, aim=0 if side > 0 else math.pi, up=40,
+                 ramp=dust[:4])
+    lights.add(0, -2, 26 * s, (210, 225, 240), 75, 0.14)
+
+
+def _land2_draw(p, u, R, o, x):
+    s = o['sc']
+    if u < 0.075:                                                  # 닿는 순간: 두꺼운 흰 줄 + 발밑 흰 덩이 (두 장)
+        w = (6 + 20 * _oe(u / 0.06)) * s
+        p.line(-w, 0, w, 0, (190, 204, 220), 2)
+        p.line(-w * 0.6, -1, w * 0.6, -1, WHITE, 2)
+        p.blob(0, -2, 3.5 * s * (1.0 if u < 0.04 else 0.7), WHITE, seed=0.7, rough=0.45)
+
+
+def _kick2_setup(ps, lights, rng, R, o):
+    k = _K()
+    s = o['sc']
+    dust, pale = _cool_dust(), _pale()
+    ps.cool_pow = 1.3
+    for _ in range(5):
+        ps.spawn(k['FLAME'], -rng.range(0, 6), -rng.range(0.5, 3), -rng.range(150, 300) * s, -rng.range(10, 60) * s, rng.range(0.07, 0.11),
+                 rng.range(1.5, 2.3) * s ** 0.7, ramp=pale)
+    for i in range(int(17 * s)):
+        a = math.pi + 0.05 + 0.55 * (i + rng.range(0, 1)) / int(17 * s)
+        sp = rng.range(120, 360) * s
+        ps.spawn(k['FLAME'], -rng.range(0, 8), -rng.range(0.5, 3), math.cos(a) * sp, math.sin(a) * sp, rng.range(0.24, 0.44),
+                 rng.range(2.0, 3.4) * s ** 0.7, delay=rng.range(0.0, 0.05), ramp=dust[1:6])
+    for _ in range(5):
+        ps.spawn(k['FLAME'], -rng.range(8, 16) * s, -rng.range(3, 6), -rng.range(20, 60) * s, -rng.range(20, 40), rng.range(0.3, 0.44),
+                 rng.range(3.0, 4.2) * s ** 0.7, delay=rng.range(0.04, 0.09), ramp=dust[2:7])
+    for _ in range(4):
+        a = math.pi + rng.range(0.35, 0.9)
+        sp = rng.range(140, 260) * s ** 0.8
+        ps.spawn(k['CHUNK'], -rng.range(0, 6), -1, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.3, 0.46), 1.0, ramp=_stone()[1:])
+    ps.burst(k['MOTE'], -4, -2, 10, (80 * s, 260 * s), (0.12, 0.28), spread=0.6, aim=math.pi + 0.25, up=30, ramp=dust[:5])
+    lights.add(-4, -2, 18 * s, (210, 225, 240), 50, 0.1)
+
+
+def _kick2_draw(p, u, R, o, x):
+    s = o['sc']
+    if u < 0.07:
+        w = (4 + 14 * _oe(u / 0.05)) * s
+        p.line(-w, 0, 2, 0, (190, 204, 220), 2)
+        p.line(-w * 0.55, -1, 1, -1, WHITE, 2)
+        p.blob(-2, -2, 3.0 * s * (1.0 if u < 0.04 else 0.7), WHITE, seed=1.9, rough=0.45)
+
+
+# ----- 16. 회복 F3-fix: 각성 기운(청록, 몸에 붙은 불길)에 묻히지 않게 몸 바깥에서 읽히도록 (기준점 = 발밑) -----
+#   발밑을 도는 고리: 밝은 머리가 납작한 타원을 두 바퀴 돌며 꼬리를 끌고, 머리가 지난 자리에서 굵은 알갱이가 솟는다
+#   -> 몸 바깥(기운보다 넓은 자리)으로 굵은 초록 알갱이가 오른다 -> 더하기 표시는 몸 바깥 높이에서 떠오른다.
+#   색은 각성 청록과 갈리는 연두·초록 (노랑은 쓰지 않는다).
+def _lime():
+    return _hex('#ffffff', '#eaffdc', '#b8ff9a', '#7cf06a', '#3cc45a', '#1f8a3c', '#125a28', '#0a3518')
+
+
+HEAL_RX, HEAL_RY, HEAL_TURNS = 32, 8, 2.0
+
+
+def _heal_ang(t, T):
+    """고리 머리의 각도: 고른 빠르기로 돌다가 끝에서 조금 늦춘다 (한쪽에 멎어 일자로 보이지 않게)."""
+    f = min(1.0, t / T)
+    return TAU * HEAL_TURNS * (f - 0.15 * f * f) / 0.85 + 0.3
+
+
+def _heal2_setup(ps, lights, rng, R, o):
+    k = _K()
+    L = _lime()
+    ps.cool_pow = 1.1
+    T = 0.75
+    for i in range(46):                                            # 고리 머리가 지나는 자리에서 솟는 알갱이
+        t = T * i / 46
+        a = _heal_ang(t, T)
+        x0, y0 = math.cos(a) * HEAL_RX, math.sin(a) * HEAL_RY - 2
+        ps.spawn(k['FLAME'], x0, y0, rng.range(-8, 8), -rng.range(50, 130), rng.range(0.3, 0.55), rng.range(1.2, 2.0),
+                 delay=t, ramp=L[1:7])
+    for side in (-1, 1):                                           # 몸 바깥으로 오르는 굵은 알갱이
+        for _ in range(12):
+            ps.spawn(k['FLAME'], side * rng.range(20, 34), -rng.range(0, 30), side * rng.range(0, 14), -rng.range(80, 170),
+                     rng.range(0.4, 0.7), rng.range(1.3, 2.2), delay=rng.range(0.05, 0.55), ramp=L[1:7])
+    for _ in range(30):
+        x0 = rng.pick((-1, 1)) * rng.range(18, 38)
+        ps.spawn(k['EMBER'], x0, -rng.range(0, 40), rng.range(-14, 14), -rng.range(60, 150), rng.range(0.5, 0.85), 1.0,
+                 delay=rng.range(0.0, 0.6), ramp=[L[5], L[4], L[3], L[2], WHITE])
+    lights.add(0, -2, 44, (124, 240, 120), 90, 0.5)
+    lights.add(0, -40, 50, (100, 220, 110), 45, 0.9)
+
+
+HEAL_PLUS = ((-36, -40, 0.1), (34, -58, 0.24), (-30, -78, 0.38), (38, -88, 0.5))
+
+
+def _heal2_draw(p, u, R, o, x):
+    L = _lime()
+    T = 0.75
+    if u < T + 0.2:                                                # 도는 고리 (머리 + 꼬리)
+        fade = 1.0 if u < T else max(0.0, 1 - (u - T) / 0.2)
+        head = _heal_ang(u, T)
+        n = 22
+        for i in range(n):
+            a = head - i * 0.14
+            f = 1 - i / n
+            r = (2.2 * f + 0.6) * fade
+            if r < 0.5:
+                continue
+            c = WHITE if i < 2 else L[2] if i < 7 else L[3] if i < 14 else L[4]
+            p.blob(math.cos(a) * HEAL_RX, math.sin(a) * HEAL_RY - 2, r, c, seed=i * 1.3 + u, rough=0.5)
+        p.glow(math.cos(head) * HEAL_RX, math.sin(head) * HEAL_RY - 2, 10, (184, 255, 154), 70 * fade)
+        p.glow_ring(0, -2, HEAL_RX, 3, (124, 240, 106), 35 * fade, sy=HEAL_RY / HEAL_RX)
+    for px0, py0, t0 in HEAL_PLUS:                                 # 몸 바깥 높이의 더하기
+        t = (u - t0) / 0.5
+        if t < 0 or t > 1:
+            continue
+        y = py0 - 22 * _oe(t)
+        c = WHITE if t < 0.25 else L[2] if t < 0.65 else L[3]
+        arm = 4 if t < 0.6 else 3
+        if t > 0.85 and int(u * 30) % 2:
+            continue
+        p.line(px0 - arm, y, px0 + arm, y, L[5], 4)                # 어두운 테두리 (밝은 방·기운 위에서도 읽히게)
+        p.line(px0, y - arm, px0, y + arm, L[5], 4)
+        p.line(px0 - arm, y, px0 + arm, y, c, 2)
+        p.line(px0, y - arm, px0, y + arm, c, 2)
+        p.glow(px0, y, 7, (124, 240, 106), 50 * (1 - t))
+
+
+# ----- 17. 방을 깨면 잠긴 문의 붉은 쇠창살이 부서진다 (예전: 그림만 바뀌었다) -----
+#   v = 옆문(1칸 x 3칸, 기준점 = 문 아래 가운데), h = 위·아래 문(3칸 x 1칸, 기준점 = 문 칸 아래 가운데).
+#   창살 자리에 붉은 흰 빛 한 장 -> 창살이 쇳조각으로 끊겨 떨어지며 바닥에서 튄다(붉게 달았다 식는다) -> 붉은 불티 몇 개
+#   -> 문틀에서 흙먼지가 떨어진다 -> 문 너머 청록 빛 알갱이가 새어 든다.
+def _bars():
+    return _hex('#141016', '#2a2026', '#44303a', '#6a3a46', '#a04a58')       # 쇳조각: 어두운 쇠에 붉은 기 (분홍 종이 조각처럼 보이지 않게)
+
+
+def _door_setup(ps, lights, rng, R, o):
+    k = _K()
+    v = o['v']
+    dust = _cool_dust()
+    bar = _bars()
+    ps.cool_pow = 1.0
+    xs = (-9, 0, 9) if v else tuple(range(-40, 41, 10))           # 창살 줄 (옆문은 세로 셋, 위아래 문은 가로로 촘촘히)
+    for bx in xs:
+        n = 7 if v else 2
+        for j in range(n):
+            y0 = -(j + 0.5) * (90 / n) if v else -rng.range(4, 26)
+            ps.spawn(k['CHUNK'], bx + rng.range(-2, 2), y0, rng.range(-50, 50), rng.range(-90, 10), rng.range(0.6, 0.9),
+                     rng.range(2.6, 3.8), delay=rng.range(0.0, 0.06), ramp=bar)
+    for bx in xs:                                                  # 끊기는 순간 창살 자리의 붉은 흰 덩이 (불덩이라 테두리가 울퉁불퉁)
+        for j in range(5 if v else 2):
+            y0 = -(j + 0.5) * 18 if v else -rng.range(6, 24)
+            ps.spawn(k['FLAME'], bx + rng.range(-1, 1), y0, rng.range(-20, 20), rng.range(-20, 20), rng.range(0.06, 0.1),
+                     rng.range(1.6, 2.4), ramp=_hex('#ffffff', '#ffe0e4', '#ffb0b8', '#e05060', '#6a2030'))
+    for _ in range(14):                                            # 붉은 불티
+        a = rng.range(0, TAU)
+        sp = rng.range(120, 300)
+        ps.spawn(k['SPARK'], rng.range(-10, 10) if v else rng.range(-40, 40), -rng.range(10, 80) if v else -rng.range(4, 26),
+                 math.cos(a) * sp, math.sin(a) * sp, rng.range(0.12, 0.24), 1.0, ramp=_hex('#6a2030', '#e05060', '#ffc0c8', '#ffffff'))
+    for _ in range(12):                                            # 문틀에서 부스러지는 돌가루 (떨어진다)
+        ps.spawn(k['MOTE'], rng.range(-14, 14) if v else rng.range(-45, 45), -rng.range(60, 92) if v else -rng.range(20, 32),
+                 rng.range(-30, 30), rng.range(0, 60), rng.range(0.4, 0.7), 1.0, delay=rng.range(0.0, 0.2), ramp=dust[1:5])
+    if v:
+        for side in (-1, 1):                                       # 조각이 떨어진 바닥에서 이는 먼지
+            for _ in range(4):
+                ps.spawn(k['FLAME'], side * rng.range(2, 12), -rng.range(1, 3), side * rng.range(40, 120), -rng.range(5, 30),
+                         rng.range(0.3, 0.45), rng.range(2.0, 3.0), delay=rng.range(0.18, 0.3), ramp=dust[1:6])
+    for _ in range(16):                                            # 문 너머 청록 빛 알갱이 (새어 든다)
+        ps.spawn(k['EMBER'], rng.range(-10, 10) if v else rng.range(-40, 40), -rng.range(5, 85) if v else -rng.range(2, 28),
+                 rng.range(-40, 40), -rng.range(10, 60), rng.range(0.5, 0.9), 1.0, delay=rng.range(0.08, 0.4),
+                 ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4'))
+    lights.add(0, -45 if v else -15, 40, (255, 140, 150), 90, 0.16)
+    lights.add(0, -45 if v else -15, 46, (46, 230, 214), 45, 0.8)
+
+
+def _door_draw(p, u, R, o, x):
+    v = o['v']
+    if u < 0.07:                                                   # 창살 자리의 붉은 빛 (빛 시트에만: 색 층에 무늬가 생기지 않게)
+        if v:
+            p.glow_line(0, 0, 0, -90, 16, (255, 150, 160), 90)
+        else:
+            p.glow_line(-45, -15, 45, -15, 16, (255, 150, 160), 90)
+
+# ----- 18. 증강·물건을 얻었다: 몸에 힘이 든다 (기준점 = 발밑, 0.8초) -----
+#   주변에서 청록 빛줄기가 몸 가운데로 빨려 든다 -> 몸 높이의 흰 빛 기둥 한 장 -> 발밑에서 끊긴 고리가 바깥으로 퍼진다
+#   -> 몸을 따라 알갱이가 솟고 흩어진다. 노랑은 쓰지 않는다 (적 공격 예고 색).
+def _gain_setup(ps, lights, rng, R, o):
+    k = _K()
+    hot = _haze_hot()
+    ps.cool_pow = 1.0
+    for i in range(26):                                            # 빨려 드는 빛줄기 (점점 빨라진다)
+        a = TAU * (i + rng.range(0, 0.8)) / 26
+        r = rng.range(46, 66)
+        cx, cy = 0, -32
+        x0, y0 = cx + math.cos(a) * r, cy + math.sin(a) * r * 0.85
+        sp = r * rng.range(2.3, 2.7)                               # 0.25초쯤에 가운데에 닿는다 (줄기는 점점 빨라진다)
+        ps.spawn(k['STREAK'], x0, y0, -math.cos(a) * sp, -math.sin(a) * sp * 0.85, rng.range(0.22, 0.26), rng.range(1.0, 1.7),
+                 delay=rng.range(0.0, 0.06), ramp=_hex('#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    for i in range(22):                                            # 발밑에서 바깥으로 퍼지는 끊긴 고리 (납작)
+        a = TAU * (i + rng.range(0, 0.7)) / 22
+        sp = rng.range(220, 300)                                   # 각성 기운(몸 둘레)보다 멀리 나간다
+        ps.spawn(k['FLAME'], math.cos(a) * 4, -1, math.cos(a) * sp, math.sin(a) * sp * 0.2, rng.range(0.24, 0.36),
+                 rng.range(1.5, 2.4), delay=0.26, ramp=hot[0:5])
+    for _ in range(36):                                            # 몸 바깥을 따라 솟는 흰 알갱이 (청록 기운 위에서도 보이게 희게)
+        x0 = rng.pick((-1, 1)) * rng.range(16, 38)
+        ps.spawn(k['FLAME'], x0, -rng.range(0, 60), rng.range(-20, 20), -rng.range(70, 170), rng.range(0.35, 0.6),
+                 rng.range(1.0, 1.6), delay=rng.range(0.26, 0.45), ramp=_hex('#ffffff', '#e6fffb', '#a8fff4', '#2ee6d6', '#0e7f93', '#0b3f52'))
+    for _ in range(10):
+        ps.spawn(k['FLAME'], rng.range(-10, 10), -rng.range(10, 56), rng.range(-30, 30), -rng.range(30, 90), rng.range(0.25, 0.4),
+                 rng.range(1.8, 2.8), delay=rng.range(0.26, 0.32), ramp=hot[1:6])
+    lights.add(0, -32, 40, (168, 255, 244), 70, 0.3)
+    lights.add(0, -30, 56, (46, 230, 214), 110, 0.3)
+
+
+def _gain_draw(p, u, R, o, x):
+    if 0.26 <= u < 0.33:                                           # 빛 기둥 한 장 (덩이를 쌓아 테두리가 울퉁불퉁)
+        f = 1.0 if u < 0.3 else 0.6
+        for j in range(9):
+            p.blob(0, -4 - j * 7, 6 * f * (1 - j * 0.04), WHITE if f > 0.8 else (200, 255, 248), seed=j * 1.9, rough=0.45)
+        p.glow_line(0, 0, 0, -64, 20, (168, 255, 244), 110 * f)
+    elif u < 0.26:                                                 # 몸 가운데로 모이는 빛 (점점 밝아진다)
+        g = u / 0.26
+        p.glow(0, -32, 6 + 8 * g, (168, 255, 244), 20 + 60 * g)
+        if g > 0.6:
+            p.blob(0, -32, 1.5 + 3 * (g - 0.6) / 0.4, (230, 255, 251), seed=0.8, rough=0.4)

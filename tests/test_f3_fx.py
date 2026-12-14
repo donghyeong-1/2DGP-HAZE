@@ -23,7 +23,17 @@ import test_combat as tc  # noqa: E402
 
 SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 84), 'f3-death': (150, 130),
          'f3-crate': (160, 124), 'f3-heal': (104, 140), 'f3-gk-slam': (300, 170),
-         'f3-surge': (96, 120), 'f3-appear': (110, 110)}
+         'f3-surge': (96, 120), 'f3-appear': (110, 110),
+         # F3-fix: 죽는 순간 터짐 (작은·보통·큰) + 쓰러진 그림을 픽셀째 흩는 시트 (그림 크기를 따른다)
+         'f3-kill-s': (166, 166), 'f3-kill-m': (220, 220), 'f3-kill-l': (282, 282),
+         'f3-dis-slum': (120, 113), 'f3-dis-rat': (102, 106), 'f3-dis-knight': (142, 111), 'f3-dis-hound': (146, 106),
+         'f3-dis-guard': (139, 119), 'f3-dis-wraith': (85, 125), 'f3-dis-eye': (101, 124), 'f3-dis-shaman': (148, 97),
+         'f3-dis-thrower': (138, 120),
+         'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
+         'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
+         'f3-gk-slam2': (440, 230),
+         'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
+         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (150, 150)}
 
 
 def _effects():
@@ -76,7 +86,9 @@ def test_potion_spawns_the_heal_rise():
     p.hp = p.max_hp // 2
     p.potions, p.potion_cool = 1, 0
     assert p.drink_potion()
-    assert any(o.sheet == 'f3-heal' for o in _effects())
+    assert any(o.name == 'f3-heal' and o.sheet == 'f3-heal2' for o in _effects())     # F3-fix: 몸 바깥에서 읽히는 회복
+    w = effects.sheet_info('f3-heal2')['frameSize'][0]
+    assert w > effects.sheet_info('f3-heal')['frameSize'][0]                      # 기운보다 넓게
 
 
 def test_ground_dash_kicks_dust_backwards():
@@ -85,28 +97,46 @@ def test_ground_dash_kicks_dust_backwards():
         assert p.on_ground
         p.mouse_x, p.mouse_y = p.x + aim, p.center[1]
         p.request_dash()
-        kicks = [o for o in _effects() if o.sheet == 'f3-dash-kick']
+        kicks = [o for o in _effects() if o.name == 'f3-dash-kick']
         assert len(kicks) == 1 and kicks[0].flip is flip, (aim, [(o.sheet, o.flip) for o in _effects()])
         tc.run_frames(40)                                          # 재생이 끝나면 사라진다
         assert not [o for o in _effects() if o.sheet == 'f3-dash-kick']
 
 
-def test_wave_warn_and_appear_use_the_new_haze_sheets():
+def _wave(kind):
     import stage as stage_mod
     st = stage_mod.Stage.__new__(stage_mod.Stage)
     room, p = tc.make_world(player_x=400.0)
-    e = tc.freeze(tc.add_enemy('slum', p.x + 300, room, p))
+    e = tc.freeze(tc.add_enemy(kind, p.x + 300, room, p))
     game_world.remove_object(e)
     st.waves, st.wave_timer, st.wave_index = [[e]], None, 1
     st._advance_wave()
-    assert [o.sheet for o in _effects()].count('f3-surge') == 1
-    assert effects.sheet_info('f3-surge')['duration'] == config.WAVE_WARN       # 예고 시간과 같은 길이
+    warn = [o.sheet for o in _effects()]
     for _ in range(80):
         st._advance_wave()
         if e in game_world.world[game_world.LAYER_ENEMY]:
             break
     assert e in game_world.world[game_world.LAYER_ENEMY]
-    assert 'f3-appear' in [o.sheet for o in _effects()]
+    return warn, [o.sheet for o in _effects()]
+
+
+def test_wave_warn_is_a_pillar_as_tall_as_the_enemy_then_a_burst():
+    for kind, size in (('rat', 's'), ('slum', 'm'), ('knight', 'l')):
+        warn, after = _wave(kind)
+        assert warn.count(f'f3-pillar-{size}') == 1, kind
+        assert effects.sheet_info(f'f3-pillar-{size}')['duration'] == config.WAVE_WARN       # 예고 시간과 같은 길이
+        assert f'f3-burst-in-{size}' in after, kind
+    h = {k: effects.sheet_info(f'f3-pillar-{k}')['frameSize'][1] for k in 'sml'}
+    assert h['s'] < h['m'] < h['l']
+
+
+def test_wave_warn_can_be_switched_back_to_f3_in_one_line():
+    effects.F3_WAVE2 = False
+    try:
+        warn, after = _wave('slum')
+        assert warn.count('f3-surge') == 1 and 'f3-appear' in after
+    finally:
+        effects.F3_WAVE2 = True
 
 
 def test_shard_reward_flies_shards_into_the_player():
@@ -118,6 +148,135 @@ def test_shard_reward_flies_shards_into_the_player():
     st.grant_reward('shards')
     orbs = [o for o in game_world.world[game_world.LAYER_EFFECT] if type(o).__name__ == 'AbsorbOrb']
     assert p.shards > before and orbs                      # 조각 수는 예전처럼 바로 오르고, 그림만 더해진다
+
+
+def _kill(kind, elite=None, from_x=None):
+    room, p = tc.make_world(player_x=300.0)
+    e = tc.add_enemy(kind, 600.0, room, p)
+    if elite:
+        e.elite = elite
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    e.hp = 1
+    assert e.take_damage(999, from_x=from_x if from_x is not None else p.x)
+    return e, _effects()
+
+
+def test_kill_burst_size_follows_the_body_and_elites_go_one_up():
+    assert effects.kill_size(36) == 's' and effects.kill_size(100) == 'm' and effects.kill_size(120) == 'l'
+    assert effects.kill_size(36, elite=True) == 'm' and effects.kill_size(120, elite=True) == 'l'
+    _, fx = _kill('rat')
+    assert [f.name for f in fx if f.name.startswith('f3-kill')] == ['f3-kill-s']
+    _, fx = _kill('knight')
+    assert [f.name for f in fx if f.name.startswith('f3-kill')] == ['f3-kill-l']
+
+
+def test_kill_burst_flies_away_from_the_hit():
+    e, fx = _kill('slum', from_x=300.0)                     # 왼쪽에서 맞았다 -> 오른쪽으로 (뒤집지 않음)
+    assert [f.flip for f in fx if f.name.startswith('f3-kill')] == [False]
+    e, fx = _kill('slum', from_x=900.0)
+    assert [f.flip for f in fx if f.name.startswith('f3-kill')] == [True]
+
+
+def test_kill_burst_can_be_switched_off_in_one_line():
+    effects.F3_KILL = False
+    try:
+        _, fx = _kill('slum')
+        assert not [f for f in fx if f.name.startswith('f3-kill')]
+    finally:
+        effects.F3_KILL = True
+
+
+def test_corpse_dissolves_into_its_own_pixels_and_leaves():
+    import enemy as enemy_mod
+    for kind in effects.DISSOLVE_KINDS:
+        tc.make_world(player_x=300.0)
+        c = enemy_mod.Corpse(f'enemy_{kind}_death', 600.0, 200.0, -1, 0.0)
+        game_world.add_object(c, game_world.LAYER_EFFECT)
+        for _ in range(int(config.CORPSE_TIME / 0.02) + 2):
+            c.update(0.02)
+        fx = _effects()
+        assert [(f.name, f.flip) for f in fx] == [(f'f3-dis-{kind}', True)], kind
+        assert c not in game_world.world[game_world.LAYER_EFFECT], kind       # 그림은 시트가 이어 그린다
+    effects.F3_DISSOLVE = False
+    try:
+        tc.make_world(player_x=300.0)
+        c = enemy_mod.Corpse('enemy_rat_death', 600.0, 200.0, 1, 0.0)
+        game_world.add_object(c, game_world.LAYER_EFFECT)
+        for _ in range(int(config.CORPSE_TIME / 0.02) + 2):
+            c.update(0.02)
+        assert [f.name for f in _effects()] == ['death-burst']
+    finally:
+        effects.F3_DISSOLVE = True
+
+
+def test_gatekeeper_slam_draws_the_big_sheet_and_keeps_its_name():
+    fx = effects.SheetEffect('gk-slam', 0, 0)
+    assert fx.name == 'gk-slam' and fx.sheet == 'f3-gk-slam2'           # 맵 번쩍임(light.SHEET_FLASH)은 부른 이름으로 건다
+    assert effects.F3_SWAP_F3['gk-slam'] == 'f3-gk-slam'                 # F3 그림은 남아 있다 (한 줄로 되돌린다)
+    w = effects.sheet_info('f3-gk-slam2')['frameSize'][0]
+    assert w > effects.sheet_info('f3-gk-slam')['frameSize'][0] * 1.4
+
+
+def test_landing_dust_grows_with_the_fall_and_other_dust_is_bigger_too():
+    assert effects.SheetEffect('dust-land', 0, 0).sheet == 'f3-land-1'          # 무기·적이 부르는 먼지도 1.5배
+    assert effects.SheetEffect('f3-dash-kick', 0, 0).sheet == 'f3-dash-kick2'
+    w = [effects.sheet_info(f'f3-land-{n}')['frameSize'][0] for n in (1, 2, 3)]
+    assert w[0] >= effects.sheet_info('f3-dust-land')['frameSize'][0] * 1.45 and w[0] < w[1] < w[2]
+    for air, n in ((0.3, 1), (0.7, 1), (1.0, 2), (1.6, 3)):
+        room, p = tc.make_world(player_x=400.0)
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        p.air_time = air
+        p.on_landing()
+        assert [f.sheet for f in _effects()] == [f'f3-land-{n}'], (air, n)
+
+
+def test_landing_steps_can_be_switched_off_in_one_line():
+    effects.F3_LAND_STEPS = False
+    try:
+        room, p = tc.make_world(player_x=400.0)
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        p.air_time = 1.6
+        p.on_landing()
+        assert [f.name for f in _effects()] == ['dust-land']
+    finally:
+        effects.F3_LAND_STEPS = True
+
+
+def test_clearing_the_room_breaks_the_bars_of_every_linked_door():
+    from room import Room
+    tc.make_world(player_x=400.0)
+    r = Room.load('test_01', links=None)
+    r.exits = {'L': [(0, 5), (0, 6), (0, 7)], 'R': [(20, 5), (20, 6), (20, 7)], 'U': [(9, 0), (10, 0), (11, 0)]}
+    r.links = {'L': 1, 'R': 1}
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    effects.doors_open(r)
+    got = sorted((f.sheet, f.flip) for f in _effects())
+    assert got == [('f3-door-v', False), ('f3-door-v', True)], got            # 이어진 문만 (위 출입구는 이어지지 않았다)
+    effects.F3_DOOR = False
+    try:
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        effects.doors_open(r)
+        assert not _effects()
+    finally:
+        effects.F3_DOOR = True
+
+
+def test_picking_an_augment_or_an_item_shows_power_entering_the_body():
+    import mutation_mode
+    import mutations as mu
+    room, p = tc.make_world(player_x=400.0)
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    mid = next(m for m in mu.MUTATIONS if not mu.has(p, m))
+    mutation_mode.player, mutation_mode.choices, mutation_mode.selected = p, [mid], 0
+    mutation_mode.choose()
+    assert 'f3-gain' in [f.sheet for f in _effects()]
+    effects.F3_GAIN = False
+    try:
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        effects.spawn_gain(p)
+        assert not _effects()
+    finally:
+        effects.F3_GAIN = True
 
 
 if __name__ == '__main__':

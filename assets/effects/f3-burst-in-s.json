@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-burst-in-s",
+ "frames": 16,
+ "frameSize": [
+  192,
+  112
+ ],
+ "columns": 16,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  96,
+  82
+ ],
+ "scale": 2,
+ "duration": 0.55,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

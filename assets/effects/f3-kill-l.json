@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-kill-l",
+ "frames": 21,
+ "frameSize": [
+  282,
+  282
+ ],
+ "columns": 21,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  118,
+  141
+ ],
+ "scale": 2,
+ "duration": 0.7,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

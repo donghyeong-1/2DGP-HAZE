@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-dis-rat",
+ "frames": 30,
+ "frameSize": [
+  102,
+  106
+ ],
+ "columns": 30,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  43,
+  100
+ ],
+ "scale": 2,
+ "duration": 1.0,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

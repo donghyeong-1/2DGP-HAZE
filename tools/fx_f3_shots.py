@@ -21,6 +21,21 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 
 DT = 1 / 60
 NOTES = {}
+LONG = [False]          # F3-fix: 죽음 장면을 흩어짐이 끝날 때(2초)까지 찍는다
+
+
+def set_look(look):
+    """F3-fix 세 줄 비교: 같은 코드에서 한 줄 스위치로 'before'(F3 전 그림) / 'f3'(F3) / 'fix'(지금)를 고른다.
+    코드를 직접 바꾼 장면(상자·물약·대시·물결)은 스위치로 못 돌리므로 f3_raw/before를 그대로 쓴다."""
+    import effects
+    if look in ('before', 'f3'):
+        effects.F3_KILL = effects.F3_DISSOLVE = False
+        for k in getattr(effects, 'F3FIX_OFF', ()):
+            setattr(effects, k, False)
+        effects.F3_SWAP.clear()
+        effects.F3_SWAP.update(getattr(effects, 'F3_SWAP_F3', {}))
+    if look == 'before':
+        effects.F3_SWAP.clear()
 
 
 def _crop(s, img, cx, cy, w=420, h=300, up=0.7):
@@ -87,6 +102,12 @@ def _death(s, kind, dx=170):
     cx, cy = e.x, e.y
     first = (_crop(s, s.grab(), cx, cy), '직전')
     e.take_damage(99999, from_x=p.x)
+    if LONG[0]:
+        out = [first]
+        for t, lab in ((2, '+0.03s'), (4, '+0.10s')):
+            s.step(t)
+            out.append((_crop(s, s.grab(), cx, cy), lab))
+        return out + [(img, f'+{float(lab[1:-1]) + 0.1:.2f}s') for img, lab in _series(s, cx, cy, 11, 10)]
     return [first] + _series(s, cx, cy, 9, 7)
 
 
@@ -158,7 +179,7 @@ def scene_gk_slam(s):
     out = E._attack_row(s, 'gatekeeper', 'slam', 1, 220, [
         ('닿음', E._after_windup(1 / 60), 0), ('+0.07s', None, 4), ('+0.13s', None, 4), ('+0.2s', None, 4),
         ('+0.3s', None, 6), ('+0.45s', None, 9), ('+0.6s', None, 9)])
-    return [(img.crop((40, 60, 660, 430)), t.split('· ')[-1]) for img, t in out]
+    return [(img.crop((0, 40, 712, 440)), t.split("· ")[-1]) for img, t in out]   # F3-fix: 양옆으로 달리는 흙먼지 벽이 보이게 넓게
 
 
 def scene_boss_hit(s):
@@ -200,8 +221,28 @@ def scene_wave(s):
     st.wave_total = 2
     cx, cy = e.x, e.y
     first = (_crop(s, s.grab(), cx, cy), '직전')
+    play_mode.room.locked = True             # F3-fix: 잠긴 방이어야 예고 뒤에 적이 나온다 (나타나는 순간까지 찍는다)
     st._advance_wave()
     return [first] + _series(s, cx, cy, 10, 5)
+
+
+def scene_wave_mix(s):
+    """F3-fix: 물결에 작은·보통·큰 적(쥐·죄수·기사)이 한꺼번에 나온다 (전체 화면, 원래 크기). 기둥 높이가 적 키를 따르는지."""
+    import enemy_kinds
+    import play_mode
+    p = _room(s)
+    st = play_mode.stage
+    es = []
+    for k, dx in (('rat', 150), ('slum', 300), ('knight', -200)):
+        e = enemy_kinds.make(k, p.x + dx, p.y, play_mode.room, p)
+        e.stats = dict(e.stats, speed=0.0, sight=0)
+        es.append(e)
+    st.waves, st.wave_timer, st.wave_index = [es], None, 1
+    st.wave_total = 2
+    cx, cy = p.x + 50, p.y
+    play_mode.room.locked = True
+    st._advance_wave()
+    return _series(s, cx, cy, 9, 6, w=760, h=320)
 
 
 def scene_volatile_factory(s):
@@ -241,6 +282,44 @@ def scene_volatile_factory(s):
     return _series(s, cx, cy, 8, 3, w=520, h=420)
 
 
+def scene_door(s):
+    """F3-fix: 방의 마지막 적을 쓰러뜨리면 잠긴 문의 창살이 부서진다 (전체 화면)."""
+    import enemy_kinds
+    import game_world
+    import play_mode
+    p = _room(s)
+    e = enemy_kinds.make('slum', p.x + 200, p.y, play_mode.room, p)
+    e.stats = dict(e.stats, speed=0.0, sight=0)
+    game_world.add_object(e, game_world.LAYER_ENEMY)
+    play_mode.room.locked = True
+    s.step(10)
+    out = [(s.grab(), '잠김')]
+    e.take_damage(99999, from_x=p.x)
+    for t in (3, 4, 6, 8, 10, 14):
+        s.step(t)
+        out.append((s.grab(), ''))
+    n = 0
+    lab = []
+    for t in (3, 4, 6, 8, 10, 14):
+        n += t
+        lab.append(f'+{n / 60:.2f}s')
+    W, H = out[0][0].size
+    box = (W - 520, H - 520, W, H - 40)                  # 오른쪽 문 둘레 (원래 크기)
+    return [(out[0][0].crop(box), '잠김')] + [(img.crop(box), l) for (img, _), l in zip(out[1:], lab)]
+
+
+def scene_gain(s):
+    """F3-fix: 증강을 고른 순간 (몸에 힘이 드는 연출). F3까지는 글자와 소리뿐이었다."""
+    import mutation_mode
+    import mutations as mu
+    p = _room(s)
+    mid = next(m for m in mu.MUTATIONS if not mu.has(p, m))
+    mutation_mode.player, mutation_mode.choices, mutation_mode.selected = p, [mid], 0
+    first = (_crop(s, s.grab(), p.x, p.y), '고르기 직전')
+    mutation_mode.choose()
+    return [first] + _series(s, p.x, p.y, 8, 6)
+
+
 def scene_mass_kill(s):
     """실제 싸움 화면: 적 여섯이 한꺼번에 쓰러지고 흩어진다 (전체 화면, 원래 크기)."""
     import enemy_kinds
@@ -260,6 +339,13 @@ def scene_mass_kill(s):
     s.mouse_at(p.x + 300, p.y + 30)
     p.request_dash()
     out = []
+    if LONG[0]:
+        n = 0
+        for t in (3, 9, 24, 24, 12, 18, 30):
+            s.step(t)
+            n += t
+            out.append((s.grab(), f'+{n / 60:.2f}s'))
+        return out
     for t in (6, 30, 26, 6):
         s.step(t)
         out.append((s.grab(), ''))
@@ -327,6 +413,9 @@ def shoot(a):
     import options
     from x4_shots import Shooter
     import e3_shots
+    LONG[0] = a.long
+    if a.look:
+        set_look(a.look)
     s = Shooter(a.display)
     e3_shots._install_clock(s)
     options.test_mode = True
@@ -373,6 +462,34 @@ def compose(a):
         sheet(tiles, cols, os.path.join(a.review, f'{tag}{name}.png'))
 
 
+def compose3(a):
+    """F3-fix 비교판: 위부터 F3 전(맨 처음) · F3 · F3-fix 세 줄. --rows로 세 줄의 원본 폴더(f3_raw 아래)를 고른다."""
+    from PIL import Image
+    from x4_shots import label, sheet
+    rows_dirs = a.rows or ['before', 'f3', 'fix']
+    for name in a.scene or SCENES:
+        rows = []
+        for tag, word in zip(rows_dirs, ('F3 전', 'F3', 'F3-fix')):
+            jp = os.path.join(a.out, tag, f'{name}.json')
+            if not os.path.exists(jp):
+                rows.append(None)
+                continue
+            meta = json.load(open(jp, encoding='utf-8'))
+            rows.append([label(Image.open(os.path.join(a.out, tag, f'{name}_{i}.png')).convert('RGB'), f'{word} · {t}')
+                         for i, t in enumerate(meta['labels'])])
+        if not any(rows):
+            continue
+        cols = max(len(r) for r in rows if r)
+        size = next(r for r in rows if r)[0].size
+        blank = Image.new('RGB', size, (24, 24, 24))
+        tiles = []
+        for r in rows:
+            r = r or []
+            tiles += [t if t.size == size else t.resize(size) for t in r] + [blank] * (cols - len(r))
+        sheet(tiles, cols, os.path.join(a.review, f'F3fix_{name}.png'))
+        print('F3fix_' + name)
+
+
 # ----- 프레임 시간: 큰 방에서 적 여덟이 한꺼번에 죽는다 -----
 def perf(a):
     import game_framework
@@ -389,7 +506,9 @@ def perf(a):
     s = Shooter(a.display)
     e3_shots._install_clock(s)
     options.test_mode = True
-    if a.tag == 'before':                         # 전: 새 시트로 바꿔 그리지 않는다 (예전 그림 그대로)
+    if a.look:                                    # F3-fix: 한 줄 스위치로 고른 때의 그림
+        set_look(a.look)
+    elif a.tag == 'before':                       # 전: 새 시트로 바꿔 그리지 않는다 (예전 그림 그대로)
         import effects
         effects.F3_SWAP.clear()
     px = (ctypes.c_ubyte * 4)()
@@ -424,6 +543,7 @@ def perf(a):
             if i >= 0:
                 frames.append((time.perf_counter() - t0) * 1000)
         res.append(frames)
+        print("rep", rep, "max", round(max(frames), 1), "at", frames.index(max(frames)), "top", sorted(range(len(frames)), key=lambda i: -frames[i])[:4])
     s.close()
     flat = sorted(f for r in res for f in r)
     out = dict(tag=a.tag, mean=sum(flat) / len(flat), p95=flat[int(len(flat) * 0.95)], max=flat[-1])
@@ -434,14 +554,17 @@ def perf(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('what', choices=('shoot', 'compose', 'perf'))
+    ap.add_argument('what', choices=('shoot', 'compose', 'compose3', 'perf'))
+    ap.add_argument('--look', choices=('before', 'f3', 'fix'), help='F3-fix: 한 줄 스위치로 어느 때의 그림을 찍을지')
+    ap.add_argument('--long', action='store_true', help='F3-fix: 죽음 장면을 흩어짐이 끝날 때까지')
+    ap.add_argument('--rows', nargs=3, help='compose3: 세 줄의 원본 폴더 이름 (f3_raw 아래)')
     ap.add_argument('--tag', default='after')
     ap.add_argument('--out', default=os.path.join(ROOT, 'shots', 'review', 'f3_raw'))
     ap.add_argument('--review', default=os.path.join(ROOT, 'shots', 'review'))
     ap.add_argument('--display', type=int)
     ap.add_argument('--scene', nargs='*')
     a = ap.parse_args()
-    {'shoot': shoot, 'compose': compose, 'perf': perf}[a.what](a)
+    {'shoot': shoot, 'compose': compose, 'compose3': compose3, 'perf': perf}[a.what](a)
 
 
 if __name__ == '__main__':

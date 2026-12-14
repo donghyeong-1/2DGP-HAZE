@@ -142,6 +142,109 @@ F3_SHEETS = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 
 FLASHY = FLASHY + ('f3-death', 'f3-gk-slam')
 _f3_warm = [False]
 
+# F3-fix (12/15): 적이 죽는 순간. 하나씩 False로 두면 F3 그대로 돌아간다.
+F3_KILL = True        # 마지막 타가 닿은 프레임에 몸 크기만 한 터짐 (작은 적 s, 보통 m, 큰 적 l, 정예는 한 단계 위)
+F3_DISSOLVE = True    # 쓰러진 몸이 그 그림의 픽셀 알갱이로 부서지며 위로 말려 올라간다 (없는 적은 예전 death-burst)
+DISSOLVE_KINDS = ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower')
+F3_SHEETS = F3_SHEETS + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l') + tuple(f'f3-dis-{k}' for k in DISSOLVE_KINDS)
+FLASHY = FLASHY + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l')
+
+
+F3_WAVE2 = True       # 물결 예고: 적 키만 한 헤이즈 기둥 + 바닥 표식, 나타날 때 흰 한 장 + 바깥으로 터지는 조각 + 바닥 먼지
+F3_SHEETS = F3_SHEETS + tuple(f'f3-{n}-{k}' for n in ('pillar', 'burst-in') for k in 'sml')
+FLASHY = FLASHY + ('f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l')
+
+
+F3_SWAP_F3 = dict(F3_SWAP)                             # F3 때의 바꿔 그리기 (촬영 도구가 'F3 때' 그림을 찍을 때 되돌린다)
+F3FIX_SWAP = {'gk-slam': 'f3-gk-slam2',                # 문지기 내려찍기: 몸(주인공 두 배)에 맞춘 큰 판 (달리는 흙먼지 벽·튀는 돌·바닥 금·굵은 파편)
+              'dust-land': 'f3-land-1',                # 착지 먼지 1.5배, 첫 장이 더 밝고, 덩이 가장자리가 깨져 낱알이 섞인다
+              'f3-dash-kick': 'f3-dash-kick2',         # 대시 출발 먼지 같은 손질
+              'f3-heal': 'f3-heal2'}                   # 회복: 발밑을 도는 고리 + 몸 바깥으로 오르는 굵은 연두 알갱이 (각성 기운에 묻히지 않게)
+F3_SWAP.update(F3FIX_SWAP)                             # 이 줄을 지우면 F3 그림으로 돌아간다
+F3_SHEETS = F3_SHEETS + ('f3-gk-slam2', 'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2')
+F3_LAND_STEPS = True                                   # 주인공 착지: 오래 떠 있었을수록(높이 떨어질수록) 먼지가 한 단계씩 크다
+
+
+def land_dust(x, y, air_time):
+    """주인공 착지 먼지. 보통 점프(0.7초 남짓)는 1단계, 높은 곳에서 떨어지면 2·3단계."""
+    if not F3_LAND_STEPS or 'dust-land' not in F3_SWAP:
+        spawn('dust-land', x, y, duration=0.3)
+        return
+    step = 1 if air_time < 0.85 else 2 if air_time < 1.2 else 3
+    spawn(f'f3-land-{step}', x, y, duration=0.5)
+FLASHY = FLASHY + ('f3-gk-slam2',)
+F3_DOOR = True                                         # 방을 깨면 잠긴 문의 붉은 쇠창살이 부서진다 (예전: 그림만 바뀌었다)
+F3_SHEETS = F3_SHEETS + ('f3-door-v', 'f3-door-h')
+
+
+def doors_open(room):
+    """잠겼던 출입구마다 창살이 부서지는 시트 (판정 없음). room.links에 있는 문만."""
+    if not F3_DOOR:
+        return
+    for d in getattr(room, 'links', ()) or ():
+        c = room.door_center(d) if hasattr(room, 'door_center') else None
+        if c is None:
+            continue
+        x, y = int(c[0]) // 2 * 2, int(c[1])
+        if d == 'D':                                    # 아래 문은 윗줄에만 창살이 있다 (아랫줄은 구멍 속 어둠)
+            rows = {r for _, r in room.exits.get('D', [])}
+            y += config.TILE * (len(rows) - 1)
+        if d in 'LR':
+            spawn('f3-door-v', x, y, flip=d == 'L', duration=0.9)
+        else:
+            spawn('f3-door-h', x, y, duration=0.9)
+
+
+F3_GAIN = True                                         # 증강·진열대 물건을 얻으면 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)
+F3_SHEETS = F3_SHEETS + ('f3-gain',)
+
+
+def spawn_gain(p):
+    """주인공이 무엇을 얻었다: 빛줄기가 몸으로 빨려 든 뒤 빛 기둥·발밑 고리·알갱이 (판정 없음)."""
+    if F3_GAIN:
+        spawn('f3-gain', int(p.x) // 2 * 2, int(p.y), duration=0.8)
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+
+
+def wave_warn(e, duration):
+    """물결 전투: 적 e가 곧 나올 자리 (판정 없음, 박자는 부르는 쪽 그대로)."""
+    if F3_WAVE2:
+        spawn(f'f3-pillar-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(e.x), int(e.y), duration=duration)
+    else:
+        spawn('f3-surge', e.x, e.y, duration=duration)
+
+
+def wave_appear(e):
+    if F3_WAVE2:
+        spawn(f'f3-burst-in-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(e.x), int(e.y), duration=0.55)
+    else:
+        spawn('f3-appear', e.x, e.y, duration=0.5)
+
+
+def kill_size(hb_h, elite=False):
+    """몸 높이(판정 상자, 화면 px)로 터짐 크기를 고른다. 정예는 한 단계 위."""
+    i = 0 if hb_h < 60 else 1 if hb_h < 115 else 2
+    return 'sml'[min(2, i + (1 if elite else 0))]
+
+
+def spawn_f3_kill(e, from_x=None):
+    """적 e가 방금 죽었다: 맞은 쪽(때린 자리의 반대편)으로 조각이 튀는 터짐. 판정·수치와는 상관없다."""
+    if not F3_KILL:
+        return
+    flip = from_x is not None and from_x > e.x
+    cx, cy = e.center
+    spawn(f'f3-kill-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
+
+
+def dissolve_sheet(corpse_name):
+    """쓰러진 그림 이름(enemy_<kind>_death)에 맞는 흩어짐 시트. 없으면 None."""
+    if not F3_DISSOLVE or not corpse_name.startswith('enemy_') or not corpse_name.endswith('_death'):
+        return None
+    kind = corpse_name[6:-6]
+    return f'f3-dis-{kind}' if kind in DISSOLVE_KINDS else None
+
 
 def warm_f3():
     """F3 시트의 json·빛 시트(assets/light, assets.preload가 읽지 않는다)를 미리 읽는다: 처음 쓰는 프레임이 끊기지 않게.

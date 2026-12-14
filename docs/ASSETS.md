@@ -521,3 +521,4 @@ OpenAI 내장 이미지 생성 도구로 직접 생성(모델명 미제공, 이�
 | 녹음 재료 13개 (`assets/sfx_src/lumina_music/*.wav`, 커밋하지 않음) | lumina-sfx 스킬(`~/.claude/skills/lumina-sfx`, 버전 1.5.0)의 `remix.mjs`로 wav를 굽는다. 없으면 `make_music_origin.py`가 node로 다시 굽는다 | 원 녹음은 모두 freesound.org **CC0**(작성자·주소는 `tools/music_origin/MATERIALS.md`). Lumina 라이선스: 게임에 넣어 배포·판매 가능, 표기 의무 없음, 렌더한 소리를 묶음으로 재배포 금지(그래서 재료 wav는 저장소에 넣지 않는다) |
 - ElevenLabs: 12/14에 작은 요청 하나로 확인했더니 `quota_exceeded`(남은 크레딧 0)라 쓰지 않았다(쓴 크레딧 0). PixelLab `create_music`은 구독 단계가 맞지 않아 시도하지 않았다.
 - 3-4 (같은 날): `ark.ogg`·`boss.ogg`도 v3 악보는 그대로 두고 같은 녹음 재료 층(철문 북·갑옷·유리·모루·사슬·거꾸로 폭음, 아크는 바람)을 덧입혀 다시 구웠다(`tools/music_origin/thicken.py`). 합성만 한 예전 판은 `python tools/make_music_v3.py --only ark boss`.
+- Z1-fix (12-15): 같은 악보·길이로 소리만 고쳐 다시 구웠다. 새 녹음 재료는 없다. 합창(포먼트 톱니)을 빼고 쇠 사발·역재생 쇠 울림(코드 합성)으로 바꿨고, 첼로·금관에는 송진 긁힘·쇠 울림·테이프 흔들림을 얹었다. 킥·스네어 대역에서는 다른 악기가 비킨다. 12/14 판은 `python tools/make_music_origin.py --v1`(바이트까지 같은 파일).

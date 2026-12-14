@@ -1,6 +1,6 @@
 """전투 진행 모드. 방을 불러오고 플레이어·UI를 world에 넣어 갱신한다."""
 from pico2d import (SDL_KEYDOWN, SDL_QUIT, SDLK_ESCAPE, SDLK_F1, SDLK_F3, SDLK_F4, SDLK_F5, SDLK_F6, SDLK_F7, SDLK_F8,
-                    SDLK_F9, SDLK_h, clear_canvas, get_events, hide_cursor, show_cursor, update_canvas)
+                    SDLK_F9, SDLK_F10, SDLK_h, clear_canvas, get_events, hide_cursor, show_cursor, update_canvas)
 
 import assets
 import camera
@@ -26,7 +26,8 @@ FINAL_CLEAR_TITLE = '최종 보스 처치'
 FINAL_CLEAR_HINT = '탑을 빠져나갑니다'
 message = ''        # 아이템 획득·구매 실패 같은 짧은 안내
 message_time = 0.0
-TEST_KEYS = {SDLK_F6: 'stage1', SDLK_F7: 'stage2', SDLK_F8: 'stage3', SDLK_F9: 'boss'}   # 테스트 모드 바로가기
+TEST_KEYS = {SDLK_F6: 'stage1', SDLK_F7: 'stage2', SDLK_F8: 'stage3', SDLK_F9: 'boss',
+             SDLK_F10: 'final'}   # 디버그 모드 바로가기 (T4: F10 최종 보스 N-00)
 
 
 def enter():
@@ -47,6 +48,9 @@ def enter():
     meta.lost_notice = False
     player = Player(0, 0, None)
     meta.apply_to_player(player)                      # 은신처 영구 강화와 맡겨 둔 물건 (새 판 시작)
+    if options.test_mode and options.relic_slot is not None:   # T4: 타이틀의 설정에서 고른 '원형의 검 쓰기' (저장하지 않는다)
+        meta.lend_relic(player, options.relic_slot)
+    options.relic_slot = None
     player.gauge.listeners.append(_on_gauge_event)
     player.gauge.change_listeners.append(_on_gauge_change)
     import gauge_orbs
@@ -331,10 +335,22 @@ def _go_stage(name):
 
 
 def _test_jump(target):
-    """테스트 모드: 'stage1'~'stage3'이면 그 구역 시작 방, 'boss'면 지금 구역의 보스·관문 방으로."""
+    """디버그 모드: 'stage1'~'stage3'이면 그 구역 시작 방, 'boss'면 지금 구역의 보스·관문 방으로,
+    'final'이면 탑 꼭대기 방의 최종 보스 N-00 앞으로 (T4: 아크는 건너뛴다)."""
     global stage, room
     import stage as stage_mod
-    if target == 'boss':
+    if target == 'final':
+        if stage.name != 'stage3':
+            stage = stage_mod.jump_to(stage, 'stage3')
+            player.no_death = False
+            _begin_run()
+        coord = stage_mod.boss_room(stage)
+        if coord is None:
+            return
+        stage.cleared.discard(coord)
+        stage.enter_room(coord, 'L')
+        _summon_origin()
+    elif target == 'boss':
         coord = stage_mod.boss_room(stage)
         if coord is None:
             return
@@ -351,6 +367,16 @@ def _test_jump(target):
             obj.stage = stage
     camera.snap(player, stage.room)
     assets.play_music(music_for(stage))
+
+
+def _summon_origin():
+    """F10: 탑 꼭대기 방의 아크를 치우고 N-00 원형을 내려보낸다 (내려오기·등장씬은 평소대로)."""
+    import origin
+    for obj in list(game_world.world[game_world.LAYER_ENEMY]):
+        if getattr(obj, 'kind', None) in ('ark', 'origin'):
+            game_world.remove_object(obj)
+    stage.boss = origin.spawn(stage.room, player)
+    stage.room.locked = True
 
 
 def draw():

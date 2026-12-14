@@ -129,6 +129,9 @@ def boss_phase_marks(kind):
 keycap = kit.keycap
 
 
+TEST_MODE_LINE = '디버그 모드  무적 · F6 F7 F8 구역 · F9 보스방 · F10 최종 보스'   # T4 (12/14): 전 '테스트 모드 …', F10 추가
+TEST_MODE_COLOR = (176, 196, 222)
+
 class GameUI:
     def __init__(self, player, stage=None):
         self.player = player
@@ -192,8 +195,8 @@ class GameUI:
         self._draw_pickup()
         self._draw_reticle()
         import options
-        if options.test_mode:                                   # v7 테스트 모드 표시 (화면 아래 가운데)
-            kit.text(W // 2, 22, '테스트 모드  무적 · F6 F7 F8 구역 · F9 보스방', (255, 200, 90), small=True, center=True)
+        if options.test_mode:                                   # 디버그 모드 표시 (화면 아래 가운데. T4: 경고 노랑 대신 흐린 안개색)
+            kit.text(W // 2, 22, TEST_MODE_LINE, TEST_MODE_COLOR, small=True, center=True)
         if config.DEBUG:
             self._draw_debug()
 

@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-11 [Claude Code 스킬 설치]
 
 ## 진행 중
-- (없음)
+- [Claude Code T4] 설정의 디버그 모드로 원형의 검 쓰기·F10 최종 보스 방, exe 에셋 점검, 조작 익히기 튜토리얼 / src/tutorial*.py, src/practice*.py, src/options*.py, src/meta.py, src/npc_mode.py, src/play_mode.py, src/title_mode.py, src/ui.py, tools/build_exe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -595,3 +595,4 @@
 2026-12-11 [Claude Code] B1-fix: 궁극기 하늘 36자루를 화면 가로 활 꼴 세 줄로, 검마다 빛줄기·꽂힌 자리 터짐·몸에 꽂힘, 박자마다 다른 기울기, 대검은 몰린 곳(보스 우선)에 화면 높이로 세로 빛 → 멈춤 → 꽂힘, 바닥 윗면 좌우 금, 배경 어둠. 공중 검 쏘기 띠 540x90 + 여섯 줄기 나란히(디버그 판), 1·2단계 흰 덩이·청록 폭발 그림 빼기, 첫 시전 끊김 90.8 → 31.4ms(warm에 공통 시트·테두리) / src/blades.py, src/blades_fx.py, src/weapon.py(blast_sheet·quiet_ring), tools/fx_b1_blades.py, tools/shoot_b1.py, tools/boards_b1.py, tests/test_b1_ult.py, tests/test_b1_air.py, tests/test_b1_ladder.py, assets/effects/b1-*, assets/light/glow_b1-*, assets/sprites/unified/b1_greatblade_1.png, skin_b1.json, shots/review/B1fix_*, docs
 2026-12-11 [Claude Code] N2-fix: 지휘 쪽이 원래 크기 사진으로 고른 다섯 — 오버로드 밝은 순간에 깊이(작은 흰 심·분홍·진홍·짙은 가장자리, 찢긴 불혀·어두운 틈, 흰 면적 첫 장 14.6%), 눈 띠를 PixelLab 눈 가까이 그림(점 2px)·화면 위 1/4·찢긴 가장자리·양옆 빛줄기·눈 뜰 때 번쩍임으로, 오래 꽂힌 검의 불길·심 박동·뽑히기 0.2초 전 밝아짐, 화면 가장자리 붉은 기운을 없애고 닿은 자리에서 번지는 빛·3페이즈 배경 쪽 빛으로(붉은 가장자리는 주인공 신호만), 연출 켬·끔 A-B 프레임 시간(p95 차 +0.12~+0.43ms) / src/n2_fx.py, src/origin.py, src/origin_hazards.py, tools/fx_n2.py, tools/fxkit.py, tools/n2fix_shots.py, tools/n2fix_perf.py, tools/n2fix_burstlook.py, tests/test_n2_fx.py, assets/effects·light/n2-(burst|cutin|cutin-fx|flare), assets/sprites/pixellab/origin_v6/raw_cutin, shots/review/N2fix_*, docs/*
 2026-12-11 [Claude Code] 사용자가 준 Notion 글 모음에서 게임 관련 글 일곱 개를 읽고 pixelfx(픽셀 이펙트 244개, MIT)와 save-systems를 새로 설치, 게임 지침 스킬 11종을 최신본으로 바꿈. pixelfx는 이 PC에서 시트가 뽑히는 것까지 확인(게임에 넣은 것은 없음) / docs/SKILLS.md 10절, docs/PROGRESS.md
+2026-12-14 [Claude Code T4] 묶음 A: 설정 '디버그 모드'(전 테스트 모드) + '원형의 검 쓰기' 줄(빌린 검 = 저장 안 함·잃지 않음), 디버그 모드에서 무기 걸이에 원형의 검, F10 최종 보스 N-00, exe 에셋 목록을 빼는 목록으로(빠져 있던 light·rooms 포함, 만들 때 견주기), 아이콘 hero6, exe 구동 도구 exe_drive(설정→검→강화·궁극기→F10, 다섯 무기·네 보스), 테스트 11개 / src/(options, options_mode, meta, npc_mode, npc, play_mode, ui), tools/(build_exe, exe_drive), tests/(test_t4_debug, test_build, test_options), docs/DECISIONS.md

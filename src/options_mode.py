@@ -20,17 +20,34 @@ import mist_menu as mm
 import options
 
 W, H = config.SCREEN_W, config.SCREEN_H
-ITEMS = ('shake', 'flash', 'music', 'sfx', 'resolution', 'confine', 'hints', 'damage', 'easy', 'test', 'keys', 'back')
-ROWS = ITEMS[:-1]
-ROW_STEP = 66                     # v8: 초보자 모드 줄이 들어가게 (v7 68, 예전 74)
-ROW_H = ROW_STEP - 4              # 줄 카드 높이 (줄 사이 4px)
-PANEL_W, PANEL_H = 1440, 250 + ROW_STEP * len(ROWS)
-PANEL_X, PANEL_Y = (W - PANEL_W) // 2, (H - PANEL_H) // 2 - 10
-ROW_Y = [PANEL_Y + PANEL_H - 170 - i * ROW_STEP for i in range(len(ROWS))]     # 항목 줄의 가운데 y
-VALUE_X = PANEL_X + 600                                          # 값 칸이 시작하는 x
+BASE_ITEMS = ('shake', 'flash', 'music', 'sfx', 'resolution', 'confine', 'hints', 'damage', 'easy', 'test', 'keys', 'back')
+VALUE_X = None                   # 아래 _layout이 정한다
 VALUE_W = 800
+ITEMS = ROWS = ROW_Y = ()
+ROW_STEP = ROW_H = PANEL_W = PANEL_H = PANEL_X = PANEL_Y = 0
+
+
+def _layout():
+    """줄 목록과 자리를 정한다. T4 (12/14): 디버그 모드를 켜면 그 바로 아래 '원형의 검 쓰기' 줄이 열린다(끄면 닫힌다).
+    줄이 열두 개가 되면 줄 간격을 조금 줄여 같은 화면에 담는다 (66 -> 60)."""
+    global ITEMS, ROWS, ROW_STEP, ROW_H, PANEL_W, PANEL_H, PANEL_X, PANEL_Y, ROW_Y, VALUE_X, back_button, MIST_HEAD_Y
+    items_ = list(BASE_ITEMS)
+    if options.test_mode:
+        items_.insert(items_.index('test') + 1, 'relic')
+    ITEMS = tuple(items_)
+    ROWS = ITEMS[:-1]
+    ROW_STEP = 66 if len(ROWS) <= 11 else 60   # v8: 초보자 모드 줄이 들어가게 (v7 68, 예전 74)
+    ROW_H = ROW_STEP - 4                        # 줄 카드 높이 (줄 사이 4px)
+    PANEL_W, PANEL_H = 1440, 250 + ROW_STEP * len(ROWS)
+    PANEL_X, PANEL_Y = (W - PANEL_W) // 2, (H - PANEL_H) // 2 - 10
+    ROW_Y = [PANEL_Y + PANEL_H - 170 - i * ROW_STEP for i in range(len(ROWS))]     # 항목 줄의 가운데 y
+    VALUE_X = PANEL_X + 600                                          # 값 칸이 시작하는 x
+    back_button = kit.Button('back', '돌아가기', (W - 360) // 2, PANEL_Y + 40, 360, 64)
+    MIST_HEAD_Y = PANEL_Y + PANEL_H - 68   # 제목 (왼쪽 위 머리글과 겹치지 않게 28px 내린다. 첫 줄보다는 위)
+
+
 NAMES = {'shake': '화면 흔들림', 'flash': '번쩍임 줄이기', 'music': '배경음악 음량', 'sfx': '효과음 음량',
-         'resolution': '해상도', 'confine': '마우스 가두기', 'hints': '처음 안내', 'damage': '피해 숫자', 'easy': '초보자 모드', 'test': '테스트 모드', 'keys': '키 설정'}
+         'resolution': '해상도', 'confine': '마우스 가두기', 'hints': '처음 안내', 'damage': '피해 숫자', 'easy': '초보자 모드', 'test': '디버그 모드', 'relic': '원형의 검 쓰기', 'keys': '키 설정'}
 # 설명은 '~합니다' 한 문장 (U1 2026-11-27: 전에는 명사형과 '~하게'로 끝나는 줄이 섞여 있었다)
 # N1-4: 해상도 설명은 가장 선명한 크기만 (전 '창 크기를 변경합니다 …'. 값 칸이 다섯이 되어 짧게)
 _EASY = (100 - round(config.EASY_DAMAGE_MULT * 100), 100 - round(config.EASY_GAUGE_LOSS_MULT * 100))
@@ -40,10 +57,12 @@ DESCS = {'shake': '타격과 폭발 때 화면이 흔들리는 세기를 정합�
          'hints': '처음 보는 상황에 짧은 안내를 띄웁니다', 'damage': '적이 맞은 자리에 피해 숫자를 띄웁니다',
          'easy': (f'받는 피해와 게이지 감소량이 {_EASY[0]}% 줄어듭니다' if _EASY[0] == _EASY[1] else
                   f'받는 피해가 {_EASY[0]}%, 게이지 감소량이 {_EASY[1]}% 줄어듭니다'),
-         'test': '죽지 않고 오버로드도 없습니다. F6~F8 구역 이동, F9 보스방',
+         'test': '죽지 않고 오버로드도 없습니다. F6~F8 구역, F9 보스방, F10 최종 보스',
+         'relic': '선택한 칸에 원형의 검을 바로 듭니다 (저장되지 않습니다)',
          'keys': '키보드 동작 키를 변경합니다 (마우스는 그대로)'}
-SEGMENTED = ('shake', 'flash', 'resolution', 'confine', 'hints', 'damage', 'easy', 'test')
-back_button = kit.Button('back', '돌아가기', (W - 360) // 2, PANEL_Y + 40, 360, 64)
+SEGMENTED = ('shake', 'flash', 'resolution', 'confine', 'hints', 'damage', 'easy', 'test', 'relic')
+back_button = None
+_layout()
 selected = 0
 _under = None            # 아래에 깔린 모드 (멈춘 화면을 그대로 보여 준다)
 
@@ -51,6 +70,7 @@ _under = None            # 아래에 깔린 모드 (멈춘 화면을 그대로 �
 def enter():
     global selected, _under
     selected = 0
+    _layout()
     options.ensure_loaded()
     _under = game_framework.stack[-2] if len(game_framework.stack) >= 2 else None
 
@@ -71,6 +91,39 @@ def resume():
 def open_keys():
     import keys_mode
     game_framework.push_mode(keys_mode)
+
+
+def _game_player():
+    """판 중·은신처에서 연 설정이면 그 플레이어, 타이틀에서 열었으면 None."""
+    import play_mode
+    return play_mode.player if play_mode in game_framework.stack and play_mode.player is not None else None
+
+
+def relic_current():
+    """'원형의 검 쓰기' 줄의 지금 값: 원형의 검을 든 칸(0·1), 타이틀이면 고른 칸, 없으면 None."""
+    p = _game_player()
+    if p is None:
+        return options.relic_slot
+    return next((i for i, w in enumerate(p.weapons) if w is not None and w.weapon_id == 'blades'), None)
+
+
+def lend(slot):
+    """T4: slot(0·1) 칸에 원형의 검을 든다. 게임 중이면 바로, 타이틀이면 게임을 시작할 때 (options.relic_slot)."""
+    import meta
+    meta.ensure_loaded()
+    p = _game_player()
+    if p is None:
+        options.relic_slot = slot
+    else:
+        meta.lend_relic(p, slot)
+
+
+def toggle_debug():
+    """디버그 모드를 켜고 끈다. 아래 '원형의 검 쓰기' 줄이 열리고 닫힌다 (고른 줄은 디버그 모드에 그대로)."""
+    global selected
+    options.toggle_test_mode()
+    _layout()
+    selected = min(selected, len(ITEMS) - 1)
 
 
 def keys_summary():
@@ -105,7 +158,9 @@ def change(item, step):
     elif item == 'easy':
         options.toggle_easy()
     elif item == 'test':
-        options.toggle_test_mode()
+        toggle_debug()
+    elif item == 'relic':
+        lend(0 if step < 0 else 1)                   # A: 1번 칸, D·Enter: 2번 칸 (마우스는 누른 칸)
     assets.play_sound('ui_value')                    # 바뀐 효과음 크기를 바로 들려준다
 
 
@@ -115,6 +170,8 @@ def _segments(item):
         labels = [(i, name) for i, (name, _) in enumerate(options.SHAKE_LEVELS)]
     elif item == 'resolution':
         labels = [(i, name) for i, (name, _w, _h) in enumerate(options.RESOLUTIONS)]
+    elif item == 'relic':
+        labels = [(0, '1번 칸'), (1, '2번 칸')]
     else:
         labels = [(False, '끔'), (True, '켬')]
     seg_w = VALUE_W // len(labels)
@@ -155,7 +212,9 @@ def click(mx, my):
                     elif item == 'easy' and value != options.easy_mode:
                         options.toggle_easy()
                     elif item == 'test' and value != options.test_mode:
-                        options.toggle_test_mode()
+                        toggle_debug()
+                    elif item == 'relic':
+                        lend(value)
         else:                                      # 막대: 누른 위치의 크기
             level = round((mx - VALUE_X) / VALUE_W * options.VOLUME_MAX)
             (options.set_music if item == 'music' else options.set_sfx)(level)
@@ -221,6 +280,7 @@ def lines():
         (NAMES['damage'], '켬' if options.show_damage else '끔', DESCS['damage']),
         (NAMES['easy'], '켬' if options.easy_mode else '끔', DESCS['easy']),
         (NAMES['test'], '켬' if options.test_mode else '끔', DESCS['test']),
+    ] + ([(NAMES['relic'], {0: '1번 칸', 1: '2번 칸'}.get(relic_current(), '없음'), DESCS['relic'])] if 'relic' in ROWS else []) + [
         (NAMES['keys'], keys_summary(), DESCS['keys']),
     ]
 
@@ -230,7 +290,8 @@ def draw_panel():
     kit.heading(PANEL_X, PANEL_Y + PANEL_H - 40, '설정')
     current_of = {'shake': options.shake_level, 'flash': options.reduce_flash,
                   'resolution': options.resolution, 'confine': options.confine_mouse, 'hints': options.show_hints,
-                  'damage': options.show_damage, 'easy': options.easy_mode, 'test': options.test_mode}
+                  'damage': options.show_damage, 'easy': options.easy_mode, 'test': options.test_mode,
+                  'relic': relic_current()}
     for i, item in enumerate(ROWS):
         cy = ROW_Y[i]
         on = i == selected
@@ -254,7 +315,6 @@ def draw_panel():
 
 
 # ----- 'mist' (11/27 M1): 타이틀 감시 단말과 한 벌 -----
-MIST_HEAD_Y = PANEL_Y + PANEL_H - 68   # 제목 (왼쪽 위 머리글과 겹치지 않게 28px 내린다. 첫 줄보다는 위)
 FOOTER = [('W S', '항목'), ('A D', '값 변경'), ('Enter', '확인'), ('Esc', '돌아가기')]
 MIST_NAME_DY, MIST_DESC_DY = 12, -16   # 항목 이름·설명의 글자 가운데 y (줄 가운데 ROW_Y 기준). M1은 13·-21
 MIST_NAME_MID_DY = 2                   # N1-2: 고르지 않은 줄(설명 없음)의 이름 글자 가운데 y. 값 글자(cy + 2)와 같은 높이
@@ -276,7 +336,8 @@ def draw_mist_panel():
     값 칸·막대·돌아가기의 자리(마우스로 누르는 자리)는 그대로."""
     current_of = {'shake': options.shake_level, 'flash': options.reduce_flash,
                   'resolution': options.resolution, 'confine': options.confine_mouse, 'hints': options.show_hints,
-                  'damage': options.show_damage, 'easy': options.easy_mode, 'test': options.test_mode}
+                  'damage': options.show_damage, 'easy': options.easy_mode, 'test': options.test_mode,
+                  'relic': relic_current()}
     mm.shade(PANEL_X - 10, MIST_HEAD_Y - 24, PANEL_X + 160, MIST_HEAD_Y + 24)
     mm.shade(PANEL_X, ROW_Y[-1] - 32, PANEL_X + PANEL_W, ROW_Y[0] + 32)
     bx = back_button.x + back_button.w // 2

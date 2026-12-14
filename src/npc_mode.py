@@ -79,6 +79,8 @@ def rows():
                 ('맡기는 법', '', '판이 끝나면 사망·탈출 화면에서 맡길 물건을 선택합니다', None)]
     if kind == 'armory':
         first, now = meta.state['start_first'], meta.state['start_weapon']   # v8 두 칸 자유: 첫 칸 넷 + 둘째 칸(비움 + 넷)
+        if meta.relic_lent() and player is not None:        # T4 디버그 모드: 빌린 원형의 검은 저장이 아니라 지금 든 두 칸으로 표시한다
+            first, now = (w.weapon_id if w is not None else None for w in player.weapons)
         out = []
         usable = meta.weapons_available()                   # W1: 원형의 검을 가졌으면 두 칸 모두 하나씩 더
         for wid in usable:
@@ -102,6 +104,11 @@ def act(key):
         return
     if kind == 'armory' and key[:2] in ('w_', 'f_'):
         wid = None if key == 'w_none' else key[2:]
+        if wid == meta.RELIC and meta.relic_lent():       # T4 디버그 모드: 원형의 검을 빌려 든다 (시작 무기 칸·저장은 그대로)
+            if player is not None:
+                meta.lend_relic(player, 0 if key.startswith('f_') else 1)
+            note, result = '원형의 검 (디버그 모드, 저장되지 않습니다)', 'ok'
+            return
         ok = meta.set_start_first(wid) if key.startswith('f_') else meta.set_start_weapon(wid)
         if not ok:
             note, result = '두 칸에 같은 무기를 걸 수 없습니다', 'fail'

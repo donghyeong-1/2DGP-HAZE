@@ -27,7 +27,8 @@ RESOLUTION_DEFAULT = 3                                                  # 1920x1
 resolution = RESOLUTION_DEFAULT
 show_hints = True         # 처음 하는 사람 안내판 (11/21 계획 2-5)
 show_damage = True        # 피해 숫자 (11/21 타격감)
-test_mode = False         # v7 테스트 모드: 무적, 게이지 유지, F6~F9 바로가기 (발표·점검용)
+test_mode = False         # 디버그 모드(T4 12/14, 전 v7 '테스트 모드'): 무적, 게이지 유지, F6~F10 바로가기, 원형의 검 빌려 쓰기 (발표·점검용)
+relic_slot = None         # T4: 타이틀의 설정에서 '원형의 검 쓰기'로 고른 칸(0·1). 게임이 시작되면 그 칸에 들고 지운다 (play_mode.enter)
 confine_mouse = False     # True면 마우스가 게임 창 밖으로 나가지 않는다 (조준하다 다른 모니터를 누르는 일 방지)
 easy_mode = False         # v8 초보자 모드: 받는 피해·줄어드는 게이지 완화 (config.EASY_*)
 _loaded = False
@@ -86,9 +87,11 @@ def gauge_loss_mult():
 
 
 def toggle_test_mode():
-    """저장하지 않는다: 켜 둔 채 잊지 않게 게임을 켤 때마다 꺼진 상태로 시작한다."""
-    global test_mode
+    """저장하지 않는다: 켜 둔 채 잊지 않게 게임을 켤 때마다 꺼진 상태로 시작한다. 끄면 남은 원형의 검 요청도 지운다."""
+    global test_mode, relic_slot
     test_mode = not test_mode
+    if not test_mode:
+        relic_slot = None
 
 
 def toggle_confine():
@@ -136,8 +139,9 @@ def reset():
     """기본값으로 되돌린다 (테스트용, 파일은 건드리지 않는다)."""
     global shake_level, reduce_flash, music_level, sfx_level, resolution, confine_mouse, show_hints, show_damage, test_mode
     global easy_mode
+    global relic_slot
     shake_level, reduce_flash, show_hints, show_damage, test_mode = 2, False, True, True, False
-    easy_mode = False
+    easy_mode, relic_slot = False, None
     music_level = sfx_level = VOLUME_DEFAULT
     resolution, confine_mouse = RESOLUTION_DEFAULT, False
     keybinds.reset()

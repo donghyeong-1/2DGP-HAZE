@@ -266,6 +266,55 @@ def scene_mass_kill(s):
     return [(img, f'{lab}') for img, lab in zip([o[0] for o in out], ['+0.10s 대시 출발', '+0.60s', '+1.03s 흩어짐', '+1.13s'])]
 
 
+def scene_bright(s):
+    """구역 3(탑) 시작 방, 번쩍임 줄이기 켬: 적 셋이 쓰러져 흩어지고 주인공이 높은 곳에서 떨어져 착지한다."""
+    import b0_shots as B
+    import config
+    import enemy_kinds
+    import game_world
+    import options
+    import play_mode as pm
+    import stage as stage_mod
+    import transition
+    import camera
+    config.BOSS_INTRO = False
+    pm.enter()
+    st = pm.stage
+    for _ in range(3):
+        st = stage_mod.next_stage(st)
+    pm.stage = st
+    st.enter_room(st.start_coord, 'L')
+    pm.room = st.room
+    s.p = p = pm.player
+    for o in list(game_world.world[game_world.LAYER_ENEMY]):
+        game_world.remove_object(o)
+    options.test_mode = True
+    options.reduce_flash = True
+    p.x = st.room.width * 0.4
+    s.step(30)
+    camera.snap(p, st.room)
+    transition.reveal(0.0)
+    B.clear_cards()
+    es = []
+    for dx in (160, 260, -200):
+        e = enemy_kinds.make('slum', p.x + dx, p.y, pm.room, p)
+        e.stats = dict(e.stats, speed=0.0, sight=0)
+        game_world.add_object(e, game_world.LAYER_ENEMY)
+        es.append(e)
+    s.step(6)
+    for e in es:
+        e.take_damage(99999, from_x=p.x)
+    s.step(50)
+    p.y += 200
+    p.on_ground, p.air_time = False, 1.0
+    out = []
+    for t in (12, 4, 4):
+        s.step(t)
+        out.append((_crop(s, s.grab(), p.x + 40, p.y, 760, 360), f'+{t}f'))
+    options.reduce_flash = False
+    return out
+
+
 SCENES = ['land', 'dash', 'death_slum', 'death_hound', 'death_drone', 'death_rat', 'death_knight',
           'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile', 'wave', 'volatile_factory', 'mass_kill']
 TITLE = {'land': '착지 먼지', 'dash': '대시 출발 먼지', 'death_slum': '죽음: 슬럼 죄수', 'death_hound': '죽음: 사냥개',

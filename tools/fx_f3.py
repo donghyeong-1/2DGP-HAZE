@@ -13,7 +13,8 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 
 F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
             'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
-            'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
+            'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2',
+            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -418,6 +419,13 @@ def register_fix(mod):
         E[f'f3-dis-{kind}'] = (meta, create)
     E['f3-gk-slam2'] = (dict(size=[440, 230], origin=[220, 200], duration=0.95, fps=30,
                              options=dict(ramp='ember', seed=817, ground=0)), _simple(_gk2_setup, _gk2_draw))
+    for key, sc in LAND_STEPS.items():
+        w, h = int(128 * sc) // 2 * 2, int(44 * sc) // 2 * 2
+        E[f'f3-land-{key}'] = (dict(size=[w, h], origin=[w // 2, h - 6], duration=0.5, fps=30,
+                                    options=dict(ramp='dust', seed=811, ground=0, sc=sc)),
+                               _post(_simple(_land2_setup, _land2_draw), _break_edges))
+    E['f3-dash-kick2'] = (dict(size=[180, 76], origin=[120, 68], duration=0.45, fps=30, options=dict(ramp='dust', seed=812, ground=0, sc=1.5)),
+                          _post(_simple(_kick2_setup, _kick2_draw), _break_edges))
     for key, (H, W) in WAVE_SIZES.items():
         E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
                                       options=dict(ramp='haze', seed=850 + H, h=H, w=W, ground=None)),
@@ -746,3 +754,126 @@ def _gk2_draw(p, u, R, o, x):
                 p.line(x0, y0 - 1, x1, y1 - 1, (255, 236, 200), 1)
             p.line(x0, y0, x1, y1, c_in, 2 if abs(x0) < 20 else 1)
     _gk_draw(p, u, R, o, x)
+
+
+# ----- 15. 착지·대시 먼지 F3-fix: 1.5배, 첫 장을 더 밝게, 높이 떨어질수록 한 단계씩 크게, 덩이 가장자리를 깨서 낱알을 섞는다 -----
+#   솜뭉치처럼 보이던 까닭: 둥근 덩이의 매끈한 테두리. 다 그린 뒤 테두리 픽셀 일부를 지우고 그중 몇을 바깥으로 한두 칸 흩뿌린다.
+LAND_STEPS = {'1': 1.5, '2': 1.9, '3': 2.35}                     # 1 = 보통(살짝 뛰어도), 2 = 높이, 3 = 아주 높이 (F3 대비 배율)
+
+
+def _post(create, post):
+    def wrapped(o):
+        inner = create(o)
+        st = dict(t=0.0)
+
+        class F:
+            def update(self, dt):
+                st['t'] += dt
+                inner.update(dt)
+
+            def draw(self, p):
+                inner.draw(p)
+                post(p, st['t'], o)
+        return F()
+    return wrapped
+
+
+def _break_edges(p, t, o):
+    import numpy as np
+    on = p.on
+    if not on.any():
+        return
+    rs = np.random.RandomState(int(t * 30 + 0.5) * 131 + o['seed'])
+    inner = on.copy()
+    inner[1:, :] &= on[:-1, :]
+    inner[:-1, :] &= on[1:, :]
+    inner[:, 1:] &= on[:, :-1]
+    inner[:, :-1] &= on[:, 1:]
+    edge = on & ~inner
+    ys, xs = np.nonzero(edge)
+    if len(ys) == 0:
+        return
+    kill = rs.uniform(0, 1, len(ys)) < o.get('erode', 0.45)
+    ky, kx = ys[kill], xs[kill]
+    cols = p.rgb[ky, kx].copy()
+    on[ky, kx] = False
+    fly = rs.uniform(0, 1, len(ky)) < 0.35                         # 지운 것 일부를 바깥으로 한두 칸 (낱알)
+    if fly.any():
+        cy, cx = np.nonzero(on)
+        my, mx = (cy.mean(), cx.mean()) if len(cy) else (ky.mean(), kx.mean())
+        dy, dx = ky[fly] - my, kx[fly] - mx
+        n = np.maximum(1e-3, np.hypot(dx, dy))
+        step = rs.randint(1, 4, fly.sum())
+        ny = np.clip(np.round(ky[fly] + dy / n * step).astype(int), 0, p.h - 1)
+        nx = np.clip(np.round(kx[fly] + dx / n * step).astype(int), 0, p.w - 1)
+        free = ~on[ny, nx]
+        on[ny[free], nx[free]] = True
+        p.rgb[ny[free], nx[free]] = cols[fly][free]
+
+
+def _land2_setup(ps, lights, rng, R, o):
+    k = _K()
+    s = o['sc']
+    dust, pale = _cool_dust(), _pale()
+    ps.cool_pow = 1.3
+    for side in (-1, 1):
+        for _ in range(int(3 * s)):
+            ps.spawn(k['FLAME'], side * rng.range(1, 6) * s, -rng.range(0.5, 2), side * rng.range(150, 330) * s, -rng.range(0, 25) * s,
+                     rng.range(0.07, 0.12), rng.range(1.4, 2.2) * s ** 0.7, ramp=pale)
+        for _ in range(int(rng.range(13, 16) * s)):
+            sp = rng.range(0.25, 1.0)
+            ps.spawn(k['FLAME'], side * rng.range(2, 10) * s, -rng.range(0.5, 4), side * 290 * sp * s, -rng.range(15, 80) * (1.1 - sp) * s,
+                     rng.range(0.3, 0.5), rng.range(2.2, 3.8) * s ** 0.7, delay=rng.range(0.0, 0.05), ramp=dust[1:6])
+        for _ in range(int(3 * s)):
+            ps.spawn(k['FLAME'], side * rng.range(4, 14) * s, -rng.range(2, 6), side * rng.range(25, 80) * s, -rng.range(20, 50) * s,
+                     rng.range(0.34, 0.5), rng.range(3.4, 4.8) * s ** 0.7, delay=rng.range(0.04, 0.1), ramp=dust[2:7])
+        for _ in range(1 + int(rng.range(0, 2.2) * s)):
+            a = -math.pi / 2 + side * rng.range(0.5, 1.1)
+            sp = rng.range(110, 200) * s ** 0.8
+            ps.spawn(k['CHUNK'], side * rng.range(2, 8), -1, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.34, 0.5), 1.0 + 0.3 * (s - 1.5),
+                     ramp=_stone()[1:])
+        ps.burst(k['MOTE'], side * 5, -2, int(6 * s), (70 * s, 220 * s), (0.14, 0.3), spread=0.7, aim=0 if side > 0 else math.pi, up=40,
+                 ramp=dust[:4])
+    lights.add(0, -2, 26 * s, (210, 225, 240), 75, 0.14)
+
+
+def _land2_draw(p, u, R, o, x):
+    s = o['sc']
+    if u < 0.075:                                                  # 닿는 순간: 두꺼운 흰 줄 + 발밑 흰 덩이 (두 장)
+        w = (6 + 20 * _oe(u / 0.06)) * s
+        p.line(-w, 0, w, 0, (190, 204, 220), 2)
+        p.line(-w * 0.6, -1, w * 0.6, -1, WHITE, 2)
+        p.blob(0, -2, 3.5 * s * (1.0 if u < 0.04 else 0.7), WHITE, seed=0.7, rough=0.45)
+
+
+def _kick2_setup(ps, lights, rng, R, o):
+    k = _K()
+    s = o['sc']
+    dust, pale = _cool_dust(), _pale()
+    ps.cool_pow = 1.3
+    for _ in range(5):
+        ps.spawn(k['FLAME'], -rng.range(0, 6), -rng.range(0.5, 3), -rng.range(150, 300) * s, -rng.range(10, 60) * s, rng.range(0.07, 0.11),
+                 rng.range(1.5, 2.3) * s ** 0.7, ramp=pale)
+    for i in range(int(17 * s)):
+        a = math.pi + 0.05 + 0.55 * (i + rng.range(0, 1)) / int(17 * s)
+        sp = rng.range(120, 360) * s
+        ps.spawn(k['FLAME'], -rng.range(0, 8), -rng.range(0.5, 3), math.cos(a) * sp, math.sin(a) * sp, rng.range(0.24, 0.44),
+                 rng.range(2.0, 3.4) * s ** 0.7, delay=rng.range(0.0, 0.05), ramp=dust[1:6])
+    for _ in range(5):
+        ps.spawn(k['FLAME'], -rng.range(8, 16) * s, -rng.range(3, 6), -rng.range(20, 60) * s, -rng.range(20, 40), rng.range(0.3, 0.44),
+                 rng.range(3.0, 4.2) * s ** 0.7, delay=rng.range(0.04, 0.09), ramp=dust[2:7])
+    for _ in range(4):
+        a = math.pi + rng.range(0.35, 0.9)
+        sp = rng.range(140, 260) * s ** 0.8
+        ps.spawn(k['CHUNK'], -rng.range(0, 6), -1, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.3, 0.46), 1.0, ramp=_stone()[1:])
+    ps.burst(k['MOTE'], -4, -2, 10, (80 * s, 260 * s), (0.12, 0.28), spread=0.6, aim=math.pi + 0.25, up=30, ramp=dust[:5])
+    lights.add(-4, -2, 18 * s, (210, 225, 240), 50, 0.1)
+
+
+def _kick2_draw(p, u, R, o, x):
+    s = o['sc']
+    if u < 0.07:
+        w = (4 + 14 * _oe(u / 0.05)) * s
+        p.line(-w, 0, 2, 0, (190, 204, 220), 2)
+        p.line(-w * 0.55, -1, 1, -1, WHITE, 2)
+        p.blob(-2, -2, 3.0 * s * (1.0 if u < 0.04 else 0.7), WHITE, seed=1.9, rough=0.45)

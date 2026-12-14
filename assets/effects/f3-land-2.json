@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-land-2",
+ "frames": 15,
+ "frameSize": [
+  242,
+  82
+ ],
+ "columns": 15,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  121,
+  76
+ ],
+ "scale": 2,
+ "duration": 0.5,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

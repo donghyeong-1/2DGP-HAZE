@@ -31,7 +31,8 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-dis-thrower': (136, 118),
          'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
-         'f3-gk-slam2': (440, 230)}
+         'f3-gk-slam2': (440, 230),
+         'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76)}
 
 
 def _effects():
@@ -93,7 +94,7 @@ def test_ground_dash_kicks_dust_backwards():
         assert p.on_ground
         p.mouse_x, p.mouse_y = p.x + aim, p.center[1]
         p.request_dash()
-        kicks = [o for o in _effects() if o.sheet == 'f3-dash-kick']
+        kicks = [o for o in _effects() if o.name == 'f3-dash-kick']
         assert len(kicks) == 1 and kicks[0].flip is flip, (aim, [(o.sheet, o.flip) for o in _effects()])
         tc.run_frames(40)                                          # 재생이 끝나면 사라진다
         assert not [o for o in _effects() if o.sheet == 'f3-dash-kick']
@@ -211,6 +212,31 @@ def test_gatekeeper_slam_draws_the_big_sheet_and_keeps_its_name():
     assert effects.F3_SWAP_F3['gk-slam'] == 'f3-gk-slam'                 # F3 그림은 남아 있다 (한 줄로 되돌린다)
     w = effects.sheet_info('f3-gk-slam2')['frameSize'][0]
     assert w > effects.sheet_info('f3-gk-slam')['frameSize'][0] * 1.4
+
+
+def test_landing_dust_grows_with_the_fall_and_other_dust_is_bigger_too():
+    assert effects.SheetEffect('dust-land', 0, 0).sheet == 'f3-land-1'          # 무기·적이 부르는 먼지도 1.5배
+    assert effects.SheetEffect('f3-dash-kick', 0, 0).sheet == 'f3-dash-kick2'
+    w = [effects.sheet_info(f'f3-land-{n}')['frameSize'][0] for n in (1, 2, 3)]
+    assert w[0] >= effects.sheet_info('f3-dust-land')['frameSize'][0] * 1.45 and w[0] < w[1] < w[2]
+    for air, n in ((0.3, 1), (0.7, 1), (1.0, 2), (1.6, 3)):
+        room, p = tc.make_world(player_x=400.0)
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        p.air_time = air
+        p.on_landing()
+        assert [f.sheet for f in _effects()] == [f'f3-land-{n}'], (air, n)
+
+
+def test_landing_steps_can_be_switched_off_in_one_line():
+    effects.F3_LAND_STEPS = False
+    try:
+        room, p = tc.make_world(player_x=400.0)
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        p.air_time = 1.6
+        p.on_landing()
+        assert [f.name for f in _effects()] == ['dust-land']
+    finally:
+        effects.F3_LAND_STEPS = True
 
 
 if __name__ == '__main__':

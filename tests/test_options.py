@@ -159,7 +159,7 @@ def test_pause_menu_can_return_to_hideout_with_confirm():
     import game_framework
     import pause_mode
     import play_mode
-    assert [b.key for b in pause_mode.MENU] == ['resume', 'options', 'hideout', 'title']
+    assert [b.key for b in pause_mode.MENU] == ['resume', 'options', 'keys', 'hideout', 'title']   # U3: 조작 보기
     calls = []
     saved = game_framework.pop_mode, game_framework.change_mode
     game_framework.pop_mode = lambda: calls.append('pop')

@@ -511,3 +511,63 @@ def hud_keycap(x, y, label, hot=True, framed=False, dim_color=None):
         return w
     text(int(x) + w // 2, int(y) + 16, label, (242, 246, 250) if hot else (dim_color or FAINT), small=True, center=True)
     return w
+
+
+def nine(rel, x, y, w, h, corner=8, tint=None, center=True):
+    """9칸 그림(assets/<rel>)을 (x, y, w, h) 상자에 늘이지 않고 이어 붙여 깐다 (U3 키보드 키캡·테두리).
+    corner: 모서리 한 변 (화면 px). tint: 흰 그림에 곱할 색 (묶음 색). 가운데는 그림 가운데 한 칸을 되풀이한다
+    (center=False: 속이 빈 테두리 그림은 가운데를 건너뛴다)."""
+    img = assets.image(rel)
+    size, c = img.w, corner
+    m = size - 2 * c
+    x, y, w, h = int(x), int(y), max(int(w), 2 * c), max(int(h), 2 * c)
+    if tint is None:
+        def put(l, b, cw, ch, dx, dy):
+            assets.draw_clip(img, l, b, cw, ch, dx, dy)
+    else:
+        def put(l, b, cw, ch, dx, dy):
+            assets.draw_clip_tinted(img, l, b, cw, ch, dx, dy, tint)
+    iw, ih = w - 2 * c, h - 2 * c
+    for ay in range(0, ih if center else 0, m):
+        sh = min(m, ih - ay)
+        for ax in range(0, iw, m):
+            put(c, c, min(m, iw - ax), sh, x + c + ax, y + c + ay)
+    for along in range(0, iw, m):
+        seg = min(m, iw - along)
+        put(c, size - c, seg, c, x + c + along, y + h - c)
+        put(c, 0, seg, c, x + c + along, y)
+    for along in range(0, ih, m):
+        seg = min(m, ih - along)
+        put(0, c, c, seg, x, y + c + along)
+        put(size - c, c, c, seg, x + w - c, y + c + along)
+    for (l, b, dx, dy) in ((0, size - c, 0, h - c), (size - c, size - c, w - c, h - c), (0, 0, 0, 0), (size - c, 0, w - c, 0)):
+        put(l, b, c, c, x + dx, y + dy)
+
+
+_text_cache = {}
+
+
+def text_cached(x, y, s, color, small=False, center=False):
+    """assets.draw_text와 같은 자리·모양이지만 글자 그림(텍스처)을 한 번만 만들어 둔다 (U3 키보드: 키 글자 100여 개를
+    매 프레임 새로 만들면 느리다). 바뀌지 않는 짧은 글에만 쓴다 (키 이름·동작 이름). 너무 많이 쌓이면 비운다."""
+    import pico2d.pico2d as p2
+    if getattr(p2, 'renderer', None) is None:              # 창이 없으면(테스트 기록) 보통 글자로
+        assets.draw_text(x, y, s, color, small=small, center=center)
+        return
+    key = (s, tuple(color), small)
+    img = _text_cache.get(key)
+    if img is None:
+        f = assets.font(small)
+        if f is None or not s:
+            return
+        from pico2d.pico2d import Image, renderer
+        from sdl2 import SDL_Color, SDL_CreateTextureFromSurface, SDL_FreeSurface
+        from sdl2.sdlttf import TTF_RenderUTF8_Blended
+        surface = TTF_RenderUTF8_Blended(f.font, s.encode('utf-8'), SDL_Color(*color[:3]))
+        texture = SDL_CreateTextureFromSurface(renderer, surface)
+        SDL_FreeSurface(surface)
+        if len(_text_cache) > 800:
+            _text_cache.clear()
+        img = _text_cache[key] = Image(texture)
+    left = int(round(x)) - (img.w // 2 if center else 0)
+    img.draw(left + img.w / 2 + assets.draw_offset[0], int(round(y)) + assets.draw_offset[1])

@@ -147,8 +147,9 @@ def test_options_row_opens_key_screen_and_screen_binds():
     keys_mode.listening = ('jump', 0)
     keys_mode.press_key(sdl2.SDLK_F1)                                   # 예약 키: 안 들어간다
     assert keybinds.keys('jump')[0] == sdl2.SDLK_SPACE and '지정할 수 없습니다' in keys_mode.message   # U1: '쓸 수 없습니다 (…도움말…)' -> 개발용
-    assert keys_mode.ROW_Y[-1] - 30 > keys_mode.buttons[0].y + keys_mode.buttons[0].h   # 버튼과 겹치지 않는다
-    assert keys_mode.PANEL_Y > 66 and keys_mode.PANEL_Y + keys_mode.PANEL_H <= 1080
+    # U3(12/14): 줄 목록이 키보드 그림으로 바뀌었다. 자리 검사는 tests/test_keys_board.py
+    for btn in keys_mode.BUTTONS:                                       # 버튼은 동작 목록·판과 겹치지 않는다
+        assert btn.y + btn.h < keys_mode.LIST_Y - 30 and btn.y > 66
     game_framework.stack[:] = []
     keybinds.reset()
 

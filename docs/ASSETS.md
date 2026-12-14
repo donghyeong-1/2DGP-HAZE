@@ -72,6 +72,7 @@
 | 배경음악 8곡 (예전 묶음 v2, 기본에서는 안 씀) | `assets/music/` | OpenGameArt.org에서 받은 곡 (11-24 줄: 곡명·작곡가·라이선스). `config.MUSIC_SET = 'v2'`를 고를 때만 쓰며, 그때는 CC-BY 3.0 곡 셋을 크레딧에 표시해야 한다(크레딧이 묶음을 따라 바뀐다). 예전 합성 곡은 지웠다 | **CC-BY 3.0** 3곡 · **CC0** 5곡 |
 | 단색 점 | `assets/placeholder/px_*.png` | `tools/make_placeholder_assets.py` | 자체 제작 |
 | 폰트 | `assets/fonts/Galmuri11.ttf`, `Galmuri14.ttf` | 갈무리 v2.40.4 (Lee Minseo) | **SIL OFL 1.1** (`assets/fonts/OFL.txt`) |
+| (U3 12-14) 키 설정 키보드 그림 부품: 키 몸통 9칸 그림 넷(보통·눌림·밝음·빈 키), 테두리 둘(가는·굵은, 흰색에 묶음 색을 곱한다), 7x7 도트 작은 그림 18(동작 12·자물쇠·공격·조준·비우기·보조 표시), 마우스와 두 버튼 겹, 게임패드 | `assets/ui/kb_cap*.png`, `kb_rim*.png`, `kb_icon_*.png`, `kb_mouse*.png`, `kb_pad.png` (`src/keys_mode.py`가 설정 > 키 설정, 일시정지 > 조작 보기에서 그린다) | **코드로 그린 것(code-drawn)**. `tools/make_ui_keyboard.py`가 도트 1칸에 한 색으로 찍고 최근접 2배(알파 0/255). 키 배치는 실제 키보드(ANSI)의 줄 어긋남·키 폭을 따른 `src/keyboard_board.py` | 자체 제작 |
 
 - 실행 파일 만들기: PyInstaller 6.22.3 (GPL-2.0 + 부트로더 예외: 만든 실행 파일은 우리 라이선스로 배포할 수 있다), `tools/build_exe.py`. 실행 파일에 SDL2 DLL(pysdl2-dll, zlib 라이선스)과 Galmuri 글꼴(OFL, `FONT_LICENSE_OFL.txt`로 같이 넣는다)이 들어간다.
 - 쓰는 스킬·도구(개발용, 게임에 포함되지 않음)는 `docs/SKILLS.md`에 있다. agent-sprite-forge와 codixel은 MIT, gamedev-skills는 Apache-2.0.

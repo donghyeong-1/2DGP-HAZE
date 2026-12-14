@@ -259,6 +259,9 @@ def perf(a):
     s = Shooter(a.display)
     e3_shots._install_clock(s)
     options.test_mode = True
+    if a.tag == 'before':                         # 전: 새 시트로 바꿔 그리지 않는다 (예전 그림 그대로)
+        import effects
+        effects.F3_SWAP.clear()
     px = (ctypes.c_ubyte * 4)()
     res = []
     for rep in range(3):

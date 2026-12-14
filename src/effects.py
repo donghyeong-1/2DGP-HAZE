@@ -70,6 +70,7 @@ def reset():
     flash_left = 0.0
     import cut_in
     cut_in.reset()                               # O1: 도는 컷인도 지운다 (새 판·테스트)
+    warm_f3()                                    # F3: 새 시트의 빛 그림을 미리 (처음 쓰는 순간 끊기지 않게)
 
 
 def request_flash(seconds):
@@ -134,12 +135,35 @@ def sheet_info(name):
 FLASHY = ('haze-blast', 'ult-nova-pipe', 'ult-nova-knife', 'ult-nova-pistol', 'ult-nova-gauntlet', 'ult-nova-chain', 'quake-blast', 'overload-burst', 'death-burst', 'hit-critical', 'hit-enhanced', 'crasher-crash', 'crasher-slam-3', 'boss-hit', 'summon-burst', 'origin-burst', 'origin-great-impact', 'origin-phase', 'origin-death', 'k4-pipe-erupt')
 FLASHY_SKIP = 0.25
 
+# F3 (2026-12-14): 한 판에 자주 보이는데 약했던 시트를 새 그림으로 바꿔 그린다 (tools/fx_f3.py가 굽는다).
+# 부르는 쪽(이름·시간·빛 번쩍임 light.SHEET_FLASH)은 그대로 두고 그리는 시트만 바꾼다: 예전 이름을 쓰는 곳이 모두 새 그림을 쓴다.
+F3_SWAP = {'dust-land': 'f3-dust-land', 'puff': 'f3-puff', 'death-burst': 'f3-death', 'gk-slam': 'f3-gk-slam'}
+F3_SHEETS = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam')
+FLASHY = FLASHY + ('f3-death', 'f3-gk-slam')
+_f3_warm = [False]
+
+
+def warm_f3():
+    """F3 시트의 json·빛 시트(assets/light, assets.preload가 읽지 않는다)를 미리 읽는다: 처음 쓰는 프레임이 끊기지 않게.
+    창(렌더러)이 없으면(창 없는 시험·봇) 읽지 않는다. 한 번만."""
+    import pico2d.pico2d as p2
+    if _f3_warm[0] or getattr(p2, 'renderer', None) is None:
+        return
+    _f3_warm[0] = True
+    for name in F3_SHEETS:
+        sheet_info(name)
+        assets.image(f'effects/{name}.png')
+        g = glow_of(name)
+        if g is not None:
+            assets.image(g)
+
 
 class SheetEffect:
     """시트 한 장을 duration초에 걸쳐 한 번 재생하고 사라진다. (x, y)에 시트의 pivot을 맞춘다."""
 
     def __init__(self, name, x, y, flip=False, duration=0.35, variant=0):
-        self.name = name
+        self.name = name                 # 부른 이름 (시험·빛 번쩍임이 본다)
+        self.sheet = name = F3_SWAP.get(name, name)   # F3: 그리는 시트 (약했던 것은 새 그림으로)
         self.x, self.y = x, y
         self.flip = flip
         self.duration = duration
@@ -148,7 +172,7 @@ class SheetEffect:
         self.info = sheet_info(name)
         if 'duration' in self.info:      # v8 시트(tools/fxkit.py)는 연출 시간이 그림에 들어 있다: 부르는 쪽 시간 대신 그대로 재생
             self.duration = self.info['duration']
-        if options.reduce_flash and name in FLASHY:  # 접근성: 번쩍임 줄이기면 하얀 중심이 큰 첫 장면을 건너뛴다
+        if options.reduce_flash and (name in FLASHY or self.name in FLASHY):  # 접근성: 번쩍임 줄이기면 하얀 중심이 큰 첫 장면을 건너뛴다
             self.time = duration * FLASHY_SKIP
 
     @property
@@ -169,13 +193,13 @@ class SheetEffect:
         px, py = self.info['pivot']  # pivot은 프레임 왼쪽 위 기준 (x, y)
         i = self.frame
         col, row = i % cols, i // cols
-        img = assets.image(f'effects/{self.name}.png')
+        img = assets.image(f'effects/{self.sheet}.png')
         sheet_h = img.h
         left, bottom = col * fw, sheet_h - (row + 1) * fh
         s = self.info.get('scale', config.EFFECT_SCALE)  # 정수 배율(최근접)로만 키운다. pivot도 같은 배율로 옮긴다
         dx = self.x - ((fw - px) if self.flip else px) * s
         dy = self.y - (fh - py) * s
-        glow = glow_of(self.name)
+        glow = glow_of(self.sheet)
         if glow is not None:                       # v7: 같은 칸의 번진 빛을 아래에 더하기로 (INARI처럼 빛나게)
             g = assets.image(glow)
             k = img.w // g.w                       # 빛 시트는 절반 크기로 저장될 수 있다

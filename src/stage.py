@@ -256,6 +256,7 @@ class Stage:
         elif kind == 'heal':
             n = mutations.REWARD_HEAL * mult
             p.hp = min(p.max_hp, p.hp + n)
+            effects.spawn('f3-heal', p.x, p.y, duration=0.9)            # F3: 회복 보상도 물약과 같은 기운
             effects.float_text(cx, cy + 90, f'체력 +{n}', mutations.REWARDS[kind][2])
         elif kind == 'crystal':
             n = mutations.REWARD_CRYSTALS * mult

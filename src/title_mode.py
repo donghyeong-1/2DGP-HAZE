@@ -1,4 +1,4 @@
-"""타이틀(로비) 화면: 제목 일러스트, 로고, 메뉴(게임 시작 · 설정 · 크레딧 · 종료), 조작 안내.
+"""타이틀(로비) 화면: 제목 일러스트, 로고, 메뉴(게임 시작 · 조작 익히기 · 설정 · 크레딧 · 종료), 조작 안내.
 
 키보드(W/S·위/아래, Enter·Space)나 마우스(올리면 고르고 누르면 실행)로 메뉴를 고른다.
 단축키: O 설정, C 크레딧, Esc 종료. 부품 그림은 hud_kit(판·버튼).
@@ -17,8 +17,8 @@ BUTTON_W, BUTTON_H, GAP = 420, 62, 16
 VERSION = 'v0.9 · 2026'
 MENU_TOP = 470                             # 첫 버튼의 위쪽 y
 MENU = [kit.Button(key, label, (W - BUTTON_W) // 2, MENU_TOP - BUTTON_H - i * (BUTTON_H + GAP), BUTTON_W, BUTTON_H)
-        for i, (key, label) in enumerate((('start', '게임 시작'), ('options', '설정'), ('credits', '크레딧'),
-                                           ('quit', '종료')))]
+        for i, (key, label) in enumerate((('start', '게임 시작'), ('drill', '조작 익히기'), ('options', '설정'),
+                                           ('credits', '크레딧'), ('quit', '종료')))]   # T4: '조작 익히기' (연습장에서 한 단계씩)
 
 
 def controls_text():
@@ -82,7 +82,16 @@ def run(key):
     """메뉴 항목 실행."""
     assets.play_sound('ui_start')                  # S3: 메뉴 소리 (예전 묶음에서는 pickup 그대로)
     if key == 'start':
+        import drill
         import play_mode
+        if drill.should_offer():                   # T4: 새 저장이면 한 번 묻는다 (조작 익히기를 할까요?)
+            import drill_ask_mode
+            game_framework.push_mode(drill_ask_mode)
+            return
+        game_framework.change_mode(play_mode)
+    elif key == 'drill':
+        import play_mode
+        play_mode.drill_on_enter = True            # T4: 은신처를 거쳐 연습장에서 바로 시작
         game_framework.change_mode(play_mode)
     elif key == 'options':
         import options_mode

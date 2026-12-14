@@ -138,4 +138,4 @@ class NPC:
 
 def _owns_blades():
     import meta
-    return bool((meta.state or {}).get('blades'))
+    return bool((meta.state or {}).get('blades')) or meta.relic_lent()    # T4: 디버그 모드면 빌려 쓰는 검도 걸이에 뜬다

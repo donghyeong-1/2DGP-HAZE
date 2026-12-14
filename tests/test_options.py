@@ -102,7 +102,7 @@ def test_options_screen_shows_current_values():
     import options_mode
     options.reset()
     names = [n for n, _, _ in options_mode.lines()]
-    assert names == ['화면 흔들림', '번쩍임 줄이기', '배경음악 음량', '효과음 음량', '해상도', '마우스 가두기', '처음 안내', '피해 숫자', '초보자 모드', '테스트 모드', '키 설정']
+    assert names == ['화면 흔들림', '번쩍임 줄이기', '배경음악 음량', '효과음 음량', '해상도', '마우스 가두기', '처음 안내', '피해 숫자', '초보자 모드', '디버그 모드', '키 설정']
     values = [v for _, v, _ in options_mode.lines()]
     assert values == ['보통', '끔', str(options.VOLUME_DEFAULT), str(options.VOLUME_DEFAULT), '1920x1080', '끔', '켬', '켬', '끔', '끔', '기본']
 
@@ -151,7 +151,7 @@ def test_menus_have_buttons_that_do_not_overlap():
             for b in menu:
                 if a is not b:
                     assert a.y + a.h <= b.y or b.y + b.h <= a.y, (a.label, b.label)
-    assert [b.key for b in title_mode.MENU] == ['start', 'options', 'credits', 'quit']
+    assert [b.key for b in title_mode.MENU] == ['start', 'drill', 'options', 'credits', 'quit']
 
 
 def test_pause_menu_can_return_to_hideout_with_confirm():

@@ -43,6 +43,30 @@ def test_practice_room_has_immortal_dummies():
     assert p.hp == 1 and p.state != 'DEAD'                # 연습장에서는 쓰러지지 않는다
 
 
+def test_dummies_never_strike_back():
+    """T4 (12/14): 파이프 3타의 띄우기(combo.launch -> hold)로 경직된 허수아비가 풀리면서 쫓기 상태가 되어
+    바로 앞의 주인공을 쳤다 (피해 22). 공격하지 않아야 한다."""
+    import combo
+    import config
+    st, p = _practice()
+    d = practice.dummies()[0]
+    p.x = d.x - 70
+    p.y = d.y
+    hp = p.max_hp
+    p.hp = hp
+    p.invuln_left = 0
+    states = set()
+    for i in range(60 * 6):
+        if i % 90 == 0:
+            d.take_damage(5, from_x=p.x)
+            combo.launch(d, config.JUGGLE_RISE)
+        p.invuln_left = 0
+        d.update(1 / 60)
+        states.add(d.state)
+    assert p.hp == hp and p.state != 'HIT', (p.hp, p.state)
+    assert 'ATTACK' not in states and abs(d.x - (27 * 60 if d.x > 1400 else 21 * 60)) < 40
+
+
 def test_menu_spawns_enemies_and_toggles_augments():
     st, p = _practice()
     before = len(game_world.world[game_world.LAYER_ENEMY])

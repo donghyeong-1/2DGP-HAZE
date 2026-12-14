@@ -1,6 +1,6 @@
 """전투 진행 모드. 방을 불러오고 플레이어·UI를 world에 넣어 갱신한다."""
 from pico2d import (SDL_KEYDOWN, SDL_QUIT, SDLK_ESCAPE, SDLK_F1, SDLK_F3, SDLK_F4, SDLK_F5, SDLK_F6, SDLK_F7, SDLK_F8,
-                    SDLK_F9, SDLK_h, clear_canvas, get_events, hide_cursor, show_cursor, update_canvas)
+                    SDLK_F2, SDLK_F9, SDLK_F10, SDLK_h, clear_canvas, get_events, hide_cursor, show_cursor, update_canvas)
 
 import assets
 import camera
@@ -26,7 +26,9 @@ FINAL_CLEAR_TITLE = '최종 보스 처치'
 FINAL_CLEAR_HINT = '탑을 빠져나갑니다'
 message = ''        # 아이템 획득·구매 실패 같은 짧은 안내
 message_time = 0.0
-TEST_KEYS = {SDLK_F6: 'stage1', SDLK_F7: 'stage2', SDLK_F8: 'stage3', SDLK_F9: 'boss'}   # 테스트 모드 바로가기
+TEST_KEYS = {SDLK_F6: 'stage1', SDLK_F7: 'stage2', SDLK_F8: 'stage3', SDLK_F9: 'boss',
+             SDLK_F10: 'final'}   # 디버그 모드 바로가기 (T4: F10 최종 보스 N-00)
+drill_on_enter = False    # T4: 들어가자마자 연습장에서 조작 익히기를 시작한다 (타이틀의 '조작 익히기'·처음 권유에서 '예')
 
 
 def enter():
@@ -41,12 +43,17 @@ def enter():
     import drama
     drama.reset()
     clear_notice = 0.0
+    import drill
+    drill.stop()                                     # T4: 지난 조작 익히기는 새 화면으로 넘어오지 않는다
     import meta
     meta.ensure_loaded()
     lost = meta.settle_abandoned() or meta.lost_notice    # W1: 원형의 검을 들고 나간 판을 포기했다(은신처로·타이틀로·게임 끔) -> 잃는다
     meta.lost_notice = False
     player = Player(0, 0, None)
     meta.apply_to_player(player)                      # 은신처 영구 강화와 맡겨 둔 물건 (새 판 시작)
+    if options.test_mode and options.relic_slot is not None:   # T4: 타이틀의 설정에서 고른 '원형의 검 쓰기' (저장하지 않는다)
+        meta.lend_relic(player, options.relic_slot)
+    options.relic_slot = None
     player.gauge.listeners.append(_on_gauge_event)
     player.gauge.change_listeners.append(_on_gauge_change)
     import gauge_orbs
@@ -80,6 +87,23 @@ def enter():
     assets.play_music(music_for(stage))
     if lost:
         _show_message(LOST_NOTICE)
+    global drill_on_enter
+    if drill_on_enter:
+        drill_on_enter = False
+        start_drill()
+
+
+def start_drill():
+    """T4 조작 익히기: 연습장으로 가서(이미 있으면 그대로) 적·증강을 치우고 허수아비를 다시 세운 뒤 시작한다."""
+    import drill
+    import practice
+    if stage.name != 'practice':
+        _go_stage('practice')
+    practice.reset(stage)
+    practice.clear_augments(player)
+    d = drill.start(player, stage)
+    game_world.add_object(d, game_world.LAYER_UI)
+    return d
 
 
 LOST_NOTICE = '잃은 무기: 원형의 검 (판을 포기했습니다)'    # W1 초안 (글 검토 전. 이름 뒤에 받침 따라 바뀌는 조사를 붙이지 않는다)
@@ -232,6 +256,9 @@ def handle_events():
                         obj.advance()
         elif event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             game_framework.push_mode(pause_mode)
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_F2 and _drill_running():
+            import drill
+            drill.current.skip()                          # T4 조작 익히기 건너뛰기 (F2는 키 설정에 넣을 수 없는 키)
         elif event.type == SDL_KEYDOWN and event.key in TEST_KEYS and options.test_mode:
             _test_jump(TEST_KEYS[event.key])              # v7 테스트 모드 바로가기
         elif event.type == SDL_KEYDOWN and event.key == SDLK_F1:
@@ -286,6 +313,12 @@ def update():
     game_world.update(dt)
     stage.update(dt)                             # F2 1-7: 세계와 같은 게임 시간 (보상 대기는 느려진 죽는 연출에 맞춘다)
     room = stage.room
+    import drill
+    if drill.current is not None and drill.current.want_exit:   # T4: 조작 익히기를 마쳤거나 건너뛰었다 -> 은신처를 새로 (저장된 무기 그대로)
+        drill.stop()
+        import sys
+        game_framework.change_mode(sys.modules[__name__])
+        return
     assets.play_music(music_for(stage))
     import boss_intro
     camera.update(player, room, dt, boss_intro.bark_box(room))        # O4: 보스의 한 줄 대사 동안 말하는 보스를 화면 안으로
@@ -323,8 +356,17 @@ def update():
         game_framework.change_mode(ending_mode)
 
 
+def _drill_running():
+    import drill
+    return drill.current is not None
+
+
 def _on_practice():
-    """연습장에서 F: 연습 메뉴."""
+    """연습장에서 F: 연습 메뉴. 조작 익히기 중이면 메뉴 대신 진열대에서 줍는다 (T4)."""
+    if _drill_running():
+        import drill
+        drill.current.on_interact()
+        return
     import practice_mode
     practice_mode.stage, practice_mode.player = stage, player
     game_framework.push_mode(practice_mode)
@@ -349,10 +391,22 @@ def _go_stage(name):
 
 
 def _test_jump(target):
-    """테스트 모드: 'stage1'~'stage3'이면 그 구역 시작 방, 'boss'면 지금 구역의 보스·관문 방으로."""
+    """디버그 모드: 'stage1'~'stage3'이면 그 구역 시작 방, 'boss'면 지금 구역의 보스·관문 방으로,
+    'final'이면 탑 꼭대기 방의 최종 보스 N-00 앞으로 (T4: 아크는 건너뛴다)."""
     global stage, room
     import stage as stage_mod
-    if target == 'boss':
+    if target == 'final':
+        if stage.name != 'stage3':
+            stage = stage_mod.jump_to(stage, 'stage3')
+            player.no_death = False
+            _begin_run()
+        coord = stage_mod.boss_room(stage)
+        if coord is None:
+            return
+        stage.cleared.discard(coord)
+        stage.enter_room(coord, 'L')
+        _summon_origin()
+    elif target == 'boss':
         coord = stage_mod.boss_room(stage)
         if coord is None:
             return
@@ -369,6 +423,16 @@ def _test_jump(target):
             obj.stage = stage
     camera.snap(player, stage.room)
     assets.play_music(music_for(stage))
+
+
+def _summon_origin():
+    """F10: 탑 꼭대기 방의 아크를 치우고 N-00 원형을 내려보낸다 (내려오기·등장씬은 평소대로)."""
+    import origin
+    for obj in list(game_world.world[game_world.LAYER_ENEMY]):
+        if getattr(obj, 'kind', None) in ('ark', 'origin'):
+            game_world.remove_object(obj)
+    stage.boss = origin.spawn(stage.room, player)
+    stage.room.locked = True
 
 
 def draw():

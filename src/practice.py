@@ -15,6 +15,7 @@ DPS_WINDOW = 5.0              # 초당 피해를 재는 시간(초)
 ENEMY_KINDS = ('slum', 'thrower', 'hound', 'guard', 'rat', 'shaman', 'drone', 'cart', 'eye', 'knight', 'wraith')
 WEAPONS = ('pipe', 'pistol', 'gauntlet', 'chain', 'blades')   # W3 (12/11): 다섯 무기 모두. 원형의 검은 얻지 않았어도 받는다 (저장은 그대로)
 _log = []                     # (시각, 피해)
+hits = 0                      # T4: 허수아비가 맞은 횟수 (늘기만 한다. 조작 익히기 '세 번 치기'가 센다)
 _time = 0.0
 
 
@@ -29,6 +30,8 @@ def dummies():
 
 
 def record(damage):
+    global hits
+    hits += 1
     _log.append((_time, damage))
 
 
@@ -54,7 +57,17 @@ def spawn_dummies(stage):
         e.dummy = e.immortal = True
         e.stats = dict(e.stats, speed=0.0, sight=0)          # 움직이지도 공격하지도 않는다
         e.face_dir = -1
+        e._do_chase = _dummy_stand(e)
         game_world.add_object(e, game_world.LAYER_ENEMY)
+
+
+def _dummy_stand(e):
+    """허수아비의 '쫓기': 서서 대기로 돌아간다. T4 (12/14): 파이프 3타 띄우기로 경직됐다 풀리면 쫓기가 되어
+    바로 앞의 주인공을 쳤다(피해 22). sight 0만으로는 막히지 않았다."""
+    def stand(_dt):
+        e.vx = 0.0
+        e.to_IDLE()
+    return stand
 
 
 def spawn_enemy(stage, kind):
@@ -113,6 +126,9 @@ class PracticeHud:
             return
         import game_world
         if game_world.quiet:                       # R1: 연습 메뉴 뒤에 깔린 멈춘 연습장에서는 '초당 피해'·안내 줄을 빼고
+            return
+        import drill
+        if drill.current is not None:              # T4: 조작 익히기 중에는 그쪽 안내만
             return
         import hud_kit as kit
         kit.text(config.SCREEN_W // 2, config.SCREEN_H - 150, f'초당 피해 {dps():.0f}   (최근 {DPS_WINDOW:.0f}초)',

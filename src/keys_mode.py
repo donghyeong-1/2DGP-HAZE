@@ -30,7 +30,7 @@ COLORS = {'move': (110, 196, 255), 'combat': (255, 128, 168), 'weapon': (186, 15
 EMPTY_RIM = (58, 74, 80)          # 동작이 없는 키
 OS_RIM = (40, 48, 54)             # 운영체제 키
 DENY = (168, 66, 80)              # 끄는 중 못 놓는 키 (자물쇠와 함께)
-FIXED_SHORT = {'일시정지': '정지', '개발용': '개발'}   # 1u 키에 들어가게 (설명 칸에는 원래 이름)
+FIXED_SHORT = {'일시정지': '정지', '개발용': '개발', '넘기기': '넘김'}   # 1u 키에 들어가게 (설명 칸에는 원래 이름)
 LABEL_ON, LABEL_OFF, LABEL_FIXED = (196, 232, 216), (96, 124, 126), (120, 128, 136)
 
 LIST_Y, CHIP_W, CHIP_H, CHIP_GAP = 300, 112, 52, 10           # 아래 동작 목록
@@ -207,7 +207,7 @@ def press_key(key):
     why = kb.blocked(key)
     if why:
         name = kb.FIXED.get(key, ('', ''))[0]
-        reason = {'일시정지': '일시정지', '테스트': '테스트 모드'}.get(name, '개발') + '용이라' if name else ''
+        reason = {'일시정지': '일시정지', '디버그': '디버그 모드', '넘기기': '조작 익히기'}.get(name, '개발') + '용이라' if name else ''
         _finish('deny', f'{keybinds.key_name(key)} 키는 {reason} 지정할 수 없습니다' if reason else why, ())
         return
     kind, text, moved = kb.drop(action, slot, key)

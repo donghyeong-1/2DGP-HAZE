@@ -24,16 +24,43 @@ def test_resource_root_uses_bundle_folder_when_frozen():
 
 
 def test_build_includes_every_folder_the_game_reads():
-    src = ''.join(open(p, encoding='utf-8').read() for p in glob.glob(os.path.join(ROOT, 'src', '*.py')))
-    used = set(re.findall(r"'((?:sprites/unified|backgrounds|placeholder|props|decor|portraits|tiles|ui|effects|sfx|music|fonts))[/']", src))
-    used -= {'music'}                                                            # S5: 배경음악은 고른 묶음 폴더 하나만
-    import config
-    used |= {'sfx', 'sfx_v3', 'sfx_v4', config.MUSIC_DIRS[config.MUSIC_SET], 'fonts', 'effects'}   # os.path.join(ASSET_DIR, 'sfx', ...) 형태 (S2-2 sfx_v3, S4 sfx_v4, S5 배경음악 v3)
-    for folder in used:
-        assert 'assets/' + folder in build_exe.INCLUDE, folder
+    """T4 (12/14): 11월 목록에는 assets/light·assets/rooms가 없었다. 이제 src가 읽는 폴더를 훑어 모두 들어가는지 본다."""
+    assert build_exe.missing_folders() == [], build_exe.missing_folders()
+    read = build_exe.folders_read_by_game()
+    for must in ('light', 'rooms', 'effects', 'backgrounds', 'ui', 'sfx_v6'):
+        assert must in read, f'점검이 {must} 폴더를 찾지 못한다 (src를 훑는 규칙 확인)'
+        assert 'assets/' + must in build_exe.INCLUDE, must
     assert 'data' in build_exe.INCLUDE
-    for big in ('assets/sprites/forge', 'assets/concept', 'assets/presentation_examples', 'assets/store'):
+    for big in ('assets/sprites/forge', 'assets/sprites/gemini', 'assets/sprites/pixellab', 'assets/concept',
+                'assets/presentation_examples', 'assets/store', 'assets/sfx_src'):
         assert big not in build_exe.INCLUDE and not any(i.startswith(big) for i in build_exe.INCLUDE), big
+
+
+def test_new_asset_folders_go_in_by_themselves():
+    """다른 작업이 assets/ 아래에 새 폴더를 만들어도 저절로 들어간다 (SKIP에 적은 것과 sprites 원본만 빠진다)."""
+    for name in os.listdir(os.path.join(ROOT, 'assets')):
+        rel = 'assets/' + name
+        if not os.path.isdir(os.path.join(ROOT, rel)) or name == 'sprites':
+            continue
+        assert (rel in build_exe.INCLUDE) != (rel in build_exe.SKIP), rel
+    assert 'assets/sprites/unified' in build_exe.INCLUDE
+
+
+def test_missing_in_bundle_finds_dropped_files():
+    import shutil
+    import tempfile
+    bundle = tempfile.mkdtemp()
+    try:
+        first = build_exe.INCLUDE[0]
+        some = sorted(os.listdir(os.path.join(ROOT, first)))[0]
+        gone = build_exe.missing_in_bundle(bundle)
+        assert f'{first}/{some}' in gone
+    finally:
+        shutil.rmtree(bundle, ignore_errors=True)
+
+
+def test_icon_is_the_current_hero():
+    assert 'hero6_' in build_exe.ICON_SOURCE and os.path.exists(os.path.join(ROOT, build_exe.ICON_SOURCE))
 
 
 def test_included_size_is_small():
@@ -41,9 +68,8 @@ def test_included_size_is_small():
     for folder in build_exe.INCLUDE:
         for dirpath, _dirs, files in os.walk(os.path.join(ROOT, folder)):
             total += sum(os.path.getsize(os.path.join(dirpath, f)) for f in files)
-    assert total < 96 * 1024 * 1024, f'{total // 1024 // 1024}MB'               # 원화가 섞여 들어가지 않았다 (S4: 효과음 v4 6MB를 더해 60 -> 70MB,
-    #                                                                              E2: 기본 효과음 v6 9MB + 대신 소리 v5 9MB를 더해 70 -> 90MB,
-    #                                                                              Z1: 최종 보스 곡 넷 6.0MB를 더해 90 -> 96MB)
+    assert total < 180 * 1024 * 1024, f'{total // 1024 // 1024}MB'              # 원화가 섞여 들어가지 않았다 (S4 60 -> 70MB, E2 -> 90MB,
+    #                                                                              T4: 빠져 있던 빛 시트 27MB·구운 방 10MB를 넣어 122MB, Z1 곡 6MB -> 한도 180MB)
 
 
 def test_title_logo_is_store_logo_at_1x():

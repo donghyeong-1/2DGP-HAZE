@@ -43,7 +43,8 @@ def _default():
     return {'crystals': 0, 'levels': {k: 0 for k in UPGRADES}, 'keeper': False, 'keepsake': None, 'start_weapon': None,
             'start_first': 'pipe',
             'runs': 0, 'escapes': 0, 'best': '', 'hints': [], 'last': None, 'beaten': [],
-            'blades': False, 'blades_out': False}     # W1: 원형의 검을 가졌는가 / 그 검을 들고 나간 판이 아직 끝나지 않았는가
+            'blades': False, 'blades_out': False,     # W1: 원형의 검을 가졌는가 / 그 검을 들고 나간 판이 아직 끝나지 않았는가
+            'drill': None}                            # T4 조작 익히기: None(권한 적 없음) / 'offered'(물었다·건너뛰었다) / 'done'(마쳤다)
 
 
 def reset():
@@ -76,7 +77,7 @@ def load():
     state['keepsake'] = keep if isinstance(keep, str) and keep in items.ITEMS and keep != 'w_' + RELIC else None
     state['blades'] = data.get('blades') is True                      # W1: 옛 저장에는 없다 (없거나 이상한 값이면 갖지 않은 것)
     state['blades_out'] = data.get('blades_out') is True
-    usable = weapons_available()
+    usable = ALL_WEAPONS + ((RELIC,) if state['blades'] else ())   # T4: 디버그 모드로 빌린 검은 저장된 칸으로 읽지 않는다
     first = migrate_weapon(data.get('start_first'))                 # v8 두 칸 자유: 첫 칸도 고른다 (기본 철파이프)
     state['start_first'] = first if isinstance(first, str) and first in usable else 'pipe'
     start = migrate_weapon(data.get('start_weapon'))
@@ -89,6 +90,8 @@ def load():
     beaten = data.get('beaten', [])
     state['beaten'] = _bosses(beaten)                                # 한 번이라도 쓰러뜨린 보스 (v8 NPC 대사)
     state['last'] = _read_last(data.get('last'))
+    drill = data.get('drill')
+    state['drill'] = drill if drill in ('offered', 'done') else None       # T4: 옛 저장에는 없다
     if state['blades_out']:                       # W1: 들고 나간 판이 끝나지 않은 채 게임이 꺼졌다 = 포기한 판 (잃는다)
         settle_abandoned()
 
@@ -332,8 +335,41 @@ def owns_relic():
 
 
 def weapons_available():
-    """무기 걸이에서 고를 수 있는 무기: 기본 넷 + 가지고 있으면 원형의 검."""
-    return ALL_WEAPONS + ((RELIC,) if state.get('blades') else ())
+    """무기 걸이에서 고를 수 있는 무기: 기본 넷 + 가지고 있거나 디버그 모드로 빌려 쓰면 원형의 검."""
+    return ALL_WEAPONS + ((RELIC,) if state.get('blades') or relic_lent() else ())
+
+
+# ----- T4 (2026-12-14) 디버그 모드로 원형의 검 빌려 쓰기 (사용자 "설정창에서 바로 디버그 모드 통해서 보스 무기 사용이 가능하도록") -----
+# 연습장의 빌린 검(W3)과 같다: 가진 적이 없으니 저장에 '가짐'·'들고 나감'을 적지 않고(begin_run), 직전 판 기록에도 남지 않고(record_run),
+# 죽거나 포기해도 잃지 않는다. 무기 걸이에서 골라도 시작 무기 칸(start_first·start_weapon)은 바뀌지 않는다.
+def relic_lent():
+    """원형의 검을 빌려 쓰는 중인가: 설정의 디버그 모드가 켜졌고 실제로는 가지지 않았다."""
+    import options
+    return bool(options.test_mode) and not state.get('blades')
+
+
+def lend_relic(player, slot):
+    """원형의 검을 slot(0·1) 칸에 들려 준다 (저장하지 않는다). 다른 칸에 이미 있으면 두 칸을 맞바꾼다.
+    첫 칸이 비면 안 되므로, 빈 둘째 칸으로 옮길 때는 첫 칸에 저장된 첫 칸 무기를 둔다. 든 칸 번호를 돌려준다."""
+    from weapon import WEAPONS
+    slot = 1 if slot else 0
+    ws = player.weapons
+    if hasattr(player.weapon, 'on_put_away'):
+        player.weapon.on_put_away()                # 들고 있던 무기의 충전·돌진을 끊는다
+    where = next((i for i, w in enumerate(ws) if w is not None and w.weapon_id == RELIC), None)
+    if where is not None and where != slot:
+        if ws[slot] is None:                       # 첫 칸의 검을 빈 둘째 칸으로: 첫 칸에는 저장된 첫 칸 무기(없으면 철파이프)
+            first = state.get('start_first', 'pipe')
+            ws[slot], ws[where] = ws[where], WEAPONS[first if first != RELIC else 'pipe'](player)
+        else:
+            ws[0], ws[1] = ws[1], ws[0]
+    elif where is None:
+        if slot == 1 and ws[0] is None:
+            slot = 0
+        ws[slot] = WEAPONS[RELIC](player)
+    player.slot, player.weapon = slot, ws[slot]
+    player.dash_strike_queued = False
+    return slot
 
 
 def take_relic():

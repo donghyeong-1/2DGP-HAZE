@@ -1813,9 +1813,10 @@ class Origin(BossBrain, Enemy):
         return f'origin-aura-{self.phase}'
 
     def draw(self):
-        if self.warmed != self.phase:                 # 이 페이즈 그림의 테두리 판을 처음 그릴 때 한꺼번에 만든다
-            self.warmed = self.phase
-            sprites.warm_outlines(phase_sets(self.phase))
+        if self.warmed != self.phase:                 # X1: 이 페이즈 그림을 미리 읽기 대기열 맨 앞으로 (예전에는 여기서 70장 남짓의
+            self.warmed = self.phase                  # 테두리 판을 한 프레임에 만들어 전환 직전 0.5~0.8초 멈췄다. 그리는 두께와도 달랐다)
+            import boss_warm
+            boss_warm.queue_phase(self, self.phase)
         x, y = int(self.x) // 2 * 2, int(self.y) // 2 * 2
         alive_or_fading = self.alive or self.dead_time < DEATH_SCENE
         if not alive_or_fading:

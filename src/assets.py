@@ -351,6 +351,82 @@ def preload(sounds=True):
     return count
 
 
+# ----- X1 (2026-12-15) 조금씩 미리 읽기: 보스가 나타나면 쓸 것을 넣고 프레임마다 시간 한도 안에서 읽는다 (boss_warm) -----
+_warm_jobs = []          # [(열쇠, 함수)] 앞에서부터
+_warm_done = set()       # 읽었거나 대기열에 있는 열쇠
+
+
+def queue_warm(jobs, front=False):
+    """(열쇠, 함수) 목록을 미리 읽기 대기열에 넣는다. 이미 넣은 열쇠는 건너뛴다. front면 맨 앞에 (넣은 순서 그대로)."""
+    new = []
+    for key, fn in jobs:
+        if key in _warm_done:
+            if front:                                  # 아직 대기열에 있으면 앞으로 당긴다
+                for i, (k, f) in enumerate(_warm_jobs):
+                    if k == key:
+                        new.append(_warm_jobs.pop(i))
+                        break
+            continue
+        _warm_done.add(key)
+        new.append((key, fn))
+    if front:
+        _warm_jobs[:0] = new
+    else:
+        _warm_jobs.extend(new)
+    return len(new)
+
+
+def tick_warm(budget_ms, job_ms=0.0):
+    """대기열에서 읽는다: 지금까지 쓴 시간 + job_ms(한 건의 어림)가 budget_ms를 넘지 않는 동안 다음 것을 시작한다.
+    job_ms가 0이면 적어도 하나는 읽는다. 하나가 한도를 넘겨도 끊지 않는다 (그림 한 장의 테두리 판이 4~9ms). 읽은 수를 돌려준다."""
+    if not _warm_jobs:
+        return 0
+    import time
+    t0 = time.perf_counter()
+    n = 0
+    while _warm_jobs:
+        used = (time.perf_counter() - t0) * 1000
+        if (used + job_ms > budget_ms) if job_ms else (n > 0 and used >= budget_ms):
+            break
+        key, fn = _warm_jobs.pop(0)
+        try:
+            fn()
+        except Exception:                              # noqa: BLE001 (없는 파일 등: 그릴 때 원래대로 처리된다)
+            pass
+        n += 1
+    return n
+
+
+def warm_left():
+    return len(_warm_jobs)
+
+
+def warm_all():
+    """대기열을 모두 읽는다 (테스트·도구)."""
+    while _warm_jobs:
+        tick_warm(1e9)
+
+
+def reset_warm():
+    _warm_jobs.clear()
+    _warm_done.clear()
+
+
+def load_music_quiet(name):
+    """곡 파일을 틀지 않고 읽어 둔다 (play_music이 그 곡을 처음 틀 때 읽느라 멈추지 않게). 소리가 꺼져 있으면 아무것도 안 한다."""
+    import config
+    if not config.SOUND_ENABLED or name in _music:
+        return
+    path = music_path(name)
+    if path is None:
+        return
+    try:
+        from pico2d import load_music
+        _music[name] = load_music(path)
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
 _variant_turn = {}
 _variant_rng = __import__('random').Random(5)
 

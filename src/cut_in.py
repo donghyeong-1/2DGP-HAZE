@@ -10,6 +10,12 @@
   끝나면 on_end를 부르고 그대로 이어진다(포효·흔들림·대사 한 줄은 멈춰 있다가 그 뒤에 나온다).
 - 쓰는 곳: 보스 페이즈 전환(boss_phase: 같은 싸움에서 같은 페이즈는 한 번), 증강 '궁극기 각성'의 궁극기 시전(weapon).
 - config.CUT_IN이 False면 아무것도 하지 않는다(play가 False: 부르는 쪽이 바로 이어서 한다).
+- X1 (2026-12-15, 사용자 "중간에 나오는 씬이 나올때 매끄럽지 못하며"): 싸우던 화면이 다음 프레임에 예고 없이 흰 화면이 되고,
+  끝나면 다 닫힌 검은 화면에서 싸움 화면이 통째로 튀어나왔다. 그래서
+  · 보스 페이즈 컷인(boss_phase)은 LEAD초의 타격 정지에서 이어진다: 세계가 보이는 채로 멈췄다가(포효 자세) 컷인이 덮는다.
+    그동안도 running()이라 세계는 멈춰 있고, 컷인 자체의 길이(DURATION)는 그대로다.
+  · 끝나면 세계는 바로 움직이고, 닫혔던 띠가 OPEN초 동안 가운데에서 위아래로 열린다(이 객체가 UI 층에 남아 게임 시간으로).
+  · 덮고 있는 동안(covers)은 play_mode가 세계를 그리지 않는다 (전환 첫 프레임의 무거운 터짐 그리기를 건너뛴다).
 """
 import config
 import game_world
@@ -18,6 +24,8 @@ DURATION = 0.7
 T_IN = 0.08              # 들어옴 (흰 섬광 한 프레임 뒤 단색)
 T_HOLD = 0.5             # 여기까지 실루엣이 미끄러지고, 그 뒤 닫힌다
 SLIDE = 40               # 실루엣이 미끄러지는 거리(px)
+LEAD = 0.1               # X1: 보스 페이즈 컷인 앞의 타격 정지(초, 실제 시간). 세계가 보이는 채로 멈춘다
+OPEN = 0.2               # X1: 컷인이 끝난 뒤 닫힌 띠가 가운데에서 열리는 시간(초, 게임 시간)
 MAX_ACTOR_H = 600        # 배율을 주지 않은 실루엣을 키울 때 몸(빈 곳을 뺀 높이)이 화면에서 넘지 않는 높이(px)
 BOSS_FILL = (0.45, 0.60) # 보스 실루엣의 몸이 화면 높이에서 차지하는 비율 (그 안의 정수 배율, 없으면 가장 가까운 정수 배)
 BOSS_FOOT_Y = 200        # 보스 실루엣의 발 높이(px): 몸이 원반 가운데에 걸치게
@@ -44,12 +52,21 @@ def reset():
     _cur[0] = None
     if c is not None:
         game_world.remove_object(c)
+    for o in list(game_world.world[game_world.LAYER_UI]):     # 띠가 열리는 중인 것도
+        if isinstance(o, CutIn):
+            game_world.remove_object(o)
     history.clear()
     colors.clear()
 
 
 def running():
     return _cur[0] is not None
+
+
+def covers():
+    """컷인이 화면을 덮고 있다 (앞의 타격 정지와 끝난 뒤 띠가 열리는 동안은 아니다): play_mode가 세계를 그리지 않는다."""
+    c = _cur[0]
+    return c is not None and c.t >= 0.0
 
 
 def current():
@@ -62,11 +79,13 @@ def slide(t):
     return 1.0 - (1.0 - k) ** 3
 
 
-def play(color, actors, word=None, duration=DURATION, on_end=None):
-    """컷인을 시작한다. 시작했으면 True (꺼져 있거나 이미 돌고 있으면 False: 부르는 쪽이 바로 이어서 한다)."""
+def play(color, actors, word=None, duration=DURATION, on_end=None, lead=0.0):
+    """컷인을 시작한다. 시작했으면 True (꺼져 있거나 이미 돌고 있으면 False: 부르는 쪽이 바로 이어서 한다).
+    lead: 컷인 앞의 타격 정지(초). 그동안 세계는 멈추고 컷인은 그리지 않는다 (X1)."""
     if not getattr(config, 'CUT_IN', False) or running():
         return False
     c = CutIn(color, list(actors), word, min(float(duration), 0.8), on_end)
+    c.t = -max(0.0, float(lead))
     _cur[0] = c
     history.append(word)
     colors.append(tuple(color))
@@ -112,7 +131,7 @@ def boss_phase(boss, phase, word, color_key=None):
         scale = boss_scale(body_height(sprites.path(rn, rk)))
     except OSError:                                       # 그림 파일이 없는 테스트용 보스
         scale = None
-    return play(color, [(name, n, -1, (config.SCREEN_W * 62 // 100, BOSS_FOOT_Y), scale)], word)
+    return play(color, [(name, n, -1, (config.SCREEN_W * 62 // 100, BOSS_FOOT_Y), scale)], word, lead=LEAD)
 
 
 class CutIn:
@@ -126,25 +145,47 @@ class CutIn:
         self.drawn = 0
 
     def phase(self):
+        if self.t < 0.0:
+            return 'lead'
         if self.t < T_IN:
             return 'in'
-        return 'hold' if self.t < T_HOLD else 'close'
+        if self.t < T_HOLD:
+            return 'hold'
+        return 'close' if self.t < self.duration else 'open'
+
+    def open_bar(self):
+        """끝난 뒤 열리는 띠의 높이(px, 위아래 각각, 짝수). 열리기 전(덮는 중)·다 열린 뒤는 0."""
+        if self.t < self.duration:
+            return 0
+        k = min(1.0, (self.t - self.duration) / OPEN)
+        k = k * k * (3 - 2 * k)
+        return int(config.SCREEN_H / 2 * (1.0 - k)) // 2 * 2
 
     def update(self, dt):
         self.t += dt
         if self.t >= self.duration and _cur[0] is self:
-            _cur[0] = None
-            game_world.remove_object(self)
+            _cur[0] = None                                  # 세계가 다시 움직인다 (띠는 OPEN초 동안 열리며 남는다)
             if self.on_end is not None:
                 self.on_end()
+        if self.t >= self.duration + OPEN and _cur[0] is not self:
+            game_world.remove_object(self)
 
     # ----- 그리기 -----
     def draw(self):
+        if self.t < 0.0:                                    # X1: 앞의 타격 정지 (멈춘 세계가 보인다)
+            return
         import assets
         import options
         offset = assets.draw_offset
         assets.draw_offset = (0, 0)
         try:
+            if self.t >= self.duration:
+                bar = self.open_bar()
+                if bar > 0:
+                    w, h = config.SCREEN_W, config.SCREEN_H
+                    assets.draw_rect_color(-16, -16, w + 32, bar + 16, BAR)
+                    assets.draw_rect_color(-16, h - bar, w + 32, bar + 16, BAR)
+                return
             self._draw(assets, options.reduce_flash)
         finally:
             assets.draw_offset = offset

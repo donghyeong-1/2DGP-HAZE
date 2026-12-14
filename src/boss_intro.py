@@ -132,6 +132,13 @@ def effects_live():
     return it is not None and it.step == 'drop'
 
 
+def camera_moving():
+    """X1: 등장씬의 카메라가 보스 쪽으로 가는 중(pan)이거나 크래셔가 떨어지는 중(drop)인가. 이때는 미리 읽기를 쉰다
+    (빛 시트 한 장이 20~117ms라, 움직이는 화면에서 읽으면 카메라 이동이 끊겨 보인다. 대사·이름 띠 동안 읽는다)."""
+    it = _active[0]
+    return it is not None and it.step in ('pan', 'drop')
+
+
 def bar_fill():
     """보스 체력바가 차오른 정도 0~1 (ui._draw_boss_bar가 체력 비율에 곱한다). 빠르게 차고 끝에서 느려진다."""
     t = _fill[0]
@@ -227,6 +234,7 @@ class BossIntro:
         self.line_t = 0.0
         self.cam_from = self.cam_boss = (0.0, 0.0)
         self.taunted = None          # 플레이어가 쓰러졌을 때 한 줄을 말한 보스
+        self.warmed_for = None       # X1: 쓸 것을 미리 읽기 대기열에 넣은 보스
 
     # ----- 조회 -----
     def pending(self):
@@ -276,6 +284,10 @@ class BossIntro:
         st = self.stage
         boss = getattr(st, 'boss', None)
         p = self.player
+        if boss is not None and boss is not self.warmed_for and getattr(boss, 'alive', True):
+            self.warmed_for = boss                       # X1: 보스가 나타났다 (들어선 순간·N-00이 내려오기 시작) -> 쓸 것을 미리 읽는다
+            import boss_warm
+            boss_warm.queue(boss)
         if boss is not None and getattr(boss, 'alive', True) and p is not None and p.state == 'DEAD' \
                 and self.taunted is not boss:
             self.taunted = boss                          # 쓰러진 플레이어에게 한 줄

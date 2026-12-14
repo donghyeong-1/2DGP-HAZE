@@ -407,7 +407,7 @@ def test_six_weak_sounds_got_their_edge_back():
 def _game_wav(name):
     """게임 크기(설정 8/8, 덕킹 없음)의 표본."""
     import options
-    x = assets._samples(assets.sfx_path(name, 'v6'))
+    x = np.frombuffer(assets._samples(assets.sfx_path(name, 'v6')), '<i2').astype(np.float32) / 32768.0
     return x * (options.volume(config.SFX_VOLUME * assets.sfx_gain(name, 'v6'), options.VOLUME_DEFAULT) / 128.0)
 
 

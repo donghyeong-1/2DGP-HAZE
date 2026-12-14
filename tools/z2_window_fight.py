@@ -225,7 +225,9 @@ def db(a):
 
 
 p3 = phase_t.get(3)
-mixrep = dict(peak_t=round(peak_i / R, 4), peak_parts=peak_parts, peak_db=db(buf), clipped=int((np.abs(buf) > 1.0).sum()), n00_peak_db=db(n00),
+_m = np.diff(np.concatenate(([0], (np.abs(buf) > 1.0).astype(np.int8), [0])))
+longest_ms = round(float((np.flatnonzero(_m == -1) - np.flatnonzero(_m == 1)).max()) / R * 1000, 3) if (_m != 0).any() else 0.0
+mixrep = dict(peak_t=round(peak_i / R, 4), peak_parts=peak_parts, peak_db=db(buf), clipped=int((np.abs(buf) > 1.0).sum()), longest_clip_ms=longest_ms, n00_peak_db=db(n00),
               p3_peak_db=db(buf[int(p3 * R):]) if p3 else None, p3_n00_peak_db=db(n00[int(p3 * R):]) if p3 else None)
 busy_a = np.array(busy)
 run = dict(seed=A.seed, weapon=A.weapon, result=result, time=round(clock[0], 1), wall=round(wall, 1), phase_t=phase_t,

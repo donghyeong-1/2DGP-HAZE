@@ -899,6 +899,7 @@ MUSIC_VOLUME = 44          # 0~128 (효과음보다 작게 깔린다)
 MUSIC_SET = 'v3'
 MUSIC_DIRS = {'v2': 'music', 'v3': 'music_v3'}
 MUSIC_SET_GAIN = {'v2': 1.0, 'v3': 1.0}   # 묶음 크기 배율 (v3 곡은 예전 곡 크기의 가운데값 근처로 구웠다: 1.0)
+ORIGIN_MUSIC = True   # Z1 (2026-12-14): 최종 보스 N-00 전용 곡(페이즈별 origin_p1~3, 쓰러지면 origin_end). False면 예전처럼 아크 곡
 
 # 개발용
 DEBUG = False

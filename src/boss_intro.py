@@ -123,7 +123,7 @@ def music_held(stage=None):
         return False
     if it.step in SILENT or (it.step is not None and it.age < MIN_SILENCE):    # 넘겨서 띠까지 닫아도 0.5초는 정적
         return True
-    return it.step is None and it.pending()
+    return it.pending()          # Z1: 앞 보스의 등장씬이 끝나 가는 중(out)에 새 보스가 나타나도 정적 (그 사이 새 곡이 한 프레임 틀리지 않게)
 
 
 def effects_live():

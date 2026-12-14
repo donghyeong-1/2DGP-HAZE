@@ -12,7 +12,8 @@ import game_framework
 # 배경음악 줄은 고른 묶음(config.MUSIC_SET)을 따른다. S5: 기본 'v3'은 코드로 만든 곡이라 받은 곡 표기가 없다.
 # 'v2'(예전 OpenGameArt 곡)를 고르면 CC-BY 3.0 곡의 곡명·작곡가·라이선스를 적어야 한다.
 MUSIC_CREDITS = {
-    'v3': [('line', '배경음악 - 코드로 작곡·합성 (외부 음원·샘플 없음)')],
+    'v3': [('line', '배경음악 - 코드로 작곡·합성'),
+           ('small', '최종 보스 곡의 북·쇳소리·사슬·바람 재료: freesound.org CC0 녹음 (lumina-sfx로 가공)')],   # Z1 (12/14)
     'v2': [
         ('line', '배경음악 - OpenGameArt.org'),
         ('small', 'Rise of Spirit · Alexandr Zhelanov (CC-BY 3.0) - 타이틀'),
@@ -55,7 +56,7 @@ CREDITS = [
     ('line', '타일·이펙트·HUD - 코드로 직접 그림 (code-drawn)'),
     ('gap', ''),
     ('head', '소리'),
-    ('line', '효과음 278종 · 배경음악 8곡'),
+    ('line', '효과음 278종 · 배경음악 12곡'),
     ('line', '효과음: ElevenLabs Sound Effects (elevenlabs.io) · 일부 코드 합성'),
     ('small', 'ElevenLabs 무료 플랜 원본(비상업)을 길이·크기만 다듬음 · 나머지는 코드 합성'),
     ('small', '비교용 예전 효과음(효과음 듣기의 V)의 녹음 원본 - Kenney (kenney.nl) CC0'),

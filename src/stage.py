@@ -768,6 +768,7 @@ class Stage:
         if rift and items.can_take(p, ped.item_id):
             items.apply(p, ped.item_id)            # 균열방 업그레이드는 두 단계를 한꺼번에
         info = items.ITEMS[ped.item_id]
+        effects.spawn_gain(p)                             # F3-fix: 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)
         if self.on_pickup:                                # 화면 아래 이름·효과 띠 (11/22)
             self.on_pickup(ped.item_id, text)
         else:
@@ -789,6 +790,8 @@ class Stage:
                     other.gone = True
         if ped.mode in ('gold', 'rift'):       # 황금방·균열방은 하나만: 나머지는 사라진다
             for other in self.pedestals:
+                if not other.gone and other is not ped:
+                    effects.spawn('puff', other.x, other.y + 50, duration=0.45)   # F3-fix: 남은 물건이 연기로 사라진다
                 other.gone = True
                 saved['gone'].add(other.slot)
         return True

@@ -195,7 +195,17 @@ def doors_open(room):
             spawn('f3-door-h', x, y, duration=0.9)
 
 
-F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+F3_GAIN = True                                         # 증강·진열대 물건을 얻으면 몸에 힘이 드는 연출 (예전: 글자와 소리뿐)
+F3_SHEETS = F3_SHEETS + ('f3-gain',)
+
+
+def spawn_gain(p):
+    """주인공이 무엇을 얻었다: 빛줄기가 몸으로 빨려 든 뒤 빛 기둥·발밑 고리·알갱이 (판정 없음)."""
+    if F3_GAIN:
+        spawn('f3-gain', int(p.x) // 2 * 2, int(p.y), duration=0.8)
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 
 def wave_warn(e, duration):

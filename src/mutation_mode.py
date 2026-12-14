@@ -48,6 +48,7 @@ def choose():
         assets.play_sound('enhance')
         import effects
         cx, cy = player.center
+        effects.spawn_gain(player)                 # F3-fix: 몸에 힘이 드는 연출
         effects.float_text(cx, cy + 110, text, color, big=True, life=1.2)
         return follow
     if mid.startswith(curse.CARD):                        # 저주 증강: 저주가 바로 걸린다 (보상은 전투방을 깬 뒤)
@@ -62,6 +63,7 @@ def choose():
         assets.play_sound('enhance')
         import effects
         cx, cy = player.center
+        effects.spawn_gain(player)                 # F3-fix: 몸에 힘이 드는 연출
         effects.float_text(cx, cy + 110, name, color, big=True, life=1.2)
         return
     fam = mu.MUTATIONS[mid]['family']
@@ -70,6 +72,7 @@ def choose():
     assets.play_sound('enhance')
     import effects
     cx, cy = player.center
+    effects.spawn_gain(player)                 # F3-fix: 몸에 힘이 드는 연출
     effects.float_text(cx, cy + 110, mu.MUTATIONS[mid]['name'], mu.FAMILIES[fam]['color'], big=True, life=1.2)
     if mu.synergy(player, fam) and not before:           # 카드 아래 안내와 같은 말 (U1: 전에는 '<갈래> 시너지')
         evo = mu.evolution_of(fam)

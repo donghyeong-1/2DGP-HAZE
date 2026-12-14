@@ -33,7 +33,7 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),
          'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
-         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160)}
+         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (150, 150)}
 
 
 def _effects():
@@ -259,6 +259,24 @@ def test_clearing_the_room_breaks_the_bars_of_every_linked_door():
         assert not _effects()
     finally:
         effects.F3_DOOR = True
+
+
+def test_picking_an_augment_or_an_item_shows_power_entering_the_body():
+    import mutation_mode
+    import mutations as mu
+    room, p = tc.make_world(player_x=400.0)
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    mid = next(m for m in mu.MUTATIONS if not mu.has(p, m))
+    mutation_mode.player, mutation_mode.choices, mutation_mode.selected = p, [mid], 0
+    mutation_mode.choose()
+    assert 'f3-gain' in [f.sheet for f in _effects()]
+    effects.F3_GAIN = False
+    try:
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        effects.spawn_gain(p)
+        assert not _effects()
+    finally:
+        effects.F3_GAIN = True
 
 
 if __name__ == '__main__':

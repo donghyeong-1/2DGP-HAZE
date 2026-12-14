@@ -308,6 +308,18 @@ def scene_door(s):
     return [(out[0][0].crop(box), '잠김')] + [(img.crop(box), l) for (img, _), l in zip(out[1:], lab)]
 
 
+def scene_gain(s):
+    """F3-fix: 증강을 고른 순간 (몸에 힘이 드는 연출). F3까지는 글자와 소리뿐이었다."""
+    import mutation_mode
+    import mutations as mu
+    p = _room(s)
+    mid = next(m for m in mu.MUTATIONS if not mu.has(p, m))
+    mutation_mode.player, mutation_mode.choices, mutation_mode.selected = p, [mid], 0
+    first = (_crop(s, s.grab(), p.x, p.y), '고르기 직전')
+    mutation_mode.choose()
+    return [first] + _series(s, p.x, p.y, 8, 6)
+
+
 def scene_mass_kill(s):
     """실제 싸움 화면: 적 여섯이 한꺼번에 쓰러지고 흩어진다 (전체 화면, 원래 크기)."""
     import enemy_kinds

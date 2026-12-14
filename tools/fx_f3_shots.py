@@ -32,6 +32,8 @@ def set_look(look):
         effects.F3_KILL = effects.F3_DISSOLVE = False
         for k in getattr(effects, 'F3FIX_OFF', ()):
             setattr(effects, k, False)
+        effects.F3_SWAP.clear()
+        effects.F3_SWAP.update(getattr(effects, 'F3_SWAP_F3', {}))
     if look == 'before':
         effects.F3_SWAP.clear()
 
@@ -177,7 +179,7 @@ def scene_gk_slam(s):
     out = E._attack_row(s, 'gatekeeper', 'slam', 1, 220, [
         ('닿음', E._after_windup(1 / 60), 0), ('+0.07s', None, 4), ('+0.13s', None, 4), ('+0.2s', None, 4),
         ('+0.3s', None, 6), ('+0.45s', None, 9), ('+0.6s', None, 9)])
-    return [(img.crop((40, 60, 660, 430)), t.split('· ')[-1]) for img, t in out]
+    return [(img.crop((0, 40, 712, 440)), t.split("· ")[-1]) for img, t in out]   # F3-fix: 양옆으로 달리는 흙먼지 벽이 보이게 넓게
 
 
 def scene_boss_hit(s):

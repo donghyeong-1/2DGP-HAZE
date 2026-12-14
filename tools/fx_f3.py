@@ -13,7 +13,7 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 
 F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
             'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
-            'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
+            'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -416,6 +416,8 @@ def register_fix(mod):
     for kind in F3FIX_KINDS:
         meta, create = _dissolve_entry(kind)
         E[f'f3-dis-{kind}'] = (meta, create)
+    E['f3-gk-slam2'] = (dict(size=[440, 230], origin=[220, 200], duration=0.95, fps=30,
+                             options=dict(ramp='ember', seed=817, ground=0)), _simple(_gk2_setup, _gk2_draw))
     for key, (H, W) in WAVE_SIZES.items():
         E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
                                       options=dict(ramp='haze', seed=850 + H, h=H, w=W, ground=None)),
@@ -684,3 +686,63 @@ def _burst_in_draw(p, u, R, o, x):
             y += 4
             i += 1
         p.glow_line(0, 0, 0, -H, cw + 10, (168, 255, 244), 110)
+
+
+# ----- 14. 문지기 방패 내려찍기 (큰 판, 기준점 = 닿은 바닥) -----
+#   F3 판(흰 가시·흰 덩이·흙먼지) 위에, 문지기 몸(주인공 두 배)에 맞춘 것을 더한다:
+#   바닥을 따라 양옆으로 달리는 흙먼지 벽(키 20~30px, 앞머리가 가장 진하다) + 그 앞에서 낮게 통통 튀는 돌 조각
+#   + 닿은 자리의 바닥 갈라짐(어두운 금이 갈래로 뻗었다가 천천히 옅어진다) + 높이 솟았다 떨어지는 굵은 파편 + 늦게 퍼지는 큰 먼지.
+def _gk2_setup(ps, lights, rng, R, o):
+    k = _K()
+    extra = _gk_setup(ps, lights, rng, R, o)
+    import fx_e3
+    dusty = fx_e3._dusty()
+    stone = _stone()
+    for side in (-1, 1):
+        for i in range(26):                                        # 달리는 흙먼지 벽: 늦게 날수록 멀리서 일어난다 (벽이 바닥을 따라 간다)
+            d = rng.range(0.0, 0.2)
+            x0 = side * (10 + 600 * d)
+            ps.spawn(k['FLAME'], x0, -rng.range(1, 6), side * rng.range(60, 160), -rng.range(20, 90), rng.range(0.3, 0.5),
+                     rng.range(3.0, 5.2) * (1.15 - d * 1.6), delay=d, ramp=dusty[1:])
+        for _ in range(10):                                        # 낮게 튀는 돌 (바닥에 닿으면 한 번 더 튄다)
+            ps.spawn(k['CHUNK'], side * rng.range(8, 30), -rng.range(2, 6), side * rng.range(160, 420), -rng.range(60, 160),
+                     rng.range(0.45, 0.75), rng.range(1.6, 2.8), delay=rng.range(0.0, 0.08), ramp=stone)
+        ps.burst(k['MOTE'], side * 14, -2, 10, (200, 480), (0.2, 0.4), spread=0.25, aim=0 if side > 0 else math.pi, up=30)
+    for _ in range(9):                                             # 높이 솟는 굵은 파편
+        a = -math.pi / 2 + rng.range(-0.7, 0.7)
+        sp = rng.range(260, 440)
+        ps.spawn(k['CHUNK'], rng.range(-14, 14), -rng.range(2, 8), math.cos(a) * sp, math.sin(a) * sp, rng.range(0.6, 0.85),
+                 rng.range(2.8, 4.2), ramp=stone)
+    for _ in range(8):                                             # 늦게 퍼지는 큰 먼지 (양옆으로 낮게)
+        side = rng.pick((-1, 1))
+        ps.spawn(k['FLAME'], side * rng.range(20, 90), -rng.range(6, 18), side * rng.range(20, 60), -rng.range(15, 40),
+                 rng.range(0.55, 0.8), rng.range(5.5, 8.0), delay=rng.range(0.15, 0.3), ramp=dusty[4:])
+    cracks = []                                                    # 바닥 금: 닿은 자리에서 양옆·아래로 갈래
+    for side in (-1, 1):
+        for b in range(3):
+            pts = [(side * rng.range(2, 6), 0.0)]
+            x, y = pts[0]
+            ln = rng.range(30, 70) * (1.0 if b == 0 else 0.6)
+            while abs(x) < ln:
+                x += side * rng.range(4, 9)
+                y = max(0.0, min(16.0, y + rng.range(-2, 3.5) + (1.2 if b else 0.3)))
+                pts.append((x, y))
+            cracks.append(pts)
+    extra = dict(extra or {}, cracks=cracks)
+    lights.add(0, -6, 90, (255, 230, 190), 120, 0.18)
+    return extra
+
+
+def _gk2_draw(p, u, R, o, x):
+    for pts in x['cracks']:                                        # 금: 빨리 뻗었다가 천천히 옅어진다 (밝은 가장자리 한 줄)
+        grow = min(1.0, u / 0.08)
+        n = max(2, int(len(pts) * grow))
+        fade = max(0.0, 1.0 - max(0.0, u - 0.35) / 0.45)
+        if fade <= 0:
+            continue
+        c_in = (int(20 + 60 * (1 - fade)), int(18 + 60 * (1 - fade)), int(26 + 70 * (1 - fade)))
+        for (x0, y0), (x1, y1) in zip(pts[:n - 1], pts[1:n]):
+            if u < 0.12:
+                p.line(x0, y0 - 1, x1, y1 - 1, (255, 236, 200), 1)
+            p.line(x0, y0, x1, y1, c_in, 2 if abs(x0) < 20 else 1)
+    _gk_draw(p, u, R, o, x)

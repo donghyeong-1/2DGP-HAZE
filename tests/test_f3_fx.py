@@ -30,7 +30,8 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-dis-guard': (138, 117), 'f3-dis-wraith': (83, 123), 'f3-dis-eye': (99, 122), 'f3-dis-shaman': (146, 95),
          'f3-dis-thrower': (136, 118),
          'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
-         'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156)}
+         'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
+         'f3-gk-slam2': (440, 230)}
 
 
 def _effects():
@@ -202,6 +203,14 @@ def test_corpse_dissolves_into_its_own_pixels_and_leaves():
         assert [f.name for f in _effects()] == ['death-burst']
     finally:
         effects.F3_DISSOLVE = True
+
+
+def test_gatekeeper_slam_draws_the_big_sheet_and_keeps_its_name():
+    fx = effects.SheetEffect('gk-slam', 0, 0)
+    assert fx.name == 'gk-slam' and fx.sheet == 'f3-gk-slam2'           # 맵 번쩍임(light.SHEET_FLASH)은 부른 이름으로 건다
+    assert effects.F3_SWAP_F3['gk-slam'] == 'f3-gk-slam'                 # F3 그림은 남아 있다 (한 줄로 되돌린다)
+    w = effects.sheet_info('f3-gk-slam2')['frameSize'][0]
+    assert w > effects.sheet_info('f3-gk-slam')['frameSize'][0] * 1.4
 
 
 if __name__ == '__main__':

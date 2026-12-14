@@ -155,6 +155,11 @@ F3_SHEETS = F3_SHEETS + tuple(f'f3-{n}-{k}' for n in ('pillar', 'burst-in') for 
 FLASHY = FLASHY + ('f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l')
 
 
+F3_SWAP_F3 = dict(F3_SWAP)                             # F3 때의 바꿔 그리기 (촬영 도구가 'F3 때' 그림을 찍을 때 되돌린다)
+F3FIX_SWAP = {'gk-slam': 'f3-gk-slam2'}                # 문지기 내려찍기: 몸(주인공 두 배)에 맞춘 큰 판 (달리는 흙먼지 벽·튀는 돌·바닥 금·굵은 파편)
+F3_SWAP.update(F3FIX_SWAP)                             # 이 줄을 지우면 F3 그림으로 돌아간다
+F3_SHEETS = F3_SHEETS + ('f3-gk-slam2',)
+FLASHY = FLASHY + ('f3-gk-slam2',)
 F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 

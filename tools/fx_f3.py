@@ -504,8 +504,18 @@ def _dissolve_entry(kind):
     dx, foot = sprites.place(nm, n, W, H, 1)
     pvx, pvy = W // 2 - dx, H - foot                               # 화면 px, 그림 왼쪽 위 기준 (발밑)
     a = np.array(im)[::2, ::2]                                     # 도트 2px -> 1칸
-    ys, xs = np.nonzero(a[:, :, 3] > 128)
+    m = a[:, :, 3] > 128
+    ys, xs = np.nonzero(m)
     cols = a[ys, xs, :3].astype(int)
+    # 게임은 시체 밑에 테두리를 깐다 (sprites.draw_outline: 테두리를 가진 v6 그림은 밝은 선 1칸, 아니면 검은 테두리 1칸).
+    # 흩어지기 시작할 때 윤곽이 갑자기 사라지지 않게 같이 굽는다
+    edge = sprites.RIM_COLOR if nm in getattr(sprites, 'OWN_OUTLINE', ()) else sprites.OUTLINE_COLOR
+    if True:
+        mp = np.pad(m, 1)
+        ring = (mp[:-2, 1:-1] | mp[2:, 1:-1] | mp[1:-1, :-2] | mp[1:-1, 2:]) & ~m
+        oy, ox = np.nonzero(ring)
+        ys, xs = np.concatenate([ys, oy]), np.concatenate([xs, ox])
+        cols = np.concatenate([cols, np.tile(np.array(edge[:3]), (len(oy), 1))])
     lx, ly = xs - pvx // 2, ys - pvy // 2                          # 발밑 기준 논리 좌표 (y 아래)
     x0, x1, y0, y1 = lx.min(), lx.max(), ly.min(), ly.max()
     ml, mr, mt, mb = 18, 34, 76, 6

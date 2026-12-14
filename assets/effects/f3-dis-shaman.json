@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-shaman",
  "frames": 30,
  "frameSize": [
-  146,
-  95
+  148,
+  97
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
-  57,
-  89
+  58,
+  90
  ],
  "scale": 2,
  "duration": 1.0,

@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-wraith",
  "frames": 30,
  "frameSize": [
-  83,
-  123
+  85,
+  125
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
-  26,
-  127
+  27,
+  128
  ],
  "scale": 2,
  "duration": 1.0,

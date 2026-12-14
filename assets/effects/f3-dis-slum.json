@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-slum",
  "frames": 30,
  "frameSize": [
-  119,
-  111
+  120,
+  113
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
   45,
-  107
+  108
  ],
  "scale": 2,
  "duration": 1.0,

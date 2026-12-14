@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-guard",
  "frames": 30,
  "frameSize": [
-  138,
-  117
+  139,
+  119
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
-  49,
-  110
+  50,
+  111
  ],
  "scale": 2,
  "duration": 1.0,

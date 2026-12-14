@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-eye",
  "frames": 30,
  "frameSize": [
-  99,
-  122
+  101,
+  124
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
-  51,
-  119
+  52,
+  120
  ],
  "scale": 2,
  "duration": 1.0,

@@ -2,15 +2,15 @@
  "id": "fx/f3-dis-rat",
  "frames": 30,
  "frameSize": [
-  100,
-  104
+  102,
+  106
  ],
  "columns": 30,
  "fps": 30,
  "loop": false,
  "pivot": [
-  42,
-  99
+  43,
+  100
  ],
  "scale": 2,
  "duration": 1.0,

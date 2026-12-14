@@ -26,9 +26,9 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-surge': (96, 120), 'f3-appear': (110, 110),
          # F3-fix: 죽는 순간 터짐 (작은·보통·큰) + 쓰러진 그림을 픽셀째 흩는 시트 (그림 크기를 따른다)
          'f3-kill-s': (166, 166), 'f3-kill-m': (220, 220), 'f3-kill-l': (282, 282),
-         'f3-dis-slum': (119, 111), 'f3-dis-rat': (100, 104), 'f3-dis-knight': (141, 109), 'f3-dis-hound': (144, 104),
-         'f3-dis-guard': (138, 117), 'f3-dis-wraith': (83, 123), 'f3-dis-eye': (99, 122), 'f3-dis-shaman': (146, 95),
-         'f3-dis-thrower': (136, 118),
+         'f3-dis-slum': (120, 113), 'f3-dis-rat': (102, 106), 'f3-dis-knight': (142, 111), 'f3-dis-hound': (146, 106),
+         'f3-dis-guard': (139, 119), 'f3-dis-wraith': (85, 125), 'f3-dis-eye': (101, 124), 'f3-dis-shaman': (148, 97),
+         'f3-dis-thrower': (138, 120),
          'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),

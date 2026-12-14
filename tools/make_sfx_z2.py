@@ -762,6 +762,261 @@ def descend(rng, v):
     return mix(sec, *parts)
 
 
+# ======================= 3 나머지 (순간이동·방벽·기둥·조각·낙하·동료·흡수·검기) =======================
+@sound('origin_blink', 'boss', -13.0, 0.42, batch=3, event='순간이동으로 흩어짐(부채 시작), 동료 자리 옮기기')
+def blink(rng, v):
+    """몸이 결정 빛으로 흩어지는 '츠앗': 유리 가장자리가 휙 베임(녹음) + 포털이 닫히는 '훅'(녹음, 빠르게) + 짧은 줌 바람
+    + 결정 반짝 '팅' + 진홍 쉭."""
+    sec = 0.42
+    return mix(sec,
+               (L('glass-edge-whip-cut', 2, -1), 0.0, 0.8),
+               peak_at(L('portal-snap-closed', 2, 2, fout=0.15), 0.06, 0.7),
+               (L('short-zoom-out-whoosh', 1, 1, dur=0.35, fout=0.15), 0.0, 0.5),
+               (L('crystal-pickup-tick', 2, 2, fout=0.12), 0.03, 0.3),
+               (L('plasma-vent-hiss', 1, 0, dur=0.3, hp=2000, fout=0.15), 0.0, 0.2),
+               (ring(rng, sec, 1.0, 0.18, 0.9), 0.0, 0.15))
+
+
+@sound('origin_appear', 'boss', -14.0, 0.42, batch=3, event='순간이동으로 나타남(부채 예고 시작), 동료가 옮겨 나타남 (부채 0.49초 안에 끝)')
+def appear(rng, v):
+    """빛이 모여 몸이 맺히는 '스읍-착': 줌 바람을 거꾸로(모여듦) -> 0.12초에 에너지 셀이 끼워지는 '착'(녹음) + 칼을 뒤로 빼는 쇠 긁힘
+    + 결정 '팅'."""
+    sec = 0.42
+    w = L('short-zoom-out-whoosh', 2, 2, dur=0.14, rev=True, fout=0.005)
+    return mix(sec,
+               (w, ending_at(w, 0.12), 0.6),
+               peak_at(L('energy-cell-seating', 2, 0, fout=0.1), 0.125, 0.7),
+               (L('magnetic-sheath-heavy-blade-draw', 2, 1, start=0.08, dur=0.28, fout=0.12), 0.12, 0.55),
+               (L('crystal-pickup-tick', 3, 1, fout=0.12), 0.12, 0.3),
+               (ring(rng, 0.3, 1.0, 0.15, 0.8), 0.12, 0.2))
+
+
+@sound('origin_guard', 'boss', -15.0, 2.4, batch=3, event='검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다')
+def guard(rng, v):
+    """여섯 자루가 몸 둘레를 빠르게 도는 '우웅우웅-': 꼬리 날개가 도는 떨림(녹음, 낮은 쪽을 덜어 칼날 바람으로) + 에너지 칼날 웅웅
+    (녹음)을 도는 빠르기로 흔듦 + 칼날이 스치는 휙 열두 번(녹음, 높이·크기 조금씩 다르게) + 결정 울림. 끝에서 잦아든다."""
+    sec = 2.4
+    n = D.n_of(sec)
+    tt = np.arange(n) / RATE
+    spin = 0.25 + 0.75 * np.sin(2 * np.pi * 6.0 * tt) ** 2
+    env = D.env_points(sec, [(0, 0.3), (0.15, 1.0), (2.0, 0.85), (sec, 0.0)])
+    hum = S.pad(L('energy-blade-hum-loop', 2, 0, start=1.0, dur=2.4, hp=200, lp=5000, fout=0.3), sec)[:n]
+    parts = [(L('helicopter-tail-rotor-high-blade-flutter-loop', 1, 3, start=1.0, dur=2.0, hp=250, fout=0.3), 0.0, 0.35),
+             (nz(hum * spin) * env, 0.0, 0.6),
+             (ring(rng, sec, 0.5, 2.5, 0.7) * env, 0.0, 0.2)]
+    for i in range(12):
+        t = 0.05 + i * 0.165 + float(rng.uniform(-0.015, 0.015))
+        parts.append((L('light-blade-swish', 1 + i % 3, float(rng.uniform(-1.5, 1.5)), dur=0.14, fout=0.06), t,
+                      0.9 * (1.0 if i < 10 else 0.6) * float(rng.uniform(0.75, 1.0))))
+    return mix(sec, *parts) * env
+
+
+@sound('origin_pillar', 'impact', -9.5, 0.6, batch=3, room='hall', wet=0.2, event='결정 기둥이 바닥을 뚫고 솟음(0.12초)')
+def pillar(rng, v):
+    """결정 기둥이 바닥을 뚫고 솟는 '콰직-쩡': 언 웅덩이가 깨지며 튀는 '콰직'(녹음) + 돌이 쪼개짐 + 둔탁한 '쿵'(ElevenLabs)
+    + 0.12초 솟는 동안 쇠 긁힘 + 결정 울림 + 낮은 받침."""
+    sec = 0.6
+    return mix(sec,
+               peak_at(L('frozen-shallow-pool-hard-impact-and-scatter', 1, -2, start=0.12, dur=0.55, fout=0.25), 0.004, 0.9),
+               (L('stone-cairn-first-piece-gives-way', 1, -1, dur=0.5, fout=0.2), 0.0, 0.6),
+               (L('el:_thud__a__3', 1, -1, dur=0.3), 0.0, 0.6),
+               (L('magnetic-sheath-heavy-blade-draw', 3, 3, start=0.08, dur=0.18, hp=800, fout=0.06), 0.01, 0.35),
+               (L('glass-guard-screen-glancing-projectile-hit', 2, -1, dur=0.4, fout=0.2), 0.1, 0.3),
+               (ring(rng, sec, 1.0, 0.3, 0.8), 0.1, 0.25),
+               (sub(sec, 100, 45, 0.08), 0.0, 0.4))
+
+
+@sound('origin_pillar_break', 'material', -13.0, 0.4, variants=3, batch=3, event='기둥이 깨짐(검·시간·조각 기둥), 대검이 깨짐')
+def pillar_break(rng, v):
+    """결정 기둥이 깨지는 '쨍그랑': 단단한 유리판이 깨져 흩어짐(녹음) + 항아리가 타일에 깨짐(높은 파편) + 결정 조각이 튐 + '팅'."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.4
+    return mix(sec,
+               (L('glass-guard-screen-hard-impact-and-scatter', s, -2 + st, dur=0.38, fout=0.15), 0.0, 1.0),
+               (L('jar-shatter-on-tile', s, -3 + st, dur=0.35, lp=10000, fout=0.15), 0.0, 0.45),
+               (L('stone-cairn-first-piece-gives-way', s, st, dur=0.3, fout=0.15), 0.0, 0.45),
+               (L('crystal-pickup-tick', s, 1 + st, fout=0.12), 0.01, 0.25),
+               (L('el:_thud__a__5', 1, st, dur=0.2), 0.0, 0.3))
+
+
+@sound('origin_chunk_throw', 'enemy', -15.0, 0.32, variants=3, batch=3, event='조각 던지기: 결정 덩어리를 던짐(0.32초 간격 3~4개)')
+def chunk_throw(rng, v):
+    """무거운 결정 덩어리를 던지는 '훙': 무거운 휘두름(녹음) + 낮은 휙(ElevenLabs) + 결정 덩어리가 덜그럭(유리병) + 진홍 쉭."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.32
+    return mix(sec,
+               (L('melee-swing', s, -3 + st, dur=0.3, fout=0.12), 0.0, 0.9),
+               (L(('el:_lowwhoosh__a__3', 'el:_lowwhoosh__a__4', 'el:_lowwhoosh__a__5')[v], 1, st, dur=0.3, fout=0.12), 0.0, 0.6),
+               (L('glass-jars-nudged-on-a-shelf', s, -2 + st, start=0.15, dur=0.15, fout=0.08), 0.0, 0.3),
+               (L('plasma-vent-hiss', s, st, dur=0.25, hp=2500, fout=0.12), 0.02, 0.15))
+
+
+@sound('origin_chunk_land', 'impact', -11.0, 0.34, variants=3, batch=3, event='조각이 떨어진 자리에 닿음(작은 기둥이 솟음)')
+def chunk_land(rng, v):
+    """결정 덩어리가 바닥에 박히며 작은 기둥이 솟는 '쿵-짱': 돌무더기 충격(녹음) + 벽돌 모서리가 깨져 흩어짐 + 유리판 충격(결정)
+    + 둔탁한 '쿵'(ElevenLabs)."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.34
+    return mix(sec,
+               (L('rock-pile-impact', s, -2 + st, dur=0.3, fout=0.12), 0.0, 0.8),
+               peak_at(L('clay-brick-corner-hard-impact-and-scatter', s, -1 + st, start=0.1, dur=0.3, fout=0.15), 0.004, 0.6),
+               (L('glass-guard-screen-hard-impact-and-scatter', s, 1 + st, dur=0.3, fout=0.15), 0.004, 0.45),
+               (L(('el:_thud__a__1', 'el:_thud__a__6', 'el:_thud__a__3')[v], 1, st, dur=0.25), 0.0, 0.6),
+               (sub(sec, 100, 50, 0.06), 0.0, 0.3))
+
+
+@sound('origin_meteor', 'impact', -10.0, 0.55, variants=3, batch=3, room='hall', wet=0.15,
+       event='결정 낙하: 큰 결정이 바닥에 떨어짐(0.16초 간격 다섯)')
+def meteor(rng, v):
+    """큰 결정이 내리꽂히는 '콰앙-쨍': 분수대 돌 테두리가 깨지는 충격(녹음) + 폭발 몸통(ElevenLabs, 작게) + 결정 판이 깨져 흩어짐
+    + 돌무더기 + 결정 울림 + 낮은 받침."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.55
+    return mix(sec,
+               (L('concrete-fountain-rim-hard-impact-and-scatter', s, -2 + st, dur=0.5, fout=0.2), 0.0, 0.8),
+               peak_at(L(('el:_boom__a__2', 'el:_boom__a__4', 'el:_boom__a__5')[v], 1, st, hp=60, fout=0.25), 0.008, 0.4),
+               (L('glass-guard-screen-hard-impact-and-scatter', s, st, dur=0.45, fout=0.2), 0.0, 0.75),
+               (L('jar-shatter-on-tile', s, -4 + st, dur=0.3, lp=9000, fout=0.15), 0.004, 0.3),
+               (L('rock-pile-impact', s, -3 + st, dur=0.4, fout=0.2), 0.0, 0.4),
+               (ring(rng, sec, 1.0, 0.25, 0.8), 0.0, 0.18),
+               (sub(sec, 80, 40, 0.1), 0.0, 0.25))
+
+
+@sound('origin_summon', 'boss', -11.0, 0.6, batch=3, room='hall', wet=0.2, event='동료 실험체가 나타남(무리마다 한 번), 되살아남')
+def summon(rng, v):
+    """결정 몸이 빛 속에서 맺히는 '우웅-쨍': 포털이 펼쳐짐(녹음, 빠르게) + 서리 주문의 반짝임(결정) + 에너지 셀 '착'
+    + 결정 울림 + 진홍 숨."""
+    sec = 0.6
+    return mix(sec,
+               (L('portal-unfold', 1, 4, start=0.2, dur=0.75, fout=0.2), 0.0, 0.8),
+               (L('frost-spell-cast', 2, -2, dur=0.55, lp=9000, fout=0.25), 0.05, 0.35),
+               peak_at(L('energy-cell-seating', 3, -1, fout=0.1), 0.25, 0.5),
+               (ring(rng, sec, 1.0, 0.35, 0.8), 0.2, 0.3),
+               (L('plasma-vent-hiss', 2, -2, dur=0.5, hp=1500, fout=0.2), 0.0, 0.15))
+
+
+@sound('origin_absorb_stream', 'boss', -13.0, 1.1, batch=3, room='hall', wet=0.2,
+       event='쓰러진 동료의 결정이 N-00에게 빨려 들기 시작(1.1초)')
+def absorb_stream(rng, v):
+    """결정 조각이 줄지어 빨려 드는 '스르르르-': 유리 조각이 미끄러지는 소리를 거꾸로(모여듦, 녹음) + 프리즘 충전 울림(낮은 쪽 덜기)
+    + 진홍 쉭 + 결정 울림이 차오름."""
+    sec = 1.1
+    up = lambda n: rise(n, 1.4, 0.2)          # noqa: E731
+    g = L('glass-guard-screen-fragments-skipping-across', 3, 1, dur=1.05, rev=True, fout=0.01)
+    return shaped(mix(sec,
+                      (g, ending_at(g, sec - 0.02), 0.9),
+                      (L('prism-repeater-capacitor-charge-loop', 2, 2, dur=1.1, hp=150, fout=0.15), 0.0, 0.5),
+                      (L('plasma-vent-hiss', 3, -1, dur=1.05, hp=1800, fout=0.2), 0.0, 0.25),
+                      (ring(rng, sec, 1.0, 2.0, 0.8), 0.0, 0.2)), up)
+
+
+@sound('origin_absorb', 'boss', -11.0, 0.7, batch=3, room='hall', wet=0.2, event='결정이 N-00 몸에 다 들어옴(자기 게이지 +10)')
+def absorb(rng, v):
+    """결정이 몸에 다 들어와 맺히는 '훅-징': 에너지 방패에 맞는 '훅'(녹음) + 에너지 '지잉'(ElevenLabs) + 셀이 끼워짐 + 결정 울림 길게."""
+    sec = 0.7
+    return mix(sec,
+               (L('energy-shield-direct-body-impact', 1, -2, fout=0.25), 0.0, 0.8),
+               (L('el:_energy__a__4', 1, -1, fout=0.3), 0.0, 0.6),
+               (L('energy-cell-seating', 1, -2, fout=0.12), 0.0, 0.4),
+               (ring(rng, sec, 0.5, 0.45, 0.8), 0.0, 0.35),
+               (sub(sec, 90, 50, 0.12), 0.0, 0.3))
+
+
+@sound('origin_revive', 'gauge', -13.0, 1.4, batch=3, room='hall', wet=0.25, event='N-08이 결정 등불로 동료를 되살리기 시작(3초)')
+def revive(rng, v):
+    """결정 등불이 켜지며 기운을 불어넣는 '우우웅-': 회복 주문이 피어남(녹음) + 넓게 부푸는 울림(녹음, 높게) + 서리 반짝임
+    + 결정 울림이 오래 남음. 진홍이 아닌 맑은 쪽(동료의 등불)."""
+    sec = 1.4
+    return mix(sec,
+               (L('healing-spell-bloom', 1, -1, fout=0.3), 0.0, 0.8),
+               (L('wide-product-reveal-swell', 3, 2, start=0.6, dur=1.1, fout=0.4), 0.0, 0.5),
+               (L('frost-spell-cast', 3, -2, dur=1.0, lp=9000, fout=0.4), 0.1, 0.25),
+               (ring(rng, sec, 1.0, 0.8, 0.9), 0.0, 0.3))
+
+
+@sound('origin_ally_windup', 'windup', -14.0, 0.42, batch=3, event='동료 실험체 공격 예고(0.5~0.8초, 0.42초 안에 끝)')
+def ally_windup(rng, v):
+    """결정 조각을 쥐어 당기는 '끼릭-지잉': 유리병 뚜껑을 비틀어 닫는 마찰(녹음) + 에너지 칼날이 켜짐(작게) + 결정 '팅'."""
+    sec = 0.42
+    return mix(sec,
+               (L('glass-jar-lid-spun-home', 1, 1, dur=0.38, fout=0.15), 0.0, 0.8),
+               (L('energy-blade-ignite', 3, 3, dur=0.38, hp=600, fout=0.15), 0.0, 0.5),
+               (L('crystal-pickup-tick', 1, 2, fout=0.1), 0.2, 0.3))
+
+
+@sound('origin_ally_throw', 'enemy', -15.0, 0.22, variants=3, batch=3, event='N-05·N-08이 결정 조각을 던짐')
+def ally_throw(rng, v):
+    """작은 결정 조각을 던지는 '휙-팅': 가벼운 칼 휘두름(녹음) + 결정 '팅' + 진홍 쉭 조금."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.22
+    return mix(sec,
+               (L('light-blade-swish', s, st, dur=0.2, fout=0.08), 0.0, 1.0),
+               (L('melee-swing', s, 2 + st, dur=0.2, fout=0.08), 0.0, 0.5),
+               (L('crystal-pickup-tick', s, 2 + st, fout=0.08), 0.0, 0.3),
+               (L('plasma-vent-hiss', s, st + 2, dur=0.16, hp=2500, fout=0.08), 0.01, 0.12))
+
+
+@sound('origin_bolt_pop', 'material', -16.0, 0.2, variants=3, batch=3, event='동료가 던진 조각이 벽·주인공에 닿아 깨짐')
+def bolt_pop(rng, v):
+    """작은 결정 조각이 깨지는 '착-짜글': 단단한 도자기가 두 번 깨지는 '착'(녹음) + 유리 부스러기 + 에너지 셀이 깨져 빠짐."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.2
+    return mix(sec,
+               (L('critical-hit-hard-ceramic-doublet', s, -1 + st, fout=0.06), 0.0, 0.8),
+               (L('arcade-elimination-glass-grit-seal', s, st, dur=0.18, fout=0.08), 0.0, 0.55),
+               (L('hard-shell-energy-cell-cracks-loose', s, st, start=0.18, dur=0.15, fout=0.08), 0.0, 0.4),
+               (L('el:_thud__a__4', 1, 2 + st, dur=0.12), 0.0, 0.3))
+
+
+@sound('origin_ally_fall', 'enemy', -11.0, 0.55, batch=3, event='동료 실험체가 쓰러져 결정 더미로 굳음')
+def ally_fall(rng, v):
+    """몸이 쓰러져 결정으로 굳는 '털썩-쩌적': 빈 상자 위로 무겁게 쓰러짐(녹음) + 둔탁한 몸 + 결정이 굳으며 금 가는 소리(도자기)
+    + 결정 반짝."""
+    sec = 0.55
+    return mix(sec,
+               (L('heavy-fall-onto-empty-crates', 1, -3, dur=0.45, fout=0.2), 0.0, 0.8),
+               (L('dull-torso-hit-followed-by-cloth', 2, -2, dur=0.3, fout=0.12), 0.0, 0.5),
+               peak_at(L('ceramic-pot-cracked-under-pressure', 2, -2, start=0.2, dur=0.3, fout=0.12), 0.2, 0.5),
+               (L('frost-spell-cast', 1, -3, dur=0.4, lp=8000, fout=0.2), 0.15, 0.2))
+
+
+@sound('n1_qi_charge', 'boss', -14.0, 0.85, batch=3, room='hall', wet=0.2,
+       event='N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다 (3페이즈는 0.71초 뒤 내리찍음)')
+def qi_charge(rng, v):
+    """여섯 자루가 떨며 달아오르는 '지이이잉-': 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음) + 축전기 충전
+    + 진홍 쉭 + 결정 울림. 0.7초쯤 가장 크고(3페이즈 내리찍음) 0.85초에 닫힌다."""
+    sec = 0.85
+    n = D.n_of(sec)
+    tt = np.arange(n) / RATE
+    shake = 0.7 + 0.3 * np.sin(2 * np.pi * (18 + 14 * tt) * tt)
+    env = D.env_points(sec, [(0, 0.2), (0.7, 1.0), (sec, 0.6)])
+    hum = S.pad(L('energy-blade-hum-loop', 3, 1, start=2.0, dur=0.85, lp=4000, fout=0.05), sec)[:n]
+    return mix(sec,
+               (nz(hum * shake), 0.0, 0.7),
+               (L('sharpen-garden-blade', 1, -2, dur=0.8, fout=0.15), 0.0, 0.6),
+               (L('capacitor-charge-up', 3, -3, dur=0.8, fout=0.1), 0.0, 0.5),
+               (L('plasma-vent-hiss', 1, -2, dur=0.8, hp=1800, fout=0.1), 0.0, 0.2),
+               (ring(rng, sec, 0.5, 1.5, 0.8), 0.0, 0.2)) * env
+
+
+@sound('n1_qi_slash', 'impact', -9.5, 0.9, batch=3, room='hall', wet=0.2,
+       event='N-00 검기 날리기: 바닥을 내리찍어 검기가 달려 나간다')
+def qi_slash(rng, v):
+    """여섯 자루가 바닥을 내리찍고 검기가 달려 나가는 '콰앙-촤아아': 돌무더기 충격(녹음) + 폭발 몸통(ElevenLabs) + 쇠 '깡'
+    + 에너지 날 휘두름 둘(달려 나감) + 플라스마 쉭(진홍) + 궁극기 꼬리."""
+    sec = 0.9
+    return mix(sec,
+               (L('rock-pile-impact', 1, -3, dur=0.5, fout=0.2), 0.0, 0.8),
+               peak_at(L('el:_boom__a__6', 1, 0, hp=60, fout=0.3), 0.008, 0.45),
+               (L('steel-parry-and-release', 2, -1, dur=0.3, fout=0.15), 0.0, 0.7),
+               (L('energy-blade-swing', 3, -1, start=0.02, dur=0.45, fout=0.2), 0.03, 1.0),
+               (L('energy-blade-swing', 1, 1, start=0.02, dur=0.4, fout=0.2), 0.08, 0.6),
+               (L('el:swing_dash__a__3', 1, -2, dur=0.45, fout=0.2), 0.05, 0.5),
+               (L('plasma-vent-hiss', 3, -1, dur=0.7, hp=1500, fout=0.3), 0.04, 0.3),
+               (L('el:_ulttail__a__3', 1, -2, dur=0.85, fout=0.4), 0.02, 0.3),
+               (sub(sec, 90, 40, 0.12), 0.0, 0.25))
+
+
 # ======================= 굽기 =======================
 def file_names(name):
     k = SOUNDS[name]['variants']

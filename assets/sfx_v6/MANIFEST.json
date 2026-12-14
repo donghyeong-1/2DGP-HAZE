@@ -11301,13 +11301,19 @@
    "files": [
     "origin_blink"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_blink"
+    "assets/sfx_src/lumina_z2/glass-edge-whip-cut__2.wav",
+    "assets/sfx_src/lumina_z2/portal-snap-closed__2.wav",
+    "assets/sfx_src/lumina_z2/short-zoom-out-whoosh__1.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__2.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "code:tools/make_sfx_z2.py#origin_blink"
    ],
    "situation": "순간이동으로 흩어짐(부채 시작), 동료 자리 옮기기",
    "borrowed": "ark_teleport",
-   "design": "몸이 결정 가루로 흩어짐: '팍' + 위로 흩어지는 파편(촘촘히) + 높은 바람이 빠져나감 + 결정 울림이 내려감."
+   "design": "몸이 결정 빛으로 흩어지는 '츠앗': 유리 가장자리가 휙 베임(녹음) + 포털이 닫히는 '훅'(녹음, 빠르게) + 짧은 줌 바람\n    + 결정 반짝 '팅' + 진홍 쉭.",
+   "s5_origin": "s5_synth"
   },
   "origin_appear": {
    "group": "boss",
@@ -11317,13 +11323,18 @@
    "files": [
     "origin_appear"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_appear"
+    "assets/sfx_src/lumina_z2/short-zoom-out-whoosh__2.wav",
+    "assets/sfx_src/lumina_z2/energy-cell-seating__2.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__2.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__3.wav",
+    "code:tools/make_sfx_z2.py#origin_appear"
    ],
-   "situation": "순간이동으로 나타남(부채 예고 시작), 동료가 옮겨 나타남",
+   "situation": "순간이동으로 나타남(부채 예고 시작), 동료가 옮겨 나타남 (부채 0.49초 안에 끝)",
    "borrowed": "(없음)",
-   "design": "나타나는 순간 결정이 맞물리는 '착' + 칼을 뒤로 빼는 '스르릉'(0.42초 동안 오름, 베기 전에 끝난다) + 낮은 '툭'."
+   "design": "빛이 모여 몸이 맺히는 '스읍-착': 줌 바람을 거꾸로(모여듦) -> 0.12초에 에너지 셀이 끼워지는 '착'(녹음) + 칼을 뒤로 빼는 쇠 긁힘\n    + 결정 '팅'.",
+   "s5_origin": "s5_synth"
   },
   "origin_guard": {
    "group": "boss",
@@ -11333,13 +11344,19 @@
    "files": [
     "origin_guard"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_guard"
+    "assets/sfx_src/lumina_z2/energy-blade-hum-loop__2.wav",
+    "assets/sfx_src/lumina_z2/helicopter-tail-rotor-high-blade-flutter-loop__1.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__1.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__2.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__3.wav",
+    "code:tools/make_sfx_z2.py#origin_guard"
    ],
    "situation": "검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다",
    "borrowed": "chain_throw",
-   "design": "돌기 시작하는 '착' + 칼날이 지나갈 때마다 '부웅' (초당 4 -> 9번으로 빨라졌다가 유지) + 깔린 결정 울림(맥놀이) + 낮은 웅웅.\n    끝 0.35초에 잦아든다. 작게 깐다(싸움 소리를 덮지 않게)."
+   "design": "여섯 자루가 몸 둘레를 빠르게 도는 '우웅우웅-': 꼬리 날개가 도는 떨림(녹음, 낮은 쪽을 덜어 칼날 바람으로) + 에너지 칼날 웅웅\n    (녹음)을 도는 빠르기로 흔듦 + 칼날이 스치는 휙 열두 번(녹음, 높이·크기 조금씩 다르게) + 결정 울림. 끝에서 잦아든다.",
+   "s5_origin": "s5_synth"
   },
   "origin_pillar": {
    "group": "impact",
@@ -11349,13 +11366,19 @@
    "files": [
     "origin_pillar"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_pillar"
+    "assets/sfx_src/lumina_z2/frozen-shallow-pool-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/lumina_z2/stone-cairn-first-piece-gives-way__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__3.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-glancing-projectile-hit__2.wav",
+    "code:tools/make_sfx_z2.py#origin_pillar"
    ],
    "situation": "결정 기둥이 바닥을 뚫고 솟음(0.12초)",
    "borrowed": "impact_pipe_plunge",
-   "design": "땅이 갈라지는 '팍' + 무게 '쿵' + 돌이 갈리는 촘촘한 깨짐 + 결정이 솟는 '싱'(띠가 0.15초 동안 오름) + 결정 울림 + 돌 부스러기."
+   "design": "결정 기둥이 바닥을 뚫고 솟는 '콰직-쩡': 언 웅덩이가 깨지며 튀는 '콰직'(녹음) + 돌이 쪼개짐 + 둔탁한 '쿵'(ElevenLabs)\n    + 0.12초 솟는 동안 쇠 긁힘 + 결정 울림 + 낮은 받침.",
+   "s5_origin": "s5_synth"
   },
   "origin_pillar_break": {
    "group": "material",
@@ -11367,13 +11390,27 @@
     "origin_pillar_break_v2",
     "origin_pillar_break_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_pillar_break"
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__1.wav",
+    "assets/sfx_src/lumina_z2/stone-cairn-first-piece-gives-way__1.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__5.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__2.wav",
+    "assets/sfx_src/lumina_z2/stone-cairn-first-piece-gives-way__2.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__2.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__3.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__3.wav",
+    "assets/sfx_src/lumina_z2/stone-cairn-first-piece-gives-way__3.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__3.wav",
+    "code:tools/make_sfx_z2.py#origin_pillar_break"
    ],
    "situation": "기둥이 깨짐(검·시간·조각 기둥), 대검이 깨짐",
    "borrowed": "hit_crystal",
-   "design": "결정이 부서짐: '팍' + 촘촘한 깨짐 + 파편 '찰랑'(0.03~0.35초) + 작은 '툭'."
+   "design": "결정 기둥이 깨지는 '쨍그랑': 단단한 유리판이 깨져 흩어짐(녹음) + 항아리가 타일에 깨짐(높은 파편) + 결정 조각이 튐 + '팅'.",
+   "s5_origin": "s5_synth"
   },
   "origin_chunk_throw": {
    "group": "enemy",
@@ -11385,13 +11422,26 @@
     "origin_chunk_throw_v2",
     "origin_chunk_throw_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_chunk_throw"
+    "assets/sfx_src/lumina_z2/melee-swing__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__3.wav",
+    "assets/sfx_src/lumina_z2/glass-jars-nudged-on-a-shelf__1.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "assets/sfx_src/lumina_z2/melee-swing__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__4.wav",
+    "assets/sfx_src/lumina_z2/glass-jars-nudged-on-a-shelf__2.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__2.wav",
+    "assets/sfx_src/lumina_z2/melee-swing__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__5.wav",
+    "assets/sfx_src/lumina_z2/glass-jars-nudged-on-a-shelf__3.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
+    "code:tools/make_sfx_z2.py#origin_chunk_throw"
    ],
    "situation": "조각 던지기: 결정 덩어리를 던짐(0.32초 간격 3~4개)",
    "borrowed": "throw_critical",
-   "design": "무거운 덩어리가 공기를 미는 낮은 바람(몸통 '부웅') + 결정이 흔들리는 작은 핑 둘."
+   "design": "무거운 결정 덩어리를 던지는 '훙': 무거운 휘두름(녹음) + 낮은 휙(ElevenLabs) + 결정 덩어리가 덜그럭(유리병) + 진홍 쉭.",
+   "s5_origin": "s5_synth"
   },
   "origin_chunk_land": {
    "group": "impact",
@@ -11403,13 +11453,26 @@
     "origin_chunk_land_v2",
     "origin_chunk_land_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_chunk_land"
+    "assets/sfx_src/lumina_z2/rock-pile-impact__1.wav",
+    "assets/sfx_src/lumina_z2/clay-brick-corner-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__1.wav",
+    "assets/sfx_src/lumina_z2/rock-pile-impact__2.wav",
+    "assets/sfx_src/lumina_z2/clay-brick-corner-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__6.wav",
+    "assets/sfx_src/lumina_z2/rock-pile-impact__3.wav",
+    "assets/sfx_src/lumina_z2/clay-brick-corner-hard-impact-and-scatter__3.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav",
+    "code:tools/make_sfx_z2.py#origin_chunk_land"
    ],
    "situation": "조각이 떨어진 자리에 닿음(작은 기둥이 솟음)",
    "borrowed": "hit_crystal",
-   "design": "'팍' + 무게 '쿵' + 결정 깨짐 + 파편."
+   "design": "결정 덩어리가 바닥에 박히며 작은 기둥이 솟는 '쿵-짱': 돌무더기 충격(녹음) + 벽돌 모서리가 깨져 흩어짐 + 유리판 충격(결정)\n    + 둔탁한 '쿵'(ElevenLabs).",
+   "s5_origin": "s5_synth"
   },
   "origin_great_warn": {
    "group": "boss",
@@ -11490,13 +11553,29 @@
     "origin_meteor_v2",
     "origin_meteor_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_meteor"
+    "assets/sfx_src/lumina_z2/concrete-fountain-rim-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__2.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__1.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__1.wav",
+    "assets/sfx_src/lumina_z2/rock-pile-impact__1.wav",
+    "assets/sfx_src/lumina_z2/concrete-fountain-rim-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__4.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__2.wav",
+    "assets/sfx_src/lumina_z2/rock-pile-impact__2.wav",
+    "assets/sfx_src/lumina_z2/concrete-fountain-rim-hard-impact-and-scatter__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__5.wav",
+    "assets/sfx_src/lumina_z2/glass-guard-screen-hard-impact-and-scatter__3.wav",
+    "assets/sfx_src/lumina_z2/jar-shatter-on-tile__3.wav",
+    "assets/sfx_src/lumina_z2/rock-pile-impact__3.wav",
+    "code:tools/make_sfx_z2.py#origin_meteor"
    ],
    "situation": "결정 낙하: 큰 결정이 바닥에 떨어짐(0.16초 간격 다섯)",
    "borrowed": "impact_pipe_heavy",
-   "design": "'팍' + 무게 '쿵'(크게) + 돌 '툭' + 결정 깨짐 + 결정 울림 + 부스러기."
+   "design": "큰 결정이 내리꽂히는 '콰앙-쨍': 분수대 돌 테두리가 깨지는 충격(녹음) + 폭발 몸통(ElevenLabs, 작게) + 결정 판이 깨져 흩어짐\n    + 돌무더기 + 결정 울림 + 낮은 받침.",
+   "s5_origin": "s5_synth"
   },
   "origin_burst_charge": {
    "group": "boss",
@@ -11573,13 +11652,18 @@
    "files": [
     "origin_summon"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_summon"
+    "assets/sfx_src/lumina_z2/portal-unfold__1.wav",
+    "assets/sfx_src/lumina_z2/frost-spell-cast__2.wav",
+    "assets/sfx_src/lumina_z2/energy-cell-seating__3.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__2.wav",
+    "code:tools/make_sfx_z2.py#origin_summon"
    ],
    "situation": "동료 실험체가 나타남(무리마다 한 번), 되살아남",
    "borrowed": "ark_teleport",
-   "design": "'틱' + 결정이 빠르게 맺히는 오르는 반짝임(0.18초) + 단단한 결정 '쿵'(0.18초) + 결정 울림."
+   "design": "결정 몸이 빛 속에서 맺히는 '우웅-쨍': 포털이 펼쳐짐(녹음, 빠르게) + 서리 주문의 반짝임(결정) + 에너지 셀 '착'\n    + 결정 울림 + 진홍 숨.",
+   "s5_origin": "s5_synth"
   },
   "origin_absorb_stream": {
    "group": "boss",
@@ -11589,13 +11673,17 @@
    "files": [
     "origin_absorb_stream"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_absorb_stream"
+    "assets/sfx_src/lumina_z2/glass-guard-screen-fragments-skipping-across__3.wav",
+    "assets/sfx_src/lumina_z2/prism-repeater-capacitor-charge-loop__2.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
+    "code:tools/make_sfx_z2.py#origin_absorb_stream"
    ],
    "situation": "쓰러진 동료의 결정이 N-00에게 빨려 들기 시작(1.1초)",
    "borrowed": "absorb_done",
-   "design": "결정 더미가 빨려 들어감: '틱' + 빙빙 도는 바람(띠가 흔들리며 600Hz -> 3kHz로 오름) + 거꾸로 부푸는 파편 반짝임.\n    1.0초까지 커지고 끝에서 닫힌다(그 뒤 흡수 소리)."
+   "design": "결정 조각이 줄지어 빨려 드는 '스르르르-': 유리 조각이 미끄러지는 소리를 거꾸로(모여듦, 녹음) + 프리즘 충전 울림(낮은 쪽 덜기)\n    + 진홍 쉭 + 결정 울림이 차오름.",
+   "s5_origin": "s5_synth"
   },
   "origin_absorb": {
    "group": "boss",
@@ -11605,13 +11693,17 @@
    "files": [
     "origin_absorb"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_absorb"
+    "assets/sfx_src/lumina_z2/energy-shield-direct-body-impact__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_energy__a__4.wav",
+    "assets/sfx_src/lumina_z2/energy-cell-seating__1.wav",
+    "code:tools/make_sfx_z2.py#origin_absorb"
    ],
    "situation": "결정이 N-00 몸에 다 들어옴(자기 게이지 +10)",
    "borrowed": "ark_absorb",
-   "design": "몸에 들어오는 순간: 낮은 결정 울림(길게, 맥놀이) + 무거운 박동 '둥' + 짧게 빨아들이는 바람."
+   "design": "결정이 몸에 다 들어와 맺히는 '훅-징': 에너지 방패에 맞는 '훅'(녹음) + 에너지 '지잉'(ElevenLabs) + 셀이 끼워짐 + 결정 울림 길게.",
+   "s5_origin": "s5_synth"
   },
   "origin_revive": {
    "group": "gauge",
@@ -11621,13 +11713,17 @@
    "files": [
     "origin_revive"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_revive"
+    "assets/sfx_src/lumina_z2/healing-spell-bloom__1.wav",
+    "assets/sfx_src/lumina_z2/wide-product-reveal-swell__3.wav",
+    "assets/sfx_src/lumina_z2/frost-spell-cast__3.wav",
+    "code:tools/make_sfx_z2.py#origin_revive"
    ],
    "situation": "N-08이 결정 등불로 동료를 되살리기 시작(3초)",
    "borrowed": "enhance",
-   "design": "등불이 타오름: 작은 '딸깍' + 불길이 일어나는 낮은 바람(커짐) + 불꽃 튀는 지직 + 따뜻한 결정 울림이 부풂(장3도 위)."
+   "design": "결정 등불이 켜지며 기운을 불어넣는 '우우웅-': 회복 주문이 피어남(녹음) + 넓게 부푸는 울림(녹음, 높게) + 서리 반짝임\n    + 결정 울림이 오래 남음. 진홍이 아닌 맑은 쪽(동료의 등불).",
+   "s5_origin": "s5_synth"
   },
   "origin_ally_windup": {
    "group": "windup",
@@ -11637,13 +11733,17 @@
    "files": [
     "origin_ally_windup"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_ally_windup"
+    "assets/sfx_src/lumina_z2/glass-jar-lid-spun-home__1.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-ignite__3.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__1.wav",
+    "code:tools/make_sfx_z2.py#origin_ally_windup"
    ],
-   "situation": "동료 실험체 공격 예고(0.5~0.8초)",
+   "situation": "동료 실험체 공격 예고(0.5~0.8초, 0.42초 안에 끝)",
    "borrowed": "(없음)",
-   "design": "동료가 결정 칼날을 뽑음: 작은 '착' + 칼날이 긁히며 오르는 '스르릉' + 끝의 짧은 '싱'(공격 직전이 가장 크다)."
+   "design": "결정 조각을 쥐어 당기는 '끼릭-지잉': 유리병 뚜껑을 비틀어 닫는 마찰(녹음) + 에너지 칼날이 켜짐(작게) + 결정 '팅'.",
+   "s5_origin": "s5_synth"
   },
   "origin_ally_throw": {
    "group": "enemy",
@@ -11655,13 +11755,26 @@
     "origin_ally_throw_v2",
     "origin_ally_throw_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_ally_throw"
+    "assets/sfx_src/lumina_z2/light-blade-swish__1.wav",
+    "assets/sfx_src/lumina_z2/melee-swing__1.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__1.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__2.wav",
+    "assets/sfx_src/lumina_z2/melee-swing__2.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__2.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__2.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__3.wav",
+    "assets/sfx_src/lumina_z2/melee-swing__3.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__3.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
+    "code:tools/make_sfx_z2.py#origin_ally_throw"
    ],
    "situation": "N-05·N-08이 결정 조각을 던짐",
    "borrowed": "throw",
-   "design": "작은 결정 조각이 날아가는 높고 빠른 '쉭' + 손을 떠나는 '틱'."
+   "design": "작은 결정 조각을 던지는 '휙-팅': 가벼운 칼 휘두름(녹음) + 결정 '팅' + 진홍 쉭 조금.",
+   "s5_origin": "s5_synth"
   },
   "origin_bolt_pop": {
    "group": "material",
@@ -11673,13 +11786,24 @@
     "origin_bolt_pop_v2",
     "origin_bolt_pop_v3"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_bolt_pop"
+    "assets/sfx_src/lumina_z2/critical-hit-hard-ceramic-doublet__1.wav",
+    "assets/sfx_src/lumina_z2/arcade-elimination-glass-grit-seal__1.wav",
+    "assets/sfx_src/lumina_z2/hard-shell-energy-cell-cracks-loose__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__4.wav",
+    "assets/sfx_src/lumina_z2/critical-hit-hard-ceramic-doublet__2.wav",
+    "assets/sfx_src/lumina_z2/arcade-elimination-glass-grit-seal__2.wav",
+    "assets/sfx_src/lumina_z2/hard-shell-energy-cell-cracks-loose__2.wav",
+    "assets/sfx_src/lumina_z2/critical-hit-hard-ceramic-doublet__3.wav",
+    "assets/sfx_src/lumina_z2/arcade-elimination-glass-grit-seal__3.wav",
+    "assets/sfx_src/lumina_z2/hard-shell-energy-cell-cracks-loose__3.wav",
+    "code:tools/make_sfx_z2.py#origin_bolt_pop"
    ],
-   "situation": "동료가 던진 조각이 벽·주인공에 닿아 깨짐(새 사건)",
+   "situation": "동료가 던진 조각이 벽·주인공에 닿아 깨짐",
    "borrowed": "(없음)",
-   "design": "작은 결정이 깨지는 '짱' + 파편 몇."
+   "design": "작은 결정 조각이 깨지는 '착-짜글': 단단한 도자기가 두 번 깨지는 '착'(녹음) + 유리 부스러기 + 에너지 셀이 깨져 빠짐.",
+   "s5_origin": "s5_synth"
   },
   "origin_ally_fall": {
    "group": "enemy",
@@ -11689,13 +11813,18 @@
    "files": [
     "origin_ally_fall"
    ],
-   "origin": "s5_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_s5.py#origin_ally_fall"
+    "assets/sfx_src/lumina_z2/heavy-fall-onto-empty-crates__1.wav",
+    "assets/sfx_src/lumina_z2/dull-torso-hit-followed-by-cloth__2.wav",
+    "assets/sfx_src/lumina_z2/ceramic-pot-cracked-under-pressure__2.wav",
+    "assets/sfx_src/lumina_z2/frost-spell-cast__1.wav",
+    "code:tools/make_sfx_z2.py#origin_ally_fall"
    ],
    "situation": "동료 실험체가 쓰러져 결정 더미로 굳음",
    "borrowed": "hit_crystal",
-   "design": "'팍' + 무너지는 '쿵' + 결정이 바스러지는 깨짐(길게) + 와르르 부스러기 + 파편."
+   "design": "몸이 쓰러져 결정으로 굳는 '털썩-쩌적': 빈 상자 위로 무겁게 쓰러짐(녹음) + 둔탁한 몸 + 결정이 굳으며 금 가는 소리(도자기)\n    + 결정 반짝.",
+   "s5_origin": "s5_synth"
   },
   "origin_roar": {
    "group": "boss",
@@ -11824,13 +11953,18 @@
    "files": [
     "n1_qi_charge"
    ],
-   "origin": "n1_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_n1.py#n1_qi_charge"
+    "assets/sfx_src/lumina_z2/energy-blade-hum-loop__3.wav",
+    "assets/sfx_src/lumina_z2/sharpen-garden-blade__1.wav",
+    "assets/sfx_src/lumina_z2/capacitor-charge-up__3.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__1.wav",
+    "code:tools/make_sfx_z2.py#n1_qi_charge"
    ],
-   "situation": "N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다",
+   "situation": "N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다 (3페이즈는 0.71초 뒤 내리찍음)",
    "borrowed": "",
-   "design": "높아지는 칼날 울림(휘파람 둘) + 떨리는 결정 + 칼날끼리 스치는 작은 '찰'."
+   "design": "여섯 자루가 떨며 달아오르는 '지이이잉-': 에너지 칼날 웅웅(녹음)을 떨림으로 흔듦 + 칼을 숫돌에 가는 쇠 긁힘(녹음) + 축전기 충전\n    + 진홍 쉭 + 결정 울림. 0.7초쯤 가장 크고(3페이즈 내리찍음) 0.85초에 닫힌다.",
+   "s5_origin": "n1_synth"
   },
   "n1_qi_slash": {
    "group": "impact",
@@ -11840,13 +11974,22 @@
    "files": [
     "n1_qi_slash"
    ],
-   "origin": "n1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_n1.py#n1_qi_slash"
+    "assets/sfx_src/lumina_z2/rock-pile-impact__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__6.wav",
+    "assets/sfx_src/lumina_z2/steel-parry-and-release__2.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-swing__3.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-swing__1.wav",
+    "assets/sfx_src/elevenlabs_e3/swing_dash__a__3.wav",
+    "assets/sfx_src/lumina_z2/plasma-vent-hiss__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_ulttail__a__3.wav",
+    "code:tools/make_sfx_z2.py#n1_qi_slash"
    ],
    "situation": "N-00 검기 날리기: 바닥을 내리찍어 검기가 달려 나간다",
    "borrowed": "",
-   "design": "무거운 휘두름 바람(짧게) -> 바닥 '쾅'(팍 + 몸통 + 쿵) -> 검기가 찢으며 달려 나가는 바람(멀어진다) + 칼날 '싱'."
+   "design": "여섯 자루가 바닥을 내리찍고 검기가 달려 나가는 '콰앙-촤아아': 돌무더기 충격(녹음) + 폭발 몸통(ElevenLabs) + 쇠 '깡'\n    + 에너지 날 휘두름 둘(달려 나감) + 플라스마 쉭(진홍) + 궁극기 꼬리.",
+   "s5_origin": "n1_synth"
   },
   "n1_great_crack": {
    "group": "material",
@@ -12809,6 +12952,24 @@
   "z2_phase_burst",
   "z2_room_quake",
   "z2_scorch",
-  "z2_descend"
+  "z2_descend",
+  "origin_blink",
+  "origin_appear",
+  "origin_guard",
+  "origin_pillar",
+  "origin_pillar_break",
+  "origin_chunk_throw",
+  "origin_chunk_land",
+  "origin_meteor",
+  "origin_summon",
+  "origin_absorb_stream",
+  "origin_absorb",
+  "origin_revive",
+  "origin_ally_windup",
+  "origin_ally_throw",
+  "origin_bolt_pop",
+  "origin_ally_fall",
+  "n1_qi_charge",
+  "n1_qi_slash"
  ]
 }

@@ -55,7 +55,7 @@ def test_rebuilt_names_keep_their_names_and_old_copy_is_kept():
     doc = _man()
     man, old = doc['sounds'], _man(OLD)['sounds']
     rebuilt = [n for n in doc['z2_names'] if not Z.SOUNDS[n]['new']]
-    assert len(rebuilt) >= 25, rebuilt                                          # 묶음 1 검 9종 + 묶음 2 큰 순간 16종
+    assert len(rebuilt) >= 43, rebuilt                                          # 묶음 1 검 9종 + 묶음 2 큰 순간 16종 + 묶음 3 나머지 18종 (N-00 소리 전부)
     for n in rebuilt:
         e = man[n]
         assert e['origin'] in Z2_ORIGINS and e['s5_origin'] in ('s5_synth', 'n1_synth', 'n2_synth'), n

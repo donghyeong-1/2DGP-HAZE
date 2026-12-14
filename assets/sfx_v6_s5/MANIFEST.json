@@ -410,6 +410,306 @@
    "situation": "쓰러진 N-00의 몸이 결정으로 산산이 부서짐(0.62초 뒤)",
    "borrowed": "hit_crystal",
    "design": "큰 유리 폭발: '팍' + 몸통 '쾅' + 깨짐(크게, 길게) + 결정 울림 다발 + 파편이 1.5초 동안 비처럼 떨어짐 + 잔향."
+  },
+  "origin_blink": {
+   "group": "boss",
+   "target": -13.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_blink"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_blink"
+   ],
+   "situation": "순간이동으로 흩어짐(부채 시작), 동료 자리 옮기기",
+   "borrowed": "ark_teleport",
+   "design": "몸이 결정 가루로 흩어짐: '팍' + 위로 흩어지는 파편(촘촘히) + 높은 바람이 빠져나감 + 결정 울림이 내려감."
+  },
+  "origin_appear": {
+   "group": "boss",
+   "target": -14.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_appear"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_appear"
+   ],
+   "situation": "순간이동으로 나타남(부채 예고 시작), 동료가 옮겨 나타남",
+   "borrowed": "(없음)",
+   "design": "나타나는 순간 결정이 맞물리는 '착' + 칼을 뒤로 빼는 '스르릉'(0.42초 동안 오름, 베기 전에 끝난다) + 낮은 '툭'."
+  },
+  "origin_guard": {
+   "group": "boss",
+   "target": -15.0,
+   "length": 2.4,
+   "variants": 1,
+   "files": [
+    "origin_guard"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_guard"
+   ],
+   "situation": "검 방벽: 검이 2.4초 동안 몸 둘레를 빠르게 돈다",
+   "borrowed": "chain_throw",
+   "design": "돌기 시작하는 '착' + 칼날이 지나갈 때마다 '부웅' (초당 4 -> 9번으로 빨라졌다가 유지) + 깔린 결정 울림(맥놀이) + 낮은 웅웅.\n    끝 0.35초에 잦아든다. 작게 깐다(싸움 소리를 덮지 않게)."
+  },
+  "origin_pillar": {
+   "group": "impact",
+   "target": -9.5,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "origin_pillar"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_pillar"
+   ],
+   "situation": "결정 기둥이 바닥을 뚫고 솟음(0.12초)",
+   "borrowed": "impact_pipe_plunge",
+   "design": "땅이 갈라지는 '팍' + 무게 '쿵' + 돌이 갈리는 촘촘한 깨짐 + 결정이 솟는 '싱'(띠가 0.15초 동안 오름) + 결정 울림 + 돌 부스러기."
+  },
+  "origin_pillar_break": {
+   "group": "material",
+   "target": -13.0,
+   "length": 0.4,
+   "variants": 3,
+   "files": [
+    "origin_pillar_break",
+    "origin_pillar_break_v2",
+    "origin_pillar_break_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_pillar_break"
+   ],
+   "situation": "기둥이 깨짐(검·시간·조각 기둥), 대검이 깨짐",
+   "borrowed": "hit_crystal",
+   "design": "결정이 부서짐: '팍' + 촘촘한 깨짐 + 파편 '찰랑'(0.03~0.35초) + 작은 '툭'."
+  },
+  "origin_chunk_throw": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.32,
+   "variants": 3,
+   "files": [
+    "origin_chunk_throw",
+    "origin_chunk_throw_v2",
+    "origin_chunk_throw_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_chunk_throw"
+   ],
+   "situation": "조각 던지기: 결정 덩어리를 던짐(0.32초 간격 3~4개)",
+   "borrowed": "throw_critical",
+   "design": "무거운 덩어리가 공기를 미는 낮은 바람(몸통 '부웅') + 결정이 흔들리는 작은 핑 둘."
+  },
+  "origin_chunk_land": {
+   "group": "impact",
+   "target": -11.0,
+   "length": 0.34,
+   "variants": 3,
+   "files": [
+    "origin_chunk_land",
+    "origin_chunk_land_v2",
+    "origin_chunk_land_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_chunk_land"
+   ],
+   "situation": "조각이 떨어진 자리에 닿음(작은 기둥이 솟음)",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 무게 '쿵' + 결정 깨짐 + 파편."
+  },
+  "origin_meteor": {
+   "group": "impact",
+   "target": -10.0,
+   "length": 0.55,
+   "variants": 3,
+   "files": [
+    "origin_meteor",
+    "origin_meteor_v2",
+    "origin_meteor_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_meteor"
+   ],
+   "situation": "결정 낙하: 큰 결정이 바닥에 떨어짐(0.16초 간격 다섯)",
+   "borrowed": "impact_pipe_heavy",
+   "design": "'팍' + 무게 '쿵'(크게) + 돌 '툭' + 결정 깨짐 + 결정 울림 + 부스러기."
+  },
+  "origin_summon": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.6,
+   "variants": 1,
+   "files": [
+    "origin_summon"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_summon"
+   ],
+   "situation": "동료 실험체가 나타남(무리마다 한 번), 되살아남",
+   "borrowed": "ark_teleport",
+   "design": "'틱' + 결정이 빠르게 맺히는 오르는 반짝임(0.18초) + 단단한 결정 '쿵'(0.18초) + 결정 울림."
+  },
+  "origin_absorb_stream": {
+   "group": "boss",
+   "target": -13.0,
+   "length": 1.1,
+   "variants": 1,
+   "files": [
+    "origin_absorb_stream"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_absorb_stream"
+   ],
+   "situation": "쓰러진 동료의 결정이 N-00에게 빨려 들기 시작(1.1초)",
+   "borrowed": "absorb_done",
+   "design": "결정 더미가 빨려 들어감: '틱' + 빙빙 도는 바람(띠가 흔들리며 600Hz -> 3kHz로 오름) + 거꾸로 부푸는 파편 반짝임.\n    1.0초까지 커지고 끝에서 닫힌다(그 뒤 흡수 소리)."
+  },
+  "origin_absorb": {
+   "group": "boss",
+   "target": -11.0,
+   "length": 0.7,
+   "variants": 1,
+   "files": [
+    "origin_absorb"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_absorb"
+   ],
+   "situation": "결정이 N-00 몸에 다 들어옴(자기 게이지 +10)",
+   "borrowed": "ark_absorb",
+   "design": "몸에 들어오는 순간: 낮은 결정 울림(길게, 맥놀이) + 무거운 박동 '둥' + 짧게 빨아들이는 바람."
+  },
+  "origin_revive": {
+   "group": "gauge",
+   "target": -13.0,
+   "length": 1.4,
+   "variants": 1,
+   "files": [
+    "origin_revive"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_revive"
+   ],
+   "situation": "N-08이 결정 등불로 동료를 되살리기 시작(3초)",
+   "borrowed": "enhance",
+   "design": "등불이 타오름: 작은 '딸깍' + 불길이 일어나는 낮은 바람(커짐) + 불꽃 튀는 지직 + 따뜻한 결정 울림이 부풂(장3도 위)."
+  },
+  "origin_ally_windup": {
+   "group": "windup",
+   "target": -14.0,
+   "length": 0.42,
+   "variants": 1,
+   "files": [
+    "origin_ally_windup"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_windup"
+   ],
+   "situation": "동료 실험체 공격 예고(0.5~0.8초)",
+   "borrowed": "(없음)",
+   "design": "동료가 결정 칼날을 뽑음: 작은 '착' + 칼날이 긁히며 오르는 '스르릉' + 끝의 짧은 '싱'(공격 직전이 가장 크다)."
+  },
+  "origin_ally_throw": {
+   "group": "enemy",
+   "target": -15.0,
+   "length": 0.22,
+   "variants": 3,
+   "files": [
+    "origin_ally_throw",
+    "origin_ally_throw_v2",
+    "origin_ally_throw_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_throw"
+   ],
+   "situation": "N-05·N-08이 결정 조각을 던짐",
+   "borrowed": "throw",
+   "design": "작은 결정 조각이 날아가는 높고 빠른 '쉭' + 손을 떠나는 '틱'."
+  },
+  "origin_bolt_pop": {
+   "group": "material",
+   "target": -16.0,
+   "length": 0.2,
+   "variants": 3,
+   "files": [
+    "origin_bolt_pop",
+    "origin_bolt_pop_v2",
+    "origin_bolt_pop_v3"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_bolt_pop"
+   ],
+   "situation": "동료가 던진 조각이 벽·주인공에 닿아 깨짐(새 사건)",
+   "borrowed": "(없음)",
+   "design": "작은 결정이 깨지는 '짱' + 파편 몇."
+  },
+  "origin_ally_fall": {
+   "group": "enemy",
+   "target": -11.0,
+   "length": 0.55,
+   "variants": 1,
+   "files": [
+    "origin_ally_fall"
+   ],
+   "origin": "s5_synth",
+   "sources": [
+    "code:tools/make_sfx_s5.py#origin_ally_fall"
+   ],
+   "situation": "동료 실험체가 쓰러져 결정 더미로 굳음",
+   "borrowed": "hit_crystal",
+   "design": "'팍' + 무너지는 '쿵' + 결정이 바스러지는 깨짐(길게) + 와르르 부스러기 + 파편."
+  },
+  "n1_qi_charge": {
+   "group": "boss",
+   "target": -14.0,
+   "length": 0.85,
+   "variants": 1,
+   "files": [
+    "n1_qi_charge"
+   ],
+   "origin": "n1_synth",
+   "sources": [
+    "code:tools/make_sfx_n1.py#n1_qi_charge"
+   ],
+   "situation": "N-00 검기 날리기 모음: 검 여섯이 떨며 달아오른다",
+   "borrowed": "",
+   "design": "높아지는 칼날 울림(휘파람 둘) + 떨리는 결정 + 칼날끼리 스치는 작은 '찰'."
+  },
+  "n1_qi_slash": {
+   "group": "impact",
+   "target": -9.5,
+   "length": 0.9,
+   "variants": 1,
+   "files": [
+    "n1_qi_slash"
+   ],
+   "origin": "n1_synth",
+   "sources": [
+    "code:tools/make_sfx_n1.py#n1_qi_slash"
+   ],
+   "situation": "N-00 검기 날리기: 바닥을 내리찍어 검기가 달려 나간다",
+   "borrowed": "",
+   "design": "무거운 휘두름 바람(짧게) -> 바닥 '쾅'(팍 + 몸통 + 쿵) -> 검기가 찢으며 달려 나가는 바람(멀어진다) + 칼날 '싱'."
   }
  }
 }

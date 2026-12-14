@@ -15,13 +15,15 @@ ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 sys.path.insert(0, HERE)
 
+import config  # noqa: E402
 import effects  # noqa: E402
 import game_world  # noqa: E402
 import options  # noqa: E402
 import test_combat as tc  # noqa: E402
 
 SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 84), 'f3-death': (150, 130),
-         'f3-crate': (160, 124), 'f3-heal': (104, 140), 'f3-gk-slam': (300, 170)}
+         'f3-crate': (160, 124), 'f3-heal': (104, 140), 'f3-gk-slam': (300, 170),
+         'f3-surge': (96, 120), 'f3-appear': (110, 110)}
 
 
 def _effects():
@@ -87,6 +89,24 @@ def test_ground_dash_kicks_dust_backwards():
         assert len(kicks) == 1 and kicks[0].flip is flip, (aim, [(o.sheet, o.flip) for o in _effects()])
         tc.run_frames(40)                                          # 재생이 끝나면 사라진다
         assert not [o for o in _effects() if o.sheet == 'f3-dash-kick']
+
+
+def test_wave_warn_and_appear_use_the_new_haze_sheets():
+    import stage as stage_mod
+    st = stage_mod.Stage.__new__(stage_mod.Stage)
+    room, p = tc.make_world(player_x=400.0)
+    e = tc.freeze(tc.add_enemy('slum', p.x + 300, room, p))
+    game_world.remove_object(e)
+    st.waves, st.wave_timer, st.wave_index = [[e]], None, 1
+    st._advance_wave()
+    assert [o.sheet for o in _effects()].count('f3-surge') == 1
+    assert effects.sheet_info('f3-surge')['duration'] == config.WAVE_WARN       # 예고 시간과 같은 길이
+    for _ in range(80):
+        st._advance_wave()
+        if e in game_world.world[game_world.LAYER_ENEMY]:
+            break
+    assert e in game_world.world[game_world.LAYER_ENEMY]
+    assert 'f3-appear' in [o.sheet for o in _effects()]
 
 
 if __name__ == '__main__':

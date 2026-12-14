@@ -637,7 +637,7 @@ class Stage:
             self.wave_timer = config.WAVE_WARN
             assets.play_sound('warn_low')
             for e in self.waves[0]:
-                effects.spawn('surge', e.x, e.y, duration=0.36)
+                effects.spawn('f3-surge', e.x, e.y, duration=config.WAVE_WARN)   # F3: 바닥에서 헤이즈가 모여 솟는다 (예전 흰 세로줄·고리)
                 effects.spawn_bloom(e.x, e.y + 40, (255, 96, 96), big=True, life=config.WAVE_WARN, strength=0.8)
             return
         self.wave_timer -= dt
@@ -646,7 +646,7 @@ class Stage:
         self.wave_timer = None
         self.wave_index += 1
         for e in self.waves.pop(0):
-            effects.spawn('puff', e.x, e.y + 40, duration=0.3)
+            effects.spawn('f3-appear', e.x, e.y, duration=0.5)          # F3: 헤이즈에서 나타난다 (예전 회색 연기 한 줌)
             game_world.add_object(e, game_world.LAYER_ENEMY)
 
     def _spawn_pedestals(self, coord, kind):

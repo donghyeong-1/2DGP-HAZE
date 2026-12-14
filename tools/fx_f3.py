@@ -11,7 +11,7 @@ import math
 
 M = None          # make_fx2 모듈 (register에서 받는다)
 
-F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam')
+F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear')
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -82,6 +82,10 @@ def register(mod):
                     _simple(_heal_setup, _heal_draw))
     E['f3-gk-slam'] = (dict(size=[300, 170], origin=[130, 150], duration=0.85, fps=30,
                             options=dict(ramp='ember', seed=817, ground=0)), _simple(_gk_setup, _gk_draw))
+    E['f3-surge'] = (dict(size=[96, 120], origin=[48, 108], duration=0.6, fps=30, options=dict(ramp='haze', seed=818, ground=None)),
+                     _simple(_surge_setup, _surge_draw))
+    E['f3-appear'] = (dict(size=[110, 110], origin=[55, 98], duration=0.5, fps=30, options=dict(ramp='haze', seed=819, ground=0)),
+                      _simple(_appear_setup, _none))
 
 
 def _none(p, u, R, o, x):
@@ -333,3 +337,59 @@ def _gk_draw(p, u, R, o, x):
         p.blob(-6, -3, 7 * f, (255, 246, 220), seed=2.3, rough=0.4)
         p.blob(16, -3, 8 * f, (255, 246, 220), seed=4.1, rough=0.4)
     fx_e3._gkslam_draw(p, u, R, o, x)
+
+
+# ----- 8. 물결 전투: 다음 적이 나올 자리 (기준점 = 발밑, 0.6초 = config.WAVE_WARN) -----
+#   바닥의 작은 헤이즈 조각들이 납작한 자리를 그리며 가운데로 기어 모인다 -> 그 위로 어두운 청록 기운과 알갱이가 몸 높이만큼 솟는다
+#   -> 끝에서 가운데가 밝아진다 (곧 f3-appear가 이어진다). 예고 색(노랑)은 쓰지 않는다: 공격 예고가 아니라 나올 자리.
+def _surge_setup(ps, lights, rng, R, o):
+    k = _K()
+    hot = _haze_hot()
+    ps.cool_pow = 0.9
+    for i in range(26):                                            # 바닥에서 가운데로 기어 모이는 조각 (납작)
+        a = TAU * (i + rng.range(0, 0.9)) / 26
+        r = rng.range(20, 30)
+        x0, y0 = math.cos(a) * r, math.sin(a) * r * 0.22 - 1
+        t = rng.range(0.25, 0.5)
+        ps.spawn(k['FLAME'], x0, y0, -x0 / t * 0.8, -y0 / t * 0.8, t, rng.range(1.0, 1.8), delay=rng.range(0.0, 0.12), ramp=hot[2:7])
+    for _ in range(24):                                            # 솟는 기운 (몸 높이까지)
+        ps.spawn(k['FLAME'], rng.range(-12, 12), -rng.range(0, 4), rng.range(-10, 10), -rng.range(120, 240), rng.range(0.25, 0.42),
+                 rng.range(1.4, 2.6), delay=rng.range(0.05, 0.4), ramp=hot[2:7])
+    for _ in range(32):
+        ps.spawn(k['EMBER'], rng.range(-16, 16), -rng.range(0, 10), rng.range(-20, 20), -rng.range(90, 220), rng.range(0.3, 0.55),
+                 1.0, delay=rng.range(0.0, 0.4), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    lights.add(0, -4, 26, (46, 230, 214), 60, 0.6)
+
+
+def _surge_draw(p, u, R, o, x):
+    if u > 0.42:                                                   # 끝: 가운데가 밝아진다 (작은 흰 덩이가 커진다)
+        f = (u - 0.42) / 0.18
+        p.blob(0, -3, 1.5 + 3 * f, (168, 255, 244), seed=1.2, rough=0.35)
+        p.blob(0, -3, 0.8 + 1.6 * f, WHITE, seed=2.5, rough=0.35)
+        p.glow(0, -4, 10 + 10 * f, (46, 230, 214), 60 * f)
+
+
+# ----- 9. 물결 전투: 적이 나타난다 (기준점 = 발밑) -----
+#   몸 가운데에서 흰 청록 덩이가 터짐(두 장) -> 어두운 헤이즈 연기가 몸 둘레로 부풀며 흩어진다 -> 바닥 먼지가 양옆으로 -> 알갱이가 오른다.
+def _appear_setup(ps, lights, rng, R, o):
+    k = _K()
+    hot = _haze_hot()
+    smoke = _hex('#a8d8dc', '#78aab4', '#5a8a96', '#43707e', '#335a68', '#26485a', '#1c3848')
+    dust = _cool_dust()
+    ps.cool_pow = 0.8
+    for _ in range(14):
+        ps.spawn(k['FLAME'], rng.range(-10, 10), -rng.range(8, 34), rng.range(-60, 60), rng.range(-60, 40), rng.range(0.08, 0.14),
+                 rng.range(3.0, 4.6), ramp=hot)
+    for i in range(18):                                            # 몸 둘레로 부푸는 헤이즈 연기 (고른 고리가 되지 않게 각도·속도·높이를 흩는다)
+        a = rng.range(0, TAU)
+        sp = rng.range(15, 140)
+        ps.spawn(k['FLAME'], rng.range(-8, 8), -rng.range(6, 34), math.cos(a) * sp, math.sin(a) * sp * 0.7 - 25,
+                 rng.range(0.26, 0.46), rng.range(2.2, 4.2), delay=rng.range(0.02, 0.08), ramp=smoke)
+    for side in (-1, 1):
+        for _ in range(5):
+            ps.spawn(k['FLAME'], side * rng.range(2, 10), -rng.range(0.5, 3), side * rng.range(80, 240), -rng.range(10, 50),
+                     rng.range(0.24, 0.4), rng.range(1.8, 3.0), delay=rng.range(0.0, 0.04), ramp=dust[1:6])
+    for _ in range(16):
+        ps.spawn(k['EMBER'], rng.range(-14, 14), -rng.range(4, 36), rng.range(-40, 40), -rng.range(40, 120), rng.range(0.3, 0.5),
+                 1.0, delay=rng.range(0.0, 0.12), ramp=_hex('#0b3f52', '#0e7f93', '#2ee6d6', '#a8fff4', '#ffffff'))
+    lights.add(0, -20, 30, (168, 255, 244), 110, 0.14)

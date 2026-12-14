@@ -138,7 +138,7 @@ FLASHY_SKIP = 0.25
 # F3 (2026-12-14): 한 판에 자주 보이는데 약했던 시트를 새 그림으로 바꿔 그린다 (tools/fx_f3.py가 굽는다).
 # 부르는 쪽(이름·시간·빛 번쩍임 light.SHEET_FLASH)은 그대로 두고 그리는 시트만 바꾼다: 예전 이름을 쓰는 곳이 모두 새 그림을 쓴다.
 F3_SWAP = {'dust-land': 'f3-dust-land', 'puff': 'f3-puff', 'death-burst': 'f3-death', 'gk-slam': 'f3-gk-slam'}
-F3_SHEETS = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam')
+F3_SHEETS = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear')
 FLASHY = FLASHY + ('f3-death', 'f3-gk-slam')
 _f3_warm = [False]
 

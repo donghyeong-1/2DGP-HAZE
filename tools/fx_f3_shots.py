@@ -185,8 +185,62 @@ def scene_volatile(s):
     return [(img.crop((60, 60, 580, 480)), t) for img, t in out[3:]]
 
 
+def scene_wave(s):
+    """물결 전투: 다음 적이 나올 자리(예고 0.6초) -> 나타남."""
+    import enemy_kinds
+    import game_world
+    import play_mode
+    p = _room(s)
+    st = play_mode.stage
+    e = enemy_kinds.make('slum', p.x + 200, p.y, play_mode.room, p)
+    e.stats = dict(e.stats, speed=0.0, sight=0)
+    st.waves, st.wave_timer, st.wave_index = [[e]], None, 1
+    st.wave_total = 2
+    cx, cy = e.x, e.y
+    first = (_crop(s, s.grab(), cx, cy), '직전')
+    st._advance_wave()
+    return [first] + _series(s, cx, cy, 10, 5)
+
+
+def scene_volatile_factory(s):
+    """폭발 정예가 공장(구역 2) 바닥 위에서 터진다: 불길이 바닥 색에 묻히는지."""
+    import b0_shots as B
+    import enemy_kinds
+    import game_world
+    import options
+    import play_mode
+    import stage as stage_mod
+    import config
+    import play_mode as pm
+    config.BOSS_INTRO = False
+    pm.enter()
+    st = pm.stage
+    for _ in range(2):
+        st = stage_mod.next_stage(st)
+    pm.stage = st
+    st.enter_room(st.start_coord, 'L')
+    pm.room = st.room
+    s.p = pm.player
+    B.clear_cards()
+    for o in list(game_world.world[game_world.LAYER_ENEMY]):
+        game_world.remove_object(o)
+    options.test_mode = True
+    p = s.p
+    p.x = st.room.width * 0.3
+    s.step(30)
+    e = enemy_kinds.make('slum', p.x + 260, p.y, play_mode.room, p)
+    e.stats = dict(e.stats, speed=0.0, sight=0)
+    e.make_elite('volatile')
+    game_world.add_object(e, game_world.LAYER_ENEMY)
+    s.step(6)
+    cx, cy = e.x, e.y
+    e.take_damage(99999, from_x=p.x)
+    s.step(30)
+    return _series(s, cx, cy, 8, 3, w=520, h=420)
+
+
 SCENES = ['land', 'dash', 'death_slum', 'death_hound', 'death_drone', 'death_rat', 'death_knight',
-          'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile']
+          'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile', 'wave', 'volatile_factory']
 TITLE = {'land': '착지 먼지', 'dash': '대시 출발 먼지', 'death_slum': '죽음: 슬럼 죄수', 'death_hound': '죽음: 사냥개',
          'death_drone': '죽음: 드론', 'death_rat': '죽음: 쥐', 'death_knight': '죽음: 기사', 'crate': '상자 부서짐',
          'potion': '물약 회복', 'reward': '방 보상(회복·조각)', 'gk_slam': '문지기 내려찍기', 'boss_hit': '보스가 맞을 때',

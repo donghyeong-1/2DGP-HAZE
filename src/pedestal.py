@@ -61,7 +61,7 @@ class Pedestal:
             return
         if self.player is not None and not self.gone and self.near(self.player):
             rift = self.mode == 'rift' and self.item_id in items.UPGRADES   # 두 단계를 한꺼번에: 'N~N+1단계: 지금 → 두 단계 뒤'
-            desc = items.describe(self.player, self.item_id, steps=2 if rift else 1)
+            desc = getattr(self, 'desc_text', None) or items.describe(self.player, self.item_id, steps=2 if rift else 1)   # T4-fix: 조작 익히기 진열대는 제 설명
             import hud_kit as kit
             if kit.is_mist():
                 self._draw_mist_info(info, desc)

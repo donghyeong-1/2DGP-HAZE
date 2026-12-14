@@ -16,8 +16,8 @@ import mist_menu as mm
 
 W, H = config.SCREEN_W, config.SCREEN_H
 QUESTION = '조작 익히기를 할까요?'
-DETAIL = '연습장에서 이동부터 강화까지 한 단계씩 직접 해 봅니다'
-LATER = '타이틀의 \'조작 익히기\'에서 언제든 다시 할 수 있습니다'
+DETAIL = '연습장에서 이동부터 줍기까지 열한 단계를 직접 해 봅니다'
+LATER = '타이틀이나 연습 메뉴의 \'조작 익히기\'로 언제든 다시 할 수 있습니다'
 CHOICES = (('yes', '예'), ('skip', '건너뛰기'))
 CHOICE_Y = H // 2 - 60
 CHOICE_DX = 170                          # 두 항목 가운데의 좌우 거리

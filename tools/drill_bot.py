@@ -135,8 +135,11 @@ class Bot:
         dx = self.dummy_x()
         self.walk_to(dx - 110)
         self.aim = (dx, self.p.y + 60)
-        for _ in range(3):
-            self.click(hold=2, after=14)
+        self.frame(40)                               # 앞 단계의 연타가 끊긴 뒤 1타부터
+        for _ in range(6):
+            self.click(hold=2, after=20)
+            if 'combo3' in self.drill().got:
+                break
         self.frame(30)
         self.click(hold=110, after=30)               # 꾹 눌러 차징
 

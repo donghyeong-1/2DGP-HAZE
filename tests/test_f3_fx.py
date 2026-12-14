@@ -33,7 +33,8 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),
          'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
-         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (150, 150)}
+         'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (150, 150),
+         'f3-elite-tough': (300, 260), 'f3-elite-swift': (300, 260)}
 
 
 def _effects():
@@ -184,6 +185,22 @@ def test_kill_burst_can_be_switched_off_in_one_line():
         assert not [f for f in fx if f.name.startswith('f3-kill')]
     finally:
         effects.F3_KILL = True
+
+
+def test_elite_kill_adds_its_shell_breaking_in_the_modifier_colour():
+    # F3-fix2: 일반 적 옆에서 정예가 한눈에 다르게 (강철·질주만. 폭발 정예는 자기 폭발이 있다)
+    for mod in ('tough', 'swift'):
+        _, fx = _kill('slum', elite=mod)
+        assert [f.name for f in fx if f.name.startswith('f3-elite')] == [f'f3-elite-{mod}']
+    for mod in (None, 'volatile'):
+        _, fx = _kill('slum', elite=mod)
+        assert not [f for f in fx if f.name.startswith('f3-elite')]
+    effects.F3_ELITE = False
+    try:
+        _, fx = _kill('slum', elite='tough')
+        assert not [f for f in fx if f.name.startswith('f3-elite')]
+    finally:
+        effects.F3_ELITE = True
 
 
 def test_corpse_dissolves_into_its_own_pixels_and_leaves():

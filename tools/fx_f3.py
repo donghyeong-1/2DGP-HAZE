@@ -14,7 +14,7 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
             'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
             'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2',
-            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2', 'f3-door-v', 'f3-door-h', 'f3-gain') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
+            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2', 'f3-door-v', 'f3-door-h', 'f3-gain', 'f3-elite-tough', 'f3-elite-swift') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -417,6 +417,10 @@ def register_fix(mod):
     for kind in F3FIX_KINDS:
         meta, create = _dissolve_entry(kind)
         E[f'f3-dis-{kind}'] = (meta, create)
+    for mod in ELITE_LOOK:
+        E[f'f3-elite-{mod}'] = (dict(size=[300, 260], origin=[150, 140], duration=0.7, fps=30,
+                                     options=dict(ramp='haze', seed=890 + len(mod), mod=mod, ground=None)),
+                                _simple(_elite_setup, _elite_draw))
     E['f3-gk-slam2'] = (dict(size=[440, 230], origin=[220, 200], duration=0.95, fps=30,
                              options=dict(ramp='ember', seed=817, ground=0)), _simple(_gk2_setup, _gk2_draw))
     for key, sc in LAND_STEPS.items():
@@ -484,6 +488,66 @@ def _kill_draw(p, u, R, o, x):
     if u < 0.075:                                                  # 맞은 쪽으로 길게 찢긴 흰 심 (두 장)
         p.blob(2 * k, 0, 6 * k, WHITE, seed=0.6, rough=0.4)
         p.blob(12 * k, -2 * k, 3.5 * k, (230, 255, 251), seed=1.4, rough=0.45)
+
+
+# ----- 10b. F3-fix2: 정예가 쓰러진 순간에 덧붙는 한 장 (기준점 = 몸 가운데) -----
+#   일반 적과 나란히 놓으면 한 단계 큰 터짐만으로는 크기 차이가 읽히지 않았다(사진 F3fix2_elite).
+#   그래서 정예의 수식어 색으로 '껍데기가 깨지는' 한 장을 더한다: 몸보다 넓게 퍼지는 끊긴 고리(색 덩이 + 빛),
+#   강철은 무거운 철판 조각이 양쪽으로 튀어 떨어지고, 질주는 양옆으로 긴 빛줄이 찢겨 나간다. 노랑은 쓰지 않는다.
+#   폭발 정예는 자기 예고 고리·폭발이 있으므로 덧붙이지 않는다.
+ELITE_LOOK = {
+    'tough': dict(c=(150, 180, 230), hot=('#ffffff', '#e4ecff', '#b8cdf0', '#7d92b8', '#4c5b78', '#2a3346'),
+                  plate=('#151b27', '#2c374c', '#56678a', '#9fb2d4')),
+    'swift': dict(c=(90, 235, 220), hot=('#ffffff', '#e0fffb', '#a0fff0', '#5aebdc', '#1fa89c', '#0d5a55'),
+                  plate=('#0d3b3a', '#16706a', '#5aebdc', '#d0fff8')),
+}
+
+
+def _elite_setup(ps, lights, rng, R, o):
+    k = _K()
+    look = ELITE_LOOK[o['mod']]
+    hot, plate = _hex(*look['hot']), _hex(*look['plate'])
+    ps.cool_pow = 0.9
+    for i in range(30):                                            # 끊긴 고리: 몸 바깥으로 퍼지는 수식어 색 덩이
+        a = TAU * (i + rng.range(0, 0.6)) / 30
+        sp = rng.range(240, 300)
+        ps.spawn(k['FLAME'], math.cos(a) * 10, math.sin(a) * 10, math.cos(a) * sp, math.sin(a) * sp, rng.range(0.18, 0.26),
+                 rng.range(1.6, 2.4), ramp=hot[0:5])
+    if o['mod'] == 'tough':
+        for _ in range(10):                                        # 무거운 철판 (양쪽으로 튀어 올랐다 떨어진다)
+            a = -math.pi / 2 + rng.pick((-1, 1)) * rng.range(0.35, 1.2)
+            sp = rng.range(170, 290)
+            ps.spawn(k['CHUNK'], rng.range(-8, 8), rng.range(-12, 8), math.cos(a) * sp, math.sin(a) * sp, rng.range(0.55, 0.7),
+                     rng.range(4.2, 5.8), delay=rng.range(0.0, 0.04), ramp=plate)
+        for _ in range(18):                                        # 철 불티
+            a = rng.range(0, TAU)
+            sp = rng.range(260, 460)
+            ps.spawn(k['SPARK'], 0, 0, math.cos(a) * sp, math.sin(a) * sp - 80, rng.range(0.16, 0.3), 1.0, ramp=hot[0:4][::-1])
+    else:
+        for _ in range(22):                                        # 양옆으로 찢겨 나가는 긴 빛줄 (질주)
+            side = rng.pick((-1, 1))
+            a = rng.range(-0.12, 0.12)
+            sp = rng.range(760, 1150)
+            ps.spawn(k['SPARK'], side * rng.range(0, 10), rng.range(-24, 18), side * math.cos(a) * sp, math.sin(a) * sp,
+                     rng.range(0.18, 0.3), 1.0, delay=rng.range(0.0, 0.05), ramp=hot[0:4][::-1])
+        for _ in range(12):                                        # 가벼운 결정 조각
+            a = rng.range(0, TAU)
+            sp = rng.range(180, 320)
+            ps.spawn(k['SHARD'], 0, 0, math.cos(a) * sp, math.sin(a) * sp - 60, rng.range(0.35, 0.55), rng.range(1.0, 1.5), ramp=plate)
+    for _ in range(10):                                            # 늦게 떠오르는 수식어 색 불씨
+        ps.spawn(k['EMBER'], rng.range(-24, 24), rng.range(-20, 10), rng.range(-20, 20), -rng.range(30, 70), rng.range(0.4, 0.6), 1.0,
+                 delay=rng.range(0.1, 0.25), ramp=hot[1:6][::-1])
+    lights.add(0, 0, 60, look['c'], 90, 0.25)
+
+
+def _elite_draw(p, u, R, o, x):
+    c = ELITE_LOOK[o['mod']]['c']
+    if u < 0.3:                                                    # 퍼지는 빛 고리 (색 덩이 고리를 받친다)
+        g = _oe(u / 0.3)
+        p.glow_ring(0, 0, 14 + 62 * g, 5, c, 120 * (1 - g))
+    if u < 0.07:                                                   # 수식어 색 심 한 장 (흰 심 위)
+        p.blob(0, 0, 9, c, seed=2.2, rough=0.5)
+        p.blob(0, 0, 5, WHITE, seed=0.3, rough=0.4)
 
 
 # ----- 11. 쓰러진 몸이 흩어진다: 그 적의 쓰러진 그림 픽셀로 굽는다 (기준점 = 발밑, 그림과 같은 자리) -----

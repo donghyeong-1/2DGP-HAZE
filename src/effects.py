@@ -205,7 +205,14 @@ def spawn_gain(p):
         spawn('f3-gain', int(p.x) // 2 * 2, int(p.y), duration=0.8)
 
 
-F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+# F3-fix2 (12/15): 정예가 쓰러진 순간에 수식어 색 껍데기가 깨지는 한 장을 덧붙인다 (강철: 무거운 철판, 질주: 양옆 빛줄).
+# 한 단계 큰 터짐만으로는 일반 적 옆에서 차이가 읽히지 않았다. 폭발 정예는 자기 예고 고리·폭발이 있어 덧붙이지 않는다.
+F3_ELITE = True
+ELITE_SHEETS = ('tough', 'swift')
+F3_SHEETS = F3_SHEETS + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
+FLASHY = FLASHY + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN', 'F3_ELITE')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 
 def wave_warn(e, duration):
@@ -236,6 +243,8 @@ def spawn_f3_kill(e, from_x=None):
     flip = from_x is not None and from_x > e.x
     cx, cy = e.center
     spawn(f'f3-kill-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
+    if F3_ELITE and getattr(e, 'elite', None) in ELITE_SHEETS:
+        spawn(f'f3-elite-{e.elite}', int(cx) // 2 * 2, int(cy) // 2 * 2, flip=flip, duration=0.7)
 
 
 def dissolve_sheet(corpse_name):

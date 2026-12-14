@@ -1,10 +1,12 @@
-"""Z2-fix (2026-12-15) 넘침을 막은 뒤 소리끼리의 상대 크기 표 (전: 여유 맞추기 없음 / 후: assets.Headroom).
+"""Z2-fix (2026-12-15) 넘침을 막은 뒤 소리끼리의 상대 크기 표: 전(여유 맞추기 없음, 12/14) / e9ad5530(첫 판) / 지금.
 
 지휘(12/15): "줄인 뒤 주인공 타격 소리와 적 소리의 상대 크기 표를 전·후로 낸다. 음악과의 균형(설정 기본값 8/8)도 같은 표에."
+지휘(12/15 둘째): 타격 묶음은 지키고 한도를 둔다. 남는 넘침은 받아들이고 판 최대·잘린 표본·이어서 잘린 가장 긴 길이(ms)를 적는다.
 - 소리 크기 = 파일의 가장 큰 50ms RMS(dBFS) x 게임 크기(options.volume(SFX_VOLUME x sfx_gain x 덕킹, 8)/128) x 시작할 때 채널 배율.
-  종류마다 낸 횟수 전체의 가운데값. '주인공 명중과의 차이'는 그 가운데값끼리의 차.
+  종류마다 낸 횟수 전체의 가운데값. '명중과의 차'는 그 가운데값끼리의 차. 줄어든 양은 시작 배율과 뒤에 줄인 배율 중 가장 작은 것.
 - 음악 = 곡의 400ms RMS 가운데값 x 음악 크기(options.volume(MUSIC_VOLUME, 8)/128). 효과음과 같은 단위(dBFS)로 견준다.
-- 판 전체 최대: tools/z2/mixdown.py와 같은 섞음(전/후).
+- 판 전체 최대: tools/z2/mixdown.py와 같은 섞음(소리 시작은 SDL_mixer처럼 1024표본 묶음 경계로), 효과음만 / 음악까지.
+- e9ad5530 판은 그 커밋의 src/assets.py를 따로 불러 그 Headroom으로 섞는다 (git show).
 
   python tools/z2/balance_table.py shots/review/Z2_timeline_after.json shots/review/Z2fix_rooms_before.json --md shots/review/Z2fix_balance.md
   (--n00-music <폴더>: N-00 곡이 아직 이 브랜치에 없을 때 Z1 판을 꺼내 둔 곳)
@@ -45,25 +47,55 @@ def cat_of(b):
     return '그 밖'
 
 
-def levels(runs, fix):
-    """종류 -> [(시작 크기 dBFS)] 와 판마다 최대."""
+OLD_LOW = ('swing', 'accent_', 'hit_', 'z2_hurt', 'z2_hero_cut', 'mark_', 'orb_', 'step', 'land', 'jump', 'dash',
+           'origin_guard_block', 'enemy_hit', 'kill_streak_', 'z2_blade_', 'z2_scorch', 'origin_blade_hit')   # e9ad5530의 SFX_HEADROOM_LOW
+
+
+def old_room(rev='e9ad5530'):
+    """그 커밋의 assets.Headroom (따로 불러 쓴다)."""
+    import importlib.util
+    import subprocess
+    import tempfile
+    src = subprocess.run(['git', 'show', f'{rev}:src/assets.py'], cwd=ROOT, capture_output=True, check=True).stdout
+    path = os.path.join(tempfile.mkdtemp(), f'assets_{rev}.py')
+    with open(path, 'wb') as fh:
+        fh.write(src)
+    spec = importlib.util.spec_from_file_location(f'assets_{rev}', path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.Headroom, lambda n: n.startswith(OLD_LOW)
+
+
+def levels(runs, mode):
+    """종류 -> [(파일 크기 dBFS, 몸통에서 가장 많이 줄어든 dB)]. mode None이면 줄이지 않음."""
     out = collections.defaultdict(list)
     loud = {}
     for r in runs:
         plays = sorted((p[0], p[1]) for p in r['plays'])
-        room = assets.Headroom()
+        room = mode[0]() if mode else None
         assets._duck.clear()
+        ents = []
         for t, f in plays:
             b = MX.base(f)
             x = (MX.load(f, False) * assets.duck(b, t)).astype(np.float32)
-            g = room.start(t, x, assets.headroom_low(b), name=b)[0] if fix else 1.0
+            if mode:
+                g, ch = room.start(t, x, mode[1](b), name=b)
+                e = room.live[-1]
+                e['least'] = g
+                for le, ng in ch:                    # 소리의 몸통(시작 0.06초 안)에서 줄어든 것만 센다 (그 뒤 꼬리를 누른 것은 빼고)
+                    if t - le['t'] <= assets.HEADROOM_SAME:
+                        le['least'] = min(le.get('least', 1.0), ng)
+            else:
+                e = dict(least=1.0)
             if f not in loud:
                 w = int(0.05 * 44100)
                 y = MX.load(f, False)
                 c = np.concatenate(([0.0], np.cumsum(y.astype(float) ** 2)))
                 rms = np.sqrt(np.maximum(0, (c[w:] - c[:-w]) / w)) if len(y) > w else np.array([np.sqrt(np.mean(y ** 2))])
                 loud[f] = 20 * np.log10(rms.max() + 1e-9)
-            out[cat_of(b)].append(loud[f] + 20 * np.log10(max(g, 1e-4)))
+            ents.append((b, f, e))
+        for b, f, e in ents:
+            out[cat_of(b)].append((loud[f], 20 * np.log10(max(e['least'], 1e-4))))
     return out
 
 
@@ -82,16 +114,6 @@ def music_levels():
         rms = np.sqrt((x[:k * w].reshape(k, w) ** 2).mean(axis=1))
         res[m] = float(20 * np.log10(np.median(rms[rms > 1e-4]) * vol + 1e-9))
     return res
-
-
-def peaks(runs, fix):
-    MX.FIX[0] = fix
-    out = []
-    for r in runs:
-        buf = MX.mix(r)
-        out.append((r['seed'], float(20 * np.log10(np.abs(buf).max() + 1e-9)), int((np.abs(buf) > 1.0).sum())))
-    MX.FIX[0] = False
-    return out
 
 
 _mus = {}
@@ -133,16 +155,32 @@ def music_for_run(r, n, n00_dir):
     return out * vol
 
 
-def with_music(runs, fix, n00_dir):
-    """(판, 효과음만 최대, 음악까지 최대, 음악까지 잘린 표본)."""
-    MX.FIX[0] = fix
+def longest_run(mask):
+    """이어서 True인 가장 긴 길이(표본)."""
+    if not mask.any():
+        return 0
+    d = np.diff(np.concatenate(([0], mask.astype(np.int8), [0])))
+    return int((np.flatnonzero(d == -1) - np.flatnonzero(d == 1)).max())
+
+
+def clip_stats(runs, mode, n00_dir):
+    """판마다 (판, 효과음만 최대 dB, 잘린 표본, 이어서 잘린 가장 긴 ms, 음악까지 최대 dB, 잘린 표본, 가장 긴 ms, 가장 긴 곳의 시각)."""
+    MX.ROOM[0], MX.FIX[0] = (mode if mode else None), bool(mode)
     out = []
     for r in runs:
         buf = MX.mix(r)
-        tot = music_for_run(r, len(buf), n00_dir) + buf[None, :].astype(np.float32)
-        out.append((r['seed'], float(20 * np.log10(np.abs(buf).max() + 1e-9)), float(20 * np.log10(np.abs(tot).max() + 1e-9)),
-                    int((np.abs(tot) > 1.0).sum())))
-    MX.FIX[0] = False
+        tot = np.abs(music_for_run(r, len(buf), n00_dir) + buf[None, :].astype(np.float32)).max(axis=0)
+        a = np.abs(buf)
+        lb, lt = longest_run(a > 1.0), longest_run(tot > 1.0)
+        where = None
+        if lt:
+            m = (tot > 1.0).astype(np.int8)
+            d = np.diff(np.concatenate(([0], m, [0])))
+            st, en = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+            where = float(st[int(np.argmax(en - st))] / 44100)
+        out.append((r['seed'], 20 * np.log10(a.max() + 1e-9), int((a > 1.0).sum()), lb / 44.1,
+                    20 * np.log10(tot.max() + 1e-9), int((tot > 1.0).sum()), lt / 44.1, where))
+    MX.ROOM[0], MX.FIX[0] = None, False
     return out
 
 
@@ -158,40 +196,54 @@ def main():
         with open(path, encoding='utf-8') as fh:
             groups.append((os.path.basename(path), json.load(fh)['runs']))
     runs = [r for _, rs in groups for r in rs]
-    before, after = levels(runs, False), levels(runs, True)
-    ref_b, ref_a = np.median(before['주인공 명중']), np.median(after['주인공 명중'])
-    lines = ['# Z2-fix 소리끼리의 상대 크기 (전: 여유 맞추기 없음 / 후: assets.Headroom)', '',
-             f'기록: {", ".join(n for n, _ in groups)} (판 {len(runs)}개, 소리 {sum(len(v) for v in before.values())}번). '
-             '설정 기본값 효과음 8/8·음악 8/8. 크기는 소리가 시작할 때의 가장 큰 50ms RMS(dBFS), 종류마다 가운데값.', '',
-             '| 종류 | 낸 횟수 | 전 (dBFS) | 후 (dBFS) | 전: 명중과의 차 | 후: 명중과의 차 | 후에 줄어든 비율 | 줄어든 것의 가운데 |',
-             '|---|---|---|---|---|---|---|---|']
+    modes = [('전 (12/14)', None), ('e9ad5530', old_room()), ('지금', (assets.Headroom, assets.headroom_low))]
+    lv = [levels(runs, m) for _, m in modes]
+    med = [{k: np.median([l + c for l, c in v]) for k, v in L.items()} for L in lv]
+    ref = [m['주인공 명중'] for m in med]
+    lines = ['# Z2-fix 소리끼리의 상대 크기 (전: 여유 맞추기 없음 / e9ad5530: 첫 판 / 지금: 타격 묶음을 지키고 한도를 둔 판)', '',
+             f'기록: {", ".join(n for n, _ in groups)} (판 {len(runs)}개, 소리 {sum(len(v) for v in lv[0].values())}번). '
+             '설정 기본값 효과음 8/8·음악 8/8. 크기는 소리의 가장 큰 50ms RMS(dBFS) x 몸통(시작 0.06초 안)에서 가장 많이 줄어든 배율, 종류마다 가운데값. '
+             '그 뒤 꼬리를 누른 것은 세지 않는다.', '',
+             '| 종류 | 낸 횟수 | ' + ' | '.join(f'{n} (dBFS)' for n, _ in modes) + ' | ' + ' | '.join(f'{n}: 명중과의 차' for n, _ in modes)
+             + ' | ' + ' | '.join(f'{n}: 줄어든 비율·가운데·가장 큰' for n, _ in modes[1:]) + ' |',
+             '|---|---|' + '---|' * (len(modes) * 2 + len(modes) - 1)]
     for name, _ in CATS + [('그 밖', ())]:
-        if name not in before:
+        if name not in lv[0]:
             continue
-        b, f = np.array(before[name]), np.array(after[name])
-        d = f - b
-        cut = d[d < -0.1]
-        lines.append(f'| {name} | {len(b)} | {np.median(b):+.1f} | {np.median(f):+.1f} | {np.median(b) - ref_b:+.1f} | '
-                     f'{np.median(f) - ref_a:+.1f} | {np.mean(d < -0.1) * 100:.0f}% | {np.median(cut) if len(cut) else 0:+.1f} dB |')
+        cuts = []
+        for L in lv[1:]:
+            c = np.array([c for _, c in L[name]])
+            cut = c[c < -0.1]
+            cuts.append(f'{np.mean(c < -0.1) * 100:.0f}% · {np.median(cut) if len(cut) else 0:+.1f} · {c.min():+.1f} dB')
+        lines.append(f'| {name} | {len(lv[0][name])} | ' + ' | '.join(f'{m[name]:+.1f}' for m in med) + ' | '
+                     + ' | '.join(f'{m[name] - r:+.1f}' for m, r in zip(med, ref)) + ' | ' + ' | '.join(cuts) + ' |')
     mus = music_levels()
     for m, v in mus.items():
-        lines.append(f'| 음악 {m}.ogg (400ms RMS 가운데값) | - | {v:+.1f} | {v:+.1f} | {v - ref_b:+.1f} | {v - ref_a:+.1f} | 바꾸지 않음 | - |')
-    lines += ['', '## 판 전체 최대 (tools/z2/mixdown.py와 같은 섞음, 소리 시작은 SDL_mixer처럼 1024표본 묶음 경계로)', '', '| 기록 | 판 | 전 최대 | 후 최대 | 전 잘린 표본 | 후 잘린 표본 |',
-              '|---|---|---|---|---|---|']
+        lines.append(f'| 음악 {m}.ogg (400ms RMS 가운데값) | - | ' + ' | '.join(f'{v:+.1f}' for _ in modes) + ' | '
+                     + ' | '.join(f'{v - r:+.1f}' for r in ref) + ' | ' + ' | '.join('바꾸지 않음' for _ in modes[1:]) + ' |')
+    lines += ['', '## 판 전체 최대와 남는 넘침 (mixdown 섞음, 소리 시작은 SDL_mixer처럼 1024표본 묶음 경계로)', '',
+              f'음악: N-00 판은 {os.path.relpath(a.n00_music, ROOT) if a.n00_music.startswith(ROOT) else a.n00_music}의 '
+              'origin_p1~p3·end(Z1-fix 새 판, 페이즈 바뀐 시각에 같은 자리), 일반 방은 큰 방 combat·문지기·보스 boss·아크 ark. 음악 낮추기 없이. '
+              '"이어서"는 한 번에 이어서 잘린 가장 긴 길이.', '',
+              '| 기록 | 판 | 판 | 효과음만 최대 | 0 넘은 판 | 잘린 표본 | 이어서 (ms) | +음악 최대 | 0 넘은 판 | 잘린 표본 | 이어서 (ms) |',
+              '|---|---|---|---|---|---|---|---|---|---|---|']
+    worst = []
     for n, rs in groups:
-        pb, pa = peaks(rs, False), peaks(rs, True)
-        lines.append(f'| {n} | {len(rs)} | {max(p[1] for p in pb):+.2f} dBFS ({sum(p[1] > 0 for p in pb)}판 0 넘음) | '
-                     f'{max(p[1] for p in pa):+.2f} dBFS ({sum(p[1] > 0 for p in pa)}판 0 넘음) | {sum(p[2] for p in pb)} | {sum(p[2] for p in pa)} |')
-    lines += ['', '## 효과음 + 음악 (설정 8/8, 지휘 12/15 기준: 합쳐 0 dBFS를 넘지 않게)', '',
-              f'N-00 곡: {os.path.relpath(a.n00_music, ROOT) if a.n00_music.startswith(ROOT) else a.n00_music} '
-              '(Z1-fix 새 판). 일반 방: 큰 방 combat, 문지기·보스 boss, 아크 ark. 음악 낮추기 없이.', '',
-              '| 기록 | 판 | 전: 효과음만 | 전: +음악 (0 넘은 판, 잘린 표본) | 후: 효과음만 | 후: +음악 (0 넘은 판, 잘린 표본) |',
-              '|---|---|---|---|---|---|']
-    for n, rs in groups:
-        wb, wa = with_music(rs, False, a.n00_music), with_music(rs, True, a.n00_music)
-        lines.append(f'| {n} | {len(rs)} | {max(w[1] for w in wb):+.2f} dBFS | {max(w[2] for w in wb):+.2f} dBFS '
-                     f'({sum(w[2] > 0 for w in wb)}판, {sum(w[3] for w in wb)}) | {max(w[1] for w in wa):+.2f} dBFS | '
-                     f'{max(w[2] for w in wa):+.2f} dBFS ({sum(w[2] > 0 for w in wa)}판, {sum(w[3] for w in wa)}) |')
+        for mn, mode in modes:
+            st = clip_stats(rs, mode, a.n00_music)
+            lines.append(f'| {n} | {len(rs)} | {mn} | {max(x[1] for x in st):+.2f} dBFS | {sum(x[1] > 0 for x in st)} | {sum(x[2] for x in st)} | '
+                         f'{max(x[3] for x in st):.2f} | {max(x[4] for x in st):+.2f} dBFS | {sum(x[4] > 0 for x in st)} | {sum(x[5] for x in st)} | '
+                         f'{max(x[6] for x in st):.2f} |')
+            if mn == '지금':
+                worst += [(x[6], x[0], x[7], x[4]) for x in st if x[6] > 0]
+    worst.sort(key=lambda w: -w[0])
+    lines += ['', '## 지금 판에서 음악까지 더해 이어서 가장 길게 잘린 곳 (위 다섯)', '',
+              '| 판 | 시각(초) | 이어서 (ms) | 판 최대 | 그 앞 0.3초에 난 소리 |', '|---|---|---|---|---|']
+    byseed = {str(r['seed']): r for r in runs}
+    for ms, seed, t, pk in worst[:5]:
+        r = byseed[str(seed)]
+        near = sorted({MX.base(p[1]) for p in r['plays'] if t - 0.3 <= p[0] <= t + 0.02})
+        lines.append(f'| {seed} | {t:.2f} | {ms:.2f} | {pk:+.2f} dBFS | {", ".join(near)} |')
     os.makedirs(os.path.dirname(os.path.abspath(a.md)), exist_ok=True)
     with open(a.md, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(lines) + '\n')

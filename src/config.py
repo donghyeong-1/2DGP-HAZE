@@ -1326,10 +1326,18 @@ ENEMY_WEIGHT.update(origin_a=1.0, origin_b=0.9, origin_c=2.2, origin_d=0.9)
 
 # Z2-fix (12/15) 문 소리: 변주 가운데 직전과 다른 것을 무작위로 (assets.variant_of). 이름 -> 변주 수. 예전 묶음에는 없다(play_new)
 SFX_VARIANTS_Z2 = {'z2_door_open': 3, 'z2_door_close': 3, 'z2_door_open_heavy': 2}
-# Z2-fix (12/15) 넘치지 않게 여유 맞추기 (assets.Headroom): 소리를 낼 때 울리는 소리들을 실제 표본으로 더해 -1 dBFS를 넘으면
-# 같은 순간의 덜 중요한 겹(아래 이름으로 시작하는 것)을 먼저 줄이고, 그래도 넘치면 새 소리를 줄인다. False면 예전처럼 줄이지 않는다.
+# Z2-fix (12/15) 넘치지 않게 여유 맞추기 (assets.Headroom): 소리를 낼 때 울리는 소리들을 실제 표본으로 더해 한도(음악 몫을 비운 값)를
+# 넘으면 이미 나고 있는 것부터 채널 크기를 줄인다(아래 종류·한도). False면 12/14처럼 줄이지 않는다 (한 줄로 끄기).
 SFX_HEADROOM = True
 SFX_HEADROOM_MUSIC_PEAK = 0.85   # Z2-fix: 가장 큰 곡(N-00 3페이즈 새 판, Z1-fix)의 파일 최대(-1.4 dBFS). 효과음 한도를 음악 최대만큼 비운다
-SFX_HEADROOM_LOW = ('swing', 'accent_', 'hit_', 'z2_hurt', 'z2_hero_cut', 'mark_', 'orb_', 'step', 'land', 'jump', 'dash',
-                    'origin_guard_block', 'enemy_hit', 'kill_streak_', 'z2_blade_', 'z2_scorch', 'origin_blade_hit')
+# Z2-fix (12/15 둘째 지휘): 여유 맞추기의 종류(이름 앞부분, 위에서부터 먼저 맞는 것)와 줄이는 양의 한도(dB).
+# 예고는 줄이지 않는다. 주인공 명중 최대 -3dB, 재질 겹·휘두름·발사 -6dB(한 타 안에서는 명중보다 2dB 넘게 더 줄지 않게).
+# 'tail'은 0.06초 넘게 지난 앞 소리, 'twin'은 같은 프레임의 같은 이름 겹(적 둘을 한 번에 친 둘째 명중). SFX_HEADROOM = False면 12/14 그대로
+SFX_HEADROOM_CLASSES = (
+    ('warn', ('warn_', 'windup_')),
+    ('hit', ('impact_', 'chain_crack', 'chain_latch', 'punch_', 'exec_', 'ult_hit')),
+    ('layer', ('hit', 'z2_hurt', 'swing', 'shot', 'chain_swing', 'chain_sweep', 'chain_cinch', 'pistol_', 'throw', 'gauntlet_', 'b1_',
+               'z2_hero_cut', 'origin_guard_block', 'origin_blade_hit', 'enemy_hit')),
+    ('low', ('step', 'land', 'jump', 'dash', 'orb_', 'accent_', 'mark_', 'kill_streak_', 'absorb_', 'z2_blade_', 'z2_scorch')))
+SFX_HEADROOM_CUT_DB = {'hit': 3.0, 'layer': 6.0, 'other': 6.0, 'low': 14.0, 'warn': 0.0, 'tail': 14.0, 'twin': 14.0}
 

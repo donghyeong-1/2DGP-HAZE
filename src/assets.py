@@ -412,17 +412,22 @@ def limited(name):
 # ======================= Z2-fix (12/15): 넘치지 않게 여유 맞추기 =======================
 # 한 번 칠 때 휘두름·명중·각성 강조·맞는 쪽 소리가 같은 프레임에 나고, 파일마다 게임 크기 -4~-8 dBFS라 셋만 같이 서도 0 dBFS를 넘었다
 # (12/14 N-00 봇 대결 판 전체 +4~+7.5 dBFS, 일반 방도 같은 길). 전체를 낮추면 설정 8/8에서 판 전체가 작아지고 타격 힘이 빠진다.
-# 그래서 소리를 낼 때마다 지난 소리들(아직 울리는 것)의 실제 표본을 게임 크기로 더해 보고, 넘칠 때만 줄인다:
-#   ① 새 소리가 중요한 소리(명중·큰 순간)면 같은 순간(0.06초 안)에 먼저 난 '덜 중요한 겹'(config.SFX_HEADROOM_LOW)의 채널을 먼저 줄이고
-#   ② 그래도 넘치면 새 소리를 줄인다(중요한 소리는 최대 -10dB, 덜 중요한 겹은 최대 -14dB). 먼저 난 덜 중요한 겹도 최대 -14dB까지.
-#   같은 순간(0.06초 안)에 먼저 난 중요한 소리가 있으면 새 소리는 그 '한 방'의 겹으로 본다(처형·궁극기·사슬 명중이 높은 소리를 여럿 부른다).
-# 채널마다 크기(Mix_Volume)를 쓰므로 같은 파일이 다른 채널에서 울리는 것은 건드리지 않는다.
+# 그래서 소리를 낼 때마다 아직 울리는 소리들의 실제 표본을 게임 크기로 더해 보고, 넘칠 때만 채널 크기(Mix_Volume)를 줄인다.
+# 지휘(12/15 둘째): 재질 겹과 휘두름은 타격감의 절반이니 새로 나는 타격 묶음보다 '이미 나고 있는 것'을 먼저 누르고, 줄이는 양에 한도를 둔다.
+# 한도로 못 막는 넘침은 받아들인다(얼마나 남는지는 tools/z2/balance_table.py). 줄이는 차례:
+#   1. 앞 프레임에 난 소리의 꼬리(0.06초 넘게 지난 것)와 앞 프레임의 덜 중요한 소리 (최대 config.SFX_HEADROOM_CUT_DB 'tail'·'low')
+#   2. 앞 프레임(0.06초 안)에 난 그 밖의 소리 (각 종류의 한도까지)
+#   3. 이 프레임의 덜 중요한 소리(발소리·구슬·강조)와 같은 이름 겹(적 둘을 한 번에 친 둘째 명중)
+#   4. 이 프레임의 타격 묶음(명중·재질 겹·휘두름·발사·그 밖): 모두 같은 배율로 (명중 최대 -3dB, 재질·휘두름은 명중보다 2dB 넘게 더 줄지 않게).
+#      1~3은 음악 몫을 비운 한도(headroom_ceiling)로, 4는 효과음만으로 0 dBFS(HEADROOM_BUNDLE_CEIL)를 넘을 때만 (음악과 합친 남는 넘침은 받아들인다)
+#   새 소리가 덜 중요한 소리·예고·같은 이름 겹이면 3까지만 (그것 때문에 타격 묶음을 줄이지 않는다). 예고 소리는 줄이지 않는다.
 HEADROOM_CEIL = 10 ** (-1.0 / 20)          # 효과음끼리 더한 최대가 -1 dBFS를 넘지 않게 (음악이 꺼져 있을 때)
 HEADROOM_TOTAL = 10 ** (-0.3 / 20)         # 음악까지 더해도 이 아래 (headroom_ceiling)
-HEADROOM_LOW_MIN = 10 ** (-14.0 / 20)      # 덜 중요한 겹은 이만큼까지 줄인다
-HEADROOM_NEW_MIN = 10 ** (-10.0 / 20)      # 중요한 새 소리는 이만큼까지 (드물다: 큰 소리의 꼬리 위에 또 한 방)
-HEADROOM_SAME = 0.06                       # '같은 순간'(같은 타격의 겹)으로 보는 간격(초)
+HEADROOM_LOW_MIN = 10 ** (-14.0 / 20)      # 가장 깊은 바닥 (꼬리·덜 중요한 소리)
+HEADROOM_SAME = 0.06                       # '같은 순간'(같은 타격의 겹)으로 보는 간격(초). 이보다 오래된 앞 소리는 꼬리
 HEADROOM_LOOK = 0.3                        # 새 소리의 앞 몇 초를 견주나 (최대는 거의 앞에 있다)
+HEADROOM_BUNDLE_GAP = 2.0                  # 한 타 안에서 재질 겹·휘두름이 명중보다 더 줄 수 있는 dB
+HEADROOM_BUNDLE_CEIL = 1.0                 # 타격의 몸통(바로 앞 프레임·새 묶음)은 효과음만으로 0 dBFS를 넘을 때만 줄인다 (지휘: 타격 묶음을 지키고 남는 넘침은 받아들임)
 # SDL_mixer는 새 소리를 다음 1024표본(23ms) 묶음에서 시작한다(pico2d Mix_OpenAudio). 그래서 두 소리가 실제로 어긋나는 표본 수는
 # 부른 시각의 차를 1024로 내림하거나 올림한 것 둘 중 하나다 (12/15 실제 창 실행: 부른 시각대로 정확히 예측하면 0.26dB 넘쳤다).
 # 같은 프레임에 부른 소리(차가 HEADROOM_FRAME표본 미만)는 보통 같은 묶음에서 함께 시작하고, 사이에 경계가 끼면 앞 소리가 한 묶음 먼저다.
@@ -434,11 +439,27 @@ _pcm = {}
 
 def headroom_ceiling():
     """효과음끼리 더한 최대의 한도. 음악이 깔려 있으면 그 최대(config.SFX_HEADROOM_MUSIC_PEAK x 지금 음악 크기)만큼 비워 둔다.
-    지휘(12/15): '효과음 + 새 N-00 곡(3페이즈 판, 설정 8/8)을 합쳐 0dBFS를 넘지 않게'. 8/8이면 -3.3 dBFS, 음악을 끄면 -1 dBFS."""
+    지휘(12/15): '효과음 + 새 N-00 곡(3페이즈 판, 설정 8/8)을 합쳐 0dBFS를 넘지 않게'. 8/8이면 -3.4 dBFS, 음악을 끄면 -1 dBFS."""
     import config
     import options
     mus = getattr(config, 'SFX_HEADROOM_MUSIC_PEAK', 0.0) * options.volume(config.MUSIC_VOLUME, options.music_level) / 128.0
     return max(0.3, min(HEADROOM_CEIL, HEADROOM_TOTAL - mus))
+
+
+def headroom_class(name):
+    """여유 맞추기의 종류: 'warn'(예고, 줄이지 않음) 'hit'(주인공 명중) 'layer'(재질 겹·휘두름·발사) 'low'(발소리·구슬·강조) 'other'."""
+    import config
+    if name:
+        for cls, pre in config.SFX_HEADROOM_CLASSES:
+            if name.startswith(pre):
+                return cls
+    return 'other'
+
+
+def headroom_floor(key):
+    """종류(또는 'tail'·'twin')의 가장 작은 채널 배율."""
+    import config
+    return 10 ** (-config.SFX_HEADROOM_CUT_DB[key] / 20)
 
 
 def _samples(path):
@@ -458,7 +479,7 @@ def _samples(path):
 
 
 class Headroom:
-    """울리고 있는 소리들(시작 시각, 게임 크기 표본, 채널 배율, 덜 중요한가, 채널)과 새 소리의 배율 계산.
+    """울리고 있는 소리들(시작 시각, 게임 크기 표본, 채널 배율, 종류, 바닥, 채널)과 새 소리의 배율 계산.
     게임(play_sound)과 섞음 점검 도구(tools/z2/mixdown.py)가 같은 것을 쓴다."""
 
     def __init__(self):
@@ -467,80 +488,107 @@ class Headroom:
     def clear(self):
         self.live = []
 
-    def start(self, now, x, low, ch=None, name=None):
-        """새 소리 x(게임 크기, 채널 배율 1일 때)를 now에 낸다. 같은 순간에 중요한 소리나 같은 이름이 이미 났으면 덜 중요한 겹처럼 줄인다. (새 소리의 채널 배율, [(줄인 앞 소리, 새 채널 배율)])를 돌려주고 기억한다."""
+    def start(self, now, x, low=None, ch=None, name=None):
+        """새 소리 x(게임 크기, 채널 배율 1일 때)를 now에 낸다 (low는 예전 호출과 맞추려고 남긴 것, 종류는 이름으로 정한다).
+        (새 소리의 채널 배율, [(줄인 앞 소리, 새 채널 배율)])를 돌려주고 기억한다."""
         import numpy as np
         R, Q = 44100, HEADROOM_QUANT
         self.live = [e for e in self.live if (now - e['t']) * R < len(e['x'])]
         n = min(len(x), int(HEADROOM_LOOK * R))
-        # 같은 순간에 먼저 난 중요한 소리(또는 같은 이름)가 있으면 그것이 '한 방'이고 새 소리는 그 겹이다 (처형·궁극기·사슬 명중처럼
-        # 한 번에 높은 소리 여럿을 부르는 곳, 적 둘을 한 번에 친 명중)
-        twin = any(now - e['t'] <= HEADROOM_SAME and (not e['low'] or (name is not None and e.get('name') == name))
-                   for e in self.live)
-        punch = not low                            # 중요한 새 소리(한 방이든 그 겹이든): 앞 소리의 꼬리와 덜 중요한 겹을 먼저 줄인다
-        # 바닥까지 줄여도 넘치면: 같은 순간의 같은 이름(권총 한 발이 적 셋을 맞힌 셋째 명중)은 아예 소리를 0으로 둔다 (먼저 난 것이 들린다)
-        mute_ok = name is not None and any(now - e['t'] <= HEADROOM_SAME and e.get('name') == name for e in self.live)
+        cls = headroom_class(name)
+        z = np.zeros(n, np.float32)
 
         def part(e, o):
             seg = np.zeros(n, np.float32)
             p = e['x'][o:o + n]
             seg[:len(p)] = p
             return seg
-        ceil = headroom_ceiling()
-        z = np.zeros(n, np.float32)
-        fa, fb, fx, low_e, low_s = z.copy(), z.copy(), z.copy(), [], []
+        items = []                                  # [앞 소리(None이면 새 소리), (a, b, c) 조각, 지금 배율, 바닥, 차례]
+        frame = []
         for e in self.live:
             off = int((now - e['t']) * R)
             if off < HEADROOM_FRAME:               # 같은 프레임: 보통 같은 묶음 경계에서 함께 시작하지만, 사이에 경계가 끼면 한 묶음 앞이다
                 seg = (part(e, 0), part(e, Q), z)  # 두 경우(a: 함께, b: 앞 소리가 한 묶음 먼저)를 위상까지 따로 더한다
+                frame.append(e)
             else:                                  # 다른 프레임: 실제 어긋남은 내림 또는 올림 묶음, 큰 절댓값으로
                 o = off // Q * Q
                 seg = (z, z, np.maximum(np.abs(part(e, o)), np.abs(part(e, o + Q))))
-            if punch and (e['low'] or off >= HEADROOM_FRAME) and e['g'] > HEADROOM_LOW_MIN:   # 덜 중요한 겹이나 앞 프레임에 난 소리
-                low_e.append(e)
-                low_s.append(seg)
-            else:
-                fa += seg[0] * e['g']
-                fb += seg[1] * e['g']
-                fx += seg[2] * e['g']
+            st = self._stage(e, off, now)
+            items.append([e, seg, e['g'], min(e['floor'], headroom_floor('tail')) if st == 1 else e['floor'], st])
+        twin = cls in ('hit', 'layer') and name is not None and any(e.get('name') == name for e in frame)
+        floor = 1.0 if cls == 'warn' else headroom_floor('twin' if twin else cls)
+        bundle = cls == 'hit' or any(e['cls'] == 'hit' for e in frame)
         y = x[:n]
+        me = [None, (y, y, z), 1.0, floor, 0 if cls == 'warn' else 3 if (cls == 'low' or twin) else 4]
+        items.append(me)
+        if me[4] == 4:                              # 타격 묶음은 새 소리가 올 때마다 1.0에서 다시 푼다 (먼저 온 재질 겹만 많이 줄어 있지 않게)
+            for it in items[:-1]:
+                if it[4] == 4:
+                    it[2] = 1.0
+        for it in items:                            # 한 타 안: 재질 겹·휘두름은 명중보다 2dB 넘게 더 줄지 않게
+            if it[4] == 4 and bundle and (it[0] is None and cls != 'hit' or it[0] is not None and it[0]['cls'] != 'hit'):
+                it[3] = max(it[3], headroom_floor('hit') * 10 ** (-HEADROOM_BUNDLE_GAP / 20))
+        ceil = headroom_ceiling()
 
-        def peak(h, g):                            # 앞 소리를 h배 하되 바닥(HEADROOM_LOW_MIN) 아래로는 내리지 않는다 (실제와 같게)
-            a, b, c = fa + g * y, fb + g * y, fx.copy()
-            for e, seg in zip(low_e, low_s):
-                k = max(e['g'] * h, HEADROOM_LOW_MIN)
-                a, b, c = a + seg[0] * k, b + seg[1] * k, c + seg[2] * k
-            return float(np.maximum(np.abs(a), np.abs(b)).__add__(c).max()) if n else 0.0
-
-        def solve(f, lo, mute=False):              # f(v) <= 한도인 가장 큰 v (lo~1). 위상이 엇갈리면 f가 고르게 줄지 않으니 끝에 다시 잰다
-            if f(1.0) <= ceil:
-                return 1.0
-            grid = [lo + (1.0 - lo) * k / 16 for k in range(16, -1, -1)]
-            ok = [v for v in grid if f(v) <= ceil]
-            if not ok:
-                return 0.0 if (mute and f(0.0) <= ceil) else min(grid, key=f)   # 어떻게 해도 넘치면 0(되는 것만) 또는 가장 덜 넘치는 값
-            a, b = ok[0], min([v for v in grid if v > ok[0]] or [ok[0]])
-            for _ in range(8):
-                m = (a + b) / 2
-                a, b = (m, b) if f(m) <= ceil else (a, m)
-            return a
-        h = solve(lambda v: peak(v, 1.0), HEADROOM_LOW_MIN) if low_e else 1.0
-        g = solve(lambda v: peak(h, v), HEADROOM_LOW_MIN if (low or twin) else HEADROOM_NEW_MIN, mute_ok)
+        def peak(stage, f):
+            a, b, c = z.copy(), z.copy(), z.copy()
+            for it in items:
+                g = max(it[2] * f, it[3]) if it[4] == stage else it[2]
+                if g:
+                    a += it[1][0] * g
+                    b += it[1][1] * g
+                    c += it[1][2] * g
+            return float((np.maximum(np.abs(a), np.abs(b)) + c).max()) if n else 0.0
+        # 차례: 꼬리·앞 프레임 덜 중요한 것(1) -> 이 프레임 덜 중요한 것·같은 이름 겹(3) -> 바로 앞 프레임의 몸통(2) -> 새 타격 묶음(4).
+        # 1·3은 음악 몫을 비운 한도로, 2·4(타격의 몸통)는 효과음만으로 HEADROOM_BUNDLE_CEIL을 넘을 때만.
+        # 덜 중요한 새 소리·예고·같은 이름 겹 때문에는 1·3만 (타격의 몸통을 누르지 않는다)
+        order = (1, 3) if me[4] in (0, 3) else (1, 3, 2, 4)
+        if peak(0, 1.0) > ceil:
+            for stage in order:
+                lim = ceil if stage in (1, 3) else max(ceil, HEADROOM_BUNDLE_CEIL)
+                if peak(stage, 1.0) <= lim:            # 이 한도 안이면 그만 (2·4는 느슨한 한도라 1·3을 못 맞춰도 여기서 끝날 수 있다)
+                    break
+                if not any(it[4] == stage and it[2] > it[3] for it in items):
+                    continue
+                if peak(stage, 0.0) > lim:          # 바닥까지 줄여도 넘친다: 바닥까지 두고 다음 차례
+                    f = 0.0
+                else:
+                    lo, hi = 0.0, 1.0
+                    for _ in range(10):
+                        m = (lo + hi) / 2
+                        lo, hi = (m, hi) if peak(stage, m) <= lim else (lo, m)
+                    f = lo
+                for it in items:
+                    if it[4] == stage:
+                        it[2] = max(it[2] * f, it[3])
+                if f > 0.0:
+                    break
         changes = []
-        if h < 1.0:
-            for e in low_e:
-                e['g'] = max(e['g'] * h, HEADROOM_LOW_MIN)          # 거듭 줄여도 바닥 아래로는 내려가지 않는다
-                changes.append((e, e['g']))
-        self.live.append(dict(t=now, x=x, g=g, low=low, ch=ch, name=name))
-        return g, changes
+        for it in items[:-1]:
+            if abs(it[2] - it[0]['g']) > 1e-6:      # 같은 프레임 묶음은 되올라갈 수도 있다 (아직 믹서가 섞기 전)
+                it[0]['g'] = it[2]
+                changes.append((it[0], it[2]))
+        self.live.append(dict(t=now, x=x, g=me[2], cls=cls, floor=floor, twin=twin, low=cls == 'low', ch=ch, name=name))
+        return me[2], changes
+
+    @staticmethod
+    def _stage(e, off, now):
+        """앞 소리를 줄이는 차례 (0이면 줄이지 않는다)."""
+        if e['cls'] == 'warn':
+            return 0
+        if off >= HEADROOM_FRAME:                   # 앞 프레임
+            if now - e['t'] > HEADROOM_SAME or e['cls'] == 'low':
+                return 1
+            return 2
+        return 3 if (e['cls'] == 'low' or e.get('twin')) else 4
 
 
 headroom = Headroom()
 
 
 def headroom_low(name):
-    import config
-    return name.startswith(config.SFX_HEADROOM_LOW)
+    """덜 중요한 소리인가 (예전 도구·시험이 부르는 이름)."""
+    return headroom_class(name) == 'low'
 
 
 def _play_chunk(wav, gain):

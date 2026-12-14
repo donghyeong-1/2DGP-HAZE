@@ -55,6 +55,7 @@ def load(f, old):
 
 
 FIX = [False]
+ROOM = [None]        # Z2-fix: 다른 여유 맞추기로 섞을 때 (Headroom 클래스, 덜 중요한가 함수). None이면 assets 지금 것
 QUANT = [0]          # Z2-fix: SDL_mixer처럼 소리 시작과 채널 크기 바꿈을 이 표본 묶음(1024)의 경계로 미룬다 (0이면 부른 표본 그대로)
 
 
@@ -63,14 +64,15 @@ def mix(run, old=False, keep=lambda n: True):
     end = max(t for t, _ in plays) + 3.0
     buf = np.zeros(int(end * R) + 1)
     assets._duck.clear()
-    room = assets.Headroom()
+    room = ROOM[0][0]() if ROOM[0] else assets.Headroom()
+    low_of = ROOM[0][1] if ROOM[0] else assets.headroom_low
     entries = []
     for t, f in plays:
         g = 1.0 if old else assets.duck(base(f), t)                           # Z2 덕킹: 게임과 같은 함수 (예전 판에는 없었다)
         x = (load(f, old) * g).astype(np.float32)
         e = dict(t=t, f=f, x=x, hist=[(t, 1.0)])
         if FIX[0]:
-            gain, changes = room.start(t, x, assets.headroom_low(base(f)), name=base(f))
+            gain, changes = room.start(t, x, low_of(base(f)), name=base(f))
             e['hist'] = [(t, gain)]
             room.live[-1]['ref'] = e
             for le, ng in changes:

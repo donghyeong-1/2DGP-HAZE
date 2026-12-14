@@ -411,38 +411,66 @@ def _game_wav(name):
     return x * (options.volume(config.SFX_VOLUME * assets.sfx_gain(name, 'v6'), options.VOLUME_DEFAULT) / 128.0)
 
 
-def test_one_hit_layers_do_not_clip_and_the_punch_keeps_its_size():
-    """Z2-fix (12/15) 지휘: "전체 음량이 한계를 넘는 문제(+3.28 dBFS, 주인공 소리 탓)". 한 번 칠 때 휘두름·명중·각성 강조·맞는 쪽 소리가
-    같은 프레임에 나고 파일마다 게임 크기 -4~-8 dBFS라 더하면 넘쳤다. 여유 맞추기(assets.Headroom)는 넘칠 때만 덜 중요한 겹을 줄이고
-    '한 방'(같은 순간 첫 중요한 소리)은 (거의) 그대로 둔다. 적 둘을 한 번에 친 둘째 명중은 겹으로 줄인다. 거듭 줄여도 바닥(-14dB) 아래로 가지 않는다
-    (같은 순간의 같은 이름 겹만 바닥으로도 넘칠 때 0)."""
-    assert config.SFX_HEADROOM and assets.headroom_low('swing_3') and assets.headroom_low('accent_awake')
-    assert not assets.headroom_low('impact_pipe_heavy') and not assets.headroom_low('origin_great_impact')
-    names = ['swing_3', 'accent_awake', 'hit_armor_crystal', 'impact_pipe_heavy', 'impact_pipe_heavy', 'z2_hurt']
+def _cut_db(g):
+    return -20 * np.log10(max(g, 1e-6))
+
+
+def test_hit_bundle_keeps_its_shape_and_cuts_stay_inside_the_limits():
+    """Z2-fix (12/15) 지휘 둘째: 재질 겹(쇠·살·돌의 차이)과 휘두름은 타격감의 절반이다. 줄이는 양에 한도: 주인공 명중 최대 -3dB,
+    재질 겹·휘두름·발사 최대 -6dB, 한 타 안에서 명중과 재질 겹의 상대 크기는 2dB 안. 예고는 줄이지 않는다. 같은 프레임의 같은 이름
+    겹(적 둘을 한 번에 친 둘째 명중)과 덜 중요한 소리(강조·발소리)는 -14dB까지. 먼저 온 재질 겹이 명중보다 많이 줄어 있지 않게
+    새 명중이 오면 묶음을 1.0에서 다시 푼다."""
+    assert config.SFX_HEADROOM
+    cls = {n: assets.headroom_class(n) for n in ('warn_low', 'windup_guard', 'impact_pipe_heavy', 'exec_hit', 'hit_armor_crystal',
+                                                 'swing_3', 'z2_hurt', 'accent_awake', 'step', 'orb_absorb', 'origin_great_impact')}
+    assert cls == {'warn_low': 'warn', 'windup_guard': 'warn', 'impact_pipe_heavy': 'hit', 'exec_hit': 'hit', 'hit_armor_crystal': 'layer',
+                   'swing_3': 'layer', 'z2_hurt': 'layer', 'accent_awake': 'low', 'step': 'low', 'orb_absorb': 'low',
+                   'origin_great_impact': 'other'}, cls
+    names = ['swing_3', 'accent_awake', 'hit_armor_crystal', 'impact_pipe_heavy', 'impact_pipe_heavy', 'z2_hurt', 'warn_low']
     xs = [_game_wav(n) for n in names]
     raw = np.zeros(max(len(x) for x in xs))
     for x in xs:
         raw[:len(x)] += x
     assert 20 * np.log10(np.abs(raw).max()) > 3.0                              # 예전: 그대로 더하면 넘친다
     room = assets.Headroom()
-    gains = []
     for n, x in zip(names, xs):
-        g, changes = room.start(1.0, x, assets.headroom_low(n), name=n)
-        gains.append(g)
+        room.start(1.0, x, None, name=n)
+    cut = [_cut_db(e['g']) for e in room.live]
+    hit = cut[3]
+    assert hit <= 3.0 + 1e-6, cut                                               # 명중 최대 -3dB
+    for i in (0, 2, 5):                                                         # 재질 겹·휘두름: -6dB 안, 명중보다 2dB 넘게 더 줄지 않는다
+        assert cut[i] <= 6.0 + 1e-6 and cut[i] - hit <= 2.0 + 1e-6, cut
+    assert cut[1] <= 14.0 + 1e-6 and cut[4] <= 14.0 + 1e-6, cut                # 강조·둘째 명중(같은 이름 겹)
+    assert cut[6] == 0.0, cut                                                   # 예고는 줄이지 않는다
     mixed = np.zeros(len(raw))
-    for i, e in enumerate(room.live):
+    for e in room.live:
         mixed[:len(e['x'])] += e['x'] * e['g']
-        same = e['name'] in names[:i]                       # 같은 순간의 같은 이름은 바닥으로도 넘치면 0까지 (먼저 난 것이 들린다)
-        assert e['g'] >= (0.0 if same else assets.HEADROOM_LOW_MIN - 1e-6), (e['name'], e['g'])
-    assert 20 * np.log10(np.abs(mixed).max()) <= -0.5, 20 * np.log10(np.abs(mixed).max())   # 한도 -1dBFS, 덜 중요한 겹이 바닥이어도 조금 넘을 수 있다
-    first = names.index('impact_pipe_heavy')
-    # 한 방은 거의 줄지 않는다: 음악 몫을 비운 한도(8/8에서 -3.4 dBFS)에 한 방 혼자 -4.1 dBFS라, 겹을 바닥까지 줄여도 남는 만큼만
-    # 깎인다 (1 dB 안쪽, 들리지 않는 차)
-    assert room.live[first]['g'] >= 10 ** (-1 / 20) and gains[first] >= 10 ** (-1 / 20), gains
-    assert gains[first + 1] < 1.0                                               # 같은 순간 둘째 명중은 겹
+    assert 20 * np.log10(np.abs(mixed).max()) < 20 * np.log10(np.abs(raw).max()) - 3.0
     room2 = assets.Headroom()                                                   # 넘치지 않으면 아무것도 줄이지 않는다
-    assert room2.start(0.0, _game_wav('impact_pipe'), False, name='impact_pipe')[0] == 1.0
-    assert room2.start(0.8, _game_wav('swing_1'), True, name='swing_1')[0] == 1.0
+    assert room2.start(0.0, _game_wav('impact_pipe'), None, name='impact_pipe')[0] == 1.0
+    assert room2.start(0.8, _game_wav('swing_1'), None, name='swing_1')[0] == 1.0
+
+
+def test_old_sounds_are_pressed_before_the_new_hit():
+    """이미 나고 있는 것(앞 소리의 꼬리)을 먼저 누르고 새 타격 묶음은 그대로 둔다."""
+    room = assets.Headroom()
+    room.start(0.0, _game_wav('origin_great_impact'), None, name='origin_great_impact')
+    room.start(0.0, _game_wav('n2_burst'), None, name='n2_burst')
+    for n in ('swing_1', 'hit_armor', 'impact_pipe'):
+        room.start(0.1, _game_wav(n), None, name=n)
+    old = [e for e in room.live if e['t'] == 0.0]
+    new = [e for e in room.live if e['t'] == 0.1]
+    assert min(e['g'] for e in old) < 1.0, [e['g'] for e in old]
+    if any(e['g'] < 1.0 for e in new):                                          # 새 묶음을 줄였다면 앞 소리는 이미 바닥(-14dB)까지 눌렀다
+        assert all(_cut_db(e['g']) >= 14.0 - 1e-3 for e in old), [(e['name'], e['g']) for e in room.live]
+    # 앞 소리 하나: 그것을 먼저 바닥까지 누르고, 새 묶음은 효과음만으로 -1 dBFS를 넘는 만큼만 (휘두름+재질+명중만으로 -0.8 dBFS라 1.5dB 안)
+    for first in ('origin_great_impact', 'kill_last', 'overload'):
+        room = assets.Headroom()
+        room.start(0.0, _game_wav(first), None, name=first)
+        for n in ('swing_1', 'hit_armor', 'impact_pipe'):
+            room.start(0.1, _game_wav(n), None, name=n)
+        got = [(e['name'], round(_cut_db(e['g']), 2)) for e in room.live]
+        assert got[0][1] >= 13.9 and all(c <= 1.5 for _, c in got[1:]), got
 
 
 def test_play_sound_sets_the_channel_volume_from_the_headroom():
@@ -462,7 +490,8 @@ def test_play_sound_sets_the_channel_volume_from_the_headroom():
         assets._recent.clear()
         for n in ('swing_3', 'impact_pipe_heavy', 'impact_pipe_heavy', 'accent_awake', 'hit_armor_crystal', 'z2_hurt'):
             assets.play_sound(n)
-        assert got[0] == 1.0 and got[1] == 1.0 and min(got) < 1.0, got
+        assert got[0] == 1.0 and _cut_db(got[1]) <= 3.0 + 1e-6, got            # 처음 휘두름은 그대로, 명중은 -3dB 안
+        assert min(got) < 1.0 and all(_cut_db(g) <= 14.0 + 1e-6 for g in got), got
         assert all(e.get('ch') == 3 for e in assets.headroom.live)
     finally:
         assets.sound, assets._play_chunk, assets.sfx_clock, config.SOUND_ENABLED = real
@@ -486,21 +515,48 @@ def test_headroom_leaves_room_for_the_music():
         options.music_level = keep
 
 
-def test_whole_fight_mixes_stay_under_zero_dbfs():
+def test_whole_fight_mixes_leave_only_short_clips():
     """N-00 봇 대결 5판(Z2_timeline_after)과 일반 방 60판(Z2fix_rooms_before: 큰 방 셋·문지기·크래셔·아크 x 무기 다섯 x 시드 둘)을
-    SDL_mixer처럼 더하면(tools/z2/mixdown.py) 예전에는 +7.6·+9.0 dBFS까지 넘쳤다. 여유 맞추기를 켜면 0 dBFS 아래.
-    소리 시작은 SDL_mixer처럼 1024표본 묶음 경계로 미뤄 더한다 (부른 시각과 실제 겹침이 23ms까지 어긋나도 넘지 않아야 한다)."""
+    SDL_mixer처럼(소리 시작을 1024표본 묶음 경계로) 더하면(tools/z2/mixdown.py) 예전에는 +6.9·+8.4 dBFS까지 넘쳤다.
+    지휘(12/15 둘째): 타격 묶음은 한도 안에서만 줄이고 남는 넘침은 받아들이되, 이어서 잘리는 길이가 2~3ms를 넘지 않아야 한다.
+    여유 맞추기를 켜면 판 최대가 4dB 넘게 내려가고, 한 번에 이어서 잘리는 길이는 1ms 안이다."""
     import mixdown as MX
-    for path, step in (('Z2_timeline_after.json', 1), ('Z2fix_rooms_before.json', 3)):
+    import balance_table as BT
+    for path, step, before in (('Z2_timeline_after.json', 1, 6.87), ('Z2fix_rooms_before.json', 3, 8.41)):
         with open(os.path.join(ROOT, 'shots', 'review', path), encoding='utf-8') as fh:
             runs = json.load(fh)['runs'][::step]
         MX.FIX[0], MX.QUANT[0] = True, 1024
         try:
             for r in runs:
-                buf = MX.mix(r)
-                assert np.abs(buf).max() <= 1.0, (path, r['seed'], 20 * np.log10(np.abs(buf).max()))
+                a = np.abs(MX.mix(r))
+                assert 20 * np.log10(a.max()) < before - 4.0, (path, r['seed'], 20 * np.log10(a.max()))
+                assert BT.longest_run(a > 1.0) <= 44, (path, r['seed'], BT.longest_run(a > 1.0) / 44.1)
         finally:
             MX.FIX[0], MX.QUANT[0] = False, 0
+
+
+def test_headroom_switch_turns_it_all_off():
+    """지휘(12/15 둘째): 한 줄로 끌 수 있게. config.SFX_HEADROOM = False면 12/14처럼 채널 크기를 건드리지 않는다."""
+    got = []
+    real = (assets.sound, assets._play_chunk, assets.sfx_clock, config.SOUND_ENABLED, config.SFX_HEADROOM)
+
+    class W:
+        def set_volume(self, v):
+            pass
+    try:
+        config.SOUND_ENABLED, config.SFX_HEADROOM = True, False
+        assets.sfx_clock = lambda: 7.0
+        assets.sound = lambda name, sfx_set=None: W()
+        assets._play_chunk = lambda wav, gain: got.append(gain) or 3
+        assets.headroom.clear()
+        assets._recent.clear()
+        for n in ('swing_3', 'impact_pipe_heavy', 'impact_pipe_heavy', 'accent_awake', 'hit_armor_crystal', 'z2_hurt'):
+            assets.play_sound(n)
+        assert got and all(g == 1.0 for g in got) and not assets.headroom.live, got
+    finally:
+        assets.sound, assets._play_chunk, assets.sfx_clock, config.SOUND_ENABLED, config.SFX_HEADROOM = real
+        assets.headroom.clear()
+        assets._recent.clear()
 
 
 if __name__ == '__main__':

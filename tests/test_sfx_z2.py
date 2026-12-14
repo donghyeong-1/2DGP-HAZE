@@ -58,7 +58,7 @@ def test_rebuilt_names_keep_their_names_and_old_copy_is_kept():
     assert len(rebuilt) >= 43, rebuilt                                          # 묶음 1 검 9종 + 묶음 2 큰 순간 16종 + 묶음 3 나머지 18종 (N-00 소리 전부)
     for n in rebuilt:
         e = man[n]
-        assert e['origin'] in Z2_ORIGINS and e['s5_origin'] in ('s5_synth', 'n1_synth', 'n2_synth'), n
+        assert e['origin'] in Z2_ORIGINS and e['s5_origin'] in ('s5_synth', 'n1_synth', 'n2_synth', 'b1_synth'), n
         assert e['sources'][-1] == 'code:tools/make_sfx_z2.py#' + n, n
         assert any(s.startswith(('assets/sfx_src/lumina_z2/', 'assets/sfx_src/elevenlabs_e3/')) for s in e['sources']), n
         assert old[n]['files'] == e['files'], n                              # 이름·변주 수 그대로 (코드가 안 바뀐다)
@@ -303,7 +303,8 @@ def test_sfx_room_lists_new_names_and_v_goes_to_the_old_synth():
     cats = dict(sfx_mode.catalog())
     sfx_mode._catalog = None
     for n in _man()['z2_names']:
-        assert n in cats['N-00 원형'], n
+        if not n.startswith('b1_'):                                             # b1_*은 주인공 무기 소리 (제자리 그대로)
+            assert n in cats['N-00 원형'], n
     sfx_mode._order_cache.clear()
     assert sfx_mode.listen_order('origin_fan') == ['v6', 'v6s5']
     assert sfx_mode.listen_order('z2_hurt') == ['v6']

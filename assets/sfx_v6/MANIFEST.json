@@ -12369,13 +12369,19 @@
    "files": [
     "b1_air_shot"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_air_shot"
+    "assets/sfx_src/lumina_z2/energy-blade-swing__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__2.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__1.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__2.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__3.wav",
+    "code:tools/make_sfx_z2.py#b1_air_shot"
    ],
    "situation": "공중 평타 검 쏘기: 여섯 자루가 조준한 쪽으로 잇달아 쏘아짐",
    "borrowed": "origin_blade_fly",
-   "design": "'틱' 여섯이 18ms 간격으로(자루마다 출발) + 앞으로 뻗는 '슈웅'(띠가 내려감) + 짧은 쇠 울림. 검 비(오름->내림)와 달리 한 방향."
+   "design": "여섯 자루가 18ms 간격으로 잇달아 쏘아지는 '슈슈슉': 가벼운 칼 휘두름 여섯(녹음, 자루마다 높이·크기 조금씩) + 앞으로 뻗는 에너지 날\n    + 쇠 울림 짧게(ElevenLabs).",
+   "s5_origin": "b1_synth"
   },
   "b1_enh1_gather": {
    "group": "swing",
@@ -12385,13 +12391,17 @@
    "files": [
     "b1_enh1_gather"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_lumina",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_enh1_gather"
+    "assets/sfx_src/lumina_z2/short-zoom-out-whoosh__3.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-swing__2.wav",
+    "assets/sfx_src/lumina_z2/crystal-pickup-tick__2.wav",
+    "code:tools/make_sfx_z2.py#b1_enh1_gather"
    ],
-   "situation": "강화 1단계: 여섯 자루가 조준점 둘레로 흩어져 모임",
+   "situation": "강화 1단계: 여섯 자루가 조준점 둘레로 흩어져 모임 (0.13초 뒤 터짐)",
    "borrowed": "origin_volley_out",
-   "design": "짧게 빨려 드는 '스읍'(잡음 띠가 올라가며 커짐) + 높은 쇠 울림 하나가 맺힘. 0.13초 뒤 터짐으로 이어진다."
+   "design": "짧게 빨려 드는 '스읍': 줌 바람을 거꾸로(녹음) + 에너지 날을 거꾸로 + 끝에 쇠 '틱'. 0.13초 뒤 터짐(b1_enh1_burst)으로 이어진다.",
+   "s5_origin": "b1_synth"
   },
   "b1_enh1_burst": {
    "group": "impact",
@@ -12401,13 +12411,19 @@
    "files": [
     "b1_enh1_burst"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_enh1_burst"
+    "assets/sfx_src/elevenlabs_e3/impact_pipe_dash__b__1.wav",
+    "assets/sfx_src/lumina_z2/steel-parry-and-release__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_clunk__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__1.wav",
+    "code:tools/make_sfx_z2.py#b1_enh1_burst"
    ],
    "situation": "강화 1단계 모여 터지기: 한가운데로 꽂히며 한 번 터짐",
    "borrowed": "swing_critical",
-   "design": "여섯 '탁'이 6ms 안에 한 점으로(거의 한 소리) + 맑은 칼날 '싱'(보라: 조금 높고 짧다) + 낮은 '쿵' + 몸통. 한 방에 끝난다."
+   "design": "여섯 자루가 한 점에 꽂혀 터지는 '쾅': 철파이프 돌진 타격(합격한 ElevenLabs) + 쇠끼리 맞부딪는 패리(녹음, 높게) + 쇠 덜컹(ElevenLabs)\n    + 폭발 몸통 작게 + 칼날 '싱'.",
+   "s5_origin": "b1_synth"
   },
   "b1_storm_spin": {
    "group": "swing",
@@ -12417,13 +12433,20 @@
    "files": [
     "b1_storm_spin"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_storm_spin"
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/swing_dash__a__4.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-swing__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_lowwhoosh__a__5.wav",
+    "assets/sfx_src/lumina_z2/energy-blade-swing__2.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__3.wav",
+    "code:tools/make_sfx_z2.py#b1_storm_spin"
    ],
-   "situation": "강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎",
+   "situation": "강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎(0.27초에 한 바퀴)",
    "borrowed": "swing_enh3",
-   "design": "낮은 바람이 두 바퀴 울렁임(0.27초 주기로 커졌다 작아짐, 띠도 함께 오르내림) + 쇠 긁힘이 얇게. 1단계의 짧은 '스읍'과 갈린다."
+   "design": "두 바퀴 도는 바람 '휘잉-휘잉': 낮은 휙(ElevenLabs)과 대시 휘두름(ElevenLabs)을 바퀴마다 + 에너지 날 둘 + 칼날 스치는 휙이 바퀴에 맞춰\n    커졌다 작아짐 + 쇠 긁힘 얇게.",
+   "s5_origin": "b1_synth"
   },
   "b1_storm_cut": {
    "group": "material",
@@ -12435,13 +12458,24 @@
     "b1_storm_cut_v2",
     "b1_storm_cut_v3"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_storm_cut"
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__1.wav",
+    "assets/sfx_src/lumina_z2/steel-parry-and-release__1.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__4.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__2.wav",
+    "assets/sfx_src/lumina_z2/steel-parry-and-release__2.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__2.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__3.wav",
+    "assets/sfx_src/lumina_z2/steel-parry-and-release__3.wav",
+    "assets/sfx_src/lumina_z2/light-blade-swish__3.wav",
+    "code:tools/make_sfx_z2.py#b1_storm_cut"
    ],
    "situation": "검 폭풍: 도는 검이 한 번 벰 (네 번)",
    "borrowed": "origin_blade_hit",
-   "design": "짧고 가벼운 '챙' (쇠 울림 + 작은 딱). 네 번 이어도 흐려지지 않게 꼬리가 없다."
+   "design": "짧고 가벼운 '챙': 칼날이 무는 '칙'(녹음) + 쇠 패리(녹음, 높게) + 쇠 울림 짧게. 네 번 이어도 흐려지지 않게 꼬리가 없다.",
+   "s5_origin": "b1_synth"
   },
   "b1_storm_end": {
    "group": "big",
@@ -12451,13 +12485,22 @@
    "files": [
     "b1_storm_end"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_storm_end"
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__1.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__2.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__3.wav",
+    "assets/sfx_src/elevenlabs_e3/exec_pipe_clang__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/impact_pipe_dash__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_boom__a__4.wav",
+    "assets/sfx_src/lumina_z2/short-zoom-out-whoosh__1.wav",
+    "code:tools/make_sfx_z2.py#b1_storm_end"
    ],
    "situation": "검 폭풍 끝: 여섯 자루가 한가운데로 꽂히며 크게 터짐",
    "borrowed": "swing_critical",
-   "design": "여섯 '탁'이 30ms에 걸쳐 차례로 조여 듦 + 금빛 쇠 울림 넷(길게) + 깊은 '쿵' + 바람이 빠져나감."
+   "design": "여섯 자루가 30ms에 걸쳐 조여 들어 꽂히는 '차차착-쾅': 칼날이 무는 '칙' 여섯(녹음) -> 처형 철파이프 '깡'(합격한 ElevenLabs)\n    + 철파이프 돌진 타격 + 금빛 쇠 울림 길게 + 폭발 몸통 + 바람이 빠져나감.",
+   "s5_origin": "b1_synth"
   },
   "b1_ult_swell": {
    "group": "big",
@@ -12467,13 +12510,22 @@
    "files": [
     "b1_ult_swell"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_ult_swell"
+    "assets/sfx_src/lumina_z2/wide-product-reveal-swell__1.wav",
+    "assets/sfx_src/elevenlabs_e3/pipe_ult_blink__a__2.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__1.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__2.wav",
+    "assets/sfx_src/lumina_z2/magnetic-sheath-heavy-blade-draw__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__4.wav",
+    "code:tools/make_sfx_z2.py#b1_ult_swell"
    ],
    "situation": "궁극기: 머리 위 하늘에 수십 자루가 맺힘",
    "borrowed": "origin_prison",
-   "design": "쇠 울림 열둘이 아래에서 위로 40ms 간격으로 겹쳐 쌓임(합창처럼) + 커지는 바람 + 낮은 웅. N-00 감옥(한 점 '착')과 갈린다."
+   "design": "하늘에 수십 자루가 차례로 맺히는 '스르르릉-': 칼집에서 뽑는 쇠 긁힘(녹음)이 높이를 올리며 여섯 번 겹쳐 쌓임 + 넓게 부푸는 울림\n    (녹음) + 쇠 울림이 아래에서 위로(ElevenLabs) + 커지는 바람. N-00 감옥(한 점 '착')과 갈린다.",
+   "s5_origin": "b1_synth"
   },
   "b1_ult_rain": {
    "group": "impact",
@@ -12483,13 +12535,20 @@
    "files": [
     "b1_ult_rain"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_ult_rain"
+    "assets/sfx_src/lumina_z2/rock-pile-impact__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__5.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__4.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__1.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__2.wav",
+    "assets/sfx_src/lumina_z2/blade-checks-on-timber__3.wav",
+    "code:tools/make_sfx_z2.py#b1_ult_rain"
    ],
    "situation": "궁극기: 하늘의 검이 화면 안 적 모두에게 한 번 쏟아짐 (네 번)",
    "borrowed": "origin_blade_hit",
-   "design": "빽빽한 '타타타탁'(80ms 안에 열 번쯤) + 바닥 '툭' 여럿 + 쇠 울림 낮게. 한 번에 여러 자루가 꽂힌다."
+   "design": "빽빽한 '타타타탁': 칼날이 무는 '칙' 열(녹음, 0.15초 안에 점점 성기게) + 돌무더기 '툭'(녹음) + 둔탁한 '쿵'(ElevenLabs) + 쇠 울림 낮게.",
+   "s5_origin": "b1_synth"
   },
   "b1_ult_great": {
    "group": "big",
@@ -12499,13 +12558,20 @@
    "files": [
     "b1_ult_great"
    ],
-   "origin": "b1_synth",
+   "origin": "z2_mix",
    "sources": [
-    "code:tools/make_sfx_b1.py#b1_ult_great"
+    "assets/sfx_src/elevenlabs_e3/ult_final_pipe__a__1.wav",
+    "assets/sfx_src/elevenlabs_e3/ult_gauntlet_crash__a__1.wav",
+    "assets/sfx_src/lumina_z2/steel-tunnel-liner-hard-impact-and-scatter__2.wav",
+    "assets/sfx_src/lumina_z2/blacksmith-anvil-strike__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__1.wav",
+    "assets/sfx_src/lumina_z2/stone-rubble-slide-after-collapse__2.wav",
+    "code:tools/make_sfx_z2.py#b1_ult_great"
    ],
    "situation": "궁극기 마무리: 주인공의 대검이 떨어져 꽂히고 빛기둥이 섬",
    "borrowed": "origin_great_impact",
-   "design": "무거운 '콰앙': 날카로운 터짐 + 아주 낮은 '쿵'(긴 꼬리) + 낮은 쇠 울림 셋이 길게 + 바닥이 갈라지는 잔해. N-00 대검보다 한 옥타브 낮은 쇠."
+   "design": "주인공 대검의 '콰앙-우웅': 철파이프 궁극기 마무리(합격한 ElevenLabs) + 건틀릿 궁극기 충돌(ElevenLabs) + 쇠판에 박히는 '쾅'(녹음)\n    + 대장간 모루 낮게 + 쇠 울림 길게 + 바위가 무너져 미끄러짐. N-00 대검(결정·진홍)과 갈리는 주인공 쪽 쇠.",
+   "s5_origin": "b1_synth"
   },
   "z2_blade_hum": {
    "group": "boss",
@@ -12970,6 +13036,15 @@
   "origin_bolt_pop",
   "origin_ally_fall",
   "n1_qi_charge",
-  "n1_qi_slash"
+  "n1_qi_slash",
+  "b1_air_shot",
+  "b1_enh1_gather",
+  "b1_enh1_burst",
+  "b1_storm_spin",
+  "b1_storm_cut",
+  "b1_storm_end",
+  "b1_ult_swell",
+  "b1_ult_rain",
+  "b1_ult_great"
  ]
 }

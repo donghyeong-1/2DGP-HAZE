@@ -22,7 +22,7 @@ S5·N1·N2(12/10~11)의 N-00 소리 43종은 전부 코드 합성이었다(그�
 
   python tools/make_sfx_z2.py                    (전부 굽고 assets/sfx_v6/MANIFEST.json을 고친다)
   python tools/make_sfx_z2.py --only origin_fan  (몇 개만)
-  python tools/make_sfx_z2.py --batch 1          (묶음 하나만: 1 검·자주 나는 것, 2 큰 순간, 3 나머지)
+  python tools/make_sfx_z2.py --batch 1          (묶음 하나만: 1 검·자주 나는 것, 2 큰 순간, 3 나머지, 4 주인공 '원형의 검' b1_*)
   python tools/make_sfx_z2.py --out <폴더>        (다른 폴더에만, MANIFEST 그대로)
 """
 import argparse
@@ -1018,6 +1018,132 @@ def qi_slash(rng, v):
                (L('plasma-vent-hiss', 3, -1, dur=0.7, hp=1500, fout=0.3), 0.04, 0.3),
                (L('el:_ulttail__a__3', 1, -2, dur=0.85, fout=0.4), 0.02, 0.3),
                (sub(sec, 90, 40, 0.12), 0.0, 0.25))
+
+
+# ======================= 4 주인공 '원형의 검' b1_* (B1 합성판을 같은 길로) =======================
+# 주인공의 검이라 N-00의 진홍(플라스마 쉭·결정 1245Hz)을 쓰지 않는다: 사용자가 합격을 준 주인공 소리의 E3 ElevenLabs 층(휘두름·철파이프
+# 타격·궁극기)과 칼날 녹음, 쇠 울림으로. 길이·이름·크기는 B1 그대로(tools/make_sfx_b1.py, 예전 판은 assets/sfx_v6_s5).
+@sound('b1_air_shot', 'swing', -14.0, 0.28, batch=4, event='공중 평타 검 쏘기: 여섯 자루가 조준한 쪽으로 잇달아 쏘아짐')
+def b1_air_shot(rng, v):
+    """여섯 자루가 18ms 간격으로 잇달아 쏘아지는 '슈슈슉': 가벼운 칼 휘두름 여섯(녹음, 자루마다 높이·크기 조금씩) + 앞으로 뻗는 에너지 날
+    + 쇠 울림 짧게(ElevenLabs)."""
+    sec = 0.28
+    parts = [(L('energy-blade-swing', 1, 2, start=0.02, dur=0.26, fout=0.1), 0.0, 0.7),
+             (L('el:_steelring__a__2', 1, 3, dur=0.2, fout=0.12), 0.0, 0.2)]
+    for i in range(6):
+        parts.append((L('light-blade-swish', 1 + i % 3, 1.5 + 0.4 * i + float(rng.uniform(-0.3, 0.3)), dur=0.12, fout=0.05),
+                      0.018 * i, 0.4 * float(rng.uniform(0.8, 1.0))))
+    return mix(sec, *parts)
+
+
+@sound('b1_enh1_gather', 'swing', -15.0, 0.16, batch=4, event='강화 1단계: 여섯 자루가 조준점 둘레로 흩어져 모임 (0.13초 뒤 터짐)')
+def b1_enh1_gather(rng, v):
+    """짧게 빨려 드는 '스읍': 줌 바람을 거꾸로(녹음) + 에너지 날을 거꾸로 + 끝에 쇠 '틱'. 0.13초 뒤 터짐(b1_enh1_burst)으로 이어진다."""
+    sec = 0.16
+    w = L('short-zoom-out-whoosh', 3, 3, dur=0.15, rev=True, fout=0.005)
+    e = L('energy-blade-swing', 2, 4, dur=0.14, rev=True, fout=0.005)
+    return mix(sec, (w, ending_at(w, 0.155), 0.9), (e, ending_at(e, 0.155), 0.5),
+               (L('crystal-pickup-tick', 2, 3, dur=0.06, fout=0.03), 0.1, 0.25))
+
+
+@sound('b1_enh1_burst', 'impact', -10.0, 0.50, batch=4, event='강화 1단계 모여 터지기: 한가운데로 꽂히며 한 번 터짐')
+def b1_enh1_burst(rng, v):
+    """여섯 자루가 한 점에 꽂혀 터지는 '쾅': 철파이프 돌진 타격(합격한 ElevenLabs) + 쇠끼리 맞부딪는 패리(녹음, 높게) + 쇠 덜컹(ElevenLabs)
+    + 폭발 몸통 작게 + 칼날 '싱'."""
+    sec = 0.5
+    return mix(sec,
+               peak_at(L('el:impact_pipe_dash__b__1', 1, 1, fout=0.2), 0.008, 1.0),
+               (L('steel-parry-and-release', 2, 2, dur=0.3, fout=0.15), 0.0, 0.6),
+               peak_at(L('el:_clunk__a__1', 1, 0, fout=0.15), 0.006, 0.45),
+               peak_at(L('el:_boom__a__2', 1, 2, hp=60, fout=0.25), 0.01, 0.4),
+               (L('el:_steelring__a__1', 1, 2, dur=0.45, fout=0.25), 0.0, 0.25))
+
+
+@sound('b1_storm_spin', 'swing', -13.0, 0.66, batch=4, event='강화 2단계 검 폭풍: 여섯 자루가 조준점 둘레를 두 바퀴 돎(0.27초에 한 바퀴)')
+def b1_storm_spin(rng, v):
+    """두 바퀴 도는 바람 '휘잉-휘잉': 낮은 휙(ElevenLabs)과 대시 휘두름(ElevenLabs)을 바퀴마다 + 에너지 날 둘 + 칼날 스치는 휙이 바퀴에 맞춰
+    커졌다 작아짐 + 쇠 긁힘 얇게."""
+    sec = 0.66
+    t = np.arange(D.n_of(sec)) / RATE
+    wob = 0.45 + 0.55 * np.sin(2 * np.pi * t / 0.27 - np.pi / 2) ** 2
+    parts = []
+    for k, t0 in enumerate((0.0, 0.27)):
+        parts += [(L(('el:_lowwhoosh__a__3', 'el:_lowwhoosh__a__5')[k], 1, 1, dur=0.36, fout=0.12), t0, 0.7),
+                  (L('el:swing_dash__a__4', 1, 1 + k, start=0.08, dur=0.32, fout=0.12), t0 + 0.03, 0.55),
+                  (L('energy-blade-swing', 1 + k, 1 + k, start=0.02, dur=0.32, fout=0.12), t0 + 0.05, 0.5)]
+    parts.append((L('magnetic-sheath-heavy-blade-draw', 3, 2, start=0.08, dur=0.5, hp=900, fout=0.15), 0.05, 0.15))
+    return mix(sec, *parts) * wob * np.clip((sec - t) / 0.06, 0, 1)
+
+
+@sound('b1_storm_cut', 'material', -15.0, 0.20, variants=3, batch=4, event='검 폭풍: 도는 검이 한 번 벰 (네 번)')
+def b1_storm_cut(rng, v):
+    """짧고 가벼운 '챙': 칼날이 무는 '칙'(녹음) + 쇠 패리(녹음, 높게) + 쇠 울림 짧게. 네 번 이어도 흐려지지 않게 꼬리가 없다."""
+    s, st = SEEDS[v], ST[v]
+    sec = 0.2
+    return mix(sec,
+               (L('blade-checks-on-timber', s, st, dur=0.15, fout=0.07), 0.0, 0.9),
+               (L('steel-parry-and-release', s, 3 + st, dur=0.15, fout=0.08), 0.0, 0.5),
+               (L('light-blade-swish', s, 2 + st, dur=0.1, fout=0.05), 0.0, 0.3),
+               (L('el:_thud__a__4', 1, 2 + st, dur=0.12), 0.0, 0.3))
+
+
+@sound('b1_storm_end', 'big', -10.0, 0.70, batch=4, room='hall', wet=0.18, event='검 폭풍 끝: 여섯 자루가 한가운데로 꽂히며 크게 터짐')
+def b1_storm_end(rng, v):
+    """여섯 자루가 30ms에 걸쳐 조여 들어 꽂히는 '차차착-쾅': 칼날이 무는 '칙' 여섯(녹음) -> 처형 철파이프 '깡'(합격한 ElevenLabs)
+    + 철파이프 돌진 타격 + 금빛 쇠 울림 길게 + 폭발 몸통 + 바람이 빠져나감."""
+    sec = 0.7
+    parts = [(L('blade-checks-on-timber', 1 + i % 3, 1 + 0.3 * i, dur=0.12, fout=0.06), 0.005 * i, 0.3) for i in range(6)]
+    parts += [peak_at(L('el:exec_pipe_clang__a__1', 1, 0, dur=0.65, hp=50, fout=0.3), 0.032, 0.9),
+              peak_at(L('el:impact_pipe_dash__a__1', 1, 0, fout=0.25), 0.032, 0.7),
+              (L('el:_steelring__a__3', 1, 1, dur=0.65, fout=0.35), 0.03, 0.35),
+              peak_at(L('el:_boom__a__4', 1, 1, hp=60, fout=0.3), 0.035, 0.45),
+              (L('short-zoom-out-whoosh', 1, -2, dur=0.4, fout=0.2), 0.08, 0.25)]
+    return mix(sec, *parts)
+
+
+@sound('b1_ult_swell', 'big', -12.0, 0.62, batch=4, room='hall', wet=0.25, event='궁극기: 머리 위 하늘에 수십 자루가 맺힘')
+def b1_ult_swell(rng, v):
+    """하늘에 수십 자루가 차례로 맺히는 '스르르릉-': 칼집에서 뽑는 쇠 긁힘(녹음)이 높이를 올리며 여섯 번 겹쳐 쌓임 + 넓게 부푸는 울림
+    (녹음) + 쇠 울림이 아래에서 위로(ElevenLabs) + 커지는 바람. N-00 감옥(한 점 '착')과 갈린다."""
+    sec = 0.62
+    up = lambda n: rise(n, 1.4, 0.25)          # noqa: E731
+    parts = [(L('wide-product-reveal-swell', 1, 1, start=0.5, dur=0.62, env=up, fout=0.08), 0.0, 0.6),
+             (L('el:pipe_ult_blink__a__2', 1, -1, fout=0.2), 0.0, 0.35)]
+    for i in range(6):
+        parts.append((L('magnetic-sheath-heavy-blade-draw', 1 + i % 3, 1 + 1.2 * i, start=0.08, dur=0.3, fout=0.12), 0.07 * i,
+                      0.22 + 0.03 * i))
+    for i, f in enumerate((-3, 0, 3)):
+        parts.append((L('el:_steelring__a__%d' % (2 + i), 1, f, dur=0.5, fout=0.25), 0.12 + 0.14 * i, 0.2))
+    return mix(sec, *parts)
+
+
+@sound('b1_ult_rain', 'impact', -12.0, 0.42, batch=4, event='궁극기: 하늘의 검이 화면 안 적 모두에게 한 번 쏟아짐 (네 번)')
+def b1_ult_rain(rng, v):
+    """빽빽한 '타타타탁': 칼날이 무는 '칙' 열(녹음, 0.15초 안에 점점 성기게) + 돌무더기 '툭'(녹음) + 둔탁한 '쿵'(ElevenLabs) + 쇠 울림 낮게."""
+    sec = 0.42
+    parts = [(L('rock-pile-impact', 2, 0, dur=0.35, fout=0.15), 0.0, 0.6),
+             (L('el:_thud__a__5', 1, 0, dur=0.3), 0.0, 0.6),
+             (L('el:_steelring__a__4', 1, -2, dur=0.35, fout=0.2), 0.0, 0.25)]
+    at = 0.0
+    for i in range(10):
+        parts.append((L('blade-checks-on-timber', 1 + i % 3, float(rng.uniform(-1.5, 2.0)), dur=0.1, fout=0.05), at,
+                      0.45 * float(rng.uniform(0.6, 1.0))))
+        at += 0.003 + 0.0006 * i * i                     # 0.15초 안에 점점 성기게
+    return mix(sec, *parts)
+
+
+@sound('b1_ult_great', 'big', -9.0, 1.10, batch=4, room='hall', wet=0.25, event='궁극기 마무리: 주인공의 대검이 떨어져 꽂히고 빛기둥이 섬')
+def b1_ult_great(rng, v):
+    """주인공 대검의 '콰앙-우웅': 철파이프 궁극기 마무리(합격한 ElevenLabs) + 건틀릿 궁극기 충돌(ElevenLabs) + 쇠판에 박히는 '쾅'(녹음)
+    + 대장간 모루 낮게 + 쇠 울림 길게 + 바위가 무너져 미끄러짐. N-00 대검(결정·진홍)과 갈리는 주인공 쪽 쇠."""
+    sec = 1.1
+    return mix(sec,
+               peak_at(L('el:ult_final_pipe__a__1', 1, 0, dur=1.05, hp=40, fout=0.5), 0.01, 0.8),
+               peak_at(L('el:ult_gauntlet_crash__a__1', 1, 0, fout=0.25), 0.01, 0.6),
+               (L('steel-tunnel-liner-hard-impact-and-scatter', 2, -2, dur=1.0, fout=0.45), 0.0, 0.8),
+               (L('blacksmith-anvil-strike', 2, -5, dur=0.5, fout=0.25), 0.0, 0.45),
+               (L('el:_steelring__a__1', 1, -5, dur=1.05, fout=0.5), 0.0, 0.35),
+               (L('stone-rubble-slide-after-collapse', 2, 0, dur=0.9, hp=60, fout=0.4), 0.06, 0.3))
 
 
 # ======================= 굽기 =======================

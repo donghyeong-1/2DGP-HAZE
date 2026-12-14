@@ -219,8 +219,28 @@ def scene_wave(s):
     st.wave_total = 2
     cx, cy = e.x, e.y
     first = (_crop(s, s.grab(), cx, cy), '직전')
+    play_mode.room.locked = True             # F3-fix: 잠긴 방이어야 예고 뒤에 적이 나온다 (나타나는 순간까지 찍는다)
     st._advance_wave()
     return [first] + _series(s, cx, cy, 10, 5)
+
+
+def scene_wave_mix(s):
+    """F3-fix: 물결에 작은·보통·큰 적(쥐·죄수·기사)이 한꺼번에 나온다 (전체 화면, 원래 크기). 기둥 높이가 적 키를 따르는지."""
+    import enemy_kinds
+    import play_mode
+    p = _room(s)
+    st = play_mode.stage
+    es = []
+    for k, dx in (('rat', 150), ('slum', 300), ('knight', -200)):
+        e = enemy_kinds.make(k, p.x + dx, p.y, play_mode.room, p)
+        e.stats = dict(e.stats, speed=0.0, sight=0)
+        es.append(e)
+    st.waves, st.wave_timer, st.wave_index = [es], None, 1
+    st.wave_total = 2
+    cx, cy = p.x + 50, p.y
+    play_mode.room.locked = True
+    st._advance_wave()
+    return _series(s, cx, cy, 9, 6, w=760, h=320)
 
 
 def scene_volatile_factory(s):

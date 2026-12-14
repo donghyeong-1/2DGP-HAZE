@@ -150,6 +150,29 @@ F3_SHEETS = F3_SHEETS + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l') + tuple(f'f3-dis
 FLASHY = FLASHY + ('f3-kill-s', 'f3-kill-m', 'f3-kill-l')
 
 
+F3_WAVE2 = True       # 물결 예고: 적 키만 한 헤이즈 기둥 + 바닥 표식, 나타날 때 흰 한 장 + 바깥으로 터지는 조각 + 바닥 먼지
+F3_SHEETS = F3_SHEETS + tuple(f'f3-{n}-{k}' for n in ('pillar', 'burst-in') for k in 'sml')
+FLASHY = FLASHY + ('f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l')
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+
+
+def wave_warn(e, duration):
+    """물결 전투: 적 e가 곧 나올 자리 (판정 없음, 박자는 부르는 쪽 그대로)."""
+    if F3_WAVE2:
+        spawn(f'f3-pillar-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(e.x), int(e.y), duration=duration)
+    else:
+        spawn('f3-surge', e.x, e.y, duration=duration)
+
+
+def wave_appear(e):
+    if F3_WAVE2:
+        spawn(f'f3-burst-in-{kill_size(e.hb_h, bool(getattr(e, "elite", None)))}', int(e.x), int(e.y), duration=0.55)
+    else:
+        spawn('f3-appear', e.x, e.y, duration=0.5)
+
+
 def kill_size(hb_h, elite=False):
     """몸 높이(판정 상자, 화면 px)로 터짐 크기를 고른다. 정예는 한 단계 위."""
     i = 0 if hb_h < 60 else 1 if hb_h < 115 else 2

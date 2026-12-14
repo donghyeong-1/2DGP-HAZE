@@ -28,7 +28,9 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-kill-s': (166, 166), 'f3-kill-m': (220, 220), 'f3-kill-l': (282, 282),
          'f3-dis-slum': (119, 111), 'f3-dis-rat': (100, 104), 'f3-dis-knight': (141, 109), 'f3-dis-hound': (144, 104),
          'f3-dis-guard': (138, 117), 'f3-dis-wraith': (83, 123), 'f3-dis-eye': (99, 122), 'f3-dis-shaman': (146, 95),
-         'f3-dis-thrower': (136, 118)}
+         'f3-dis-thrower': (136, 118),
+         'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
+         'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156)}
 
 
 def _effects():
@@ -96,22 +98,40 @@ def test_ground_dash_kicks_dust_backwards():
         assert not [o for o in _effects() if o.sheet == 'f3-dash-kick']
 
 
-def test_wave_warn_and_appear_use_the_new_haze_sheets():
+def _wave(kind):
     import stage as stage_mod
     st = stage_mod.Stage.__new__(stage_mod.Stage)
     room, p = tc.make_world(player_x=400.0)
-    e = tc.freeze(tc.add_enemy('slum', p.x + 300, room, p))
+    e = tc.freeze(tc.add_enemy(kind, p.x + 300, room, p))
     game_world.remove_object(e)
     st.waves, st.wave_timer, st.wave_index = [[e]], None, 1
     st._advance_wave()
-    assert [o.sheet for o in _effects()].count('f3-surge') == 1
-    assert effects.sheet_info('f3-surge')['duration'] == config.WAVE_WARN       # 예고 시간과 같은 길이
+    warn = [o.sheet for o in _effects()]
     for _ in range(80):
         st._advance_wave()
         if e in game_world.world[game_world.LAYER_ENEMY]:
             break
     assert e in game_world.world[game_world.LAYER_ENEMY]
-    assert 'f3-appear' in [o.sheet for o in _effects()]
+    return warn, [o.sheet for o in _effects()]
+
+
+def test_wave_warn_is_a_pillar_as_tall_as_the_enemy_then_a_burst():
+    for kind, size in (('rat', 's'), ('slum', 'm'), ('knight', 'l')):
+        warn, after = _wave(kind)
+        assert warn.count(f'f3-pillar-{size}') == 1, kind
+        assert effects.sheet_info(f'f3-pillar-{size}')['duration'] == config.WAVE_WARN       # 예고 시간과 같은 길이
+        assert f'f3-burst-in-{size}' in after, kind
+    h = {k: effects.sheet_info(f'f3-pillar-{k}')['frameSize'][1] for k in 'sml'}
+    assert h['s'] < h['m'] < h['l']
+
+
+def test_wave_warn_can_be_switched_back_to_f3_in_one_line():
+    effects.F3_WAVE2 = False
+    try:
+        warn, after = _wave('slum')
+        assert warn.count('f3-surge') == 1 and 'f3-appear' in after
+    finally:
+        effects.F3_WAVE2 = True
 
 
 def test_shard_reward_flies_shards_into_the_player():

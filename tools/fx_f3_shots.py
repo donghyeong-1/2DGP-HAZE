@@ -1,0 +1,315 @@
+"""F3 촬영 (2026-12-14): 한 판에 자주 보이는 이펙트를 실제 창에서 전·후로 찍는다.
+
+실제 창(--display 또는 HAZE_DISPLAY 모니터)에서 찍는다. 설정·저장은 임시 폴더(x4_shots.Shooter). 주인공은 테스트 모드(무적).
+그림은 원래 크기(1배)로 자른다. 결과는 shots/review/ (커밋하지 않는다).
+
+  python tools/fx_f3_shots.py shoot --tag before --display 2 [--scene land dash ...]
+  python tools/fx_f3_shots.py shoot --tag after --display 2
+  python tools/fx_f3_shots.py compose        # shots/review/F3_<장면>.png (위 전, 아래 후, 이펙트마다 프레임을 이어 붙임)
+  python tools/fx_f3_shots.py perf --tag before   # 적 여덟이 한꺼번에 죽는 순간의 프레임 시간
+"""
+import argparse
+import json
+import os
+import random
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'src'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+
+DT = 1 / 60
+NOTES = {}
+
+
+def _crop(s, img, cx, cy, w=420, h=300, up=0.7):
+    from x4_shots import crop_around
+    return crop_around(s, img, cx, cy, w, h, up=up)
+
+
+def _room(s, cell=(5, 0)):
+    import options
+    random.seed(7)
+    p = s.new_room(cell=cell, gauge=50)
+    options.test_mode = True
+    s.step(20)
+    return p
+
+
+def _series(s, cx, cy, n, every, w=420, h=300, up=0.7, first=None):
+    out = []
+    if first:
+        out.append((_crop(s, s.grab(), cx() if callable(cx) else cx, cy() if callable(cy) else cy, w, h, up), first))
+    for i in range(n):
+        s.step(every)
+        out.append((_crop(s, s.grab(), cx() if callable(cx) else cx, cy() if callable(cy) else cy, w, h, up),
+                    f'+{(i + 1) * every / 60:.2f}s'))
+    return out
+
+
+# ----- 주인공 움직임 -----
+def scene_land(s):
+    """높은 곳에서 떨어져 착지: 착지 먼지."""
+    p = _room(s)
+    x0, y0 = p.x, p.y
+    p.y += 240
+    p.on_ground = False
+    p.air_time = 1.0
+    n = 0
+    while not p.on_ground and n < 200:
+        s.step(1)
+        n += 1
+    return _series(s, x0, y0, 7, 2, first='닿는 순간')
+
+
+def scene_dash(s):
+    """땅에서 대시 출발: 발밑 먼지."""
+    p = _room(s)
+    x0, y0 = p.x, p.y
+    s.mouse_at(p.x + 400, p.y + 30)
+    p.request_dash()
+    return _series(s, x0 + 60, y0, 7, 2, w=480, first='출발')
+
+
+# ----- 일반 적 죽음 -----
+def _death(s, kind, dx=170):
+    import enemy_kinds
+    import game_world
+    import play_mode
+    p = _room(s)
+    e = enemy_kinds.make(kind, p.x + dx, p.y, play_mode.room, p)
+    e.stats = dict(e.stats, speed=0.0, sight=0)
+    game_world.add_object(e, game_world.LAYER_ENEMY)
+    s.step(8)
+    cx, cy = e.x, e.y
+    first = (_crop(s, s.grab(), cx, cy), '직전')
+    e.take_damage(99999, from_x=p.x)
+    return [first] + _series(s, cx, cy, 9, 7)
+
+
+def scene_death_slum(s):
+    return _death(s, 'slum')
+
+
+def scene_death_hound(s):
+    return _death(s, 'hound')
+
+
+def scene_death_drone(s):
+    return _death(s, 'drone')
+
+
+def scene_death_rat(s):
+    return _death(s, 'rat')
+
+
+def scene_death_knight(s):
+    return _death(s, 'knight')
+
+
+# ----- 장치 -----
+def scene_crate(s):
+    """상자가 부서진다."""
+    import devices
+    import game_world
+    p = _room(s)
+    c = devices.Crate(p.x + 160, p.y, p, set(), ('f3', 0), 3)
+    game_world.add_object(c, game_world.LAYER_EFFECT)
+    s.step(4)
+    first = (_crop(s, s.grab(), c.x, c.y), '직전')
+    c.smash()
+    return [first] + _series(s, c.x, c.y, 8, 3)
+
+
+def scene_potion(s):
+    """물약 (Q): 회복."""
+    p = _room(s)
+    p.hp = p.max_hp // 3
+    p.potions = max(1, getattr(p, 'potions', 1))
+    p.potion_cool = 0
+    first = (_crop(s, s.grab(), p.x, p.y), '직전')
+    orig = p.max_hp
+    p.drink_potion()
+    out = [first]
+    for i in range(7):
+        s.step(3)
+        p.hp = min(p.hp, orig)
+        out.append((_crop(s, s.grab(), p.x, p.y), f'+{(i + 1) * 3 / 60:.2f}s'))
+    return out
+
+
+def scene_reward(s):
+    """방 보상(회복·조각): 지금은 글자만 뜬다."""
+    import play_mode
+    p = _room(s)
+    st = play_mode.stage
+    first = (_crop(s, s.grab(), p.x, p.y), '직전')
+    st.grant_reward('heal')
+    st.grant_reward('shards')
+    return [first] + _series(s, p.x, p.y, 7, 4)
+
+
+# ----- 보스 -----
+def scene_gk_slam(s):
+    import e3_shots as E
+    out = E._attack_row(s, 'gatekeeper', 'slam', 1, 220, [
+        ('닿음', E._after_windup(1 / 60), 0), ('+0.07s', None, 4), ('+0.13s', None, 4), ('+0.2s', None, 4),
+        ('+0.3s', None, 6), ('+0.45s', None, 9), ('+0.6s', None, 9)])
+    return [(img.crop((40, 60, 660, 430)), t.split('· ')[-1]) for img, t in out]
+
+
+def scene_boss_hit(s):
+    """철파이프로 문지기를 때린다 (보스가 맞을 때)."""
+    import e2_shots as E2
+
+    def place(p, b):
+        p.x, p.y = b.x - 120, b.y
+    st, b = E2._start(s, 'gatekeeper', 1, place)
+    b.cooldown = 99.0
+    p = s.p
+    s.mouse_at(b.x, b.y + 60)
+    s.press()
+    s.step(1)
+    s.release()
+    out = []
+    for i in range(8):
+        s.step(2)
+        out.append((_crop(s, s.grab(), b.x - 40, b.y, 480, 340), f'+{(i + 1) * 2 / 60:.2f}s'))
+    return out
+
+
+def scene_volatile(s):
+    import e3_shots as E
+    out = E.scene_explode_volatile(s)
+    return [(img.crop((60, 60, 580, 480)), t) for img, t in out[3:]]
+
+
+SCENES = ['land', 'dash', 'death_slum', 'death_hound', 'death_drone', 'death_rat', 'death_knight',
+          'crate', 'potion', 'reward', 'gk_slam', 'boss_hit', 'volatile']
+TITLE = {'land': '착지 먼지', 'dash': '대시 출발 먼지', 'death_slum': '죽음: 슬럼 죄수', 'death_hound': '죽음: 사냥개',
+         'death_drone': '죽음: 드론', 'death_rat': '죽음: 쥐', 'death_knight': '죽음: 기사', 'crate': '상자 부서짐',
+         'potion': '물약 회복', 'reward': '방 보상(회복·조각)', 'gk_slam': '문지기 내려찍기', 'boss_hit': '보스가 맞을 때',
+         'volatile': '폭발 정예의 폭발'}
+
+
+def shoot(a):
+    import options
+    from x4_shots import Shooter
+    import e3_shots
+    s = Shooter(a.display)
+    e3_shots._install_clock(s)
+    options.test_mode = True
+    out = os.path.join(a.out, a.tag)
+    os.makedirs(out, exist_ok=True)
+    for name in a.scene or SCENES:
+        random.seed(11)
+        tiles = globals()['scene_' + name](s)
+        labels = []
+        for i, (img, text) in enumerate(tiles):
+            img.save(os.path.join(out, f'{name}_{i}.png'))
+            labels.append(text)
+        json.dump(dict(labels=labels, note=NOTES.get(name, '')), open(os.path.join(out, f'{name}.json'), 'w', encoding='utf-8'),
+                  ensure_ascii=False)
+        print(a.tag, name, len(tiles), '장')
+    s.close()
+
+
+def compose(a):
+    from PIL import Image
+    from x4_shots import label, sheet
+    names = a.scene or SCENES
+    for name in names:
+        rows = {}
+        for tag, word in (('before', '전'), ('after', '후')):
+            jp = os.path.join(a.out, tag, f'{name}.json')
+            if not os.path.exists(jp):
+                continue
+            meta = json.load(open(jp, encoding='utf-8'))
+            rows[tag] = [label(Image.open(os.path.join(a.out, tag, f'{name}_{i}.png')).convert('RGB'), f'{word} · {t}')
+                         for i, t in enumerate(meta['labels'])]
+        if not rows:
+            continue
+        cols = max(len(r) for r in rows.values())
+        size = next(iter(rows.values()))[0].size
+        blank = Image.new('RGB', size, (24, 24, 24))
+        tiles = []
+        for tag in ('before', 'after'):
+            r = rows.get(tag)
+            if r is None:
+                continue
+            tiles += [t if t.size == size else t.resize(size) for t in r] + [blank] * (cols - len(r))
+        tag = 'F3_' if len(rows) == 2 else f'F3_{next(iter(rows))}_'
+        sheet(tiles, cols, os.path.join(a.review, f'{tag}{name}.png'))
+
+
+# ----- 프레임 시간: 큰 방에서 적 여덟이 한꺼번에 죽는다 -----
+def perf(a):
+    import game_framework
+    import game_world
+    import enemy_kinds
+    import options
+    import play_mode
+    import pico2d.pico2d as p2
+    import ctypes
+    from pico2d import clear_canvas
+    from sdl2 import SDL_PIXELFORMAT_RGBA32, SDL_Rect, SDL_RenderReadPixels
+    from x4_shots import Shooter
+    import e3_shots
+    s = Shooter(a.display)
+    e3_shots._install_clock(s)
+    options.test_mode = True
+    px = (ctypes.c_ubyte * 4)()
+    res = []
+    for rep in range(3):
+        p = _room(s)
+        kinds = ['slum', 'hound', 'rat', 'slum', 'drone', 'hound', 'slum', 'rat']
+        es = []
+        for i, k in enumerate(kinds):
+            dx = (-1) ** i * (140 + 70 * (i // 2))
+            e = enemy_kinds.make(k, p.x + dx, p.y, play_mode.room, p)
+            e.stats = dict(e.stats, speed=0.0, sight=0)
+            game_world.add_object(e, game_world.LAYER_ENEMY)
+            es.append(e)
+        s.step(6)
+        frames = []
+        for i in range(-20, 100):
+            if i == 0:
+                for e in es:
+                    if e.alive:
+                        e.take_damage(99999, from_x=p.x)
+            p.hp = p.max_hp
+            game_framework.frame_time = DT
+            t0 = time.perf_counter()
+            play_mode.update()
+            clear_canvas()
+            ns = dict(play_mode.__dict__)
+            ns['update_canvas'] = lambda: None
+            ns['clear_canvas'] = lambda: None
+            exec(s.draw_src + '\ndraw()', ns)
+            SDL_RenderReadPixels(p2.renderer, SDL_Rect(0, 0, 1, 1), SDL_PIXELFORMAT_RGBA32, px, 4)
+            if i >= 0:
+                frames.append((time.perf_counter() - t0) * 1000)
+        res.append(frames)
+    s.close()
+    flat = sorted(f for r in res for f in r)
+    out = dict(tag=a.tag, mean=sum(flat) / len(flat), p95=flat[int(len(flat) * 0.95)], max=flat[-1])
+    print(json.dumps(out, ensure_ascii=False))
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(out, open(os.path.join(a.out, f'perf_{a.tag}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('what', choices=('shoot', 'compose', 'perf'))
+    ap.add_argument('--tag', default='after')
+    ap.add_argument('--out', default=os.path.join(ROOT, 'shots', 'review', 'f3_raw'))
+    ap.add_argument('--review', default=os.path.join(ROOT, 'shots', 'review'))
+    ap.add_argument('--display', type=int)
+    ap.add_argument('--scene', nargs='*')
+    a = ap.parse_args()
+    {'shoot': shoot, 'compose': compose, 'perf': perf}[a.what](a)
+
+
+if __name__ == '__main__':
+    main()

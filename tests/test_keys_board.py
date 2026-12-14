@@ -290,6 +290,87 @@ def test_texts_fit_on_keys_and_descriptions_match_actions():
         assert assets.text_width(k.label, True) <= k.w - 8, k.label
 
 
+# ----- U3-fix (12/15): 사용자 "약한 곳 모두 수정" -----
+def test_fixed_keys_sink_while_dragging_and_only_the_hovered_one_is_red():
+    """끌기 시작하자마자 윗줄 고정 키가 전부 빨개지던 것: 끄는 동안 고정 키는 가라앉고(자물쇠만), 빨강은 올린 키 하나."""
+    km = _open()
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONDOWN, *_mid(sdl2.SDLK_SPACE)))
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, *_mid(sdl2.SDLK_k)))
+    states = {code: km._drag_state(code) for code in kb.FIXED}
+    assert set(states.values()) == {'sunk'}, states
+    assert km._drag_state(sdl2.SDLK_LGUI) == 'sunk'                       # 운영체제 키도
+    assert km._drag_state(sdl2.SDLK_k) == 'target' and km._drag_state(sdl2.SDLK_j) == 'ok'
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, *_mid(sdl2.SDLK_F7)))
+    red = [code for code in kb.FIXED if km._drag_state(code) == 'deny']
+    assert red == [sdl2.SDLK_F7], red
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONUP, *_mid(sdl2.SDLK_F7)))
+    keybinds.reset()
+
+
+def test_small_window_shows_a_big_name_tag():
+    """960x540·1280x720에서는 올린 키의 이름을 큰 글자로 키 위에 띄운다 (도트 글꼴 정수 배). 1600 이상은 그대로."""
+    km = _open()
+    real = km._window_size
+    for size, small in (((960, 540), True), ((1280, 720), True), ((1600, 900), False), ((1920, 1080), False)):
+        km._window_size = lambda s=size: s
+        assert km.small_screen() is small, size
+    km.focus = sdl2.SDLK_d
+    assert km.zoom_text() == 'D  오른쪽 이동'
+    km.focus = sdl2.SDLK_F6
+    assert km.zoom_text() == 'F6  디버그 (고정)'
+    km.focus = sdl2.SDLK_j
+    assert km.zoom_text() == 'J  빈 키'
+    km.focus = 'btn:back'
+    assert km.zoom_text() == ''
+    # 끄는 중: 집은 표식 위에 놓으면 될 일을 짧게
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONDOWN, *_mid(sdl2.SDLK_e)))
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, *_mid(sdl2.SDLK_r)))
+    assert km.held_tag() == '강화 ↔ 장전'
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, *_mid(sdl2.SDLK_j)))
+    assert km.held_tag() == '강화 → J'
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, *_mid(sdl2.SDLK_F2)))
+    assert km.held_tag() == '놓을 수 없음'
+    km.handle(_mouse(sdl2.SDL_MOUSEMOTION, 10, 10))
+    assert km.held_tag() == '놓으면 취소'
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONUP, 10, 10))
+    km._window_size = real
+    keybinds.reset()
+
+
+def test_new_fixed_keys_fit_and_say_debug_only():
+    """12/15 합칠 때 들어온 F2 '넘기기'·F6~F10 '디버그': 1u 키 안에 들어가고, 디버그 키는 '디버그 모드에서만'이라고 적는다."""
+    import sdl2.sdlttf as ttf
+    import assets
+    import keys_mode as km
+    ttf.TTF_Init()
+    for code, (what, desc) in kb.FIXED.items():
+        short = km.FIXED_SHORT.get(what, what)
+        assert assets.text_width(short, True) <= kb.BY_CODE[code].w - 8, short
+    assert km.FIXED_SHORT.get('넘기기') == '넘김'
+    for code in (sdl2.SDLK_F6, sdl2.SDLK_F7, sdl2.SDLK_F8, sdl2.SDLK_F9, sdl2.SDLK_F10):
+        what, desc = kb.FIXED[code]
+        assert what == '디버그' and desc.startswith('디버그 모드에서만'), desc
+        title, _c, _r, body, help_text = km.describe(code)
+        assert '디버그' in title and body == desc and '디버그 모드' in help_text, (title, help_text)
+    assert sdl2.SDLK_F10 in kb.BY_CODE
+
+
+def test_first_open_hint_bobs_one_marker_once():
+    """처음 연 사람이 끌 수 있다는 것을 알게: 처음 한 번만, 커서 아래 표식 하나가 잠깐 들썩인다."""
+    import keys_mode as km
+    km._hinted = False
+    _open()
+    assert km.hint_left > 0
+    assert any(km.hint_lift(t) > 0 for t in (0.2, 0.4, 0.6, 0.8))
+    assert km.hint_lift(km.HINT_T + 0.1) == 0
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONDOWN, *_mid(sdl2.SDLK_SPACE)))   # 집으면 바로 멈춘다
+    assert km.hint_left == 0
+    km.handle(_mouse(sdl2.SDL_MOUSEBUTTONUP, 10, 10))
+    _open()
+    assert km.hint_left == 0                                            # 두 번째부터는 없다
+    keybinds.reset()
+
+
 def test_pause_menu_opens_the_key_board():
     import game_framework
     import keys_mode

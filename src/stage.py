@@ -262,6 +262,7 @@ class Stage:
         elif kind == 'crystal':
             n = mutations.REWARD_CRYSTALS * mult
             p.bonus_crystals += n
+            effects.spawn_crystal(p)                                    # F3-fix2: 결정 셋이 머리 위에 맺혔다가 몸으로 꽂힌다
             effects.float_text(cx, cy + 90, f'헤이즈 결정 +{n}', mutations.REWARDS[kind][2])
         elif kind in ('mutation', 'form'):
             import forms

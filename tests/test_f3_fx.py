@@ -34,7 +34,8 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-gk-slam2': (440, 230),
          'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
          'f3-heal2': (124, 160), 'f3-door-v': (110, 140), 'f3-door-h': (150, 160), 'f3-gain': (240, 200),
-         'f3-elite-tough': (300, 260), 'f3-elite-swift': (300, 260)}
+         'f3-elite-tough': (300, 260), 'f3-elite-swift': (300, 260),
+         'f3-pick': (40, 40), 'f3-pick-done': (90, 110), 'f3-crystal': (120, 170)}
 
 
 def _effects():
@@ -46,7 +47,7 @@ def test_new_sheets_exist_with_size_scale_duration_and_glow():
     for name, size in SIZES.items():
         info = json.load(open(os.path.join(ROOT, 'assets', 'effects', name + '.json'), encoding='utf-8'))
         assert tuple(info['frameSize']) == size, name
-        assert info.get('scale') == 2 and 0.3 <= info['duration'] <= 1.0, name
+        assert info.get('scale') == 2 and 0.15 <= info['duration'] <= 1.0, name   # 줍기 반짝임(f3-pick)은 0.2초
         assert info['frames'] >= 10, name
         assert os.path.exists(os.path.join(ROOT, 'assets', 'effects', name + '.png')), name
         assert effects.glow_of(name) is not None, name
@@ -294,6 +295,50 @@ def test_picking_an_augment_or_an_item_shows_power_entering_the_body():
         assert not _effects()
     finally:
         effects.F3_GAIN = True
+
+
+def _absorb_all(p, shards, gauge_orbs=0):
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    effects.spawn_absorb(p.x + 200, p.y + 60, p, shards, gauge_orbs=gauge_orbs)
+    seen = []
+    for _ in range(200):
+        for o in list(game_world.world[game_world.LAYER_EFFECT]):
+            o.update(1 / 60)
+            if getattr(o, 'name', '').startswith('f3-pick') and o not in seen:
+                seen.append(o)
+        if not [o for o in game_world.world[game_world.LAYER_EFFECT] if isinstance(o, effects.AbsorbOrb)]:
+            break
+    seen += [o for o in game_world.world[game_world.LAYER_EFFECT] if getattr(o, 'name', '').startswith('f3-pick') and o not in seen]
+    return [o.name for o in seen]
+
+
+def test_picking_shards_sparkles_small_and_finishes_with_one_ring():
+    # F3-fix2: 조각 입자가 닿는 자리마다 작은 반짝임(둘에 하나), 마지막에 고리 한 장. 여럿이어도 하얗게 뜨지 않게.
+    room, p = tc.make_world(player_x=400.0)
+    names = _absorb_all(p, 6)
+    assert names.count('f3-pick-done') == 1
+    assert 1 <= names.count('f3-pick') <= 6
+    names = _absorb_all(p, 1)
+    assert names.count('f3-pick-done') == 1 and names.count('f3-pick') == 1
+    effects.F3_PICK = False
+    try:
+        assert _absorb_all(p, 6) == []
+    finally:
+        effects.F3_PICK = True
+
+
+def test_crystal_reward_shows_crystals_dropping_into_the_body():
+    room, p = tc.make_world(player_x=400.0)
+    game_world.world[game_world.LAYER_EFFECT].clear()
+    effects.spawn_crystal(p)
+    assert [f.name for f in _effects()] == ['f3-crystal']
+    effects.F3_PICK = False
+    try:
+        game_world.world[game_world.LAYER_EFFECT].clear()
+        effects.spawn_crystal(p)
+        assert not _effects()
+    finally:
+        effects.F3_PICK = True
 
 
 if __name__ == '__main__':

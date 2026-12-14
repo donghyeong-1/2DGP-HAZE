@@ -187,7 +187,33 @@ def scene_gain_ped(s):
     return [_ped_pick(s, 21, 'gold'), _ped_pick(s, 22, 'shop')]
 
 
-SCENES = ['elite', 'gain_card', 'gain_ped']
+# ----- 3. 줍기: 조각 하나(적 하나 처치) / 조각 여럿(방 보상) / 헤이즈 결정(방 보상) -----
+STEPS_PICK = (3, 3, 3, 3, 4, 4, 5, 6, 8, 12)
+
+
+def scene_pick(s):
+    import play_mode
+    rows = []
+    for what in ('one', 'many', 'crystal'):
+        p, st = _zone_room(s, 31, 'stage1', 'start')
+        cx, cy = p.x + 60, p.y
+
+        def crop(img):
+            return _crop(s, img, cx, cy, w=560, h=420, up=0.74)
+        if what == 'one':
+            e = _still('rat', p.x + 200, p.y)
+            s.step(6)
+            row = [(crop(s.grab()), '쥐 하나 처치 직전')]
+            e.take_damage(99999, from_x=p.x)
+        else:
+            row = [(crop(s.grab()), '방 보상 ' + ('조각' if what == 'many' else '결정') + ' 직전')]
+            st.grant_reward('shards' if what == 'many' else 'crystal')
+        row += _times(s, STEPS_PICK, lambda: crop(s.grab()))
+        rows.append(row)
+    return rows
+
+
+SCENES = ['elite', 'gain_card', 'gain_ped', 'pick']
 TITLE = {'elite': '정예가 죽는 순간'}
 
 

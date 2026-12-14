@@ -212,7 +212,18 @@ ELITE_SHEETS = ('tough', 'swift')
 F3_SHEETS = F3_SHEETS + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
 FLASHY = FLASHY + tuple(f'f3-elite-{m}' for m in ELITE_SHEETS)
 
-F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN', 'F3_ELITE')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
+# F3-fix2: 줍기. 조각 입자가 닿는 자리의 작은 반짝임(둘에 하나)·마지막 고리, 헤이즈 결정 보상의 결정 셋. 몸 빛은 첫·마지막 입자에만.
+F3_PICK = True
+F3_SHEETS = F3_SHEETS + ('f3-pick', 'f3-pick-done', 'f3-crystal')
+
+
+def spawn_crystal(p):
+    """헤이즈 결정 보상: 머리 위에 결정 셋이 맺혔다가 몸으로 꽂힌다 (판정 없음)."""
+    if F3_PICK:
+        spawn('f3-crystal', int(p.x) // 2 * 2, int(p.y), duration=0.9)
+
+
+F3FIX_OFF = ('F3_KILL', 'F3_DISSOLVE', 'F3_WAVE2', 'F3_LAND_STEPS', 'F3_DOOR', 'F3_GAIN', 'F3_ELITE', 'F3_PICK')     # F3-fix 스위치 모음 (촬영 도구가 'F3 때' 그림을 찍을 때 모두 끈다)
 
 
 def wave_warn(e, duration):
@@ -1205,11 +1216,19 @@ class AbsorbOrb:
         g = self.group
         g['arrived'] += 1
         p = self.player
-        p.absorb_glow = ABSORB_GLOW
+        last = g['arrived'] >= g['total']
+        if not F3_PICK or g['arrived'] == 1 or last:   # F3-fix2: 몸 빛은 첫·마지막에만 (여럿이 닿으며 몸이 내내 하얗게 뜨지 않게)
+            p.absorb_glow = ABSORB_GLOW
         cx, cy = p.center
         color = ABSORB_COLORS[self.kind]
-        if g['arrived'] >= g['total']:                  # 마지막 입자: 마무리 소리 + 큰 빛
+        if F3_PICK and self.kind == 'shard':            # F3-fix2: 닿은 자리의 작은 반짝임 (둘에 하나, 첫 것은 늘)
+            g['shard'] = g.get('shard', 0) + 1
+            if g['shard'] % 2 == 1:
+                spawn('f3-pick', int(self.x) // 2 * 2, int(self.y) // 2 * 2, duration=0.2)
+        if last:                                        # 마지막 입자: 마무리 소리 + 큰 빛
             assets.play_sound('absorb_done')
+            if F3_PICK:                                 # F3-fix2: 몸 둘레 고리 + 오르는 알갱이 (흰 덩이 없음)
+                spawn('f3-pick-done', int(p.x) // 2 * 2, int(p.y), duration=0.4)
             spawn_bloom(cx, cy, (150, 255, 240), big=True, life=0.22, strength=0.55)
         else:
             if g['arrived'] % 2 == 1:                   # 소리는 두 개에 하나 (많이 겹치면 지저분하다), 차례대로 음이 오른다

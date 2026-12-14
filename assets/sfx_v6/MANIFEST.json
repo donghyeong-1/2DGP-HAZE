@@ -12812,6 +12812,107 @@
    "situation": "N-00이 방 위에서 내려옴(2.6초, 끝에 origin_roar: 소리는 2.5초로 포효 앞에서 닫힌다)",
    "borrowed": "",
    "design": "거대한 것이 천천히 내려오는 부풂: 넓게 부푸는 울림(녹음, 낮게) + 에너지 칼날 웅웅(녹음, 아주 낮게) + 머리 위를 지나는 바람\n    + 맴도는 검 셋의 '휙'(옅게) + 결정 울림이 차오름. 처음은 아크가 쓰러지는 소리 뒤라 작게 시작하고, 끝은 포효에 자리를 비운다."
+  },
+  "z2_door_open": {
+   "group": "material",
+   "target": -17.0,
+   "length": 0.8,
+   "variants": 3,
+   "files": [
+    "z2_door_open",
+    "z2_door_open_v2",
+    "z2_door_open_v3"
+   ],
+   "origin": "z2_mix",
+   "sources": [
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__1.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-unlatches__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__2.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__1.wav",
+    "assets/sfx_src/lumina_z2/airframe-compartment-lock-bar-seats__1.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-slides-open__1.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__2.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-unlatches__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__2.wav",
+    "assets/sfx_src/lumina_z2/airframe-compartment-lock-bar-seats__2.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-slides-open__2.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__3.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-unlatches__3.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__4.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__3.wav",
+    "assets/sfx_src/lumina_z2/airframe-compartment-lock-bar-seats__3.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-slides-open__3.wav",
+    "code:tools/make_sfx_z2.py#z2_door_open"
+   ],
+   "situation": "방을 치워 잠긴 문의 붉은 쇠창살이 부서지며 열림 (effects.doors_open과 같은 프레임)",
+   "borrowed": "",
+   "design": "걸쇠가 튀어 풀리는 '철컥'(녹음) + 금 가는 쇠의 '칭'(ElevenLabs 쇠 울림, 높게) -> 0.2초 창살 조각이 떨어지는 '차라락'(사슬 녹음)\n    -> 쇠막대가 바닥에 닿음 + 그 밑에 무거운 문이 밀려 열리는 낮은 끌림(기차 문 녹음, 낮게) -> 넓은 방 잔향. 낮은 쪽은 비워 둔다."
+  },
+  "z2_door_open_heavy": {
+   "group": "material",
+   "target": -15.0,
+   "length": 1.0,
+   "variants": 2,
+   "files": [
+    "z2_door_open_heavy",
+    "z2_door_open_heavy_v2"
+   ],
+   "origin": "z2_mix",
+   "sources": [
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__1.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-unlatches__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__2.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__1.wav",
+    "assets/sfx_src/lumina_z2/airframe-compartment-lock-bar-seats__1.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-slides-open__1.wav",
+    "assets/sfx_src/lumina_z2/armored-hatch-latch-dogs-engage__1.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__3.wav",
+    "assets/sfx_src/lumina_z2/heavy-metal-door-slam__1.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__2.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-unlatches__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_steelring__a__3.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__2.wav",
+    "assets/sfx_src/lumina_z2/airframe-compartment-lock-bar-seats__2.wav",
+    "assets/sfx_src/lumina_z2/heritage-rail-coach-door-slides-open__2.wav",
+    "assets/sfx_src/lumina_z2/armored-hatch-latch-dogs-engage__2.wav",
+    "assets/sfx_src/elevenlabs_e3/_thud__a__4.wav",
+    "assets/sfx_src/lumina_z2/heavy-metal-door-slam__2.wav",
+    "code:tools/make_sfx_z2.py#z2_door_open_heavy"
+   ],
+   "situation": "보스·관문 방을 깼을 때, 또는 그 방을 깨서 황금방이 열릴 때 문이 열림 (한 단계 무겁게)",
+   "borrowed": "",
+   "design": "door_open을 2.5반음 낮추고 장갑 해치 걸쇠 '텅'(녹음) + 둔탁한 '쿵'(ElevenLabs) + 무거운 쇠문이 끝까지 밀리는 울림(녹음) + 낮은 받침."
+  },
+  "z2_door_close": {
+   "group": "material",
+   "target": -19.0,
+   "length": 0.5,
+   "variants": 3,
+   "files": [
+    "z2_door_close",
+    "z2_door_close_v2",
+    "z2_door_close_v3"
+   ],
+   "origin": "z2_lumina",
+   "sources": [
+    "assets/sfx_src/lumina_z2/armored-hatch-latch-dogs-engage__1.wav",
+    "assets/sfx_src/lumina_z2/room-door-slam__1.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__1.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__1.wav",
+    "assets/sfx_src/lumina_z2/armored-hatch-latch-dogs-engage__2.wav",
+    "assets/sfx_src/lumina_z2/room-door-slam__2.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__2.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__2.wav",
+    "assets/sfx_src/lumina_z2/armored-hatch-latch-dogs-engage__3.wav",
+    "assets/sfx_src/lumina_z2/room-door-slam__3.wav",
+    "assets/sfx_src/lumina_z2/checkpoint-gate-stamped-shut__3.wav",
+    "assets/sfx_src/lumina_z2/chain-rattle-short__3.wav",
+    "code:tools/make_sfx_z2.py#z2_door_close"
+   ],
+   "situation": "싸울 방에 들어서는 순간 문에 붉은 쇠창살이 내려와 잠김 (방이 잠기는 프레임)",
+   "borrowed": "",
+   "design": "창살이 떨어져 박히는 '철커덩': 해치 걸쇠 '텅'(녹음) + 문 닫힘(녹음, 낮게 거름) + 걸쇠 '착'(녹음) + 사슬 짧게. 작다(싸움 시작 신호)."
   }
  },
  "kept_v5": [
@@ -13045,6 +13146,9 @@
   "b1_storm_end",
   "b1_ult_swell",
   "b1_ult_rain",
-  "b1_ult_great"
+  "b1_ult_great",
+  "z2_door_open",
+  "z2_door_open_heavy",
+  "z2_door_close"
  ]
 }

@@ -1323,3 +1323,6 @@ for _k in ('origin', 'origin_a', 'origin_b', 'origin_c', 'origin_d'):
 SHARDS_PER_KILL['origin'] = ORIGIN['shards']
 SHARDS_PER_KILL.update(origin_a=2, origin_b=2, origin_c=3, origin_d=3)
 ENEMY_WEIGHT.update(origin_a=1.0, origin_b=0.9, origin_c=2.2, origin_d=0.9)
+
+# Z2-fix (12/15) 문 소리: 변주 가운데 직전과 다른 것을 무작위로 (assets.variant_of). 이름 -> 변주 수. 예전 묶음에는 없다(play_new)
+SFX_VARIANTS_Z2 = {'z2_door_open': 3, 'z2_door_close': 3, 'z2_door_open_heavy': 2}

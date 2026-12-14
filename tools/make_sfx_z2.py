@@ -22,7 +22,7 @@ S5·N1·N2(12/10~11)의 N-00 소리 43종은 전부 코드 합성이었다(그�
 
   python tools/make_sfx_z2.py                    (전부 굽고 assets/sfx_v6/MANIFEST.json을 고친다)
   python tools/make_sfx_z2.py --only origin_fan  (몇 개만)
-  python tools/make_sfx_z2.py --batch 1          (묶음 하나만: 1 검·자주 나는 것, 2 큰 순간, 3 나머지, 4 주인공 '원형의 검' b1_*)
+  python tools/make_sfx_z2.py --batch 1          (묶음 하나만: 1 검·자주 나는 것, 2 큰 순간, 3 나머지, 4 주인공 '원형의 검' b1_*, 5 문)
   python tools/make_sfx_z2.py --out <폴더>        (다른 폴더에만, MANIFEST 그대로)
 """
 import argparse
@@ -1144,6 +1144,56 @@ def b1_ult_great(rng, v):
                (L('blacksmith-anvil-strike', 2, -5, dur=0.5, fout=0.25), 0.0, 0.45),
                (L('el:_steelring__a__1', 1, -5, dur=1.05, fout=0.5), 0.0, 0.35),
                (L('stone-rubble-slide-after-collapse', 2, 0, dur=0.9, hp=60, fout=0.4), 0.06, 0.3))
+
+
+# ======================= 묶음 5: 문 (Z2-fix, 12/15) =======================
+# 사용자(12/15): "문 열릴 때 소리도 추가해줘". F3-fix의 문 그림(effects.doors_open, 0.9초): 0.05초 창살에 흰 금 -> 0.22~0.35초
+# 조각나 떨어짐 -> 0.75초까지 흩어짐. 방의 마지막 적 소리(kill_last, -9 dB, 깊은 일격+종)와 같은 순간에 나니 작게(-17),
+# 낮은 쪽은 비우고(kill_last 몫) 걸쇠·쇠 조각이 그 위 가운데·높은 쪽에 놓인다.
+
+def _door(rng, v, heavy):
+    s, st = SEEDS[v % 3], ST[v % 3] - (2.5 if heavy else 0.0)
+    sec = 1.0 if heavy else 0.8
+    parts = [(L('checkpoint-gate-stamped-shut', s, st, dur=0.2, hp=250, fout=0.08), 0.0, 0.75),          # 걸쇠가 튀어 풀림 '철컥'
+             (L('heritage-rail-coach-door-unlatches', s, st, start=0.03, dur=0.3, hp=120, fout=0.12), 0.0, 0.55),
+             (L('el:_steelring__a__%d' % (2 + v % 3), 1, 4 + st, dur=0.35, hp=900, fout=0.2), 0.04, 0.18),   # 금 가는 쇠의 '칭'
+             (L('chain-rattle-short', s, -3 + st, start=0.05, dur=0.55, hp=500, lp=9000, fout=0.25), 0.2, 0.45),  # 창살 조각이 떨어짐
+             (L('airframe-compartment-lock-bar-seats', s, -2 + st, start=0.33, dur=0.25, hp=400, fout=0.1), 0.42, 0.25),  # 바닥에 닿는 쇠막대
+             (L('heritage-rail-coach-door-slides-open', s, st - 2, start=0.15, dur=0.65, hp=90, lp=2200, fin=0.12, fout=0.3,
+                env=lambda n: fall(n, 1.2)), 0.06, 0.3)]                                                     # 무거운 것이 밀려 열림
+    if heavy:                                                                                                # 보스·관문·황금방: 한 단계 무겁게
+        parts += [(L('armored-hatch-latch-dogs-engage', s, -3, dur=0.18, hp=150, fout=0.08), 0.0, 0.6),
+                  (L('el:_thud__a__%d' % (3 + v % 2), 1, -4, dur=0.4, hp=70, fout=0.2), 0.0, 0.35),
+                  (L('heavy-metal-door-slam', s, -4, start=0.3, dur=0.6, hp=110, lp=1800, fin=0.08, fout=0.3), 0.12, 0.35),
+                  (sub(0.4, 70, 45, 0.1, 1.3), 0.0, 0.1)]
+    return mix(sec, *parts)
+
+
+@sound('z2_door_open', 'material', -17.0, 0.8, variants=3, batch=5, room='hall', wet=0.22,
+       event='방을 치워 잠긴 문의 붉은 쇠창살이 부서지며 열림 (effects.doors_open과 같은 프레임)')
+def door_open(rng, v):
+    """걸쇠가 튀어 풀리는 '철컥'(녹음) + 금 가는 쇠의 '칭'(ElevenLabs 쇠 울림, 높게) -> 0.2초 창살 조각이 떨어지는 '차라락'(사슬 녹음)
+    -> 쇠막대가 바닥에 닿음 + 그 밑에 무거운 문이 밀려 열리는 낮은 끌림(기차 문 녹음, 낮게) -> 넓은 방 잔향. 낮은 쪽은 비워 둔다."""
+    return _door(rng, v, False)
+
+
+@sound('z2_door_open_heavy', 'material', -15.0, 1.0, variants=2, batch=5, room='hall', wet=0.28,
+       event='보스·관문 방을 깼을 때, 또는 그 방을 깨서 황금방이 열릴 때 문이 열림 (한 단계 무겁게)')
+def door_open_heavy(rng, v):
+    """door_open을 2.5반음 낮추고 장갑 해치 걸쇠 '텅'(녹음) + 둔탁한 '쿵'(ElevenLabs) + 무거운 쇠문이 끝까지 밀리는 울림(녹음) + 낮은 받침."""
+    return _door(rng, v, True)
+
+
+@sound('z2_door_close', 'material', -19.0, 0.5, variants=3, batch=5, room='hall', wet=0.18,
+       event='싸울 방에 들어서는 순간 문에 붉은 쇠창살이 내려와 잠김 (방이 잠기는 프레임)')
+def door_close(rng, v):
+    """창살이 떨어져 박히는 '철커덩': 해치 걸쇠 '텅'(녹음) + 문 닫힘(녹음, 낮게 거름) + 걸쇠 '착'(녹음) + 사슬 짧게. 작다(싸움 시작 신호)."""
+    s, st = SEEDS[v], ST[v]
+    return mix(0.5,
+               (L('armored-hatch-latch-dogs-engage', s, st, dur=0.16, hp=200, fout=0.07), 0.0, 0.8),
+               (L('room-door-slam', s, st, dur=0.4, hp=160, lp=2500, fout=0.2), 0.0, 0.3),
+               (L('checkpoint-gate-stamped-shut', s, -2 + st, dur=0.15, hp=300, fout=0.06), 0.035, 0.4),
+               (L('chain-rattle-short', s, -4 + st, start=0.05, dur=0.25, hp=600, fout=0.15), 0.05, 0.25))
 
 
 # ======================= 굽기 =======================

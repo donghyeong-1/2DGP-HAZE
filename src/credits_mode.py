@@ -56,7 +56,7 @@ CREDITS = [
     ('line', '타일·이펙트·HUD - 코드로 직접 그림 (code-drawn)'),
     ('gap', ''),
     ('head', '소리'),
-    ('line', '효과음 288종 · 배경음악 12곡'),
+    ('line', '효과음 291종 · 배경음악 12곡'),
     ('line', '효과음: ElevenLabs Sound Effects (elevenlabs.io) · 일부 코드 합성'),
     ('small', 'ElevenLabs 무료 플랜 원본(비상업)을 길이·크기만 다듬음 · 나머지는 코드 합성'),
     ('small', '최종 보스·원형의 검 효과음 재료 - lumina-sfx 녹음 레시피 (CC0 녹음 · Lumina Open Game Audio License)'),

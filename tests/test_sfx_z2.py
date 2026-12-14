@@ -42,6 +42,8 @@ def _calls():
         out |= set(re.findall(r"play_new\('((?:origin|n1|n2|z2)_[a-z0-9_]+)'", text))
         if "'n2_cutin_short'" in text:                                       # n2_fx: play_new('n2_cutin' if full else 'n2_cutin_short')
             out.add('n2_cutin_short')
+    stage = open(os.path.join(ROOT, 'src', 'stage.py'), encoding='utf-8').read()     # Z2-fix: 문 소리는 stage가 부른다
+    out |= set(re.findall(r"'(z2_door_[a-z_]+)'", stage))
     return out
 
 
@@ -105,7 +107,7 @@ def test_frequent_new_sounds_vary_and_are_limited():
     import make_sfx_z2 as Z
     for n, s in Z.SOUNDS.items():
         if s['variants'] == 3:
-            assert n in config.SFX_VARIANTS_S5, n
+            assert n in config.SFX_VARIANTS_S5 or config.SFX_VARIANTS_Z2.get(n) == 3, n
             xs = [_read(os.path.join(V6, f + '.wav')) for f in Z.file_names(n)]
             for i in range(3):
                 for j in range(i + 1, 3):
@@ -303,13 +305,84 @@ def test_sfx_room_lists_new_names_and_v_goes_to_the_old_synth():
     cats = dict(sfx_mode.catalog())
     sfx_mode._catalog = None
     for n in _man()['z2_names']:
-        if not n.startswith('b1_'):                                             # b1_*은 주인공 무기 소리 (제자리 그대로)
+        if n.startswith('z2_door'):                                               # Z2-fix: 문 소리는 '문' 종류
+            assert n in cats['문'], n
+        elif not n.startswith('b1_'):                                           # b1_*은 주인공 무기 소리 (제자리 그대로)
             assert n in cats['N-00 원형'], n
     sfx_mode._order_cache.clear()
     assert sfx_mode.listen_order('origin_fan') == ['v6', 'v6s5']
     assert sfx_mode.listen_order('z2_hurt') == ['v6']
     sfx_mode._order_cache.clear()
     assert abs(assets.sfx_gain('origin_fan', 'v6s5') - config.SFX_V6_LEVEL) < 1e-9
+
+
+
+# ======================= Z2-fix (12/15): 문 =======================
+def _stage_plays(fn):
+    """test_stage의 손으로 짠 배치에서 fn(stage, player)를 돌리며 난 효과음 이름(play_sound 첫 인자)을 모은다."""
+    import test_stage as ts
+    got = []
+    real = assets.play_sound
+    assets.play_sound = lambda name: got.append(name)
+    try:
+        stage, p = ts.make_stage()
+        got.clear()
+        fn(ts, stage, p, got)
+    finally:
+        assets.play_sound = real
+    return got
+
+
+def test_door_sounds_follow_the_bars():
+    """사용자(12/15) "문 열릴 때 소리도 추가해줘": 방을 깨 창살이 부서지는 프레임에 door_open(보스·관문 방, 그 방을 깨서
+    황금방이 열리면 door_open_heavy), 싸울 방에 들어서 문이 잠기는 프레임에 door_close. 같은 소리가 연달아 나지 않는다."""
+    def run(ts, stage, p, got):
+        ts.go(stage, p, 'R')                                                    # 허브: 들어서면 잠긴다
+        assert stage.room.locked and got.count('z2_door_close') == 1, got
+        got.clear()
+        for _ in range(400):
+            ts.kill_all()
+            before = stage.room.locked
+            stage.update()
+            if before and not stage.room.locked:
+                break
+        assert not stage.room.locked
+        assert got.count('z2_door_open') == 1 and 'z2_door_close' not in got, got   # 열리는 바로 그 프레임에 한 번
+        got.clear()
+        ts.at_door(stage, p, 'L')                                               # 깬 방을 오가도 잠기지 않으니 소리 없음
+        ts.at_door(stage, p, 'R')
+        assert 'z2_door_close' not in got and 'z2_door_open' not in got, got
+    _stage_plays(run)
+    src = open(os.path.join(ROOT, 'src', 'stage.py'), encoding='utf-8').read()
+    i = src.index('effects.doors_open(self.room)')
+    assert "'z2_door_open_heavy' if" in src[i:i + 3000]                            # 보스·관문·황금방은 무겁게
+    assert config.SFX_VARIANTS_Z2.get('z2_door_open') == 3 and config.SFX_VARIANTS_Z2.get('z2_door_close') == 3
+    assert config.SFX_VARIANTS_Z2.get('z2_door_open_heavy') == 2
+    seq = [assets.variant_of('z2_door_open') for _ in range(30)]
+    assert all(a != b for a, b in zip(seq, seq[1:])) and len(set(seq)) == 3, seq
+
+
+def test_door_sounds_are_quiet_and_leave_the_low_end_to_the_last_kill():
+    """문 열림은 방의 마지막 적 소리(kill_last, 깊은 일격+종)와 같은 순간에 난다: 그보다 6dB 넘게 작고, 저역(<120Hz)은 kill_last보다
+    적게(뭉개지지 않게), 0.6~1.0초. 닫힘은 더 작다. 창살 조각이 떨어지는 0.2~0.6초에도 소리가 이어진다."""
+    import make_sfx_e4 as E4
+    import sfx_metrics as M
+    man = _man()['sounds']
+    kl = E4.metrics(_read(os.path.join(V6, 'kill_last.wav')))
+    for n in ('z2_door_open', 'z2_door_open_heavy', 'z2_door_close'):
+        e = man[n]
+        assert e['origin'] in Z2_ORIGINS and n in _man()['z2_names'], n
+        assert any('lumina_z2' in s for s in e['sources']), n
+        for f in e['files']:
+            x = _read(os.path.join(V6, f + '.wav'))
+            m, q = E4.metrics(x), M.measure(x)
+            assert q['loud_db'] <= kl['loud'] - 6 and q['lead_ms'] <= 1.0, (f, q)
+            assert m['sub'] < kl['sub'], (f, m['sub'], kl['sub'])
+            if n != 'z2_door_close':
+                assert 0.6 <= len(x) / 44100 <= 1.0, f
+                env = _env(x)
+                assert env[int(0.2 / 0.005):int(0.6 / 0.005)].max() > env.max() * 0.25, f
+    assert man['z2_door_close']['target'] < man['z2_door_open']['target'] < man['z2_door_open_heavy']['target']
 
 
 if __name__ == '__main__':

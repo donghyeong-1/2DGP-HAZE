@@ -449,6 +449,8 @@ class Stage:
             import practice
             practice.spawn_dummies(self)
         self.room.locked = self.enemy_count() > 0 and kind != 'practice'   # 연습장은 잠그지 않는다 (남은 적 칩도 안 뜬다)
+        if self.room.locked and self.room.links:
+            assets.play_new('z2_door_close')               # Z2-fix: 문에 붉은 쇠창살이 내려와 잠기는 '철커덩'
 
     def _spawn_gatekeeper(self):
         """관문 방: 정예 전투 대신 문지기가 보스로 선다 (B 칸, 없으면 방 오른쪽)."""
@@ -852,6 +854,8 @@ class Stage:
             self.challenge = None
             if before > 0 and self.gold_rooms_left() == 0 and any(self.type_of(c) == 'gold' for c in self.layout):
                 self._say('모든 전투방을 클리어했습니다. 황금방이 열렸습니다')
+            if self.room.links:                    # Z2-fix: 창살이 부서지는 그림(위 doors_open)과 같은 프레임. 보스·관문 방, 황금방이 열리면 무겁게
+                assets.play_new('z2_door_open_heavy' if self.type_of(self.coord) in END_TYPES or (before > 0 and self.gold_rooms_left() == 0) else 'z2_door_open')
             self._update_door_texts()
         self._tick_pending_reward(dt)
         if self.type_of(self.coord) in END_TYPES and self.coord in self.cleared and not self.finished:

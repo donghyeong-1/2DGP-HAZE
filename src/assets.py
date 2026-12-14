@@ -358,7 +358,7 @@ _variant_rng = __import__('random').Random(5)
 def variant_of(name):
     """자주 나는 소리는 3버전을 차례로 돌린다 (같은 소리가 기관총처럼 반복되지 않게, 직전과 늘 다르다). 그 밖의 소리는 그대로."""
     import config
-    n = config.SFX_VARIANT_COUNT.get(name)
+    n = config.SFX_VARIANT_COUNT.get(name) or getattr(config, 'SFX_VARIANTS_Z2', {}).get(name)
     if n:                                       # S3 발소리: 변주 n개 가운데 직전과 다른 것을 무작위로
         last = _variant_turn.get(name)
         k = _variant_rng.choice([i for i in range(n) if i != last])

@@ -27,6 +27,7 @@ MOVE_EACH = 160           # '왼쪽·오른쪽': 땅 위에서 그쪽으로 간 
 ENHANCE_GAUGE = 80        # 강화 단계에서 채워 주는 게이지
 SECOND_WEAPON = 'pistol'  # 교체 단계에서 둘째 칸에 주는 무기 (장전 단계를 보이려고)
 SKIP_PAD_BUTTON = 'back'
+PAD_RELOAD = 'R스틱 누르기'   # 패드 장전: 같은 단계 묶음의 '겨누기 R스틱'과 헷갈리지 않게
 
 # (id, 이름, 키 토큰들, 한 줄 설명, 다시 짚는 줄, [(칸 id, 칸 이름)], 이 무기를 들었을 때만)
 # 키 토큰: keybinds 동작 id, 또는 'attack'(좌클릭·X), 'aim'(마우스·R스틱), 'rclick'(우클릭, 패드에는 없음)
@@ -34,29 +35,33 @@ STEPS = (
     ('move', '이동', ('left', 'right'), '좌우로 움직입니다',
      '키를 누르고 있으면 그쪽으로 걷습니다', (('move_l', '왼쪽'), ('move_r', '오른쪽')), None),
     ('jump', '점프', ('jump',), '길게 누르면 높이 뜨고, 공중에서 한 번 더 뜁니다',
-     '점프 키를 끝까지 누르고, 떠 있을 때 한 번 더', (('jump_high', '높이 뛰기'), ('jump_double', '2단 점프')), None),
-    ('dash', '대시', ('dash', 'rclick'), '대시하는 동안은 맞지 않습니다',
+     '점프 키를 끝까지 누른 뒤, 떠 있을 때 한 번 더 누르세요', (('jump_high', '높이 뛰기'), ('jump_double', '2단 점프')), None),
+    ('dash', '대시', ('dash', 'rclick'), '대시하는 동안은 맞지 않고 적을 뚫고 지나갑니다',
      '허수아비 바로 앞에서 그 너머로 대시하세요', (('dash_through', '허수아비 뚫고 지나가기'),), None),
     ('attack', '공격', ('aim', 'attack'), '겨눈 쪽으로 공격합니다',
      '허수아비 쪽을 겨누고 누르세요', (('hit3', '허수아비 세 번 치기'),), None),
     ('combo', '연타·차징', ('attack',), '이어 치면 3타까지, 꾹 누르면 차징 공격입니다',
-     '박자 맞춰 세 번, 그다음 누른 채 기다리세요', (('combo3', '3타'), ('charge', '차징 공격')), None),
+     '박자에 맞춰 세 번 친 뒤, 누른 채로 기다리세요', (('combo3', '3타'), ('charge', '차징 공격')), None),
     ('air', '공중 공격', ('jump', 'attack', 'aim'), '공중에서 공격하고, 아래를 겨누면 내려찍습니다',
-     '뛰어서 공격, 다시 뛰어 발밑을 겨누고 공격', (('air', '공중 공격'), ('plunge', '내려찍기')), None),
-    ('enhance', '강화', ('enhance', 'attack'), '게이지 25%를 써서 다음 공격을 강화합니다',
+     '뛰어서 공격한 뒤, 다시 뛰어 발밑을 겨누고 누르세요', (('air', '공중 공격'), ('plunge', '내려찍기')), None),
+    ('enhance', '강화', ('enhance', 'attack'), f'게이지 {config.ENHANCE_COST}%를 써서 다음 공격을 강화합니다',
      '강화 키를 누른 뒤 허수아비를 치세요', (('enh_use', '강화'), ('enh_hit', '강화 공격')), None),
-    ('swap', '무기 교체', ('swap', 'weapon1', 'weapon2'), '무기를 바꾸는 순간 교체기가 나갑니다',
-     '둘째 칸에 쌍권총이 들어왔습니다', (('swap', '쌍권총으로 교체'),), None),
+    ('swap', '무기 교체', ('swap', 'weapon1', 'weapon2'), '둘째 칸에 쌍권총을 넣었습니다. 바꾸면 교체기가 나갑니다',
+     '왼쪽에 보이는 키로 쌍권총을 드세요', (('swap', '쌍권총으로 교체'),), None),
     ('reload', '장전', ('reload',), '쌍권총은 장전 키로 탄창을 미리 채웁니다',
      '쌍권총을 든 채로 누르세요', (('reload', '장전'),), 'pistol'),
     ('potion', '물약', ('potion',), '물약을 마시면 체력이 찹니다',
      '화면 왼쪽 위 체력 아래의 병이 물약입니다', (('potion', '물약 마시기'),), None),
-    ('pickup', '줍기', ('interact',), '진열대 앞에서 상호작용 키로 줍고 말을 겁니다',
-     '진열대 가까이 가서 누르세요', (('pickup', '물약 줍기'),), None),
+    ('pickup', '줍기', ('interact',), '진열대 앞에서 누르면 줍습니다. 사람에게 말을 걸 때도 씁니다',
+     '물약이 놓인 진열대 앞으로 가서 누르세요', (('pickup', '물약 줍기'),), None),
 )
 IDS = tuple(s[0] for s in STEPS)
 FINISH_TITLE = '조작 익히기를 마쳤습니다'
 FINISH_LINE = '은신처로 돌아갑니다'
+FINISH_AGAIN = "다시 하려면 타이틀이나 연습 메뉴에서 '조작 익히기'를 선택하세요"
+PICKUP_DESC = '물약 한 병을 채웁니다'    # 줍기 단계의 진열대 설명 (보통 물약 설명의 '(정비방 전용)'은 이 방과 맞지 않는다)
+CLEAR_SOUND = 'ui_select'                # 단계의 칸이 다 찼을 때 (칸 하나는 ui_value)
+CLEAR_MARK = '완료'                      # 단계의 칸이 다 찼을 때 머리 줄 끝에 붙는 표시
 SKIP_LABEL = '건너뛰기'
 
 current = None            # 지금 진행 중인 Drill (없으면 None). play_mode·tutorial·practice가 본다
@@ -72,6 +77,8 @@ def key_label(token):
         return 'R스틱' if pad else '마우스'
     if token == 'rclick':
         return None if pad else '우클릭'
+    if token == 'reload' and pad:
+        return PAD_RELOAD
     return keybinds.label(token, first=True)
 
 
@@ -197,6 +204,8 @@ class Drill:
         self._move = [0.0, 0.0]
         self._last_x = p.x
         self._hits0 = practice.hits
+        self._combo_prev = getattr(w, 'combo', 0)
+        self._combo_run = 0
         if sid == 'enhance':
             practice.set_gauge(p, ENHANCE_GAUGE)
         elif sid == 'swap':
@@ -222,6 +231,7 @@ class Drill:
         x = int(min(max(x, config.TILE * 3), room.width - config.TILE * 3)) // 2 * 2
         ped = Pedestal(x, config.TILE * 2, 'heal', 'gold')
         ped.player, ped.slot = p, -1
+        ped.desc_text = PICKUP_DESC
         self.pedestal = ped
         self.stage.pedestals.append(ped)
         game_world.add_object(ped, game_world.LAYER_TILES)
@@ -243,11 +253,16 @@ class Drill:
 
     # ----- 알아채기 -----
     def note(self, goal):
-        """칸 하나를 채운다 (이번 단계의 칸일 때만)."""
+        """칸 하나를 채운다 (이번 단계의 칸일 때만). 마지막 칸이면 단계 완료 소리."""
         if goal in {g for g, _n in self.goals()} and goal not in self.got:
             self.got.add(goal)
             import assets
-            assets.play_sound('ui_value')
+            assets.play_sound(CLEAR_SOUND if self.cleared() else 'ui_value')
+
+    def cleared(self):
+        """이번 단계의 칸이 다 찼는가 (다음 단계로 넘어가기 전 STEP_HOLD초 동안 True)."""
+        goals = {g for g, _n in self.goals()}
+        return bool(goals) and goals <= self.got
 
     def observe(self):
         """플레이어·무기의 지금 상태를 보고 이번 단계의 칸을 채운다."""
@@ -280,7 +295,14 @@ class Drill:
             if practice.hits - self._hits0 >= 3:
                 self.note('hit3')
         elif sid == 'combo':
-            if getattr(w, 'combo', 0) >= 3:
+            combo = getattr(w, 'combo', 0)
+            if combo != self._combo_prev:                   # 이 단계에서 휘두른 것만 센다 (앞 단계에서 이어진 연타는 빼고)
+                if combo == self._combo_prev + 1 and self._combo_run > 0:
+                    self._combo_run += 1
+                else:
+                    self._combo_run = 1 if combo else 0
+                self._combo_prev = combo
+            if self._combo_run >= 3:
                 self.note('combo3')
             if w.last_kind == 'charge':
                 self.note('charge')
@@ -290,16 +312,22 @@ class Drill:
             if w.last_kind in ('plunge', 'charge_plunge'):
                 self.note('plunge')
         elif sid == 'enhance':
-            if p.gauge.enhance_level > 0:
+            if p.gauge.enhance_level > 0 and 'enh_use' not in self.got:
                 self.note('enh_use')
-            if w.last_enhanced and 'enh_use' in self.got:
-                self.note('enh_hit')
+                self._hits0 = practice.hits
+            if w.last_enhanced and 'enh_use' in self.got and practice.hits > self._hits0:
+                self.note('enh_hit')                        # 강화한 공격이 허수아비에 맞았다 (허공은 세지 않는다)
+            if p.gauge.enhance_level == 0 and p.gauge.value < config.ENHANCE_COST:
+                practice.set_gauge(p, ENHANCE_GAUGE)        # 헛되이 써도 다시 할 수 있게
         elif sid == 'swap':
             if getattr(p.weapon, 'weapon_id', None) == SECOND_WEAPON:
                 self.note('swap')
         elif sid == 'reload':
             if getattr(w, 'reloading', False):
-                self.note('reload')
+                if w.ammo > 0:                              # 다 쏴서 저절로 하는 장전(탄 0)은 장전 키가 아니다
+                    self.note('reload')
+            elif getattr(w, 'weapon_id', None) == 'pistol' and w.ammo >= config.PISTOL_MAG:
+                w.ammo = 2                                  # 탄창이 가득하면 장전 키가 듣지 않는다
         elif sid == 'potion':
             if p.potions < self._potions0:
                 self.note('potion')
@@ -332,7 +360,7 @@ class Drill:
         import items
         if not items.can_take(p, ped.item_id):
             return False
-        text = items.describe(p, ped.item_id)
+        text = getattr(ped, 'desc_text', None) or items.describe(p, ped.item_id)
         items.apply(p, ped.item_id)
         ped.gone = True
         if self.stage.on_pickup:
@@ -364,8 +392,7 @@ class Drill:
                 self.want_exit = True
             return
         self.observe()
-        goals = {g for g, _n in self.goals()}
-        if goals and goals <= self.got:
+        if self.cleared():
             if self.hold <= 0:
                 self.hold = STEP_HOLD
             else:
@@ -388,9 +415,13 @@ class Drill:
         if s is None:
             return '', '', None
         head = f'{self.index + 1} / {self.visible_steps()}   {s[1]}'
-        return head, s[3], (s[4] if self.reminded else None)
+        if self.cleared():
+            head += '   ' + CLEAR_MARK
+        return head, s[3], (s[4] if self.reminded and not self.cleared() else None)
 
     def draw(self):
+        """화면 위 가운데 안내 카드. 바탕은 불투명(H1 HUD 판과 같은 가는 선 + 어두운 바탕, 뒤가 비치지 않게).
+        단계의 칸이 다 차면 테두리가 인광색으로 바뀌고 머리 줄 끝에 '완료'가 붙는다."""
         import game_world
         if game_world.quiet or self.want_exit:
             return
@@ -401,15 +432,17 @@ class Drill:
         head, line, remind = self.lines()
         W = config.SCREEN_W
         w = self.CARD_W
-        h = 150 if remind else 120
+        h = 150 if (remind or self.finished) else 120
         x, top = (W - w) // 2, self.CARD_TOP
         y = top - h
-        kit.hud_panel('panel', x, y, w, h)
-        if self.finished:                                   # 마침: 큰 줄 하나와 그 아래 작은 줄 (건너뛰기는 숨긴다)
-            kit.text(W // 2, top - 52, line, mm.PH if mist else (236, 240, 246), center=True)
-            kit.text(W // 2, top - 100, remind, mm.PH_SOFT if mist else kit.FAINT, small=True, center=True)
+        done = self.cleared()
+        kit.hud_panel('panel', x, y, w, h, 'ph' if (done or self.finished) and mist else 'line', alpha=1.0)
+        if self.finished:                                   # 마침: 큰 줄 하나와 그 아래 작은 줄 둘 (건너뛰기는 숨긴다)
+            kit.text(W // 2, top - 46, line, mm.PH if mist else (236, 240, 246), center=True)
+            kit.text(W // 2, top - 90, remind, mm.PH_TEXT if mist else (205, 215, 235), small=True, center=True)
+            kit.text(W // 2, top - 122, FINISH_AGAIN, mm.PH_SOFT if mist else kit.FAINT, small=True, center=True)
             return
-        kit.text(x + 30, top - 28, head, mm.PH_SOFT if mist else kit.FAINT, small=True)
+        kit.text(x + 30, top - 28, head, (mm.PH if done else mm.PH_SOFT) if mist else kit.FAINT, small=True)
         gx = x + w - 30
         for gid, name in reversed(self.goals()):            # 오른쪽 위: 칸 (찬 칸은 밝게)
             on = gid in self.got
@@ -429,8 +462,9 @@ class Drill:
         kit.text(kx, ky + 15, line, mm.PH if mist else (236, 240, 246))
         if remind:
             kit.text(x + 30, ky - 30, remind, mm.PH_SOFT if mist else kit.FAINT, small=True)
-        # 건너뛰기: 화면 아래 가운데에 늘
-        label = skip_label()
+        if done:                                            # 넘어가는 동안은 화면 아래 줄을 비운다 (얻은 띠와 겹치지 않게)
+            return
+        label = skip_label()                                # 건너뛰기: 화면 아래 가운데에 늘
         total = max(34, assets.text_width(label, True) + 16) + 10 + assets.text_width(SKIP_LABEL, True)
         sx = (W - total) // 2
         kw = _keycap(sx, 34, label)

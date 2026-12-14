@@ -46,7 +46,7 @@ def start():
 
 def test_texts_fit_one_line():
     import drill_ask_mode
-    texts = [drill.FINISH_TITLE, drill.FINISH_LINE, drill.SKIP_LABEL,
+    texts = [drill.FINISH_TITLE, drill.FINISH_LINE, drill.FINISH_AGAIN, drill.PICKUP_DESC, drill.SKIP_LABEL,
              drill_ask_mode.QUESTION, drill_ask_mode.DETAIL, drill_ask_mode.LATER]
     for s in drill.STEPS:
         texts += [s[1], s[3], s[4]] + [n for _g, n in s[5]]
@@ -212,6 +212,7 @@ def test_keys_follow_pad_and_rebinding():
         assert drill.key_labels(steps['attack'][2]) == ['R스틱', 'X']
         assert drill.key_labels(steps['dash'][2]) == ['B']                # 패드에는 우클릭이 없다
         assert drill.key_labels(steps['swap'][2]) == ['LB']               # LB 셋은 하나로
+        assert drill.key_labels(steps['reload'][2]) == [drill.PAD_RELOAD]  # 겨누는 R스틱과 헷갈리지 않게 '누르기'
         assert drill.skip_label() == 'Back'
     finally:
         input_device.reset()
@@ -225,6 +226,186 @@ def test_reload_step_only_with_pistol():
         d.next_step()
     d.next_step()                                         # 파이프를 든 채로
     assert d.step_id() == 'potion'
+
+
+# ----- T4-fix (12/15): 사용자 "약한 곳 모두 수정" -----
+def goto(d, sid):
+    while d.step_id() != sid:
+        d.next_step()
+
+
+class no_canvas:
+    """창 없이 그리기 함수를 돌린다: 글자·판·그림을 그리지 않고 글자와 판의 불투명도만 적어 둔다."""
+    def __enter__(self):
+        import assets
+        import hud_kit
+        import mist_menu
+        from types import SimpleNamespace
+        self.texts, self.alphas = [], []
+        self.saved = [(assets, n, getattr(assets, n)) for n in ('text_width', 'draw_rect_color', 'image', 'draw_image')]
+        self.saved += [(hud_kit, n, getattr(hud_kit, n)) for n in ('text', 'hud_panel', 'keycap')]
+        self.saved += [(mist_menu, n, getattr(mist_menu, n)) for n in ('frame', 'keycap')]
+        assets.text_width = lambda s, small=False, *a, **k: 10 * len(s)
+        assets.draw_rect_color = lambda *a, **k: None
+        assets.image = lambda *a, **k: SimpleNamespace(w=32, h=32)
+        assets.draw_image = lambda *a, **k: None
+        hud_kit.text = lambda x, y, s, *a, **k: self.texts.append(s)
+        hud_kit.hud_panel = lambda kind, x, y, w, h, tone='line', alpha=hud_kit.HUD_WELL_ALPHA: self.alphas.append(alpha)
+        hud_kit.keycap = mist_menu.keycap = lambda x, y, label, *a, **k: self.texts.append(label) or 40
+        mist_menu.frame = lambda *a, **k: None
+        return self
+
+    def __exit__(self, *exc):
+        for mod, n, f in self.saved:
+            setattr(mod, n, f)
+
+
+def test_wrong_inputs_never_advance():
+    """단계마다 틀린 조작(다른 키, 너무 일찍 뗌, 허수아비가 없는 쪽으로 공격)으로는 칸이 차지 않는다."""
+    p, bot = start()
+    d = drill.current
+    player = p.player
+
+    def away():                                           # 허수아비 반대쪽(왼쪽 빈 곳)을 겨눈다 (다음 프레임에 들어간다)
+        bot.aim = (player.x - 500, player.y + 60)
+        bot.frame(1)
+
+    goto(d, 'jump')
+    bot.tap('jump', frames=3, after=40)                   # 짧게 한 번: 높이도 2단도 아니다
+    bot.land()
+    assert not d.got, d.got
+    goto(d, 'dash')
+    bot.walk_to(bot.dummy_x() - 170)
+    bot.aim = (player.x - 400, player.y + 60)
+    bot.frame(1)                                          # 겨눈 곳은 다음 프레임에 들어간다
+    bot.tap('dash', frames=2, after=30)                   # 허수아비 반대쪽으로 대시
+    bot.walk_to(bot.dummy_x() - 600)
+    bot.aim = (player.x + 400, player.y + 60)
+    bot.frame(1)
+    bot.tap('dash', frames=2, after=30)                   # 너무 멀리서: 닿기 전에 멈춘다
+    assert not d.got, d.got
+    goto(d, 'attack')
+    bot.walk_to(bot.dummy_x() - 110)
+    away()
+    for _ in range(4):
+        bot.click(hold=3, after=30)
+    assert not d.got, d.got
+    goto(d, 'combo')
+    bot.click(hold=3, after=40)
+    bot.click(hold=8, after=40)                           # 차징이 차기 전에 뗐다
+    assert not d.got, d.got
+    goto(d, 'air')
+    bot.click(hold=3, after=30)                           # 땅에서 친다
+    assert not d.got, d.got
+    goto(d, 'enhance')
+    bot.walk_to(bot.dummy_x() - 110)
+    bot.aim = (bot.dummy_x(), player.y + 60)
+    bot.click(hold=3, after=30)                           # 강화 없이 친다
+    assert not d.got, d.got
+    away()
+    bot.tap('enhance', frames=2, after=6)
+    bot.click(hold=3, after=40)                           # 강화한 공격이 허공으로
+    assert d.got == {'enh_use'}, d.got
+    goto(d, 'swap')
+    bot.tap('weapon1', frames=2, after=20)                # 이미 든 칸
+    bot.tap('reload', frames=2, after=20)
+    assert not d.got, d.got
+    bot.tap('weapon2', frames=2, after=20)
+    assert bot.wait_step('swap', 120) and d.step_id() == 'reload'
+    away()
+    for _ in range(4):                                    # 다 쏴서 저절로 장전되는 것은 장전 키가 아니다
+        bot.click(hold=2, after=14)
+    bot.frame(10)
+    assert not d.got, d.got
+    bot.frame(int(60 * 2.5))                              # 저절로 장전이 끝나 탄창이 가득해도 장전 키로 넘길 수 있다
+    bot.tap('reload', frames=2, after=10)
+    assert bot.wait_step('reload', 120), d.got
+    assert d.step_id() == 'potion'
+    bot.tap('interact', frames=2, after=20)
+    bot.tap('jump', frames=2, after=20)
+    bot.land()
+    assert not d.got, d.got
+    goto(d, 'pickup')
+    bot.tap('interact', frames=2, after=20)               # 진열대에서 멀리
+    assert not d.got, d.got
+
+
+def test_enhance_step_refills_gauge():
+    """강화를 헛되이 써서 게이지가 비용보다 적어져도 다시 채워 준다 (막히지 않는다)."""
+    import config
+    import practice
+    p, _bot = start()
+    d = drill.current
+    goto(d, 'enhance')
+    practice.set_gauge(p.player, config.ENHANCE_COST - 5)
+    _bot.frame(3)
+    assert p.player.gauge.value >= config.ENHANCE_COST
+
+
+def test_step_clear_sound_and_mark():
+    """단계의 칸이 다 차면 확인 소리가 한 번 나고, 카드에 '완료' 표시가 뜬다."""
+    import assets
+    played = []
+    real = assets.play_sound
+    assets.play_sound = lambda name, *a, **k: played.append(name)
+    try:
+        _p, bot = start()
+        d = drill.current
+        bot.do_move()
+        assert d.cleared()
+        assert played.count(drill.CLEAR_SOUND) == 1, played
+        assert d.lines()[0].endswith(drill.CLEAR_MARK)
+        assert bot.wait_step('move', 120)
+        assert not d.cleared()
+    finally:
+        assets.play_sound = real
+
+
+def test_card_is_opaque():
+    """안내 카드의 바탕은 불투명 (뒤의 배경·이펙트가 비치지 않는다)."""
+    _p, _bot = start()
+    with no_canvas() as c:
+        drill.current.draw()
+    assert c.alphas and c.alphas[0] == 1.0, c.alphas
+
+
+def test_pickup_text_fits_drill():
+    """줍기 단계의 진열대·얻은 띠에 '(정비방 전용)' 같은 다른 방 꼬리말이 나오지 않는다."""
+    import play_mode
+    p, bot = start()
+    d = drill.current
+    goto(d, 'pickup')
+    ped = d.pedestal
+    bot.walk_to(ped.x)
+    with no_canvas() as c:
+        ped.draw()
+    assert c.texts and not any('정비방' in t for t in c.texts), c.texts
+    got = []
+    real_pick = play_mode._on_pickup
+    p.stage.on_pickup = lambda item_id, text: got.append(text)
+    try:
+        bot.tap('interact', frames=2, after=10)
+    finally:
+        p.stage.on_pickup = real_pick
+    assert got and '정비방' not in got[0], got
+
+
+def test_texts_follow_tone_rule():
+    """설명 줄은 '~니다', 다시 짚는 줄은 '~세요' 또는 '~니다'로 끝난다 (DECISIONS 문구 말투 규칙)."""
+    for s in drill.STEPS:
+        assert s[3].endswith('니다'), s[3]
+        assert s[4].endswith(('세요', '니다')), s[4]
+
+
+def test_finish_says_where_to_replay():
+    """마침 카드에 다시 하는 곳(타이틀·연습 메뉴)을 한 줄로 알린다."""
+    assert '조작 익히기' in drill.FINISH_AGAIN and len(drill.FINISH_AGAIN) <= drill.TEXT_MAX
+    _p, _bot = start()
+    d = drill.current
+    d.finish()
+    with no_canvas() as c:
+        d.draw()
+    assert drill.FINISH_AGAIN in c.texts and drill.FINISH_TITLE in c.texts, c.texts
 
 
 if __name__ == '__main__':

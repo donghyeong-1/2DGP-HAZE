@@ -60,7 +60,9 @@ def wanted(player, stage):
     g = player.gauge
     out = []
     if name == 'hideout':
-        out.append('move')
+        import drill
+        if not drill.finished_before():            # T4: 조작 익히기를 마친 사람에게는 '조작' 카드를 띄우지 않는다
+            out.append('move')
     else:
         out.append('gauge')
         zone_hint = {'FADE': 'fade', 'AWAKE': 'awake', 'CRITICAL': 'critical'}.get(g.zone)
@@ -92,6 +94,9 @@ class Tutorial:
                 return
             self.current = None
         if not options.show_hints:
+            return
+        import drill
+        if drill.current is not None:              # T4: 조작 익히기 중에는 안내 카드를 띄우지 않는다 (화면 위가 겹친다)
             return
         todo = wanted(player, stage)
         if todo:

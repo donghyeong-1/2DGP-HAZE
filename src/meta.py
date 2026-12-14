@@ -43,7 +43,8 @@ def _default():
     return {'crystals': 0, 'levels': {k: 0 for k in UPGRADES}, 'keeper': False, 'keepsake': None, 'start_weapon': None,
             'start_first': 'pipe',
             'runs': 0, 'escapes': 0, 'best': '', 'hints': [], 'last': None, 'beaten': [],
-            'blades': False, 'blades_out': False}     # W1: 원형의 검을 가졌는가 / 그 검을 들고 나간 판이 아직 끝나지 않았는가
+            'blades': False, 'blades_out': False,     # W1: 원형의 검을 가졌는가 / 그 검을 들고 나간 판이 아직 끝나지 않았는가
+            'drill': None}                            # T4 조작 익히기: None(권한 적 없음) / 'offered'(물었다·건너뛰었다) / 'done'(마쳤다)
 
 
 def reset():
@@ -89,6 +90,8 @@ def load():
     beaten = data.get('beaten', [])
     state['beaten'] = _bosses(beaten)                                # 한 번이라도 쓰러뜨린 보스 (v8 NPC 대사)
     state['last'] = _read_last(data.get('last'))
+    drill = data.get('drill')
+    state['drill'] = drill if drill in ('offered', 'done') else None       # T4: 옛 저장에는 없다
     if state['blades_out']:                       # W1: 들고 나간 판이 끝나지 않은 채 게임이 꺼졌다 = 포기한 판 (잃는다)
         settle_abandoned()
 

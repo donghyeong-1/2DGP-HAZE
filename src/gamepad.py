@@ -119,7 +119,8 @@ def _buttons_table():
             'rb': sdl2.SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, 'start': sdl2.SDL_CONTROLLER_BUTTON_START,
             'dpup': sdl2.SDL_CONTROLLER_BUTTON_DPAD_UP, 'dpdown': sdl2.SDL_CONTROLLER_BUTTON_DPAD_DOWN,
             'dpleft': sdl2.SDL_CONTROLLER_BUTTON_DPAD_LEFT, 'dpright': sdl2.SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
-            'rs': sdl2.SDL_CONTROLLER_BUTTON_RIGHTSTICK}
+            'rs': sdl2.SDL_CONTROLLER_BUTTON_RIGHTSTICK,
+            'back': sdl2.SDL_CONTROLLER_BUTTON_BACK}   # T4: 조작 익히기 건너뛰기 (플레이 동작에는 쓰지 않는다)
 
 
 def read():

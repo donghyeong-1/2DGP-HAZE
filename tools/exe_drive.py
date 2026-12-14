@@ -2,7 +2,7 @@
 
 실행: python tools/exe_drive.py debug    (설정 -> 디버그 모드 -> 원형의 검 쓰기 -> 공격·강화·궁극기 -> F10 N-00)
       python tools/exe_drive.py sweep    (다섯 무기와 네 보스를 한 번씩: 꺼지지 않는지)
-      python tools/exe_drive.py drill    (새 저장: 조작 익히기 권유 -> 처음부터 끝까지)
+      python tools/exe_drive.py drill    (새 저장: 조작 익히기 권유 -> 예 -> 몇 단계 -> F2 건너뛰기, 다시 켜서 권유 없음·타이틀에서 다시)
 사진: shots/review/T4_exe_*.png (게임 창 안쪽, 원래 크기).
 
 - 사용자의 설정·저장 파일을 건드리지 않는다: exe를 USERPROFILE(= 파이썬 expanduser('~'))을 임시 폴더로 바꿔 켠다.
@@ -94,8 +94,8 @@ def hold(name, seconds):
 class Game:
     """켜진 exe 하나. 좌표는 게임의 논리 화면(1920x1080, 아래가 0)으로 받는다."""
 
-    def __init__(self, save=None, start_play=False, tag='run'):
-        self.home = tempfile.mkdtemp(prefix='haze_exe_')
+    def __init__(self, save=None, start_play=False, tag='run', home=None):
+        self.home = home or tempfile.mkdtemp(prefix='haze_exe_')
         if save is not None:
             with open(os.path.join(self.home, '.haze_save.json'), 'w', encoding='utf-8') as f:
                 json.dump(save, f)
@@ -204,7 +204,9 @@ def run_debug():
         g.shot('03_options_relic_slot1')
         tap('esc', after=0.6)
         g.shot('03b_title_back')
-        g.click(960, 439)                                # 게임 시작 버튼 -> 은신처
+        g.click(960, 439)                                # 게임 시작 버튼 -> (새 저장이라) 조작 익히기 권유
+        time.sleep(0.8)
+        tap('esc', after=0.3)                            # 건너뛰기 -> 은신처
         time.sleep(4.0)
         g.shot('04_hideout_blades')
         attack_burst(g, 3)
@@ -250,6 +252,8 @@ def run_ult():
         tap('left', after=0.3)
         tap('esc', after=0.6)
         g.click(960, 439)
+        time.sleep(0.8)
+        tap('esc', after=0.3)                            # 조작 익히기 권유: 건너뛰기
         time.sleep(4.0)
         hold('d', 2.75)                                  # 연습장 표지판까지
         tap('f', after=2.5)
@@ -329,7 +333,55 @@ def run_sweep():
     return errs
 
 
+def run_drill():
+    """새 저장: 게임 시작 -> 권유 창 -> 예 -> 조작 익히기 몇 단계 -> F2 건너뛰기 -> 은신처.
+    같은 저장으로 다시 켜서 권유가 다시 나오지 않는지, 타이틀 '조작 익히기'로 다시 들어가지는지 본다."""
+    home = tempfile.mkdtemp(prefix='haze_exe_')
+    g = Game(tag='drill1', home=home)
+    try:
+        time.sleep(4.0)                                  # 처음 켤 때 '불러오는 중'이 길다
+        g.click(960, 439)
+        time.sleep(1.2)
+        g.shot('20_drill_ask')
+        tap('enter', after=0.3)                          # 예
+        time.sleep(5.0)
+        g.shot('21_drill_step1')
+        hold('d', 0.8)
+        hold('a', 0.8)
+        time.sleep(1.4)
+        g.shot('22_drill_step2')
+        hold('space', 0.45)
+        time.sleep(0.6)
+        tap('space', hold=0.1, after=0.12)
+        tap('space', hold=0.1, after=0.12)
+        time.sleep(1.8)
+        g.shot('23_drill_step3')
+        tap('f2', after=0.3)
+        time.sleep(3.0)
+        g.shot('24_drill_skipped_hideout')
+        print('살아 있음' if g.alive() else '꺼졌다!')
+    finally:
+        err = g.close()
+    g = Game(tag='drill2', home=home)                    # 같은 저장으로 다시
+    try:
+        g.click(960, 439)
+        time.sleep(4.0)
+        g.shot('25_second_start_no_ask')
+        print('살아 있음' if g.alive() else '꺼졌다!')
+    finally:
+        err += g.close()
+    g = Game(tag='drill3', home=home)                    # 타이틀의 '조작 익히기'로 다시
+    try:
+        g.click(960, 439 - 78)
+        time.sleep(5.0)
+        g.shot('26_title_drill_again')
+        print('살아 있음' if g.alive() else '꺼졌다!')
+    finally:
+        err += g.close()
+    return err
+
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'debug'
-    err = {'debug': run_debug, 'ult': run_ult, 'sweep': run_sweep}[what]()
+    err = {'debug': run_debug, 'ult': run_ult, 'sweep': run_sweep, 'drill': run_drill}[what]()
     sys.exit(1 if err.strip() else 0)

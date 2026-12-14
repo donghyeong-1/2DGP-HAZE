@@ -1,9 +1,8 @@
 # 진행상황 (PROGRESS)
 
-마지막 갱신: 2026-12-11 [Claude Code 스킬 설치]
+마지막 갱신: 2026-12-15 [Claude Code T4]
 
 ## 진행 중
-- [Claude Code T4] 설정의 디버그 모드로 원형의 검 쓰기·F10 최종 보스 방, exe 에셋 점검, 조작 익히기 튜토리얼 / src/tutorial*.py, src/practice*.py, src/options*.py, src/meta.py, src/npc_mode.py, src/play_mode.py, src/title_mode.py, src/ui.py, tools/build_exe.py
 
 ## 지금 상태 (2026-11-25, v8 7일 차까지)
 - **한 판의 흐름**: 타이틀 → 은신처(정비사 영구 강화, 보관인, 기록관, 무기 걸이에서 시작 무기 두 칸, 연습장) → 구역 1 슬럼(끝은 중간 보스 문지기) → 구역 2 공장(보스 크래셔) → 구역 3 탑(아크 → 헤이즈 심장) → 탈출 화면 → 크레딧. 죽으면 은신처로 돌아가고 영구 성장만 남는다.
@@ -45,6 +44,7 @@
 
 **완료 (11/20~11/25):** 퀄리티 계획 2단계(정예·안내·게임패드·키 바꾸기·실행 파일·저장 손상 대비), v5(증강 3택·방 보상·새 적 7종·헤이즈 심장·저스트 대시), v7(절차 생성·대시 공격 v2·건틀릿 돌진), v8 1~7일 차(두 칸 자유·각인/격발·교체기, 무기 형태, 띄우기·임팩트 프레임·효과음 방, 갈림길·물결 전투, 큰 방·이벤트 방·장치, 보스 등장씬·문지기·NPC 대사·적 다듬기, 합성 증강·초보자 모드·밸런스 기준). Codex T24~T48 적용.
 **완료 (11/18~11/19):** 기획서 범위 전부(스테이지 3·적 4종·보스 2종·무기 4종·업그레이드 7종 3단계), v4 전부(로그라이트 전환: 은신처·영구 성장·보관인, E 중첩 궁극기 12종·무기별 대시/점프 공격, 균열방, 황금방 잠금), Codex T12~T23 적용, 엔딩 크레딧·접근성 옵션·설정 창, 페이드 공격 버그·달리기 걸음 교대·밝기 수정. 대기 중인 Codex 작업 없음.
+21. [ ] **(12/14 사용자 지시: 디버그 모드로 원형의 검, 조작 튜토리얼 — T4, 브랜치 `donghyeong-1/t4-tutorial-debug`, main에 아직 안 합침)**: 설정 '디버그 모드' → '원형의 검 쓰기', F10 최종 보스, exe 에셋 빼는 목록, 연습장 '조작 익히기' 11단계와 새 저장 권유. **(사용자) 새 저장으로 조작 익히기를 손으로 끝까지 해 보고 단계 길이·글·기준이 맞는지, 게임패드 Back 건너뛰기.** 글 표와 내가 정한 것은 `docs/opus/TASKS.md` T4.
 
 ## 열린 질문
 - **(사용자) B1-fix 확인 (12/11)**: 손으로 해 보지 않았다. ① 대검은 몰린 곳(보스가 있으면 보스)에 떨어진다. 세로 빛 → 0.07초 멈춤 → 꽂힘 순서이고, 궁극기 길이는 1.4 → 1.6초다. ② 공중 검 쏘기 띠는 540x90이고, 여섯 줄기가 띠 폭에 나란히 나간다(`shots/review/B1fix_air_band.png`, 초록 = 판정). ③ 1·2단계 큰 타격에서 청록 안개 폭발 그림과 흰 별 섬광을 뺐다(피해는 같다). 사진은 `shots/review/B1fix_*.png`, 자세한 것은 `docs/opus/TASKS.md` 'B1-fix'.
@@ -596,3 +596,4 @@
 2026-12-11 [Claude Code] N2-fix: 지휘 쪽이 원래 크기 사진으로 고른 다섯 — 오버로드 밝은 순간에 깊이(작은 흰 심·분홍·진홍·짙은 가장자리, 찢긴 불혀·어두운 틈, 흰 면적 첫 장 14.6%), 눈 띠를 PixelLab 눈 가까이 그림(점 2px)·화면 위 1/4·찢긴 가장자리·양옆 빛줄기·눈 뜰 때 번쩍임으로, 오래 꽂힌 검의 불길·심 박동·뽑히기 0.2초 전 밝아짐, 화면 가장자리 붉은 기운을 없애고 닿은 자리에서 번지는 빛·3페이즈 배경 쪽 빛으로(붉은 가장자리는 주인공 신호만), 연출 켬·끔 A-B 프레임 시간(p95 차 +0.12~+0.43ms) / src/n2_fx.py, src/origin.py, src/origin_hazards.py, tools/fx_n2.py, tools/fxkit.py, tools/n2fix_shots.py, tools/n2fix_perf.py, tools/n2fix_burstlook.py, tests/test_n2_fx.py, assets/effects·light/n2-(burst|cutin|cutin-fx|flare), assets/sprites/pixellab/origin_v6/raw_cutin, shots/review/N2fix_*, docs/*
 2026-12-11 [Claude Code] 사용자가 준 Notion 글 모음에서 게임 관련 글 일곱 개를 읽고 pixelfx(픽셀 이펙트 244개, MIT)와 save-systems를 새로 설치, 게임 지침 스킬 11종을 최신본으로 바꿈. pixelfx는 이 PC에서 시트가 뽑히는 것까지 확인(게임에 넣은 것은 없음) / docs/SKILLS.md 10절, docs/PROGRESS.md
 2026-12-14 [Claude Code T4] 묶음 A: 설정 '디버그 모드'(전 테스트 모드) + '원형의 검 쓰기' 줄(빌린 검 = 저장 안 함·잃지 않음), 디버그 모드에서 무기 걸이에 원형의 검, F10 최종 보스 N-00, exe 에셋 목록을 빼는 목록으로(빠져 있던 light·rooms 포함, 만들 때 견주기), 아이콘 hero6, exe 구동 도구 exe_drive(설정→검→강화·궁극기→F10, 다섯 무기·네 보스), 테스트 11개 / src/(options, options_mode, meta, npc_mode, npc, play_mode, ui), tools/(build_exe, exe_drive), tests/(test_t4_debug, test_build, test_options), docs/DECISIONS.md
+2026-12-15 [Claude Code] T4 묶음 B(12/14 밤~12/15): 연습장 '조작 익히기' 11단계(실제 동작으로 칸 채우기, 키 설정·패드 글자, 8초 뒤 다시 짚기, F2·패드 Back 건너뛰기, 마치면 저장 done·은신처), 새 저장에 타이틀 게임 시작에서 한 번 권유(drill_ask_mode), 타이틀·연습 메뉴 '조작 익히기', 마친 사람에게 '조작' 카드 숨김, 연습장 허수아비 반격 버그 고침, 봇 drill_bot·촬영 t4_shots·exe_drive drill, 테스트 14개 / src/(drill, drill_ask_mode, play_mode, title_mode, practice, practice_mode, tutorial, meta, gamepad 1줄), tools/(drill_bot, t4_shots, exe_drive), tests/(test_t4_drill, test_practice, test_options), shots/review/T4_drill_*·T4_exe_2*, docs/(DECISIONS, ASSETS, changes_from_plan, opus/TASKS)

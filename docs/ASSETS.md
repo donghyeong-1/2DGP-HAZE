@@ -73,7 +73,7 @@
 | 단색 점 | `assets/placeholder/px_*.png` | `tools/make_placeholder_assets.py` | 자체 제작 |
 | 폰트 | `assets/fonts/Galmuri11.ttf`, `Galmuri14.ttf` | 갈무리 v2.40.4 (Lee Minseo) | **SIL OFL 1.1** (`assets/fonts/OFL.txt`) |
 
-- 실행 파일 만들기: PyInstaller 6.22.3 (GPL-2.0 + 부트로더 예외: 만든 실행 파일은 우리 라이선스로 배포할 수 있다), `tools/build_exe.py`. 실행 파일에 SDL2 DLL(pysdl2-dll, zlib 라이선스)과 Galmuri 글꼴(OFL, `FONT_LICENSE_OFL.txt`로 같이 넣는다)이 들어간다.
+- 실행 파일 만들기: PyInstaller 6.22.3 (GPL-2.0 + 부트로더 예외: 만든 실행 파일은 우리 라이선스로 배포할 수 있다), `tools/build_exe.py`. 실행 파일에 SDL2 DLL(pysdl2-dll, zlib 라이선스)과 Galmuri 글꼴(OFL, `FONT_LICENSE_OFL.txt`로 같이 넣는다)이 들어간다. 실행 파일 아이콘은 12-14 T4부터 주인공 그림 `assets/sprites/unified/hero6_idle_1.png`(PixelLab, 위 주인공 줄)를 만들 때 정수 배로 늘려 ico로 굽는다(새 파일은 저장소에 없다).
 - 쓰는 스킬·도구(개발용, 게임에 포함되지 않음)는 `docs/SKILLS.md`에 있다. agent-sprite-forge와 codixel은 MIT, gamedev-skills는 Apache-2.0.
 - 엔딩 크레딧(`src/credits_mode.py`의 `CREDITS`)에 표기한다: Galmuri font by Lee Minseo (SIL OFL 1.1), AI 도구(Claude Code, Codex 내장 이미지 생성(모델명 미제공), PixelLab, Gemini, agent-sprite-forge MIT, ElevenLabs Sound Effects(효과음 원본, 무료 플랜 비상업·출처 표기)), 개발 환경(pico2d, transitions MIT, numpy, Pillow), 효과음 녹음 원본 Kenney CC0, 배경음악(기본 v3는 '코드로 작곡·합성' 한 줄, v2를 고르면 OpenGameArt와 CC-BY 곡의 곡명·작곡가·라이선스), 나머지는 자체 제작. 이 표가 바뀌면 크레딧도 함께 고친다.
 - 게임에서 더는 쓰지 않는 것(기록용으로만 남음): `assets/sprites/unified_legacy/`, `assets/sprites/detailed/`, `assets/concept/`, `assets/presentation_examples/`(발표 자료용).

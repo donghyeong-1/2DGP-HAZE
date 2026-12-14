@@ -151,7 +151,7 @@ def test_menus_have_buttons_that_do_not_overlap():
             for b in menu:
                 if a is not b:
                     assert a.y + a.h <= b.y or b.y + b.h <= a.y, (a.label, b.label)
-    assert [b.key for b in title_mode.MENU] == ['start', 'options', 'credits', 'quit']
+    assert [b.key for b in title_mode.MENU] == ['start', 'drill', 'options', 'credits', 'quit']
 
 
 def test_pause_menu_can_return_to_hideout_with_confirm():

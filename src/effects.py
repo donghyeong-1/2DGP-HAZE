@@ -158,9 +158,10 @@ FLASHY = FLASHY + ('f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l')
 F3_SWAP_F3 = dict(F3_SWAP)                             # F3 때의 바꿔 그리기 (촬영 도구가 'F3 때' 그림을 찍을 때 되돌린다)
 F3FIX_SWAP = {'gk-slam': 'f3-gk-slam2',                # 문지기 내려찍기: 몸(주인공 두 배)에 맞춘 큰 판 (달리는 흙먼지 벽·튀는 돌·바닥 금·굵은 파편)
               'dust-land': 'f3-land-1',                # 착지 먼지 1.5배, 첫 장이 더 밝고, 덩이 가장자리가 깨져 낱알이 섞인다
-              'f3-dash-kick': 'f3-dash-kick2'}         # 대시 출발 먼지 같은 손질
+              'f3-dash-kick': 'f3-dash-kick2',         # 대시 출발 먼지 같은 손질
+              'f3-heal': 'f3-heal2'}                   # 회복: 발밑을 도는 고리 + 몸 바깥으로 오르는 굵은 연두 알갱이 (각성 기운에 묻히지 않게)
 F3_SWAP.update(F3FIX_SWAP)                             # 이 줄을 지우면 F3 그림으로 돌아간다
-F3_SHEETS = F3_SHEETS + ('f3-gk-slam2', 'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2')
+F3_SHEETS = F3_SHEETS + ('f3-gk-slam2', 'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2')
 F3_LAND_STEPS = True                                   # 주인공 착지: 오래 떠 있었을수록(높이 떨어질수록) 먼지가 한 단계씩 크다
 
 

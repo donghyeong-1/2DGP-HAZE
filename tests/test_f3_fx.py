@@ -32,7 +32,8 @@ SIZES = {'f3-dust-land': (128, 44), 'f3-dash-kick': (120, 50), 'f3-puff': (84, 8
          'f3-pillar-s': (80, 62), 'f3-pillar-m': (96, 94), 'f3-pillar-l': (112, 106),
          'f3-burst-in-s': (192, 112), 'f3-burst-in-m': (208, 144), 'f3-burst-in-l': (224, 156),
          'f3-gk-slam2': (440, 230),
-         'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76)}
+         'f3-land-1': (192, 66), 'f3-land-2': (242, 82), 'f3-land-3': (300, 102), 'f3-dash-kick2': (180, 76),
+         'f3-heal2': (124, 160)}
 
 
 def _effects():
@@ -85,7 +86,9 @@ def test_potion_spawns_the_heal_rise():
     p.hp = p.max_hp // 2
     p.potions, p.potion_cool = 1, 0
     assert p.drink_potion()
-    assert any(o.sheet == 'f3-heal' for o in _effects())
+    assert any(o.name == 'f3-heal' and o.sheet == 'f3-heal2' for o in _effects())     # F3-fix: 몸 바깥에서 읽히는 회복
+    w = effects.sheet_info('f3-heal2')['frameSize'][0]
+    assert w > effects.sheet_info('f3-heal')['frameSize'][0]                      # 기운보다 넓게
 
 
 def test_ground_dash_kicks_dust_backwards():

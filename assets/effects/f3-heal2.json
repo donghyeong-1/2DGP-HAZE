@@ -1,0 +1,18 @@
+{
+ "id": "fx/f3-heal2",
+ "frames": 30,
+ "frameSize": [
+  124,
+  160
+ ],
+ "columns": 30,
+ "fps": 30,
+ "loop": false,
+ "pivot": [
+  62,
+  140
+ ],
+ "scale": 2,
+ "duration": 1.0,
+ "source": "tools/make_fx2.py + tools/fxkit.py (code-drawn, numpy, no image model)"
+}

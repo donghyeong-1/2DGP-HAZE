@@ -14,7 +14,7 @@ M = None          # make_fx2 모듈 (register에서 받는다)
 F3_NAMES = ('f3-dust-land', 'f3-dash-kick', 'f3-puff', 'f3-death', 'f3-crate', 'f3-heal', 'f3-gk-slam', 'f3-surge', 'f3-appear',
             'f3-kill-s', 'f3-kill-m', 'f3-kill-l', 'f3-pillar-s', 'f3-pillar-m', 'f3-pillar-l',
             'f3-burst-in-s', 'f3-burst-in-m', 'f3-burst-in-l', 'f3-gk-slam2',
-            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
+            'f3-land-1', 'f3-land-2', 'f3-land-3', 'f3-dash-kick2', 'f3-heal2') + tuple(f'f3-dis-{k}' for k in ('slum', 'rat', 'knight', 'hound', 'guard', 'wraith', 'eye', 'shaman', 'thrower'))
 
 TAU = math.tau
 WHITE = (255, 255, 255)
@@ -426,6 +426,8 @@ def register_fix(mod):
                                _post(_simple(_land2_setup, _land2_draw), _break_edges))
     E['f3-dash-kick2'] = (dict(size=[180, 76], origin=[120, 68], duration=0.45, fps=30, options=dict(ramp='dust', seed=812, ground=0, sc=1.5)),
                           _post(_simple(_kick2_setup, _kick2_draw), _break_edges))
+    E['f3-heal2'] = (dict(size=[124, 160], origin=[62, 140], duration=1.0, fps=30, options=dict(ramp='haze', seed=816, ground=None)),
+                     _simple(_heal2_setup, _heal2_draw))
     for key, (H, W) in WAVE_SIZES.items():
         E[f'f3-pillar-{key}'] = (dict(size=[W * 4 + 8, H + 40], origin=[W * 2 + 4, H + 28], duration=0.6, fps=30,
                                       options=dict(ramp='haze', seed=850 + H, h=H, w=W, ground=None)),
@@ -877,3 +879,79 @@ def _kick2_draw(p, u, R, o, x):
         p.line(-w, 0, 2, 0, (190, 204, 220), 2)
         p.line(-w * 0.55, -1, 1, -1, WHITE, 2)
         p.blob(-2, -2, 3.0 * s * (1.0 if u < 0.04 else 0.7), WHITE, seed=1.9, rough=0.45)
+
+
+# ----- 16. 회복 F3-fix: 각성 기운(청록, 몸에 붙은 불길)에 묻히지 않게 몸 바깥에서 읽히도록 (기준점 = 발밑) -----
+#   발밑을 도는 고리: 밝은 머리가 납작한 타원을 두 바퀴 돌며 꼬리를 끌고, 머리가 지난 자리에서 굵은 알갱이가 솟는다
+#   -> 몸 바깥(기운보다 넓은 자리)으로 굵은 초록 알갱이가 오른다 -> 더하기 표시는 몸 바깥 높이에서 떠오른다.
+#   색은 각성 청록과 갈리는 연두·초록 (노랑은 쓰지 않는다).
+def _lime():
+    return _hex('#ffffff', '#eaffdc', '#b8ff9a', '#7cf06a', '#3cc45a', '#1f8a3c', '#125a28', '#0a3518')
+
+
+HEAL_RX, HEAL_RY, HEAL_TURNS = 32, 8, 2.0
+
+
+def _heal_ang(t, T):
+    """고리 머리의 각도: 고른 빠르기로 돌다가 끝에서 조금 늦춘다 (한쪽에 멎어 일자로 보이지 않게)."""
+    f = min(1.0, t / T)
+    return TAU * HEAL_TURNS * (f - 0.15 * f * f) / 0.85 + 0.3
+
+
+def _heal2_setup(ps, lights, rng, R, o):
+    k = _K()
+    L = _lime()
+    ps.cool_pow = 1.1
+    T = 0.75
+    for i in range(46):                                            # 고리 머리가 지나는 자리에서 솟는 알갱이
+        t = T * i / 46
+        a = _heal_ang(t, T)
+        x0, y0 = math.cos(a) * HEAL_RX, math.sin(a) * HEAL_RY - 2
+        ps.spawn(k['FLAME'], x0, y0, rng.range(-8, 8), -rng.range(50, 130), rng.range(0.3, 0.55), rng.range(1.2, 2.0),
+                 delay=t, ramp=L[1:7])
+    for side in (-1, 1):                                           # 몸 바깥으로 오르는 굵은 알갱이
+        for _ in range(12):
+            ps.spawn(k['FLAME'], side * rng.range(20, 34), -rng.range(0, 30), side * rng.range(0, 14), -rng.range(80, 170),
+                     rng.range(0.4, 0.7), rng.range(1.3, 2.2), delay=rng.range(0.05, 0.55), ramp=L[1:7])
+    for _ in range(30):
+        x0 = rng.pick((-1, 1)) * rng.range(18, 38)
+        ps.spawn(k['EMBER'], x0, -rng.range(0, 40), rng.range(-14, 14), -rng.range(60, 150), rng.range(0.5, 0.85), 1.0,
+                 delay=rng.range(0.0, 0.6), ramp=[L[5], L[4], L[3], L[2], WHITE])
+    lights.add(0, -2, 44, (124, 240, 120), 90, 0.5)
+    lights.add(0, -40, 50, (100, 220, 110), 45, 0.9)
+
+
+HEAL_PLUS = ((-36, -40, 0.1), (34, -58, 0.24), (-30, -78, 0.38), (38, -88, 0.5))
+
+
+def _heal2_draw(p, u, R, o, x):
+    L = _lime()
+    T = 0.75
+    if u < T + 0.2:                                                # 도는 고리 (머리 + 꼬리)
+        fade = 1.0 if u < T else max(0.0, 1 - (u - T) / 0.2)
+        head = _heal_ang(u, T)
+        n = 22
+        for i in range(n):
+            a = head - i * 0.14
+            f = 1 - i / n
+            r = (2.2 * f + 0.6) * fade
+            if r < 0.5:
+                continue
+            c = WHITE if i < 2 else L[2] if i < 7 else L[3] if i < 14 else L[4]
+            p.blob(math.cos(a) * HEAL_RX, math.sin(a) * HEAL_RY - 2, r, c, seed=i * 1.3 + u, rough=0.5)
+        p.glow(math.cos(head) * HEAL_RX, math.sin(head) * HEAL_RY - 2, 10, (184, 255, 154), 70 * fade)
+        p.glow_ring(0, -2, HEAL_RX, 3, (124, 240, 106), 35 * fade, sy=HEAL_RY / HEAL_RX)
+    for px0, py0, t0 in HEAL_PLUS:                                 # 몸 바깥 높이의 더하기
+        t = (u - t0) / 0.5
+        if t < 0 or t > 1:
+            continue
+        y = py0 - 22 * _oe(t)
+        c = WHITE if t < 0.25 else L[2] if t < 0.65 else L[3]
+        arm = 4 if t < 0.6 else 3
+        if t > 0.85 and int(u * 30) % 2:
+            continue
+        p.line(px0 - arm, y, px0 + arm, y, L[5], 4)                # 어두운 테두리 (밝은 방·기운 위에서도 읽히게)
+        p.line(px0, y - arm, px0, y + arm, L[5], 4)
+        p.line(px0 - arm, y, px0 + arm, y, c, 2)
+        p.line(px0, y - arm, px0, y + arm, c, 2)
+        p.glow(px0, y, 7, (124, 240, 106), 50 * (1 - t))

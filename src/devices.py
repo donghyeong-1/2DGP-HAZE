@@ -156,8 +156,7 @@ class Crate:
         self.broken.add(self.key)
         p = self.player
         p.shards += self.shards
-        effects.spawn('puff', self.x, self.y + 30, duration=0.34)
-        effects.spawn('dust-land', self.x, self.y, duration=0.28)
+        effects.spawn('f3-crate', self.x, self.y, duration=0.95)    # F3: 흰 터짐 -> 판자·나뭇조각 -> 흙먼지 -> 조각 알갱이
         effects.float_text(self.x, self.y + 80, f'조각 +{self.shards}', (130, 235, 225))
         effects.add_kick(0, 1, 4)
         assets.play_sound('hit_armor')

@@ -155,7 +155,7 @@ class Dash(_State):
         p.dash_origin = p.center
         p.dash_strike_queued = False
         if p.on_ground:
-            effects.spawn('dust-land', p.x, p.y, duration=0.3)          # 땅에서 출발하면 먼지가 인다
+            effects.spawn('f3-dash-kick', p.x, p.y, flip=p.dash_vec[0] < 0, duration=0.45)   # 땅에서 출발하면 박찬 쪽 반대로 먼지가 차인다 (F3)
         mutations.on_dash_start(p)                                     # W3 '검 거두기'
 
     def do(self, dt):
@@ -606,6 +606,7 @@ class Player(TileBody):
         assets.play_sound('potion')                          # S2-2: 물약 소리 (예전 묶음에는 없어 강화 소리, config.SFX_FALLBACK)
         cx, cy = self.center
         effects.spawn_bloom(cx, cy, (120, 255, 170), big=True, life=0.35, strength=0.6)
+        effects.spawn('f3-heal', self.x, self.y, duration=0.9)          # F3: 발밑 고리 -> 솟는 초록 기운
         effects.float_text(cx, cy + 90, f'+{int(healed)}', (130, 255, 170), big=True)
         return True
 

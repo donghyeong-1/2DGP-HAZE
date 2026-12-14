@@ -252,10 +252,12 @@ class Stage:
         if kind == 'shards':
             n = rng.randint(*mutations.REWARD_SHARDS) * mult
             p.shards += n
+            effects.spawn_absorb(cx, cy + 110, p, n, gauge_orbs=0)       # F3: 조각이 머리 위에서 흩어졌다 몸으로 빨려 든다 (처치 흡수와 같은 연출)
             effects.float_text(cx, cy + 90, f'조각 +{n}', mutations.REWARDS[kind][2])
         elif kind == 'heal':
             n = mutations.REWARD_HEAL * mult
             p.hp = min(p.max_hp, p.hp + n)
+            effects.spawn('f3-heal', p.x, p.y, duration=0.9)            # F3: 회복 보상도 물약과 같은 기운
             effects.float_text(cx, cy + 90, f'체력 +{n}', mutations.REWARDS[kind][2])
         elif kind == 'crystal':
             n = mutations.REWARD_CRYSTALS * mult
@@ -636,7 +638,7 @@ class Stage:
             self.wave_timer = config.WAVE_WARN
             assets.play_sound('warn_low')
             for e in self.waves[0]:
-                effects.spawn('surge', e.x, e.y, duration=0.36)
+                effects.spawn('f3-surge', e.x, e.y, duration=config.WAVE_WARN)   # F3: 바닥에서 헤이즈가 모여 솟는다 (예전 흰 세로줄·고리)
                 effects.spawn_bloom(e.x, e.y + 40, (255, 96, 96), big=True, life=config.WAVE_WARN, strength=0.8)
             return
         self.wave_timer -= dt
@@ -645,7 +647,7 @@ class Stage:
         self.wave_timer = None
         self.wave_index += 1
         for e in self.waves.pop(0):
-            effects.spawn('puff', e.x, e.y + 40, duration=0.3)
+            effects.spawn('f3-appear', e.x, e.y, duration=0.5)          # F3: 헤이즈에서 나타난다 (예전 회색 연기 한 줌)
             game_world.add_object(e, game_world.LAYER_ENEMY)
 
     def _spawn_pedestals(self, coord, kind):

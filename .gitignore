@@ -21,3 +21,5 @@ assets/sfx_src/elevenlabs_e3/*.wav
 assets/sfx_src/elevenlabs_s5/*.wav
 # Z1 N-00 곡 녹음 재료 (lumina-sfx로 굽는다, 다시 굽기: python tools/make_music_origin.py, 출처: tools/music_origin/MATERIALS.md)
 assets/sfx_src/lumina_music/*.wav
+# Z2 lumina-sfx 재료 원본 (tools/make_sfx_z2.py가 없으면 tools/z2/lumina_render.mjs로 다시 굽는다. 라이선스: 소리 묶음으로 재배포 금지)
+assets/sfx_src/lumina_z2/*.wav

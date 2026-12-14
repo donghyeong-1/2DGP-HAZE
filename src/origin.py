@@ -308,8 +308,10 @@ class Blade:
             if BLADE_FX and not self.folded:                   # N2: 돌아가기 시작하면 빛줄기로 접힌다
                 self.folded = True
                 n2_fx.fold(self)
+                assets.play_new('z2_blade_return')                 # Z2: 빛줄기로 접혀 돌아가는 소리
                 if getattr(self, 'pull_at', None):             # 바닥에 꽂혀 있던 검: 뽑힐 때 파편이 딸려 올라온다
                     n2_fx.pull(*self.pull_at)
+                    assets.play_new('z2_blade_pull')               # Z2: 돌에서 뽑히는 소리
                     self.pull_at = None
             hx, hy = o.orbit_pos(self.i)
             self.angle = math.degrees(math.atan2(hy - self.y, hx - self.x)) + 180.0
@@ -319,6 +321,7 @@ class Blade:
                 if BLADE_FX:
                     effects.spawn('origin-blade-dock', self.x, self.y, duration=0.2)     # O4: 몸 둘레 자리에 꽂히는 반짝임
                     n2_fx.reform(self.x, self.y)                                        # N2: 제자리에서 다시 맺힌다
+                    assets.play_new('z2_blade_dock')                                    # Z2: 제자리에 끼워지는 작은 소리
             self._trail(dt, O['blade_return'])
         elif self.mode == 'fly':
             step = math.hypot(self.vx, self.vy) * dt
@@ -650,7 +653,7 @@ class Origin(BossBrain, Enemy):
         if self.hp <= 0 and self.phase == 3:
             self._die()
             return True
-        assets.play_sound('hit_boss_crystal')
+        assets.play_new('z2_hurt', 'hit_boss_crystal')               # Z2: N-00 전용 맞는 소리 (다른 보스는 hit_boss_crystal 그대로)
         return False
 
     def hold(self, seconds):              # 사슬에 걸려도 묶이지 않는다
@@ -673,6 +676,7 @@ class Origin(BossBrain, Enemy):
         p.take_hit(damage, gauge_delta=projectile._gauge_delta(net), source=self)
         if BLADE_FX and open_ and (options.test_mode or p.invuln_left > 0 or p.hp < hp0):
             n2_fx.hero_cut(p, self.x)                                    # N2: 몸 위로 진홍 베인 줄
+            assets.play_new('z2_hero_cut')                               # Z2: 진홍 칼에 베이는 소리 (주인공 맞음 소리 위에)
 
     # ----- 갱신 -----
     def update(self, dt):
@@ -690,6 +694,8 @@ class Origin(BossBrain, Enemy):
             return
         self.room.step_far(dt)
         if self.intro_left > 0:
+            if self.intro_left >= O['intro']:
+                assets.play_new('z2_descend')                     # Z2: 방 위에서 내려오는 2.5초 (끝에 origin_roar)
             self.intro_left = max(0.0, self.intro_left - dt)
             if self.prev is not None and O['intro'] - self.intro_left >= PREV_CLEAR_AT:
                 self._clear_prev()
@@ -1133,6 +1139,7 @@ class Origin(BossBrain, Enemy):
         origin_fx.impact(blade.x, land, 'small')                     # N1: 바닥 금·먼지·불티 (흔들림 포함)
         n2_fx.thorns(blade.x, land)                                  # N2 검 비: 꽂힌 자리의 결정 가시 다발
         assets.play_new('origin_blade_stick', 'hit_crystal')
+        assets.play_new('z2_blade_hum')                              # Z2: 꽂힌 칼이 떨며 우는 낮은 울림
         game_world.add_object(hz.StuckBlade(self, blade, blade.x, land, O['rain_stay'][self.phase - 1]), game_world.LAYER_EFFECT)
 
     # 3. 순간이동 부채 베기: 흩어짐 -> 주인공 곁에 나타남 -> 팔을 뒤로 (부채꼴 예고) -> 여섯 자루가 앞을 쓸어 벤다
@@ -1247,13 +1254,15 @@ class Origin(BossBrain, Enemy):
                 b.go(x + jit, y, 2400.0, a)
             return False
         k = min(1.0, (t - form - warn) / 0.1)
+        if not pd.get('converge'):                                   # Z2: 모여들기 시작할 때 부른다 (맞물리는 '차장'이 파일 0.1초에)
+            pd['converge'] = True
+            assets.play_new('origin_prison', 'chain_latch_heavy')
         for b, (x, y, a) in zip(pd['blades'], pd['spots']):
             b.place(x + (cx - x) * k * 0.82, y + (cy - y) * k * 0.82, a)
         if k >= 1.0 and not pd['closed']:
             pd['closed'] = True
             effects.spawn('origin-prison-close', cx, cy, duration=0.45)
             effects.add_trauma(0.35)
-            assets.play_new('origin_prison', 'chain_latch_heavy')
             p = self.player
             px, py = p.center
             inside = math.hypot(px - cx, py - cy) <= O['prison_r'] - 40

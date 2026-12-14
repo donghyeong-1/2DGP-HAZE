@@ -8,6 +8,8 @@ W3(tools/make_sfx_w3.py)와 같은 길: 전부 코드 합성(numpy), 외부 음�
   python tools/make_sfx_b1.py               (assets/sfx_v6/b1_*.wav 굽기 + assets/sfx_v6/MANIFEST.json에 항목, 'b1_names')
   python tools/make_sfx_b1.py --out <폴더>   (다른 폴더에만, MANIFEST는 건드리지 않는다)
 결정적: 다시 돌리면 같은 파일.
+Z2(2026-12-14): b1_* 9종은 tools/make_sfx_z2.py(묶음 4)가 녹음 재료로 다시 만들었다. 이 도구를 돌리면 B1 합성판으로 되돌아간다
+(예전 판 파일은 assets/sfx_v6_s5에도 있다).
 """
 import argparse
 import json

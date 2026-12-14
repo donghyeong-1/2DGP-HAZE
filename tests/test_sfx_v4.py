@@ -211,7 +211,7 @@ def test_sfx_room_v_cycles_v4_v3_s2_old():
     finally:
         config.SFX_SET = old
     assert sfx_mode.LISTEN_NAMES == {'v6': 'ElevenLabs v6', 'v6e3': 'E3판 v6', 'v6e2': 'E2판 v6', 'v5': '참고 v5', 'v1': '2차 발표 소리', 'v4': '합성 v4', 'v3': '녹음 v3', 'v3s2': 'S2 소리',
-                                     'v2': '예전 소리'}
+                                     'v2': '예전 소리', 'v6s5': 'N-00 S5 합성판'}   # Z2: N-00 소리의 예전 합성판
     sfx_mode.listen = None
 
 

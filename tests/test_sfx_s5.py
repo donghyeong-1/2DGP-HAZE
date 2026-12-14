@@ -75,7 +75,10 @@ def test_every_origin_call_has_its_own_v6_file_and_manifest_entry():
     for n in names:
         assert assets.has_own(n, 'v6'), n
         s = man[n]
-        assert s['origin'] == 's5_synth' and s['sources'] == ['code:tools/make_sfx_s5.py#' + n], n
+        if s['origin'].startswith('z2_'):                                  # Z2 (12/14): 녹음 재료·ElevenLabs 층으로 다시 만듦 (tests/test_sfx_z2.py)
+            assert s['sources'][-1] == 'code:tools/make_sfx_z2.py#' + n and s['s5_origin'] == 's5_synth', n
+        else:
+            assert s['origin'] == 's5_synth' and s['sources'] == ['code:tools/make_sfx_s5.py#' + n], n
         assert s['files'] == S.file_names(n), n
     for n, old in calls:                                                   # 빌린 소리는 표(MANIFEST borrowed)와 같다
         assert man[n]['borrowed'] in ((old,) if old else ('(없음)',)) or old in man[n]['borrowed'], (n, old, man[n]['borrowed'])
@@ -228,7 +231,7 @@ def test_sfx_room_lists_n00_and_credits_count():
     text = ' '.join(t for _, t in credits_mode.CREDITS)
     assert 'n1_qi_slash' in cats['N-00 원형'], cats['N-00 원형']   # N1: 궁극기·검기 소리도 같은 묶음
     assert 'n2_burst' in cats['N-00 원형'], cats['N-00 원형']      # N2: 눈 띠·페이즈·폭발 소리도 같은 묶음
-    assert '효과음 278종' in text                                  # 244 + N1 n1_* 5종 + W3 mut_* 16종 + N2 n2_* 4종 + B1 b1_* 9종
+    assert '효과음 288종' in text                                  # 244 + N1 n1_* 5종 + W3 mut_* 16종 + N2 n2_* 4종 + B1 b1_* 9종 + Z2 z2_* 10종
 
 
 if __name__ == '__main__':

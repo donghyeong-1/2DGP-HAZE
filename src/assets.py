@@ -254,6 +254,8 @@ def sfx_gain(name, sfx_set=None):
     if folder == config.SFX_DIRS['v6e3']:                                   # E4: 남겨 둔 E3판은 그때의 배율(SFX_GAIN_V6_E3)
         g = config.SFX_V6_LEVEL * config.SFX_GAIN_V6_E3.get(name, 1.0)
         return g * config.FOOTSTEP_VOLUME if name == 'step' else g
+    if folder == config.SFX_DIRS.get('v6s5'):                               # Z2: 남겨 둔 N-00 합성판(S5·N1·N2)은 그때처럼 배율 없이
+        return config.SFX_V6_LEVEL
     if folder == config.SFX_DIRS['v6']:                                     # E2 v6(ElevenLabs): v5와 같은 규칙, 제 배율
         g = config.SFX_V6_LEVEL * config.SFX_GAIN_V6.get(name, 1.0)
         return g * config.FOOTSTEP_VOLUME if name == 'step' else g
@@ -371,6 +373,22 @@ def variant_of(name):
 
 sfx_clock = __import__('time').perf_counter     # 소리 수 제한(SFX_LIMIT)의 시계. 창 없는 봇 싸움은 게임 시간으로 바꿔 끼운다
 _recent = {}
+_duck = {}      # Z2: 덕킹이 끝나는 게임 시각 ('until')
+
+
+def duck(name, now=None):
+    """Z2: 큰 N-00 순간(config.SFX_DUCK, 이름 -> 초)이 나면 그동안 자주 나는 작은 N-00 소리(config.SFX_DUCKED, 이름 -> 배율)를
+    줄여 낸다 (폭발·대검 위에 피격·그을음·검 맺힘이 쌓여 깨지지 않게, 큰 순간이 들리게). 이 소리에 곱할 배율을 돌려준다.
+    이미 나고 있는 소리는 그대로 둔다(새로 나는 것만)."""
+    import config
+    now = sfx_clock() if now is None else now
+    hold = config.SFX_DUCK.get(name)
+    if hold:
+        _duck['until'] = max(_duck.get('until', 0.0), now + hold)
+    g = config.SFX_DUCKED.get(name)
+    if g is not None and now < _duck.get('until', 0.0):
+        return g
+    return 1.0
 
 
 def limited(name):
@@ -402,7 +420,7 @@ def play_sound(name):
     wav = sound(name)
     if wav is not None:
         import options
-        wav.set_volume(options.volume(config.SFX_VOLUME * sfx_gain(base), options.sfx_level))   # 설정 크기 x 소리별 균형
+        wav.set_volume(options.volume(config.SFX_VOLUME * sfx_gain(base) * duck(base), options.sfx_level))   # 설정 크기 x 소리별 균형 x 덕킹(Z2)
         wav.play()
 
 

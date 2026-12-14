@@ -1,0 +1,115 @@
+[
+ {
+  "seed": 0,
+  "peak_db": 8.2,
+  "clipped": 2750,
+  "p3_peak_db": 2.62,
+  "n00_peak_db": 0.21,
+  "loudest_t": 25.0,
+  "loudest_sounds": [
+   "accent_awake",
+   "dash",
+   "hit_armor_crystal",
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "orb_absorb",
+   "orb_swoop",
+   "origin_ally_windup",
+   "origin_summon",
+   "step",
+   "swing_1",
+   "swing_2",
+   "swing_3"
+  ],
+  "loud_rms_db": -7.23
+ },
+ {
+  "seed": 1,
+  "peak_db": 4.12,
+  "clipped": 1308,
+  "p3_peak_db": 2.2,
+  "n00_peak_db": 0.21,
+  "loudest_t": 25.0,
+  "loudest_sounds": [
+   "accent_awake",
+   "hit_boss_crystal",
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "n2_phase",
+   "orb_absorb",
+   "origin_roar",
+   "swing_1",
+   "swing_2",
+   "swing_3"
+  ],
+  "loud_rms_db": -9.04
+ },
+ {
+  "seed": 2,
+  "peak_db": 4.8,
+  "clipped": 1847,
+  "p3_peak_db": 2.72,
+  "n00_peak_db": 0.21,
+  "loudest_t": 27.0,
+  "loudest_sounds": [
+   "accent_awake",
+   "hit_boss_crystal",
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "n2_phase",
+   "orb_absorb",
+   "origin_roar",
+   "swing_1",
+   "swing_2",
+   "swing_3"
+  ],
+  "loud_rms_db": -8.94
+ },
+ {
+  "seed": 3,
+  "peak_db": 7.81,
+  "clipped": 2511,
+  "p3_peak_db": 2.34,
+  "n00_peak_db": 0.21,
+  "loudest_t": 21.5,
+  "loudest_sounds": [
+   "accent_awake",
+   "dash",
+   "hit_armor_crystal",
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "orb_absorb",
+   "origin_ally_windup",
+   "step",
+   "swing_1",
+   "swing_2",
+   "swing_3"
+  ],
+  "loud_rms_db": -7.22
+ },
+ {
+  "seed": 4,
+  "peak_db": 7.41,
+  "clipped": 2515,
+  "p3_peak_db": 2.69,
+  "n00_peak_db": 0.21,
+  "loudest_t": 33.5,
+  "loudest_sounds": [
+   "accent_awake",
+   "hit_armor_crystal",
+   "impact_pipe",
+   "impact_pipe_heavy",
+   "land",
+   "mark_1",
+   "orb_absorb",
+   "origin_ally_windup",
+   "origin_pillar_break",
+   "origin_summon",
+   "step",
+   "swing_1",
+   "swing_2",
+   "swing_3"
+  ],
+  "loud_rms_db": -7.21
+ }
+]

@@ -71,6 +71,7 @@ class StuckBlade:
         effects.spawn('origin-blade-hit', self.x, self.y + 40, duration=0.3)
         import n2_fx
         n2_fx.pull(self.x, self.y)                                     # N2: 뽑힐 때 파편·불티가 딸려 올라온다
+        assets.play_new('z2_blade_pull')                               # Z2: 돌에서 뽑히는 소리
         if b.mode == 'stuck':
             b.x, b.y = self.x, self.y + 60
             b.angle = 90.0

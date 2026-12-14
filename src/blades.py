@@ -436,6 +436,15 @@ class Rig:
         for b in self.blades:
             b.snap_home()
 
+    def fade_trails(self, dt):
+        """X1: 세계가 멈춘 동안 검 잔상·스미어만 수명대로 사라진다 (검은 그 자리에)."""
+        for b in self.blades:
+            for g in b.ghosts:
+                g[3] += dt
+            if b.ghosts:
+                b.ghosts = [g for g in b.ghosts if g[3] < GHOST_LIFE]
+            b.smear = max(0.0, b.smear - dt)
+
     def draw_back(self):
         """몸 뒤: 제자리에 떠 있는 검. B1: 칼끝에 옅은 잔광, 강화를 쌓아 두면 단계 색 기운(1 보라·2 금·3 진홍)이 맺힌다."""
         import blades_fx
@@ -525,6 +534,12 @@ class Blades(Pipe):
         super().on_room_change()
         self.epoch += 1
         self.rig.reset()
+
+    def on_room_placed(self):
+        self.rig.reset()                                           # X1: 주인공이 새 방 입구에 놓인 뒤 그 둘레로 (앞 방 자리에 남지 않게)
+
+    def fade_trails(self, dt):
+        self.rig.fade_trails(dt)
 
     def draw_back(self):
         self.rig.draw_back()

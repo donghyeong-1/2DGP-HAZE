@@ -572,6 +572,8 @@ class Stage:
             p.x, p.y = room.spawn
         p.invuln_left = max(p.invuln_left, 0.6)  # 입장 직후 잠깐 무적
         p.on_ground = False
+        if hasattr(p, 'on_room_placed'):
+            p.on_room_placed()                   # X1: 주인공 둘레에 떠 있는 검을 새 자리로
         camera.snap(p, room)                     # 카메라는 날아오지 않고 바로 맞춘다
 
     def _spawn_enemies(self, info):

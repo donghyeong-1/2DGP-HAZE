@@ -292,6 +292,8 @@ def update():
         for obj in game_world.world[game_world.LAYER_UI]:
             if isinstance(obj, (zone_card.ZoneCard, boss_intro.BossIntro)):
                 obj.update(dt)
+        if player is not None and hasattr(player, 'fade_trails'):
+            player.fade_trails(dt)                   # X1: 멈춘 동안에도 대시 잔상·검 잔상은 수명대로 사라진다 (얼어붙지 않게)
         if boss_intro.effects_live():                # O2-2 크래셔 착지: 멈춘 동안에도 착지 이펙트(먼지·충격)는 돈다 (슬로모션 포함)
             scale = effects.time_scale()
             effects.tick_slow_motion(dt)

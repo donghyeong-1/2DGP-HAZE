@@ -893,7 +893,8 @@ SFX_DIRS['v6s5'] = 'sfx_v6_s5'
 SFX_CHAIN['v6s5'] = ('sfx_v6_s5', 'sfx_v6', 'sfx_v5')
 SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('z2_hurt', 'z2_blade_pull', 'z2_blade_return', 'z2_blade_dock', 'z2_hero_cut')
 SFX_LIMIT.update({'z2_hurt': (0.045, 3, 0.25), 'z2_blade_pull': (0.08, 2, 0.4), 'z2_blade_return': (0.06, 2, 0.3),
-                  'z2_blade_dock': (0.06, 2, 0.3), 'z2_blade_hum': (0.15, 2, 1.2), 'z2_hero_cut': (0.1, 1, 0.2)})
+                  'z2_blade_dock': (0.06, 2, 0.3), 'z2_blade_hum': (0.15, 2, 1.2), 'z2_hero_cut': (0.1, 1, 0.2),
+                  'z2_room_quake': (0.5, 1, 0.5), 'z2_scorch': (0.2, 2, 0.7)})
 # W3 (2026-12-11): 주인공 증강 소리 mut_* (tools/make_sfx_w3.py). 검 비 꽂힘은 여섯이 이어 나고, 검 방패는 연달아 날 수 있다
 SFX_VARIANTS_S5 = SFX_VARIANTS_S5 + ('mut_rain_land', 'mut_guard')
 SFX_LIMIT.update({'mut_rain_land': (0.07, 3, 0.36), 'mut_guard': (0.08, 2, 0.25), 'mut_leech': (0.12, 2, 0.5),

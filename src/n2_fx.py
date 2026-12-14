@@ -374,6 +374,7 @@ def _scars():
 @_fx_only()
 def scar(x, floor_y, big=False):
     _scars().add(x, floor_y, big)
+    assets.play_new('z2_scorch')                                         # Z2: 뜨거운 자국이 바닥을 지지는 소리 (SFX_LIMIT)
 
 
 @_fx_only()
@@ -502,6 +503,7 @@ def room_hit(owner, weight, kick=(0.0, -1.0), x=None, y=None):
     ceiling(owner, 5 if big else 3)
     flicker(0.4 if big else 0.25)
     effects.add_kick(kick[0], kick[1], 14 if big else 9)
+    assets.play_new('z2_room_quake')                                     # Z2: 방이 흔들리고 천장 흙이 떨어지는 꼬리 (SFX_LIMIT)
 
 
 @_fx_only()
@@ -676,4 +678,5 @@ def shift_burst(owner, cx, cy):
     game_world.add_object(e, game_world.LAYER_EFFECT)
     for b in owner.blades:
         reform(b.x, b.y)
+    assets.play_new('z2_phase_burst')                                    # Z2: 정적 뒤 터짐 (검마다 다시 맺힘)
     room_hit(owner, 'ult', (0.0, 0.0))

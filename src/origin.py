@@ -692,6 +692,8 @@ class Origin(BossBrain, Enemy):
             return
         self.room.step_far(dt)
         if self.intro_left > 0:
+            if self.intro_left >= O['intro']:
+                assets.play_new('z2_descend')                     # Z2: 방 위에서 내려오는 2.5초 (끝에 origin_roar)
             self.intro_left = max(0.0, self.intro_left - dt)
             if self.prev is not None and O['intro'] - self.intro_left >= PREV_CLEAR_AT:
                 self._clear_prev()

@@ -88,18 +88,30 @@ def _render_lumina(rid, seeds=(1, 2, 3)):
                    check=True, capture_output=True)
 
 
-def _trim_onset(x, keep_ms=1.0):
+# 천천히 부푸는 재료: 앞을 '들리는 시작'으로 자르면 부풂이 잘린다 -> 예전처럼 거의 무음(3%)까지만 자른다
+SLOW = {'wide-product-reveal-swell', 'capacitor-charge-up', 'prism-repeater-capacitor-charge-loop', 'energy-blade-hum-loop',
+        'energy-blade-ignite', 'distant-rolling-thunder', 'gravity-field-collapse', 'airport-service-tug-power-down',
+        'fictional-arc-blade-emergency-power-down', 'energy-shield-overload-collapse', 'portal-unfold'}
+
+
+def _trim_onset(x, keep_ms=1.0, hit=False):
+    """앞 무음을 자른다. hit: 녹음 앞의 작은 잡음(최대의 3~15%)까지 잘라 '들리는 시작'(1ms 평균 포락선이 최대의 15%)을 맨 앞에 둔다.
+    (재료 다수가 15~35ms의 작은 앞소리를 가진다: 그대로 두면 층마다 타격이 어긋나 '타-닥'으로 번지고 그림보다 늦다.)"""
     a = np.abs(x)
     if a.max() <= 0:
         return x
-    j = int(np.argmax(a > a.max() * 0.03))
+    if hit:
+        e = np.convolve(a, np.ones(44) / 44, 'same')
+        j = int(np.argmax(e > e.max() * 0.15))
+    else:
+        j = int(np.argmax(a > a.max() * 0.03))
     j = max(0, j - int(RATE * keep_ms / 1000))
     return x[j:]
 
 
-def src(key, seed=1):
+def src(key, seed=1, hit=False):
     """'el:_boom__a__1'은 ElevenLabs E3 원본, 그 밖은 lumina 재료 id (시드 1~3). 모노 44.1kHz, 앞 무음을 자르고 최대 1로."""
-    ck = (key, seed)
+    ck = (key, seed, hit)
     if ck not in _cache:
         if key.startswith('el:'):
             path = os.path.join(EL, key[3:] + '.wav')
@@ -111,7 +123,7 @@ def src(key, seed=1):
         if rate != RATE:
             fr = Fraction(RATE, rate).limit_denominator(500)
             x = signal.resample_poly(x, fr.numerator, fr.denominator)
-        x = _trim_onset(np.asarray(x, float))
+        x = _trim_onset(np.asarray(x, float), hit=hit)
         _cache[ck] = (x / (np.abs(x).max() + 1e-12), path)
     x, path = _cache[ck]
     _note(path)
@@ -129,8 +141,8 @@ def vari(x, st):
 
 
 def L(key, seed=1, st=0.0, start=0.0, dur=None, hp=None, lp=None, bp=None, fout=0.015, fin=0.0, rev=False, env=None):
-    """재료 한 겹: 자르기 -> 음 높이 -> 거르기 -> 페이드. 최대 1로 맞춘 배열."""
-    x = src(key, seed)
+    """재료 한 겹: 자르기 -> 음 높이 -> 거르기 -> 페이드. 최대 1로 맞춘 배열. start=0이고 거꾸로가 아니면 들리는 시작부터(_trim_onset hit)."""
+    x = src(key, seed, hit=(start == 0 and not rev and key not in SLOW))       # 앞을 쓰는 겹은 들리는 시작부터
     i0 = int(start * RATE)
     x = x[i0:] if dur is None else x[i0:i0 + int(dur * RATE)]
     if rev:
@@ -157,8 +169,10 @@ def nz(x):
 
 
 def peak_at(x, t, g=1.0):
-    """겹 하나를 그 가장 센 순간이 t초에 오도록 놓는다 (D.mix 부분)."""
-    return (x, max(0.0, t - int(np.argmax(np.abs(x))) / RATE), g)
+    """겹 하나를 그 가장 센 순간(5ms 평균 포락선의 최대: 귀에 가장 크게 들리는 곳)이 t초에 오도록 놓는다 (D.mix 부분)."""
+    h = int(RATE * 0.005)
+    e = np.convolve(x * x, np.ones(h) / h, 'same')
+    return (x, max(0.0, t - int(np.argmax(e)) / RATE), g)
 
 
 def rise(n, p=2.0, a=0.05):
@@ -406,6 +420,346 @@ def hero_cut(rng, v):
                (L('knife-pass-by-the-sleeve', s, st + 3, start=0.06, dur=0.2, fout=0.08), 0.0, 0.9),
                (L('flesh-impact', s, st, dur=0.15, fout=0.08), 0.0, 0.35),
                (L('plasma-vent-hiss', s, st + 2, dur=0.25, hp=2500, fout=0.15), 0.01, 0.3))
+
+
+# ======================= 2 큰 순간 =======================
+def comb(x, hz=ORIGIN_HZ, fb=0.55):
+    """N-00의 결정 울림 높이(1245Hz)에 맞춘 되먹임 빗살 거르개: 녹음 소리에 '쇠·결정 몸통' 울림을 입힌다."""
+    d = max(1, int(round(RATE / hz)))
+    a = np.zeros(d + 1)
+    a[0], a[d] = 1.0, -fb
+    return signal.lfilter([1.0], a, x) * (1 - fb)
+
+
+def shaped(x, env):
+    """합친 소리 전체에 모양(부풂·잦아듦)을 입힌다."""
+    return x * env(len(x))
+
+
+def ending_at(x, t):
+    """겹 하나를 그 끝이 t초에 오도록 놓는다 (D.mix 부분, 거꾸로 돌린 '스으읍'용)."""
+    return max(0.0, t - len(x) / RATE)
+
+
+GREAT_FALL = (1250 + 30) / 3600.0       # 대검이 화면 위에서 바닥까지 (origin_hazards.GreatBlade, config great_speed)
+
+
+@sound('origin_great_warn', 'boss', -13.0, 1.3, batch=2, room='hall', wet=0.25,
+       event='대검 예고 시작(3페이즈 예고 1.34초 안에 끝남)')
+def great_warn(rng, v):
+    """머리 위에 거대한 칼이 맺히는 낮은 부풂: 넓게 부푸는 울림(녹음, 낮게) + 충전 '우웅'(녹음) + 쇠 울림을 거꾸로(점점 다가옴)
+    + 결정 울림이 차오름 + 진홍 쉭. 1.3초에 닫힌다."""
+    sec = 1.3
+    up = lambda n: rise(n, 1.5, 0.15)          # noqa: E731
+    ring_rev = L('el:_steelring__a__1', 1, -4, dur=1.0, rev=True, fout=0.02)
+    return mix(sec,
+               (L('wide-product-reveal-swell', 1, -3, start=0.15, dur=0.95, env=up, fout=0.12), 0.0, 0.9),
+               (L('capacitor-charge-up', 1, -6, dur=0.9, fout=0.25), 0.05, 0.45),
+               (ring_rev, ending_at(ring_rev, 1.2), 0.4),
+               (ring(rng, sec, 0.5, 2.0, 0.7) * up(D.n_of(sec)), 0.0, 0.3),
+               (L('plasma-vent-hiss', 1, -2, dur=1.1, hp=2000, env=up, fout=0.2), 0.1, 0.18),
+               (sub(sec, 52, 40, 3.0, 1.2) * up(D.n_of(sec)), 0.0, 0.35))
+
+
+@sound('origin_great_fall', 'swing', -11.0, round(GREAT_FALL, 4), batch=2,
+       event='대검이 화면 위에서 떨어짐(바닥까지 0.356초, 닿기 직전이 가장 크다)')
+def great_fall(rng, v):
+    """거대한 칼이 내리꽂히는 '쿠우우웅-': 낮은 휙을 거꾸로(ElevenLabs) + 제트가 지나가는 바람(녹음, 다가오는 쪽) + 낮은 휘파람
+    + 에너지 날을 거꾸로. 끝(바닥에 닿기 직전)이 가장 크다."""
+    sec = GREAT_FALL
+    w1 = L('el:_lowwhoosh__a__1', 1, -1, dur=0.34, rev=True, fout=0.01)
+    w2 = L('energy-blade-swing', 1, -4, dur=0.26, rev=True, fout=0.01)
+    x = mix(sec,
+            (w1, ending_at(w1, sec - 0.004), 0.8),
+            (L('heavy-jet-low-doppler-sweep', 1, 2, start=1.0, dur=0.3, fout=0.01), 0.0, 0.7),
+            (L('duel-air-whistle', 2, -3, dur=0.3, fout=0.01), 0.03, 0.35),
+            (w2, ending_at(w2, sec - 0.004), 0.6),
+            (S.tick(rng, sec, 3000), 0.0, 0.04))
+    return shaped(x, lambda n: rise(n, 1.6, 0.18))
+
+
+@sound('origin_great_impact', 'big', -7.5, 2.0, batch=2, room='hall', wet=0.3,
+       event='대검이 바닥에 꽂힘(이 싸움에서 가장 큰 한 방)')
+def great_impact(rng, v):
+    """싸움에서 가장 큰 한 방 '쾅-그르르': 쇠 모루 '깡'(녹음, 낮게) + 쇠판에 박히는 '쾅'(녹음) -> 폭발 몸통(ElevenLabs boom + 채석장 폭파)
+    -> 결정 판이 깨져 흩어짐 -> 바위가 무너져 미끄러짐 + 궁극기 꼬리(ElevenLabs) + 결정 울림 + 아주 낮은 받침."""
+    sec = 2.0
+    return mix(sec,
+               (L('blacksmith-anvil-strike', 1, -4, dur=0.5, fout=0.25), 0.0, 0.55),
+               (L('el:_crunch__a__2', 1, -2, fout=0.3), 0.0, 0.7),
+               (L('el:_steelring__a__4', 1, -2, dur=1.2, fout=0.6), 0.0, 0.3),
+               (L('steel-tunnel-liner-hard-impact-and-scatter', 1, -3, dur=1.2, fout=0.5), 0.0, 1.0),
+               peak_at(L('el:_boom__a__1', 1, -1, fout=0.4), 0.008, 1.0),
+               peak_at(L('deep-quarry-explosion-rock-slap', 1, 0, dur=1.6, hp=40, fout=0.8), 0.01, 0.6),
+               (L('glass-guard-screen-hard-impact-and-scatter', 1, -1, dur=1.2, fout=0.5), 0.004, 0.55),
+               (L('el:_ulttail__a__1', 1, -2, dur=1.9, fout=0.9), 0.02, 0.55),
+               (L('stone-rubble-slide-after-collapse', 1, 0, dur=1.6, hp=60, fout=0.8), 0.08, 0.35),
+               (L('debris-falling-after-a-distant-blast', 2, 0, dur=1.5, fout=0.7), 0.25, 0.3),
+               (ring(rng, sec, 0.5, 1.0, 0.8), 0.0, 0.22),
+               (sub(sec, 68, 32, 0.35, 1.8), 0.0, 0.35))
+
+
+@sound('n1_great_crack', 'material', -12.0, 1.2, batch=2,
+       event='대검이 꽂힌 바닥이 갈라짐(남음)')
+def great_crack(rng, v):
+    """바닥이 쩍 갈라지는 '쩌적-드르륵': 마른 갑옷이 쪼개지는 '쩍'(녹음, 낮게) + 도자기가 눌려 금 가는 소리 + 돌무더기가 차례로 무너짐
+    + 잔돌 + 잔불 쉭."""
+    sec = 1.2
+    return mix(sec,
+               (L('armor-break-dry-crack-and-scrape', 1, -4, fout=0.1), 0.0, 0.8),
+               (L('ceramic-pot-cracked-under-pressure', 1, -5, start=0.26, dur=0.45, fout=0.2), 0.0, 0.6),
+               (L('stone-cairn-progressive-collapse', 1, -2, dur=1.1, fout=0.4), 0.02, 0.7),
+               (L('masonry-rubble-settling', 2, -1, fout=0.3), 0.18, 0.35),
+               (L('plasma-vent-hiss', 3, -3, dur=0.9, lp=5000, fout=0.4), 0.1, 0.12))
+
+
+@sound('n1_ult_start', 'big', -9.0, 1.3, batch=2, room='hall', wet=0.3,
+       event='N-00 대검 궁극기 시작: 화면이 멈추고 어두워짐')
+def ult_start(rng, v):
+    """시간이 멈추는 '훙-': 영화 장면 전환의 무거운 '둥'(녹음) + 그림자 주문의 낮은 '훅'(녹음) + 쇠 울림을 길게 낮춤(ElevenLabs)
+    + 중력장이 꺼지는 '우웅' + 결정 울림."""
+    sec = 1.3
+    return mix(sec,
+               (L('cinematic-chapter-card-thump', 1, -1, dur=1.25, fout=0.6), 0.0, 1.0),
+               (L('shadow-spell-cast', 1, -3, fout=0.3), 0.0, 0.6),
+               (L('el:_steelring__a__2', 1, -5, dur=1.0, fout=0.6), 0.0, 0.45),
+               (L('gravity-field-collapse', 1, -2, dur=1.2, fout=0.5), 0.02, 0.4),
+               (ring(rng, sec, 0.5, 0.8, 0.7), 0.0, 0.3))
+
+
+def _cutin(rng, sec, full):
+    """눈 띠가 화면을 가르는 '샤앙': 유리 가장자리가 휙 베는 소리(녹음) + 유리판이 드러나는 소리 + 에너지 날 + 칼날 반짝 '칭'
+    + 결정 울림. full: 처음 한 번은 눈이 감기듯 닫히는 '착'까지."""
+    parts = [(L('glass-edge-whip-cut', 1, -2), 0.0, 1.0),
+             (L('glass-edge-panel-reveal', 1, -3, fout=0.15), 0.02, 0.6),
+             (L('energy-blade-swing', 2, -1, start=0.02, dur=0.4, fout=0.15), 0.0, 0.5),
+             (L('steel-parry-and-release', 2, 5, dur=0.2, hp=1500, fout=0.1), 0.01, 0.3),
+             (ring(rng, sec, 1.0, 0.45 if full else 0.25, 0.8), 0.0, 0.3),
+             (sub(sec, 90, 45, 0.15), 0.0, 0.3)]
+    if full:
+        parts.append(peak_at(L('portal-snap-closed', 1, -4, fout=0.2), 0.62, 0.45))
+    return mix(sec, *parts)
+
+
+@sound('n2_cutin', 'boss', -13.0, 1.0, batch=2, event='N-00 궁극기 멈춤 안의 눈 띠 (처음 한 번, 온전히)')
+def cutin(rng, v):
+    """눈 띠 (처음 한 번): 유리 칼날이 화면을 가르고(녹음) 0.62초에 눈이 닫히듯 '착'."""
+    return _cutin(rng, 1.0, True)
+
+
+@sound('n2_cutin_short', 'boss', -15.0, 0.6, batch=2, event='N-00 궁극기 멈춤 안의 눈 띠 (두 번째부터, 짧게)')
+def cutin_short(rng, v):
+    """눈 띠 (두 번째부터): 가르는 '샤앙'만 짧게."""
+    return _cutin(rng, 0.6, False)
+
+
+@sound('origin_burst_charge', 'boss', -12.0, 1.7, batch=2, room='hall', wet=0.2,
+       event='N-00 오버로드 모으기(1.7초 뒤 폭발, 터지기 직전이 가장 크다)')
+def burst_charge(rng, v):
+    """기운을 모으는 '우우우웅-': 축전기 충전(녹음, 낮게 늘림) + 프리즘 충전 울림(녹음) + 화로 불이 붙어 오르는 소리(진홍 불)
+    + 에너지 '지잉'을 거꾸로(ElevenLabs) + 결정 울림이 차오름. 터지기 직전이 가장 크다."""
+    sec = 1.7
+    up = lambda n: rise(n, 1.8, 0.12)          # noqa: E731
+    e = L('el:_energy__a__3', 1, -2, dur=0.7, rev=True, fout=0.01)
+    x = mix(sec,
+            (L('capacitor-charge-up', 2, -6, dur=1.2, fout=0.01), 0.0, 0.8),
+            (L('prism-repeater-capacitor-charge-loop', 1, 0, dur=1.7, hp=90, fout=0.01), 0.0, 0.55),
+            (L('fire-in-a-sheltered-outdoor-brazier-flames-catching', 1, 0, start=2.9, dur=1.7, hp=150, fout=0.01), 0.0, 0.45),
+            (e, ending_at(e, sec - 0.01), 0.6),
+            (ring(rng, sec, 0.5, 3.0, 0.8), 0.0, 0.3),
+            (L('plasma-vent-hiss', 2, -3, dur=1.7, hp=1500, fout=0.01), 0.0, 0.2))
+    return shaped(x, up)
+
+
+@sound('n1_burst_suck', 'boss', -12.0, 1.7, batch=2, room='hall', wet=0.2,
+       event='N-00 오버로드 모음: 방의 빛·공기가 빨려 든다')
+def burst_suck(rng, v):
+    """빨려 드는 '스으으읍': 궁극기 꼬리(ElevenLabs)를 거꾸로 + 유리창 폭발을 거꾸로(결정 조각이 모여든다) + 중력장 '우웅'."""
+    sec = 1.7
+    t = L('el:_ulttail__a__2', 1, -1, dur=1.65, rev=True, fout=0.01)
+    g = L('explosion-through-plate-glass-shower', 2, 0, dur=1.3, rev=True, fout=0.01)
+    return mix(sec,
+               (t, ending_at(t, sec - 0.02), 1.0),
+               (g, ending_at(g, sec - 0.03), 0.7),
+               (L('gravity-field-collapse', 2, -3, dur=1.4, fout=0.5), 0.1, 0.35))
+
+
+@sound('origin_burst', 'big', -7.5, 1.6, batch=2, room='hall', wet=0.3,
+       event='N-00 오버로드 폭발(반지름 400): 결정이 찢어지는 높은 쪽 (n2_burst가 불 몸통)')
+def burst(rng, v):
+    """결정이 찢어지며 터지는 '콰장창': 유리창 폭발(녹음) + 유리벽이 무너짐 + 유리창 깨짐(높은 파편) + 방패가 과부하로 꺼지는 '우웅'
+    + 프리즘 방전 '파직' + 폭발 몸통(ElevenLabs, 작게: 몸통은 n2_burst) + 결정 울림."""
+    sec = 1.6
+    return mix(sec,
+               (L('explosion-through-plate-glass-shower', 1, 0, dur=1.5, fout=0.6), 0.0, 0.8),
+               (L('glass-wall-collapse', 1, -2, dur=1.3, lp=11000, fout=0.6), 0.0, 0.55),
+               (L('window-glass-shatter', 2, -1, lp=11000, fout=0.4), 0.005, 0.45),
+               (L('glass-guard-screen-fragments-skipping-across', 2, 0, dur=1.2, fout=0.5), 0.06, 0.35),
+               peak_at(L('energy-shield-overload-collapse', 1, -1, start=0.45, dur=1.0, fout=0.4), 0.03, 0.55),
+               (L('prism-repeater-clear-energy-discharge', 1, -2, fout=0.3), 0.0, 0.6),
+               (L('el:_boom__a__3', 1, 0, fout=0.4), 0.0, 0.45),
+               (ring(rng, sec, 1.0, 0.6, 1.0), 0.0, 0.35),
+               (sub(sec, 80, 38, 0.2), 0.0, 0.3))
+
+
+@sound('n2_burst', 'impact', -9.0, 1.6, batch=2, room='hall', wet=0.25,
+       event='N-00 오버로드 폭발: 불덩이가 겹으로 밀려 나간다 (origin_burst와 함께, 낮은 불 몸통)')
+def burst_fire(rng, v):
+    """불덩이가 밀려 나가는 '쿠와앙-화르르': 수류탄 폭발(녹음) + 깊은 산업 폭파 + 폭발 몸통(ElevenLabs) + 휘발유 불길이 확 번짐
+    + 남는 불 소리(화로) + 궁극기 꼬리."""
+    sec = 1.6
+    return mix(sec,
+               (L('grenade-explosion', 1, 0, dur=1.5, hp=45, fout=0.6), 0.0, 1.0),
+               (L('deep-industrial-blast', 1, 0, dur=1.5, hp=45, fout=0.7), 0.0, 0.55),
+               (L('el:_boom__a__1', 1, 1, fout=0.4), 0.0, 0.6),
+               peak_at(L('cinematic-petrol-flare-and-falling-cinders', 1, 0, start=1.25, dur=1.3, hp=120, fout=0.6), 0.12, 0.5),
+               (L('fire-in-a-sheltered-outdoor-brazier-fire-settling', 1, 0, dur=1.3, hp=200, fout=0.6), 0.2, 0.35),
+               (L('el:_ulttail__a__1', 1, -3, dur=1.5, fout=0.7), 0.02, 0.4))
+
+
+@sound('origin_kneel', 'boss', -12.0, 0.8, batch=2,
+       event='오버로드 뒤 무릎(빈틈 4초 시작)')
+def kneel(rng, v):
+    """힘이 빠져 무릎 꿇는 '위이잉-쿵': 에너지 칼날 비상 정지(녹음, 기운이 빠짐) + 무거운 갑옷이 웅크리는 소리
+    + 0.3초에 무릎이 닿는 둔탁한 '쿵'(녹음) + 결정 울림이 잦아듦."""
+    sec = 0.8
+    return mix(sec,
+               (L('fictional-arc-blade-emergency-power-down', 1, -1, dur=0.8, fout=0.25), 0.0, 1.0),
+               (L('heavy-guard-armor-plates-crouch-and-rise', 1, -3, dur=0.55, fout=0.2), 0.0, 0.55),
+               peak_at(L('armor-plate-dropped-on-a-padded-mat', 1, -2, fout=0.2), 0.3, 0.55),
+               peak_at(L('el:_thud__a__2', 1, -2, dur=0.3), 0.3, 0.4),
+               (ring(rng, sec, 0.5, 0.25, 0.6) * fall(D.n_of(sec), 1.5), 0.0, 0.25))
+
+
+@sound('n2_phase', 'boss', -14.0, 0.8, batch=2, room='hall', wet=0.25,
+       event='N-00 페이즈 전환: 검이 펼쳐지고 방이 어두워지는 정적 (0.8초 뒤 터짐 z2_phase_burst)')
+def phase(rng, v):
+    """검이 한꺼번에 펼쳐지는 '촤르륵'(0~0.35초, 에너지 날 셋) -> 방의 힘이 빠지는 낮은 '우웅'(정적) -> 터지기 직전 빨려 드는
+    '스읍'(거꾸로, 0.78초에 끝)."""
+    sec = 0.8
+    s = L('energy-blade-swing', 3, 1, dur=0.25, rev=True, fout=0.005)
+    return mix(sec,
+               (L('energy-blade-swing', 1, -1, start=0.02, dur=0.3, fout=0.12), 0.0, 0.5),
+               (L('energy-blade-swing', 2, 0.5, start=0.02, dur=0.3, fout=0.12), 0.06, 0.4),
+               (L('magnetic-sheath-heavy-blade-draw', 1, -2, start=0.08, dur=0.3, fout=0.15), 0.03, 0.35),
+               (L('airport-service-tug-power-down', 1, -3, dur=0.8, hp=90, lp=2500, fout=0.2), 0.1, 0.7),
+               (s, ending_at(s, 0.78), 0.45),
+               (ring(rng, sec, 0.5, 0.6, 0.6), 0.0, 0.2))
+
+
+@sound('origin_roar', 'boss', -9.0, 1.2, variants=3, batch=2, room='hall', wet=0.3,
+       event='N-00 등장(내려옴 끝)·페이즈 전환·동료 지휘 끝')
+def roar(rng, v):
+    """결정 몸의 포효 '그워어어-': 사자 울음(녹음)을 낮춰 늘리고 N-00 결정 높이(1245Hz)의 빗살 거르개로 쇠·결정 몸통을 입힘
+    + 곰 으르렁(녹음, 아래) + 쇠 울림(ElevenLabs) + 결정 울림 + 진홍 숨(쉭) + 낮은 받침. 변주마다 다른 녹음·높이."""
+    s, st = SEEDS[v], ST[v]
+    sec = 1.2
+    lion = ('lion-calls-into-the-dark', 'two-lions-call-across-an-enclosure', 'lion-calls-into-the-dark')[v]
+    voice = L(lion, s, -4 + st, start=0.25, dur=0.95, lp=7000, fout=0.25)
+    metal = comb(D.highpass(voice, 300), ORIGIN_HZ / 2, 0.7)
+    return mix(sec,
+               (voice, 0.0, 0.8),
+               (metal / (np.abs(metal).max() + 1e-12), 0.0, 0.6),
+               (L('el:_energy__a__2', 1, -5 + st, fout=0.3), 0.02, 0.3),
+               (L('frost-spell-cast', s, -3 + st, dur=0.9, lp=8000, fout=0.4), 0.05, 0.18),
+               (L('grizzly-grumbles-under-brush', s, -4 + st, start=1.9, dur=0.75, lp=2500, fout=0.3), 0.04, 0.35),
+               (L('el:_steelring__a__3', 1, -3 + st, dur=1.1, fout=0.5), 0.0, 0.4),
+               (ring(rng, sec, 1.0, 0.7, 0.8), 0.0, 0.25),
+               (L('plasma-vent-hiss', s, -3, dur=1.0, hp=1500, fout=0.4), 0.05, 0.15),
+               (sub(sec, 70, 45, 0.4), 0.0, 0.3))
+
+
+@sound('origin_death', 'big', -8.0, 1.0, batch=2, room='hall', wet=0.3,
+       event='N-00 쓰러짐(마지막 일격 순간)')
+def death(rng, v):
+    """마지막 일격 '콰직-위이잉': 갑옷이 쪼개지는 '쩍'(녹음) + 결정 방패가 깨져 흩어짐 + 폭발 몸통(ElevenLabs) + 방패 과부하 붕괴
+    + 칼날 비상 정지(기운이 빠져 꺼짐) + 결정 울림 + 낮은 받침."""
+    sec = 1.0
+    return mix(sec,
+               (L('armor-break-dry-crack-and-scrape', 2, -3, fout=0.1), 0.0, 0.7),
+               (L('glass-guard-screen-hard-impact-and-scatter', 2, -1, dur=0.9, fout=0.4), 0.0, 0.5),
+               (L('el:_boom__a__3', 1, -1, fout=0.4), 0.0, 0.75),
+               peak_at(L('energy-shield-overload-collapse', 2, -2, start=0.45, dur=0.6, fout=0.3), 0.04, 0.5),
+               (L('fictional-arc-blade-emergency-power-down', 2, -3, dur=0.85, fout=0.3), 0.12, 0.55),
+               (ring(rng, sec, 0.5, 0.6, 0.8), 0.0, 0.25),
+               (sub(sec, 75, 34, 0.25, 1.8), 0.0, 0.5))
+
+
+@sound('origin_shatter', 'big', -8.0, 1.8, batch=2, room='hall', wet=0.35,
+       event='쓰러진 N-00의 몸이 결정으로 산산이 부서짐(0.62초 뒤)')
+def shatter(rng, v):
+    """몸이 결정으로 산산이 부서지는 '와장창-차르르르': 유리벽이 무너짐(녹음) + 유리창 폭발 + 판유리가 차례로 무너짐
+    + 결정 조각이 흩어져 튐 + 바닥을 미끄러지는 조각 + 긴 결정 울림 + 몸통 '쿵'(ElevenLabs)."""
+    sec = 1.8
+    return mix(sec,
+               (L('glass-wall-collapse', 2, -3, dur=1.4, lp=10000, fout=0.6), 0.0, 1.0),
+               (L('explosion-through-plate-glass-shower', 3, -1, dur=1.6, fout=0.7), 0.0, 0.7),
+               (L('plate-glass-partition-progressive-collapse', 1, -2, start=0.98, dur=0.8, lp=10000, fout=0.4), 0.02, 0.45),
+               (L('arcade-glass-cluster-scattering', 1, -1, lp=10000, fout=0.5), 0.15, 0.45),
+               (L('glass-guard-screen-fragments-skipping-across', 1, -2, dur=1.3, fout=0.6), 0.3, 0.4),
+               (ring(rng, sec, 0.5, 0.9, 0.9), 0.0, 0.35),
+               (L('el:_boom__a__1', 1, 0, fout=0.4), 0.0, 0.4),
+               (sub(sec, 70, 35, 0.2), 0.0, 0.35))
+
+
+@sound('z2_phase_burst', 'boss', -10.0, 0.9, batch=2, room='hall', wet=0.25,
+       event='페이즈 전환의 정적 뒤 터짐(검마다 다시 맺힘, 방이 반응)')
+def phase_burst(rng, v):
+    """정적 뒤 터지는 '파앙-지잉': 프리즘 방전(녹음) + 얼음 선반이 두 번에 걸쳐 터지는 압력(녹음, 낮은 쪽) + 에너지 칼날이 다시 켜짐
+    (녹음, 여섯 자루가 맺힘) + 에너지 '지잉'(ElevenLabs) + 결정 울림."""
+    sec = 0.9
+    return mix(sec,
+               (L('prism-repeater-clear-energy-discharge', 2, -3, fout=0.3), 0.0, 1.0),
+               (L('collapsed-ice-shelf-two-stage-pressure-burst', 1, 0, dur=0.85, hp=45, fout=0.4), 0.0, 0.55),
+               (L('energy-blade-ignite', 2, -2, dur=0.6, fout=0.3), 0.02, 0.5),
+               (L('el:_energy__a__1', 1, -1, fout=0.3), 0.0, 0.5),
+               (L('crystal-pickup-tick', 3, 0, fout=0.15), 0.05, 0.25),
+               (ring(rng, sec, 1.0, 0.45, 0.9), 0.0, 0.35))
+
+
+@sound('z2_room_quake', 'boss', -19.0, 1.4, batch=2, room='hall', wet=0.2,
+       event='큰 공격이 닿아 방이 반응함: 천장에서 먼지·조각이 떨어짐(대검·오버로드·페이즈 전환·3페이즈 검기)')
+def room_quake(rng, v):
+    """방이 흔들리고 천장에서 흙이 떨어지는 '그르르-후드득': 먼 천둥 굴림(녹음, 아주 낮게) + 먼 폭발 뒤 떨어지는 잔해(녹음)
+    + 흙먼지 + 무너진 돌무더기가 자리 잡음. 큰 소리 뒤에 남는 꼬리라 작고, 0.1초쯤부터 떨어진다."""
+    sec = 1.4
+    return mix(sec,
+               (L('distant-rolling-thunder', 1, 0, start=0.15, dur=1.3, hp=50, lp=400, fout=0.6), 0.0, 0.5),
+               (L('debris-falling-after-a-distant-blast', 1, 0, dur=1.2, fout=0.5), 0.1, 0.8),
+               (L('dust-fallout', 2, 0, fout=0.4), 0.25, 0.45),
+               (L('masonry-rubble-settling', 3, -1, fout=0.4), 0.45, 0.4))
+
+
+@sound('z2_scorch', 'boss', -23.0, 0.7, batch=2, room='room',
+       event='바닥에 남는 그을음·잔불 자국(검기·검 비·대검이 닿은 자리)')
+def scorch(rng, v):
+    """뜨거운 칼자국이 바닥을 지지는 '치이익': 달군 숯에 물이 닿는 쉭(녹음, 높은 쪽만) + 진홍 쉭(플라스마) + 잔불 탁탁
+    + 숯이 끓는 낮은 보글거림(녹음, 몸통)."""
+    sec = 0.7
+    dn = lambda n: fall(n, 1.3)          # noqa: E731
+    return mix(sec,
+               (L('water-hissing-on-stove-coals-fire-settling', 1, 0, start=0.9, dur=0.7, hp=1500, lp=6000, env=dn, fout=0.2), 0.0, 1.0),
+               (L('plasma-vent-hiss', 3, -4, dur=0.6, bp=(900, 5000), env=dn, fout=0.2), 0.0, 0.5),
+               (L('ember-bed-under-damp-kindling-low-simmer-loop', 1, 0, start=1.0, dur=0.7, hp=900, fout=0.3), 0.02, 0.4),
+               (L('water-hissing-on-stove-coals-low-simmer-loop', 2, 0, start=2.0, dur=0.7, hp=150, lp=1100, env=dn, fout=0.2), 0.0, 0.3))
+
+
+@sound('z2_descend', 'boss', -16.0, 2.5, batch=2, room='hall', wet=0.3,
+       event='N-00이 방 위에서 내려옴(2.6초, 끝에 origin_roar: 소리는 2.5초로 포효 앞에서 닫힌다)')
+def descend(rng, v):
+    """거대한 것이 천천히 내려오는 부풂: 넓게 부푸는 울림(녹음, 낮게) + 에너지 칼날 웅웅(녹음, 아주 낮게) + 머리 위를 지나는 바람
+    + 맴도는 검 셋의 '휙'(옅게) + 결정 울림이 차오름. 처음은 아크가 쓰러지는 소리 뒤라 작게 시작하고, 끝은 포효에 자리를 비운다."""
+    sec = 2.5
+    up = lambda n: rise(n, 1.3, 0.1)          # noqa: E731
+    hum = L('energy-blade-hum-loop', 1, -7, start=0.5, dur=2.0, lp=1600, env=up, fout=0.3)
+    parts = [(L('wide-product-reveal-swell', 2, -4, start=0.1, dur=2.0, env=up, fout=0.3), 0.0, 0.8),
+             (hum, 0.0, 0.6),
+             (L('heavy-jet-low-doppler-sweep', 2, -5, start=0.3, dur=1.9, lp=3000, fout=0.4), 0.15, 0.3),
+             (ring(rng, sec, 0.5, 4.0, 0.7) * up(D.n_of(sec)), 0.0, 0.25),
+             (sub(sec, 48, 38, 4.0, 1.2) * up(D.n_of(sec)), 0.0, 0.3)]
+    for i, t in enumerate((0.7, 1.35, 1.95)):
+        parts.append((L('energy-blade-swing', i + 1, -2 - i * 0.5, start=0.03, dur=0.35, fout=0.15), t, 0.12 + 0.04 * i))
+    return mix(sec, *parts)
 
 
 # ======================= 굽기 =======================

@@ -11,6 +11,7 @@ pip install -r requirements.txt
 python src/main.py
 ```
 - 실행 파일(파이썬 없는 Windows PC용): `python -m pip install pyinstaller` 뒤 `python tools/build_exe.py`를 실행하면 `dist/Haze/Haze.exe`가 생긴다(폴더째 옮긴다). 나눠 줄 파일은 `dist/Haze_win64.zip`이다.
+- Windows PC 없이 만들기: GitHub Actions의 `Build Windows exe` 작업 흐름(`.github/workflows/build-exe.yml`, Actions 탭에서 Run workflow)이 같은 빌드를 Windows에서 돌려 zip을 Artifacts와 초안 릴리스에 올린다.
 - 전체 판 자동 점검(오류·프레임 시간): `python tools/smoke_run.py --seeds 3`.
 - 저장 파일은 홈 폴더에 생긴다. 영구 성장은 `~/.haze_save.json`, 설정은 `~/.haze_options.json`, 오류 기록은 `~/.haze_log.txt`.
 

@@ -60,10 +60,12 @@ jobs:
           $env:HAZE_MAX_SECONDS = '20'
           $env:HAZE_LOG_PATH = Join-Path $home2 'haze_log.txt'
           $p = Start-Process -FilePath 'dist\Haze\Haze.exe' -PassThru
-          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Output '90초 안에 꺼지지 않음' }
-          Write-Output "종료 코드: $($p.ExitCode)"
-          if (Test-Path $env:HAZE_LOG_PATH) { Get-Content $env:HAZE_LOG_PATH -Encoding utf8 } else { Write-Output '오류 기록 파일 없음' }
-          Get-ChildItem $home2 -Force | Format-Table Name, Length
+          $t0 = Get-Date
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; $state = '90초 안에 꺼지지 않아 강제 종료' } else { $state = "종료 코드 $($p.ExitCode)" }
+          $secs = [int]((Get-Date) - $t0).TotalSeconds
+          if (Test-Path $env:HAZE_LOG_PATH) { $log = (Get-Content $env:HAZE_LOG_PATH -Encoding utf8 -Tail 40) -join '%0A' } else { $log = '오류 기록 파일 없음' }
+          $files = (Get-ChildItem $home2 -Force | ForEach-Object { "$($_.Name) $($_.Length)" }) -join ', '
+          Write-Output "::notice title=켜 보기::$state, $secs 초 동안 켜져 있음. 사용자 폴더: $files%0A$log"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,71 @@
+# Windows 실행 파일 만들기 (2026-12-15). tools/build_exe.py를 Windows에서 돌려 dist/Haze_win64.zip을 만든다.
+# - 결과는 실행 기록(Actions)의 Artifacts와, 저장소 권한이 있는 사람만 보는 '초안(draft) 릴리스'에 올린다.
+# - 수동 실행: Actions 탭 > Build Windows exe > Run workflow
+name: Build Windows exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-au7bzl']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 패키지 설치
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pico2d transitions Pillow pysdl2-dll pyinstaller
+          python -m pip freeze
+
+      - name: 빌드 준비 테스트
+        run: python tests/test_build.py
+
+      - name: 실행 파일 만들기
+        env:
+          PYTHONUTF8: '1'
+        run: python tools/build_exe.py
+
+      - name: 켜 보기 (20초 뒤 저절로 꺼짐, 오류 기록 확인)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $home2 = Join-Path $env:RUNNER_TEMP 'haze_home'
+          New-Item -ItemType Directory -Force $home2 | Out-Null
+          $env:USERPROFILE = $home2
+          $env:HAZE_START = 'play'
+          $env:HAZE_MAX_SECONDS = '20'
+          $env:HAZE_LOG_PATH = Join-Path $home2 'haze_log.txt'
+          $p = Start-Process -FilePath 'dist\Haze\Haze.exe' -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; Write-Output '90초 안에 꺼지지 않음' }
+          Write-Output "종료 코드: $($p.ExitCode)"
+          if (Test-Path $env:HAZE_LOG_PATH) { Get-Content $env:HAZE_LOG_PATH -Encoding utf8 } else { Write-Output '오류 기록 파일 없음' }
+          Get-ChildItem $home2 -Force | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Haze_win64
+          path: dist/Haze_win64.zip
+          retention-days: 14
+
+      - name: 초안 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          short=$(git rev-parse --short HEAD)
+          gh release create "exe-$short" dist/Haze_win64.zip --draft \
+            --target "$GITHUB_SHA" --title "Haze exe ($short)" \
+            --notes "commit $GITHUB_SHA 를 Windows(windows-latest, Python 3.12)에서 tools/build_exe.py로 만든 실행 파일. 압축을 풀고 Haze/Haze.exe를 실행한다."
